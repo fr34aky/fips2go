@@ -22,13 +22,19 @@
 //! operator could otherwise open connections to any app listening on the
 //! phone. [`ExitSwitch`] keeps its own flow table and admits only replies to
 //! flows the apps opened — no port allowlist, no off switch.
+//!
+//! An IPv4 packet of more than 1240 bytes does not fit one mesh packet once
+//! it is wrapped: the outer packet then goes as two fragments, and replies
+//! that come as fragments are put together before anything else looks at
+//! them (`fragment.rs`).
 
 use std::net::{Ipv4Addr, SocketAddr};
-use std::sync::RwLock;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::{Mutex, RwLock};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use crate::filter::{FlowKey, FlowTable};
+use crate::fragment::{self, Added, Reassembly};
 
 /// IPv6 next header for an encapsulated IPv4 packet.
 pub const IPPROTO_IPIP: u8 = 4;
@@ -212,8 +218,9 @@ fn sent_flow(packet: &[u8]) -> Option<FlowKey> {
 pub enum Outbound {
     /// No exit selected: the phone's own connection (the forwarder).
     Forwarder,
-    /// Wrapped for the exit; hand it to the node.
-    Mesh(Vec<u8>),
+    /// Wrapped for the exit; hand them to the node, in order. One packet,
+    /// or the two fragments of one that does not fit a mesh packet.
+    Mesh(Vec<Vec<u8>>),
     /// An exit is selected but this cannot go through it (IPv6, or a
     /// malformed IPv4 packet): refused, so nothing leaves around the exit.
     /// For IPv6 it carries the ICMPv6 "administratively prohibited" to write
@@ -234,6 +241,9 @@ pub enum Inbound {
     /// IPv4-in-IPv6 that is not that: dropped here, whatever the mesh
     /// firewall's settings, since nothing else on the phone expects it.
     Drop,
+    /// A fragment of a reply from the selected exit, kept until the rest of
+    /// it arrives: nothing to deliver yet.
+    Held,
 }
 
 /// ICMPv6 Destination Unreachable, code 1 (administratively prohibited), for
@@ -298,6 +308,11 @@ pub struct ExitSwitch {
     responder: SocketAddr,
     /// Unix seconds of the last registration (rate limit for [`Self::refused`]).
     registered_at: AtomicU64,
+    /// Replies from the exit that came as fragments, being put together.
+    /// Emptied when the exit changes.
+    reassembly: Mutex<Reassembly>,
+    /// The number of the next outer packet that goes as fragments.
+    fragment_id: AtomicU32,
 }
 
 impl ExitSwitch {
@@ -309,6 +324,8 @@ impl ExitSwitch {
             flows: FlowTable::default(),
             responder,
             registered_at: AtomicU64::new(0),
+            reassembly: Mutex::new(Reassembly::default()),
+            fragment_id: AtomicU32::new(crate::meshhttp::random_u64() as u32),
         }
     }
 
@@ -341,6 +358,7 @@ impl ExitSwitch {
             if changed {
                 // A flow opened through one exit is not answered by another.
                 self.flows.clear();
+                self.reassembly.lock().unwrap().clear();
                 match &route {
                     Some(r) => {
                         tracing::info!(exit = %r.npub, "internet traffic now goes through the exit node")
@@ -393,13 +411,44 @@ impl ExitSwitch {
         }
         let mut inner = packet.to_vec();
         clamp_mss(&mut inner, MSS_IPV4);
-        Outbound::Mesh(wrap(&inner, &self.ours, &route.addr))
+        let outer = wrap(&inner, &self.ours, &route.addr);
+        Outbound::Mesh(fragment::split(
+            outer,
+            self.fragment_id.fetch_add(1, Ordering::Relaxed),
+        ))
     }
 
     /// Decide a packet from the mesh: a reply from the selected exit is
     /// delivered only if it belongs to a flow an app opened (see the module
     /// docs); any other IPv4-in-IPv6 is dropped.
     pub fn inbound(&self, packet: &[u8]) -> Inbound {
+        // A fragment of IPv4-in-IPv6 is put together first, and only of the
+        // selected exit's: from anyone else it is as any other IPv4-in-IPv6
+        // that is not the exit's, dropped.
+        let whole;
+        let packet = if fragment::is_fragment_of(packet, IPPROTO_IPIP) {
+            // The route stays read while the fragment is kept: a switch of
+            // exits, which empties what is kept, cannot come in between and
+            // leave the fragment of the exit before behind.
+            let route = self.route.read().unwrap();
+            if route.as_ref().is_none_or(|r| packet[8..24] != r.addr) {
+                return Inbound::Drop;
+            }
+            let put_together = self.reassembly.lock().unwrap().add(packet, Instant::now());
+            drop(route);
+            match put_together {
+                Added::Whole(packet) => {
+                    whole = packet;
+                    &whole[..]
+                }
+                Added::Waiting => return Inbound::Held,
+                // No good, or at odds with what came of its datagram before,
+                // which is dropped with it.
+                Added::Refused => return Inbound::Drop,
+            }
+        } else {
+            packet
+        };
         if !is_ipip(packet) {
             return Inbound::NotTunnel;
         }
@@ -703,7 +752,10 @@ mod tests {
         /// Send `pkt` (from the app) and expect it to go to the exit.
         fn send(&self, pkt: &[u8]) -> Vec<u8> {
             match self.sw.outbound(pkt) {
-                Outbound::Mesh(outer) => {
+                Outbound::Mesh(packets) => {
+                    let [outer] = &packets[..] else {
+                        panic!("expected one packet, got {}", packets.len());
+                    };
                     assert_eq!(&outer[24..40], &self.exit[..]);
                     outer[40..].to_vec()
                 }
@@ -965,6 +1017,123 @@ mod tests {
         let mut short = answer.clone();
         short[0] = 0x44;
         assert_eq!(s.reply(&short), Inbound::Drop);
+    }
+
+    /// A UDP packet from the app of `len` bytes in all (QUIC's size).
+    fn quic(s: &Setup, len: usize) -> Vec<u8> {
+        let mut l4 = udp(50000, 443);
+        l4.resize(len - 20, 0xab);
+        ipv4(PROTO_UDP, s.me, SERVER, l4)
+    }
+
+    #[test]
+    fn a_packet_too_large_for_one_mesh_packet_goes_as_two_fragments() {
+        let s = selected();
+        // 1240 bytes fit one mesh packet once wrapped: as before.
+        assert_eq!(s.send(&quic(&s, 1240)).len(), 1240);
+        for len in [1241, 1252, 1280] {
+            let app = quic(&s, len);
+            let Outbound::Mesh(packets) = s.sw.outbound(&app) else {
+                panic!("{len}: not to the exit");
+            };
+            assert_eq!(packets.len(), 2, "{len}");
+            assert!(packets.iter().all(|p| p.len() <= fragment::MESH_MTU));
+            for p in &packets {
+                assert_eq!((&p[8..24], &p[24..40]), (&s.sw.ours[..], &s.exit[..]));
+                assert!(fragment::is_fragment_of(p, IPPROTO_IPIP));
+            }
+            // As the exit's kernel puts them together: the wrapped packet,
+            // with the app's IPv4 packet in it unchanged.
+            let mut r = Reassembly::default();
+            let now = Instant::now();
+            assert_eq!(r.add(&packets[0], now), Added::Waiting);
+            let Added::Whole(whole) = r.add(&packets[1], now) else {
+                panic!("not put together")
+            };
+            assert_eq!(whole, wrap(&app, &s.sw.ours, &s.exit), "{len}");
+            // The next one is numbered otherwise.
+            let Outbound::Mesh(again) = s.sw.outbound(&app) else {
+                panic!()
+            };
+            assert_ne!(again[0][44..48], packets[0][44..48]);
+        }
+    }
+
+    #[test]
+    fn a_reply_in_fragments_is_put_together_and_then_held_to_the_flows() {
+        let s = selected();
+        let app = quic(&s, 1280);
+        s.send(&quic(&s, 100)); // the app opened the flow
+        // The exit's answer, 1280 bytes, as fips-exit sends it: two
+        // fragments of the outer packet.
+        let mut l4 = udp(443, 50000);
+        l4.resize(1260, 0xcd);
+        let answer = ipv4(PROTO_UDP, SERVER, s.me, l4);
+        let fragments = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 77);
+        assert_eq!(fragments.len(), 2);
+        assert_eq!(s.sw.inbound(&fragments[1]), Inbound::Held);
+        assert_eq!(
+            s.sw.inbound(&fragments[0]),
+            Inbound::Deliver(answer.clone())
+        );
+        // The same again in the other order, and as one more datagram.
+        let fragments = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 78);
+        assert_eq!(s.sw.inbound(&fragments[0]), Inbound::Held);
+        assert_eq!(
+            s.sw.inbound(&fragments[1]),
+            Inbound::Deliver(answer.clone())
+        );
+
+        // Put together, it is a reply like any other: one to no flow an app
+        // opened is dropped.
+        let mut stray = udp(443, 50001);
+        stray.resize(1260, 0);
+        let stray = ipv4(PROTO_UDP, SERVER, s.me, stray);
+        let fragments = fragment::split(wrap(&stray, &s.exit, &s.sw.ours), 79);
+        assert_eq!(s.sw.inbound(&fragments[0]), Inbound::Held);
+        assert_eq!(s.sw.inbound(&fragments[1]), Inbound::Drop);
+
+        // Fragments from another node are not kept, nor from an exit that
+        // is not selected.
+        let other = *fips::Identity::generate().address().as_bytes();
+        for f in fragment::split(wrap(&answer, &other, &s.sw.ours), 80) {
+            assert_eq!(s.sw.inbound(&f), Inbound::Drop);
+        }
+        assert_eq!(
+            s.sw.reassembly.lock().unwrap().add(&app, Instant::now()),
+            Added::Refused
+        );
+        // A fragment from the exit that is no good is dropped, not held.
+        let mut bad = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 83).remove(0);
+        bad[4..6].copy_from_slice(&2000u16.to_be_bytes());
+        assert_eq!(s.sw.inbound(&bad), Inbound::Drop);
+        let none = switch();
+        for f in fragment::split(wrap(&answer, &none.exit, &none.sw.ours), 81) {
+            assert_eq!(none.sw.inbound(&f), Inbound::Drop);
+        }
+        // A fragment of something else than IPv4-in-IPv6 is the mesh's.
+        let mut v6 = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 82).remove(0);
+        v6[40] = 17;
+        assert_eq!(s.sw.inbound(&v6), Inbound::NotTunnel);
+    }
+
+    #[test]
+    fn switching_exits_forgets_the_fragments_of_the_one_before() {
+        let s = selected();
+        s.send(&quic(&s, 100));
+        let mut l4 = udp(443, 50000);
+        l4.resize(1260, 0xcd);
+        let answer = ipv4(PROTO_UDP, SERVER, s.me, l4);
+        let fragments = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 5);
+        assert_eq!(s.sw.inbound(&fragments[0]), Inbound::Held);
+        s.sw.set(None).unwrap();
+        s.sw.set(Some(&s.npub)).unwrap();
+        s.send(&quic(&s, 100));
+        assert_eq!(
+            s.sw.inbound(&fragments[1]),
+            Inbound::Held,
+            "begun again, not completed"
+        );
     }
 
     #[test]

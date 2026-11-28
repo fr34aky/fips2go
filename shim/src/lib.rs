@@ -15,6 +15,7 @@ pub mod exit;
 pub mod exitfind;
 pub mod filter;
 pub mod forward;
+pub mod fragment;
 mod jni_api;
 pub mod logbuf;
 pub mod meshhttp;
