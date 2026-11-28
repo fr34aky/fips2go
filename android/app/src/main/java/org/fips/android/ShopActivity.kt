@@ -52,6 +52,8 @@ class ShopActivity : AppCompatActivity() {
     private var order: String? = null
     private var terms: JSONObject? = null
     @Volatile private var busy = false
+    /** Resumed before: what is shown may be stale. */
+    private var returning = false
     /** A question about the order is under way: one at a time. */
     private var asking = false
     /** In front: an order is asked about only then. */
@@ -83,6 +85,9 @@ class ShopActivity : AppCompatActivity() {
         super.onResume()
         resumed = true
         if (order != null) schedule(0)
+        // Back from the wallet's screen: what it holds may have changed.
+        if (returning && WalletStore.built && terms != null && !busy) loadTermsQuietly()
+        returning = true
     }
 
     override fun onPause() {
