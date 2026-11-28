@@ -146,10 +146,12 @@ fn rank(access: &str) -> u8 {
 }
 
 /// The list to show: one advert per exit (its newest), never this node's
-/// own, only those in `country` if one is asked for, open exits first, then
-/// paid ones, then allow-list ones, each the most recently published first,
-/// at most [`MAX_ADVERTS`]. The country is applied before the list is cut,
-/// so that the exits of a country are not cut away by those of others.
+/// own, only those whose newest advert says they are in `country` if one is
+/// asked for, open exits first, then paid ones, then allow-list ones, each
+/// the most recently published first, at most [`MAX_ADVERTS`]. The country
+/// is applied to each exit's newest advert, so that one it said once and no
+/// longer says does not list it; and before the list is cut, so that the
+/// exits of a country are not cut away by those of others.
 pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> Vec<Advert> {
     let mut newest: HashMap<&str, Advert> = HashMap::new();
     for raw in raws {
@@ -159,9 +161,6 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> 
         let Some(advert) = advert_of(raw, now) else {
             continue;
         };
-        if country.is_some_and(|wanted| advert.country.as_deref() != Some(wanted)) {
-            continue;
-        }
         match newest.get(raw.npub.as_str()) {
             Some(have) if have.created_at >= advert.created_at => {}
             _ => {
@@ -169,7 +168,10 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> 
             }
         }
     }
-    let mut list: Vec<Advert> = newest.into_values().collect();
+    let mut list: Vec<Advert> = newest
+        .into_values()
+        .filter(|advert| country.is_none_or(|wanted| advert.country.as_deref() == Some(wanted)))
+        .collect();
     list.sort_by(|a, b| {
         rank(&a.access)
             .cmp(&rank(&b.access))
@@ -235,7 +237,7 @@ pub fn find(
         .enable_all()
         .build()
         .map_err(|e| format!("runtime: {e}"))?;
-    let raws = rt.block_on(fetch(&urls, timeout));
+    let raws = rt.block_on(fetch(&urls, country.is_some(), timeout));
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -310,9 +312,12 @@ fn raw_of(event: &Event) -> Option<Raw> {
 /// Of an event's `tags`, what an advert is read from: the first of each tag
 /// it has once, as many of those it has several of as the reader would
 /// take and one more, each cut to the words it has and each word to
-/// [`MAX_TAG_BYTES`]. What is kept is read as all of it would be: a tag
-/// that is there without its value is kept without it, to be refused for
-/// that. Whatever a relay sends, a record stays small.
+/// [`MAX_TAG_BYTES`]. Whether an advert is listed is decided on what is
+/// kept as it would be on all of it: a tag that is there without its value
+/// is kept without it, to be refused for that. Only a name or a note padded
+/// with more than [`MAX_TAG_BYTES`] of what is not shown reads shorter than
+/// all of it would: it is cut before it is tidied. Whatever a relay sends,
+/// a record stays small.
 fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
     let mut kept: Vec<Vec<String>> = Vec::new();
     for tag in tags {
@@ -336,7 +341,13 @@ fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
     kept
 }
 
-async fn fetch(urls: &[String], timeout: Duration) -> Vec<Raw> {
+/// The adverts the relays at `urls` send. A relay is asked for its newest
+/// [`MAX_ADVERTS`] × 4, or, where only one country is wanted (which a relay
+/// cannot be asked for: it indexes no such tag), for as many as one search
+/// reads at most, [`MAX_EVENTS`]; that one country's exits may be further
+/// down a relay's list than the newest. What a relay holds beyond what it
+/// sends is not seen either way.
+async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw> {
     let client = Client::default();
     for url in urls {
         // A relay the library will not take is one relay fewer, not a
@@ -351,7 +362,11 @@ async fn fetch(urls: &[String], timeout: Duration) -> Vec<Raw> {
         .identifier(D_TAG)
         // More than is shown: several relays hold the same adverts, and
         // expired ones are still stored by relays that ignore NIP-40.
-        .limit(MAX_ADVERTS * 4);
+        .limit(if one_country {
+            MAX_EVENTS
+        } else {
+            MAX_ADVERTS * 4
+        });
     // Streamed, so the count is ours to bound: the library limits a
     // message's size, not how many a relay sends. Each event is reduced at
     // once to the few short tags an advert has ([`raw_of`]), so what a relay
@@ -556,6 +571,7 @@ mod tests {
     /// fips-exit's vectors (`exitfind_vectors.json`, its
     /// `payd/proto/vectors/advert.json` at the pinned revision): what is kept
     /// of a case's tags ([`kept`]) is read as all of them are, every case.
+    /// (None pads a name or a note past [`MAX_TAG_BYTES`]: see [`kept`].)
     #[test]
     fn what_is_kept_of_an_event_is_read_as_all_of_it_is() {
         let vectors: serde_json::Value =
@@ -641,6 +657,19 @@ mod tests {
         assert_eq!(found, ["npub1exit", "npub1is"], "the open one first");
         assert_eq!(select(&raws, ME, NOW, Some("FR")), []);
         assert_eq!(select(&raws, ME, NOW, None).len(), MAX_ADVERTS);
+    }
+
+    /// An exit is found by the country its newest advert says, and not by
+    /// one an older advert of its said.
+    #[test]
+    fn a_country_is_the_one_an_exits_newest_advert_says() {
+        let raws = vec![
+            paid("npub1moved", NOW - 900, "DE"),
+            paid("npub1moved", NOW - 60, "FR"),
+        ];
+        assert_eq!(select(&raws, ME, NOW, Some("DE")), []);
+        let in_fr = select(&raws, ME, NOW, Some("FR"));
+        assert_eq!((in_fr.len(), in_fr[0].country.as_deref()), (1, Some("FR")));
     }
 
     /// Of a received event only an advert's own tags are kept: the first of
@@ -730,7 +759,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let raws = rt.block_on(fetch(&[url], Duration::from_secs(5)));
+        let raws = rt.block_on(fetch(&[url], false, Duration::from_secs(5)));
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()

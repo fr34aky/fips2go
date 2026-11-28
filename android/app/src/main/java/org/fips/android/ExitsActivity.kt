@@ -113,6 +113,14 @@ class ExitsActivity : AppCompatActivity() {
             runOnUiThread {
                 searching = false
                 foundJson = json
+                // A code of two letters that is no country (UK, EU): the shim
+                // knows the assigned ones. Said on the field it was typed in.
+                val refused = try {
+                    JSONObject(json).optString("error").startsWith("not a country")
+                } catch (e: Exception) {
+                    false
+                }
+                if (refused) countryLayout.error = "No country has that code (the UK is GB)"
                 if (!isFinishing && !isDestroyed) {
                     findViewById<MaterialButton>(R.id.exit_find).isEnabled = true
                     renderFound()
@@ -231,7 +239,7 @@ class ExitsActivity : AppCompatActivity() {
 
     /** Millisatoshi as sat, with a fraction only where there is one. */
     private fun sat(msat: Long): String =
-        if (msat % 1000 == 0L) "${msat / 1000} sat" else String.format(Locale.ROOT, "%.3f sat", msat / 1000.0)
+        "${java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()} sat"
 
     /** Bytes in the decimal units a price counts in. */
     private fun bytes(n: Long): String {

@@ -97,8 +97,11 @@ Everything crosses JNI as JSON strings.
    access word and validity window, a country that is one, a paid exit's
    terms all there and in bounds; the two text fields reduced to one line
    with nothing hidden in it (40 / 200 characters). At most 100 are listed,
-   after a country asked for is applied. The app shows them as plain text,
-   and adding one does not select it. A country asked for goes to no relay.
+   after a country asked for is applied to each exit's newest advert. The
+   app shows them as plain text, and adding one does not select it. A
+   country asked for goes to no relay (none indexes the tag); with one, each
+   relay is asked for up to 2000 adverts instead of 400, still at most
+   2000 read in all.
 
 ## Things that would be serious in this codebase
 
