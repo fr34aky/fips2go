@@ -1190,6 +1190,7 @@ checksum = "9844ddc3a6e533d62bba727eb6c28b5d360921d5175e9ff0f1e621a5c590a4d5"
 name = "fips-android-shim"
 version = "0.1.0"
 dependencies = [
+ "fips-exit-proto",
  "fips-mesh",
  "ipstack",
  "jni 0.21.1",
@@ -1229,6 +1230,11 @@ dependencies = [
  "thiserror 2.0.19",
  "zeroize",
 ]
+
+[[package]]
+name = "fips-exit-proto"
+version = "0.1.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=68a422e#68a422e999bf4940ae5546d056ef636b534263c2"
 
 [[package]]
 name = "fips-mesh"

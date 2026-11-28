@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One advertised exit in the "Find exit nodes" list: what its operator
-     says about it, its npub, and a button that adds it to the list above
-     (adding never selects it). -->
+     says about it (who it serves, where it is, what it costs), its npub, and
+     a button that adds it to the list above (adding never selects it). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -31,6 +31,16 @@
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorPrimary" />
+
+        <!-- Where it says it is, and for a paid exit what it says it costs:
+             the operator's word, which the exit is asked again before
+             anything is paid. -->
+        <TextView
+            android:id="@+id/found_terms"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/found_about"

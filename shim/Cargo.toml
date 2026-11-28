@@ -31,6 +31,10 @@ jni = "0.21"
 # names.rs / meshudp.rs here.
 pubdom-core = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8a64884" }
 pubdom-resolve = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8a64884" }
+# What an exit's advert says, read as fips-exit writes it (payd/proto in
+# fr34aky/fips-exit, the crate the exit and its clients share, with the
+# vectors both are held to): no dependencies of its own. Pinned like fips.
+fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "68a422e" }
 # Exit adverts (exitfind.rs) are fetched with the relay client the tree
 # already has through fips and pubdom-resolve: same version, same features.
 nostr-sdk = { version = "0.44", default-features = false }
