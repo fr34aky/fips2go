@@ -129,14 +129,20 @@ object FipsNative {
         action: String, npub: String, port: Int, paramsJson: String, dir: String, timeoutMs: Int,
     ): String
 
+    /** What this build has: `{"wallet": bool}`. In every build. */
+    external fun features(): String
+
     /**
-     * The wallet trial (`docs/wallet-trial.md`, `shim/src/wallet.rs`): open a
-     * wallet at [mint] on a store in [dir] and ask the mint what it is. It
-     * takes no money. Exported only by a build with the shim's `wallet`
-     * feature, which no release has: anywhere else calling it is an
-     * `UnsatisfiedLinkError`. Nothing calls it. Blocking.
+     * The in-app wallet (`shim/src/wallet.rs`, `docs/wallet.md`; through
+     * [WalletStore]): [action] with [paramsJson], on the wallet of [words]
+     * kept in [dir]. Actions: `new_words`; `check_words` `{words}`; `balance`;
+     * `top_up` `{mint, sat}`; `top_up_state` `{mint, quote}`; `send` `{mints,
+     * sat, npub?, package?}`; `token` `{id}`; `settled` `{id}`; `take_back`
+     * `{id}`; `receive` `{token}`; `restore` `{mint}`. Returns the action's
+     * JSON, or `{"error": "..."}`. Exported only by a build with the shim's
+     * `wallet` feature, which no release has: ask [features] first. Blocking.
      */
-    external fun walletTrial(dir: String, mint: String): String
+    external fun wallet(action: String, paramsJson: String, dir: String, words: String): String
 
     /**
      * Can the selected exit be used right now? Two pings to it through the

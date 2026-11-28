@@ -5,6 +5,8 @@
 #   ./build-native.sh                 # all supported ABIs
 #   ./build-native.sh arm64-v8a       # just one (any of: arm64-v8a,
 #                                     #   armeabi-v7a, x86_64)
+#   SHIM_FEATURES=wallet ./build-native.sh   # with the in-app wallet
+#                                     #   (docs/wallet.md; no release has it)
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./android-env.sh
@@ -33,7 +35,7 @@ fi
 for pair in "${TARGETS[@]}"; do
     target=${pair%%:*}
     abi=${pair##*:}
-    (cd shim && cargo build --release --target "$target")
+    (cd shim && cargo build --release --target "$target" ${SHIM_FEATURES:+--features "$SHIM_FEATURES"})
     mkdir -p "android/app/src/main/jniLibs/$abi"
     cp "shim/target/$target/release/libfips_android.so" \
        "android/app/src/main/jniLibs/$abi/"

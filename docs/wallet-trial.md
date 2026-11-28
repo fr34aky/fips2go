@@ -17,6 +17,9 @@ call, so what it received could never be found again. Without a caller the
 linker would drop the library, and the sizes below would mean nothing.
 Nothing in the app calls it.
 
+Stage 8 replaced that module with the wallet itself (`docs/wallet.md`);
+what is below is the trial as it was run.
+
 ## Does it build for the three ABIs?
 
 Yes. `cargo build --release --target <t> --features wallet` builds for

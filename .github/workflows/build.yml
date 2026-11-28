@@ -97,9 +97,10 @@ jobs:
           export FIPS_LIBCLANG_PATH=$(llvm-config --libdir 2>/dev/null || echo /usr/lib/llvm-18/lib)
           source ./android-env.sh
           cd shim && cargo test --locked
-          # The wallet (docs/wallet-trial.md), which no release builds yet:
-          # that it still builds.
-          cargo check --locked --features wallet
+          # The wallet (docs/wallet.md), which no release builds yet: that it
+          # still builds, and its own tests. Its test against a mint needs
+          # fips-exit's test mint, and is run by hand (docs/wallet.md).
+          cargo test --locked --features wallet wallet::
 
   # The slow one: cross-compile every ABI, then package them into the APK.
   android:
@@ -144,7 +145,7 @@ jobs:
       - name: Build the shim for every ABI
         run: ./build-native.sh
 
-      # The wallet (docs/wallet-trial.md), which no release builds yet: that
+      # The wallet (docs/wallet.md), which no release builds yet: that
       # it still builds for the phone, on the ABI most likely to break, with
       # its bundled SQLite compiled by the NDK.
       - name: The wallet feature still builds for armeabi-v7a

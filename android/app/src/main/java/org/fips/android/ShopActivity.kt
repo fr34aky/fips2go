@@ -33,8 +33,11 @@ import kotlin.concurrent.thread
  *
  * Everything that talks to the exit, checks what it says and keeps orders
  * and keys is `shim/src/shop.rs` ([FipsNative.shop]); this screen shows what
- * that hands it. This app holds no money: a token is pasted from a wallet,
- * and an invoice or an address is paid from one.
+ * that hands it. A token is pasted from a wallet, and an invoice or an
+ * address is paid from one. In a build with the shim's `wallet` feature, a
+ * token can also come from this app's own wallet ([WalletActivity]): it is
+ * written down there before it is made, so one whose purchase was not known
+ * to arrive is sent again from here, or taken back there.
  *
  * An order waiting to be paid is asked about every few seconds while this
  * screen is in front, and its name is kept by the shim: leaving the screen
@@ -67,6 +70,12 @@ class ShopActivity : AppCompatActivity() {
         intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() }?.let { toolbar.title = "Buy at $it" }
         findViewById<MaterialButton>(R.id.shop_join).setOnClickListener { act("join") }
         findViewById<MaterialButton>(R.id.shop_show_key).setOnClickListener { showKey() }
+        if (WalletStore.built) {
+            findViewById<TextView>(R.id.shop_packages_about).text =
+                "What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it " +
+                    "takes (from this app's wallet, or pasted from another), or with Lightning or bitcoin from a " +
+                    "wallet of yours. What is bought is the exit's to give; there are no refunds."
+        }
         loadTerms()
     }
 
@@ -173,6 +182,8 @@ class ShopActivity : AppCompatActivity() {
             return
         }
         val hasKey = !t.isNull("kept")
+        val fromWallet = WalletStore.built && "cashu" in ways
+        if (fromWallet) list.addView(walletRow(t))
         for (i in 0 until packages.length()) {
             val p = packages.optJSONObject(i) ?: continue
             val id = p.optString("id")
@@ -185,6 +196,12 @@ class ShopActivity : AppCompatActivity() {
                 text = "$id — ${bytes(p.optLong("bytes"))} for ${p.optLong("sat")} sat, ${days(p.optInt("days"))}"
             })
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (fromWallet) {
+                buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                    text = "Wallet"
+                    setOnClickListener { buy(id, "wallet", hasKey) }
+                })
+            }
             for (way in ways) {
                 buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
                     text = when (way) {
@@ -203,7 +220,13 @@ class ShopActivity : AppCompatActivity() {
     /** Buy [pkg]: asks whether to add to the kept package, where one is. */
     private fun buy(pkg: String, way: String, hasKey: Boolean) {
         if (busy) return
-        val go = { add: Boolean -> if (way == "cashu") askToken(pkg, add) else order(pkg, way, add) }
+        val go = { add: Boolean ->
+            when (way) {
+                "cashu" -> askToken(pkg, add)
+                "wallet" -> askWallet(pkg, add)
+                else -> order(pkg, way, add)
+            }
+        }
         if (!hasKey) return go(false)
         AlertDialog.Builder(this)
             .setTitle("Add to your package?")
@@ -252,6 +275,164 @@ class ShopActivity : AppCompatActivity() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    /**
+     * This app's wallet, at this exit: what it holds, a way to it, and the
+     * tokens it made for a package here that are not known to have arrived.
+     */
+    private fun walletRow(t: JSONObject): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(8), dp(6))
+        }
+        val line = TextView(this).apply { text = "This app's wallet…" }
+        box.addView(line)
+        val mints = t.optJSONArray("mints")
+        box.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            text = "Open the wallet"
+            setOnClickListener { startActivity(WalletActivity.intent(this@ShopActivity, mints?.optString(0)?.ifEmpty { null })) }
+        })
+        if (WalletStore.state(this) !is WalletStore.State.Ready) {
+            line.text = "This app's wallet: none yet. Made in the wallet's screen, it pays here with a token of a mint this exit takes."
+            return box
+        }
+        thread(name = "fips-wallet") {
+            val b = WalletStore.call(this, "balance")
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (b.has("error")) {
+                    line.text = "This app's wallet could not be read: ${b.optString("error")}"
+                    return@runOnUiThread
+                }
+                val taken = (0 until (mints?.length() ?: 0)).map { mints!!.optString(it) }.toSet()
+                val held = b.optJSONArray("mints")
+                val here = (0 until (held?.length() ?: 0)).mapNotNull { held!!.optJSONObject(it) }
+                    .filter { it.optString("mint") in taken }.sumOf { it.optLong("sat") }
+                line.text = "This app's wallet holds ${b.optLong("total")} sat, $here of it at mints this exit takes."
+                val out = b.optJSONArray("out")
+                for (i in 0 until (out?.length() ?: 0)) {
+                    val o = out!!.optJSONObject(i) ?: continue
+                    if (o.optString("npub") != npub) continue
+                    box.addView(TextView(this).apply {
+                        text = "A token of ${o.optLong("sat")} sat for package ${o.optString("package")} is not known to have " +
+                            "arrived. The same token again is the same purchase; or take it back in the wallet's screen."
+                    })
+                    box.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                        text = "Send it again"
+                        setOnClickListener { resend(o) }
+                    })
+                }
+            }
+        }
+        return box
+    }
+
+    /** Pay for [pkg] with a token from this app's wallet, after asking. */
+    private fun askWallet(pkg: String, add: Boolean) {
+        val t = terms ?: return
+        val packages = t.optJSONArray("packages")
+        val price = (0 until (packages?.length() ?: 0)).mapNotNull { packages!!.optJSONObject(it) }
+            .firstOrNull { it.optString("id") == pkg }?.optLong("sat") ?: return
+        AlertDialog.Builder(this)
+            .setTitle("Pay from this app's wallet?")
+            .setMessage("$price sat for $pkg, as a token of a mint this exit takes, with the mint's fee to redeem it on top. There are no refunds.")
+            .setPositiveButton("Pay") { _, _ -> payFromWallet(pkg, price, add) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun payFromWallet(pkg: String, price: Long, add: Boolean) {
+        val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
+        busy = true
+        status("Making a token in this app's wallet…")
+        thread(name = "fips-wallet") {
+            val params = JSONObject().put("mints", mints).put("sat", price).put("npub", npub).put("package", pkg)
+            val made = WalletStore.call(this, "send", params)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (made.has("error")) {
+                    busy = false
+                    return@runOnUiThread status(made.optString("error"))
+                }
+                sendToken(pkg, add, made.optString("id"), made.optString("token"))
+            }
+        }
+    }
+
+    /** A token given out for a package here before, sent again: the same purchase. */
+    private fun resend(o: JSONObject) {
+        if (busy) return
+        val pkg = o.optString("package")
+        val id = o.optString("id")
+        val go = { add: Boolean ->
+            busy = true
+            status("Sending the token again…")
+            thread(name = "fips-wallet") {
+                val token = WalletStore.call(this, "token", JSONObject().put("id", id))
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (token.has("error")) {
+                        busy = false
+                        return@runOnUiThread status(token.optString("error"))
+                    }
+                    sendToken(pkg, add, id, token.optString("token"))
+                }
+            }
+        }
+        if (terms?.isNull("kept") != false) return go(false)
+        AlertDialog.Builder(this)
+            .setTitle("Add to your package?")
+            .setMessage("If the token did not arrive the first time, its bytes can go into the package whose key this phone keeps, or make a package of its own. If it did, it bought what it bought then.")
+            .setPositiveButton("Add to it") { _, _ -> go(true) }
+            .setNegativeButton("A new one") { _, _ -> go(false) }
+            .show()
+    }
+
+    /**
+     * Pay with the wallet's token [id]. Paid: the wallet is told, so that it
+     * strikes the token off once the mint says it is redeemed. Refused: taken
+     * back into the wallet. Not known: left as it is, to be sent again.
+     */
+    private fun sendToken(pkg: String, add: Boolean, id: String, token: String) {
+        status("Paying with the wallet's token…")
+        val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
+        call("buy", params) { answer ->
+            if (answer.has("error")) {
+                if (answer.optBoolean("waiting")) {
+                    busy = false
+                    status(answer.optString("error") + " It is kept in the wallet: send it again from here.")
+                    loadTermsQuietly()
+                    return@call
+                }
+                thread(name = "fips-wallet") {
+                    val back = WalletStore.call(this, "take_back", JSONObject().put("id", id))
+                    runOnUiThread {
+                        busy = false
+                        status(
+                            "Refused: ${answer.optString("error")}. " + if (back.has("error")) {
+                                "The token was not taken back (${back.optString("error")}): see the wallet's screen."
+                            } else {
+                                "The token was taken back into the wallet: ${back.optLong("sat")} sat."
+                            },
+                        )
+                        loadTermsQuietly()
+                    }
+                }
+                return@call
+            }
+            busy = false
+            val fee = answer.optLong("fee_sat")
+            status(
+                "Paid from this app's wallet: ${answer.optLong("paid_sat")} sat arrived" +
+                    (if (fee > 0) " after the mint's fee of $fee sat" else "") +
+                    (if (answer.optBoolean("again")) " (this token bought it before)" else "") +
+                    ". " + (if (answer.optBoolean("added")) "Added to package " else "Package ") +
+                    answer.optString("package") + "." + keyNote(answer),
+            )
+            thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) }
+            loadTermsQuietly()
+        }
     }
 
     /** What became of a package's key: kept, or not. */

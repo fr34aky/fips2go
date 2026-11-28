@@ -374,36 +374,49 @@ pub extern "system" fn Java_org_fips_android_FipsNative_shop(
     to_jstring(&env, &json)
 }
 
-/// `walletTrial(dir, mint)` → see [`crate::wallet::trial`]. Only in a build
-/// with the `wallet` feature (stage 7's trial: what a wallet links). It
-/// takes no money. Blocking; call off the main thread.
+/// `features()` → what this build has: `{"wallet": bool}`. The app asks
+/// before it shows anything of a wallet; the wallet's own export exists only
+/// in a build with it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_features(
+    env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let json = serde_json::json!({ "wallet": cfg!(feature = "wallet") });
+    to_jstring(&env, &json.to_string())
+}
+
+/// `wallet(action, paramsJson, dir, words)` → see [`crate::wallet::act`].
+/// Only in a build with the `wallet` feature. Blocking; call off the main
+/// thread.
 #[cfg(feature = "wallet")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_org_fips_android_FipsNative_walletTrial(
+pub extern "system" fn Java_org_fips_android_FipsNative_wallet(
     mut env: JNIEnv,
     _class: JClass,
+    action: JString,
+    params_json: JString,
     dir: JString,
-    mint: JString,
+    words: JString,
 ) -> jstring {
+    let action = from_jstring(&mut env, &action);
     let dir = from_jstring(&mut env, &dir);
-    // Sent on to the mint: read as the text it is.
-    let Some(mint) = jstring_text(&mut env, &mint) else {
-        let unread = serde_json::json!({ "error": "the mint's address could not be read" });
+    // Sent on to a mint, or the wallet's money: read as the text they are.
+    let (Some(params), Some(words)) = (
+        jstring_text(&mut env, &params_json),
+        jstring_text(&mut env, &words),
+    ) else {
+        let unread = serde_json::json!({ "error": "what was asked could not be read" });
         return to_jstring(&env, &unread.to_string());
     };
     let json = std::panic::catch_unwind(|| {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build();
-        match runtime {
-            Ok(rt) => match rt.block_on(crate::wallet::trial(std::path::Path::new(&dir), &mint)) {
-                Ok(v) => v.to_string(),
-                Err(e) => serde_json::json!({ "error": e }).to_string(),
-            },
-            Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
-        }
+        let params: serde_json::Value = serde_json::from_str(&params).unwrap_or_default();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        crate::wallet::act(std::path::Path::new(&dir), &words, &action, &params, now).to_string()
     })
-    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in walletTrial" }).to_string());
+    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in wallet" }).to_string());
     to_jstring(&env, &json)
 }
 
