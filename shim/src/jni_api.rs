@@ -374,6 +374,47 @@ pub extern "system" fn Java_org_fips_android_FipsNative_shop(
     to_jstring(&env, &json)
 }
 
+/// `walletTrial(dir, mint, token)` → see [`crate::wallet::trial`]. Only in
+/// a build with the `wallet` feature (stage 7's trial: what a wallet links).
+/// Blocking; call off the main thread.
+#[cfg(feature = "wallet")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_walletTrial(
+    mut env: JNIEnv,
+    _class: JClass,
+    dir: JString,
+    mint: JString,
+    token: JString,
+) -> jstring {
+    let dir = from_jstring(&mut env, &dir);
+    let mint = from_jstring(&mut env, &mint);
+    let token = from_jstring(&mut env, &token);
+    let json = std::panic::catch_unwind(|| {
+        let mut seed = [0u8; 64];
+        for chunk in seed.chunks_mut(8) {
+            chunk.copy_from_slice(&crate::meshhttp::random_u64().to_le_bytes());
+        }
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build();
+        let token = Some(token.as_str()).filter(|t| !t.is_empty());
+        match runtime {
+            Ok(rt) => match rt.block_on(crate::wallet::trial(
+                std::path::Path::new(&dir),
+                &mint,
+                seed,
+                token,
+            )) {
+                Ok(v) => v.to_string(),
+                Err(e) => serde_json::json!({ "error": e }).to_string(),
+            },
+            Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
+        }
+    })
+    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in walletTrial" }).to_string());
+    to_jstring(&env, &json)
+}
+
 /// `query(command, paramsJson)` → any snapshot-served `show_*` result.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_fips_android_FipsNative_query(

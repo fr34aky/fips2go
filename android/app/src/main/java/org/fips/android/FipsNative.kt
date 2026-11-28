@@ -130,6 +130,15 @@ object FipsNative {
     ): String
 
     /**
+     * The wallet trial (`docs/wallet-trial.md`, `shim/src/wallet.rs`): open a
+     * wallet at [mint] on a store in [dir], ask the mint what it is, and
+     * receive [token] if one is given. Exported only by a build with the
+     * shim's `wallet` feature, which no release has: anywhere else calling it
+     * is an `UnsatisfiedLinkError`. Nothing calls it. Blocking.
+     */
+    external fun walletTrial(dir: String, mint: String, token: String): String
+
+    /**
      * Can the selected exit be used right now? Two pings to it through the
      * node: a small one, and one that is a full-size mesh packet (1280
      * bytes). Returns `{"exit": npub | null, "reachable": bool, "full_size":

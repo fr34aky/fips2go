@@ -97,6 +97,9 @@ jobs:
           export FIPS_LIBCLANG_PATH=$(llvm-config --libdir 2>/dev/null || echo /usr/lib/llvm-18/lib)
           source ./android-env.sh
           cd shim && cargo test --locked
+          # The wallet (docs/wallet-trial.md), which no release builds yet:
+          # that it still builds.
+          cargo check --locked --features wallet
 
   # The slow one: cross-compile every ABI, then package them into the APK.
   android:
