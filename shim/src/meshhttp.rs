@@ -309,6 +309,9 @@ pub fn request(
     if method == Method::Get && !body.is_empty() {
         return Err(FetchError::other("a GET carries no body"));
     }
+    if !sound_path(path) {
+        return Err(FetchError::other("bad path"));
+    }
     if addr == link.our_addr {
         return Err(FetchError::other("that is this node's own address"));
     }
@@ -342,6 +345,12 @@ pub fn request(
         Instant::now() + timeout,
         &link.running,
     )
+}
+
+/// The path is a word of the request line: one with anything in it that
+/// would end the word or the line there is refused, not sent.
+fn sound_path(path: &str) -> bool {
+    path.starts_with('/') && path.bytes().all(|b| b.is_ascii_graphic())
 }
 
 /// Ask the local `.fips` responder for `<npub>.fips` and wait for its answer:
@@ -385,7 +394,9 @@ pub(crate) fn aaaa_query(id: u16, name: &str) -> Vec<u8> {
 /// answers to its name only (a paid exit's, `<npub>.fips:<port>`) is asked
 /// by it. A POST says how long its body is, and that it is JSON unless the
 /// caller says what else. What frames the request is not the caller's to
-/// set: `Connection`, `Content-Length` and `Transfer-Encoding` are dropped.
+/// set: `Connection`, `Content-Length` and `Transfer-Encoding` are dropped,
+/// and so is what would have the far side answer in more than one piece
+/// (`Expect`, `Upgrade`, `TE`, `Trailer`): one answer is read here.
 fn build_request(
     method: Method,
     addr: Ipv6Addr,
@@ -397,7 +408,9 @@ fn build_request(
     // Header injection is the caller's own foot to shoot, but a stray
     // newline would silently corrupt the request: such headers are dropped.
     let sound = |(name, value): &&(String, String)| {
-        !name.is_empty() && !name.contains(['\r', '\n', ':', ' ']) && !value.contains(['\r', '\n'])
+        !name.is_empty()
+            && name.bytes().all(|b| b.is_ascii_graphic() && b != b':')
+            && !value.chars().any(|c| c.is_control() && c != '\t')
     };
     let is = |name: &str, other: &str| name.eq_ignore_ascii_case(other);
     let said = |wanted: &str| {
@@ -419,12 +432,16 @@ fn build_request(
             body.len()
         ));
     }
-    const OURS: [&str; 5] = [
+    const OURS: [&str; 9] = [
         "host",
         "connection",
         "content-length",
         "transfer-encoding",
         "content-type",
+        "expect",
+        "upgrade",
+        "te",
+        "trailer",
     ];
     for (name, value) in headers.iter().filter(sound) {
         if OURS.iter().any(|ours| is(name, ours)) {
@@ -804,6 +821,10 @@ mod tests {
             header("host", "evil\r\nX-Injected: 1"),
             header("X-Kept", "yes"),
             header("bad name", "x"),
+            header("Content-Length\t", "9"),
+            header("X-Bell", "a\u{7}b"),
+            header("Expect", "100-continue"),
+            header("Upgrade", "h2c"),
             header("", "x"),
         ];
         let r = String::from_utf8(build_request(
@@ -835,6 +856,10 @@ mod tests {
                 && !head.contains("x-injected")
                 && !head.contains("bad name")
         );
+        assert!(
+            !head.contains("x-bell") && !head.contains("expect") && !head.contains("upgrade"),
+            "{head}"
+        );
         // A POST of nothing says that it is of nothing.
         let r = String::from_utf8(build_request(
             Method::Post,
@@ -857,6 +882,18 @@ mod tests {
             (Method::named("get"), Method::named("DELETE")),
             (None, None)
         );
+        // A path is one word of the request line.
+        assert!(sound_path("/v1/orders/o0123?wait=1"));
+        for odd in [
+            "",
+            "v1/orders",
+            "/v1/a b",
+            "/v1/a\tb",
+            "/v1/x HTTP/1.1\r\nHost: other",
+            "/v1/\u{e9}",
+        ] {
+            assert!(!sound_path(odd), "{odd:?}");
+        }
     }
 
     #[test]

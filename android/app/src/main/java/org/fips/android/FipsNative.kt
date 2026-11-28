@@ -106,8 +106,9 @@ object FipsNative {
      * only (a paid exit's payment service: `<npub>.fips:<port>`). An error
      * also says `"sent": <bool>`: whether some of the request had gone when
      * it failed, so that the far side may have acted on it. Only with
-     * `false` is a POST that is not safe to repeat sent again. Blocking (up
-     * to [timeoutMs]) — call off the main thread.
+     * `false` is a POST that is not safe to repeat sent again, whatever
+     * `unreachable` says: a request that was taken and not answered in time
+     * is both. Blocking (up to [timeoutMs]) — call off the main thread.
      */
     external fun meshHttpRequest(
         method: String, npub: String, port: Int, path: String, headersJson: String, body: String,

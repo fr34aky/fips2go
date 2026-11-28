@@ -1002,7 +1002,9 @@ pub fn mesh_http_get_json(
 /// answering badly; `restarted` that this engine stopped or was rebuilt
 /// under the request (a rebind), which says nothing about the far node;
 /// `sent` that some of the request had gone when it failed, so the far side
-/// may have acted on it (`false`: it cannot have).
+/// may have acted on it (`false`: it cannot have). `sent` is read first by
+/// whoever must not ask twice: a request that was taken and not answered in
+/// time is `unreachable` as well, as the names sync has always been told.
 pub fn mesh_http_json(
     method: &str,
     npub: &str,
