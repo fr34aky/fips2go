@@ -320,13 +320,19 @@ pub struct ExitSwitch {
     counted: Counted,
 }
 
-/// Bytes of inner packets, both ways, and since when.
+/// Bytes of inner packets, both ways, since when, and which count this is.
 #[derive(Default)]
 struct Counted {
     sent: AtomicU64,
     received: AtomicU64,
     since: AtomicU64,
+    generation: AtomicU64,
 }
+
+/// Each count begun gets a number of its own, in this process: a count
+/// begun again (another exit, the same one again, a restarted node) is told
+/// apart by it, even within a second.
+static GENERATIONS: AtomicU64 = AtomicU64::new(1);
 
 /// What [`ExitSwitch::counted`] says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -335,6 +341,8 @@ pub struct Counts {
     pub received: u64,
     /// Unix seconds: since when.
     pub since: u64,
+    /// Which count this is: see [`GENERATIONS`].
+    pub generation: u64,
 }
 
 impl ExitSwitch {
@@ -386,6 +394,10 @@ impl ExitSwitch {
                 self.counted.sent.store(0, Ordering::Relaxed);
                 self.counted.received.store(0, Ordering::Relaxed);
                 self.counted.since.store(unix_secs(), Ordering::Relaxed);
+                self.counted.generation.store(
+                    GENERATIONS.fetch_add(1, Ordering::Relaxed),
+                    Ordering::Relaxed,
+                );
                 match &route {
                     Some(r) => {
                         tracing::info!(exit = %r.npub, "internet traffic now goes through the exit node")
@@ -410,7 +422,29 @@ impl ExitSwitch {
             sent: self.counted.sent.load(Ordering::Relaxed),
             received: self.counted.received.load(Ordering::Relaxed),
             since: self.counted.since.load(Ordering::Relaxed),
+            generation: self.counted.generation.load(Ordering::Relaxed),
         }
+    }
+
+    /// The selected exit and its count, read together: a switch of exits
+    /// cannot come in between.
+    pub fn selected_counted(&self) -> Option<(String, Counts)> {
+        let route = self.route.read().unwrap();
+        route.as_ref().map(|r| (r.npub.clone(), self.counted()))
+    }
+
+    /// `packets`, which [`Self::outbound`] gave, went to the mesh: counted,
+    /// as the inner packet they carry. Counted only once they are handed to
+    /// the node: one the node refused never reached the exit.
+    pub fn sent(&self, packets: &[Vec<u8>]) {
+        let inner: usize = match packets {
+            [one] => one.len().saturating_sub(IPV6_HEADER),
+            fragments => fragments
+                .iter()
+                .map(|f| f.len().saturating_sub(IPV6_HEADER + 8))
+                .sum(),
+        };
+        self.counted.sent.fetch_add(inner as u64, Ordering::Relaxed);
     }
 
     /// The selected exit's npub, if any.
@@ -448,9 +482,6 @@ impl ExitSwitch {
         }
         let mut inner = packet.to_vec();
         clamp_mss(&mut inner, MSS_IPV4);
-        self.counted
-            .sent
-            .fetch_add(inner.len() as u64, Ordering::Relaxed);
         let outer = wrap(&inner, &self.ours, &route.addr);
         Outbound::Mesh(fragment::split(
             outer,
@@ -1190,9 +1221,19 @@ mod tests {
         let before = s.sw.counted();
         assert_eq!((before.sent, before.received), (0, 0));
         assert!(before.since > 0);
-        s.send(&quic(&s, 100));
+        // Counted once handed to the node, as the pump does.
+        let Outbound::Mesh(small) = s.sw.outbound(&quic(&s, 100)) else {
+            panic!()
+        };
+        s.sw.sent(&small);
         // One that goes as two fragments: counted once, as the exit does.
-        assert!(matches!(s.sw.outbound(&quic(&s, 1280)), Outbound::Mesh(p) if p.len() == 2));
+        let Outbound::Mesh(large) = s.sw.outbound(&quic(&s, 1280)) else {
+            panic!()
+        };
+        assert_eq!(large.len(), 2);
+        s.sw.sent(&large);
+        // One the node did not take is not counted (the pump does not say it went).
+        let _ = s.sw.outbound(&quic(&s, 500));
         let mut l4 = udp(443, 50000);
         l4.resize(1260, 0xcd);
         let answer = ipv4(PROTO_UDP, SERVER, s.me, l4);
@@ -1212,10 +1253,17 @@ mod tests {
         let other = *fips::Identity::generate().address().as_bytes();
         s.sw.inbound(&wrap(&answer, &other, &s.sw.ours));
         assert_eq!(s.sw.counted().received, now.received);
-        // Another exit: counted from then on.
+        // Another exit, or the same again: counted from then on, as another
+        // count.
+        let first = s.sw.counted().generation;
         s.sw.set(None).unwrap();
         s.sw.set(Some(&s.npub)).unwrap();
         assert_eq!((s.sw.counted().sent, s.sw.counted().received), (0, 0));
+        assert_ne!(s.sw.counted().generation, first);
+        assert_eq!(
+            s.sw.selected_counted().map(|(npub, _)| npub),
+            Some(s.npub.clone())
+        );
     }
 
     #[test]

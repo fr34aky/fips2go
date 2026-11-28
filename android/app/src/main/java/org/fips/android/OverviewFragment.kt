@@ -451,8 +451,7 @@ class OverviewFragment : Fragment() {
         val sent = exit.optLong("sent")
         val received = exit.optLong("received")
         if (sent + received == 0L) return ""
-        val since = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
-            .format(java.util.Date(exit.optLong("since") * 1000))
+        val since = Ui.since(exit.optLong("since"))
         return "\nSince $since: ${Ui.bytes(sent)} sent through it, ${Ui.bytes(received)} received."
     }
 

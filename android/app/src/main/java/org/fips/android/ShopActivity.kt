@@ -150,11 +150,13 @@ class ShopActivity : AppCompatActivity() {
         // The exit's count beside this phone's, since the first time this
         // package was seen here in this run (`shop.rs`, `meter`).
         t.optJSONObject("meter")?.let { m ->
-            val since = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(m.optLong("since") * 1000))
+            val since = Ui.since(m.optLong("since"))
             val others = (mine?.optInt("members") ?: 1) > 1
             lines += "Since $since the exit counted ${bytes(m.optLong("exit_used"))} used of it, " +
                 "this phone ${bytes(m.optLong("phone_counted"))} sent and received through it" +
-                (if (others) " (the package's other members count too)." else ".")
+                (if (others) " (the package's other members count too)." else ".") +
+                " The exit's figure can be a few seconds behind; packets lost on the way, and what " +
+                "the exit refuses once the package is used up, make the two differ a little."
         }
         findViewById<TextView>(R.id.shop_exit).text = lines.joinToString("\n")
 
