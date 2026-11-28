@@ -83,6 +83,7 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
       ADVERT_RELAYS: "wss://relay.example.org ws://npub1….fips:7777"
       ADVERT_NAME: "My exit"
       ADVERT_ABOUT: "Zurich, on Init7. Ask me on Nostr to be added."
+      ADVERT_COUNTRY: "CH"
 ```
 
 - The advert is one Nostr event **signed with the exit's own fips key**. A
@@ -92,6 +93,10 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - It says whether the exit is `open` ([open mode](#open-mode)) or
   `allow-list`. Advertising an allow-list exit is useful too: people find it,
   and ask you to add the npub the app shows them.
+- **`ADVERT_COUNTRY`** (optional) says where the exit's traffic leaves to
+  the internet: two capital letters, ISO 3166-1 (`DE`, `IS`, `US`, …).
+  Anything else stops the exit at start, like a bad relay. It is your word
+  and nothing checks it. The app does not read or show it yet.
 - **Relays**: at least one. `wss://…` for public relays, and
   `ws://<npub>.fips[:port]` for a relay on a fips node — the one kind a phone
   with no internet of its own can still read. The phone looks on the mesh
@@ -99,14 +104,21 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - Published at start and every `ADVERT_INTERVAL` (default 3600 s), valid for
   three intervals: an exit that is switched off disappears from the lists by
   itself. A relay that is down is logged, not fatal.
-- What it reveals: that this npub runs an exit, its name and note, and — to
-  the relays you publish on — the exit's address when it connects to them. It
-  does not contain the exit's IP address or location unless you write them.
+- What it reveals: that this npub runs an exit, its name, note and country
+  if you set them, and — to the relays you publish on — the exit's address
+  when it connects to them. It does not contain the exit's IP address or
+  location unless you write them.
 
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional
-`["name",…]` and `["about",…]`, and a NIP-40 `["expiration",…]`; empty
-content. `advert.py` is the whole implementation, standard library only.
+`["name",…]`, `["about",…]` and `["country",…]`, and a NIP-40
+`["expiration",…]`; empty content. A reader ignores tags it does not know,
+and drops an advert whose `country` is not one of the codes ISO 3166-1 has
+assigned. `advert.py` is the whole implementation, standard library only.
+Open and allow-list exits run with
+[fips-exit](https://github.com/fr34aky/fips-exit) publish the same event,
+with the same tags. A paid one says `["access","paid"]`, with more tags, and
+the app does not list it yet.
 
 ## This network's public address
 

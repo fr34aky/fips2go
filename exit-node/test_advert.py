@@ -93,9 +93,51 @@ class Event(unittest.TestCase):
         self.assertIn(["name", "two lines"], e["tags"])
         self.assertIn(["name", "Zürich ☕"], self.event(name="Zürich ☕")["tags"])
 
+    def test_a_country_goes_after_the_note(self):
+        e = self.event(country="CH")
+        self.assertEqual(
+            e["tags"],
+            [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["name", "My exit"],
+             ["about", "Zurich"], ["country", "CH"], ["expiration", "1800010800"]],
+        )
+        self.assertNotIn("country", [t[0] for t in self.event()["tags"]])
+        # As fips-exit writes it (payd/proto/vectors/advert.json, "an open
+        # exit that says only where it is"): the same tags, in the same order.
+        e = self.event(name="", about="", country="IS")
+        self.assertEqual(
+            e["tags"],
+            [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["country", "IS"], ["expiration", "1800010800"]],
+        )
+
+    # fips-exit's list (payd/proto/vectors/advert.json, "countries"), as it
+    # is there: the two publishers take and refuse the same codes.
+    FIPS_EXIT_COUNTRIES = (
+        "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI "
+        "BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN "
+        "CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK "
+        "FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM "
+        "HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN "
+        "KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK "
+        "ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP "
+        "NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
+        "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF "
+        "TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI "
+        "VN VU WF WS YE YT ZA ZM ZW"
+    )
+
+    def test_the_countries_are_the_ones_assigned(self):
+        self.assertEqual(sorted(a.COUNTRIES), self.FIPS_EXIT_COUNTRIES.split(" "))
+        self.assertEqual(len(a.COUNTRIES), 249)
+        self.assertTrue(all(len(c) == 2 and c.isascii() and c.isupper() for c in a.COUNTRIES))
+        for code in ("DE", "IS", "US", "CH", "ZW", "AX"):
+            self.assertEqual(a.check_country(code), code)
+        self.assertEqual(a.check_country(""), "")
+
     def test_bad_input_is_refused(self):
         for kw in (dict(access="paid"), dict(name="x" * 41), dict(about="x" * 201),
-                   dict(name="bell\x07"), dict(ttl=60), dict(ttl=31 * 86400)):
+                   dict(name="bell\x07"), dict(ttl=60), dict(ttl=31 * 86400),
+                   dict(country="ch"), dict(country="CHE"), dict(country="EU"), dict(country="UK"),
+                   dict(country="XX"), dict(country="C"), dict(country=" CH"), dict(country="ＣＨ")):
             with self.assertRaises(a.AdvertError, msg=kw):
                 self.event(**kw)
 
@@ -124,9 +166,24 @@ class Relays(unittest.TestCase):
             a.parse_relays(" ".join(f"wss://r{i}.example" for i in range(9)))
 
     def test_check_command(self):
-        self.assertEqual(a.main(["check", "open", "My exit", "", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", ""]), 1)
-        self.assertEqual(a.main(["check", "paid", "", "", "wss://relay.example.org"]), 1)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", ""]), 1)
+        self.assertEqual(a.main(["check", "paid", "", "", "", "wss://relay.example.org"]), 1)
+        self.assertEqual(a.main(["check", "open", "", "", "Germany", "wss://relay.example.org"]), 1)
+
+    def test_event_command(self):
+        import contextlib
+        import io
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
+            key.write(KEY.hex())
+            key.flush()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", "3600"]), 0)
+            self.assertIn(["country", "CH"], json.loads(out.getvalue())["tags"])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "3600"]), 1)
 
 
 if __name__ == "__main__":

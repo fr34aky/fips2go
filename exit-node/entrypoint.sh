@@ -74,7 +74,7 @@ if [ "$ADVERTISE" = 1 ]; then
   [[ "$ADVERT_INTERVAL" =~ ^[0-9]+$ ]] && [ "$ADVERT_INTERVAL" -ge 300 ] && [ "$ADVERT_INTERVAL" -le 86400 ] ||
     die "ADVERT_INTERVAL must be a number of seconds from 300 to 86400"
   # shellcheck disable=SC2086
-  $ADV check "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" ${ADVERT_RELAYS:-} ||
+  $ADV check "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" "${ADVERT_COUNTRY:-}" ${ADVERT_RELAYS:-} ||
     die "the advert is invalid (see above)"
 fi
 
@@ -271,7 +271,7 @@ advertise() {
   while :; do
     # shellcheck disable=SC2086
     if $ADV publish "$DATA/fips.key" "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" \
-      $((ADVERT_INTERVAL * 3)) ${ADVERT_RELAYS:-} > "$RUN/advert.out" 2>&1; then
+      "${ADVERT_COUNTRY:-}" $((ADVERT_INTERVAL * 3)) ${ADVERT_RELAYS:-} > "$RUN/advert.out" 2>&1; then
       log "advert published ($ADVERT_ACCESS): $(tr '\n' ' ' < "$RUN/advert.out")"
     else
       log "advert NOT published: $(tr '\n' ' ' < "$RUN/advert.out")"
