@@ -984,6 +984,130 @@ pub fn find_exits_json(timeout: Duration, country: &str) -> String {
     }
 }
 
+/// Something asked of a paid exit's payment service (see [`crate::shop`]):
+/// `action` with `params_json`, at the exit `npub` whose service listens
+/// on `port`, keeping what is kept in `dir`. Blocking, each request up to
+/// `timeout`; call off the UI thread. Answers the action's JSON, or
+/// `{"error": "...", "waiting": <bool>}` (`waiting`: the same again later
+/// may end otherwise).
+///
+/// Actions: `terms`; `buy` `{package, method: cashu|bolt11|onchain, token?,
+/// add?}`; `order` `{order, waited?}`; `new_key` `{order}`; `package`;
+/// `members` `{add?: [..], remove?: [..]}`; `join`; `leave`; `key` (the key
+/// kept for the package used here, to be shown).
+pub fn shop_json(
+    action: &str,
+    npub: &str,
+    port: u16,
+    params_json: &str,
+    dir: &str,
+    timeout: Duration,
+) -> String {
+    use crate::shop::{Answer, Failed, Kept, Shop, Stop};
+    let error = |said: String, waiting: bool| {
+        serde_json::json!({ "error": said, "waiting": waiting }).to_string()
+    };
+    let Some(link) = lock(&ENGINE).as_ref().map(|e| e.mesh.clone()) else {
+        return error("not connected".into(), false);
+    };
+    let (npub, address) = match crate::config::resolve_npub(npub) {
+        Ok(v) => v,
+        Err(e) => return error(e, false),
+    };
+    let Ok(addr) = address.parse::<std::net::Ipv6Addr>() else {
+        return error(format!("bad mesh address {address}"), false);
+    };
+    if port == 0 || dir.is_empty() {
+        return error("bad port or directory".into(), false);
+    }
+    let params: serde_json::Value = match params_json.trim() {
+        "" => serde_json::json!({}),
+        text => match serde_json::from_str(text) {
+            Ok(v) => v,
+            Err(e) => return error(format!("bad params: {e}"), false),
+        },
+    };
+    // The service answers to its own name only.
+    let host = vec![("Host".to_string(), format!("{npub}.fips:{port}"))];
+    let ask = |method: &str,
+               path: &str,
+               body: Option<&serde_json::Value>|
+     -> Result<Answer, Failed> {
+        let method = crate::meshhttp::Method::named(method)
+            .ok_or_else(|| Failed::NotSent("bad method".into()))?;
+        let body = body.map(|b| b.to_string()).unwrap_or_default();
+        let answered = crate::meshhttp::request(
+            &link,
+            method,
+            &npub,
+            (addr, port),
+            path,
+            &host,
+            body.as_bytes(),
+            timeout,
+        );
+        let response = answered.map_err(|e| match e.sent {
+            false => Failed::NotSent(e.message),
+            true => Failed::NotKnown(e.message),
+        })?;
+        match serde_json::from_slice::<serde_json::Value>(&response.body) {
+            Ok(body) if body.is_object() => Ok(Answer {
+                status: response.status,
+                body,
+            }),
+            _ if (400..500).contains(&response.status) => Err(Failed::Refused(format!(
+                "the exit refused, with {}, and not in its service's words: is this its payment service, at its own port?",
+                response.status
+            ))),
+            _ => Err(Failed::NotKnown(format!(
+                "the exit answered with {} and no JSON",
+                response.status
+            ))),
+        }
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let shop = Shop {
+        ask: &ask,
+        npub: &npub,
+        kept: Kept::at(std::path::Path::new(dir), &npub),
+        now,
+        pace: crate::shop::PACE,
+    };
+    let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
+    let done: Result<serde_json::Value, Stop> = match action {
+        "terms" => shop.terms(),
+        "buy" => shop.buy(
+            &string("package"),
+            &string("method"),
+            params["token"].as_str(),
+            params["add"].as_bool() == Some(true),
+        ),
+        "order" => shop.order(&string("order"), params["waited"].as_bool() == Some(true)),
+        "new_key" => shop
+            .new_key(&string("order"))
+            .map(|key| serde_json::json!({ "key": key })),
+        "package" => shop.package(None),
+        "members" => shop.package(Some(&params)),
+        "join" => shop.join(),
+        "leave" => shop.leave(),
+        "key" => Ok(match shop.kept.key() {
+            Some((package, key)) => serde_json::json!({ "package": package, "key": key }),
+            None => serde_json::json!({ "package": null, "key": null }),
+        }),
+        other => Err(Stop {
+            said: format!("no such action: {other:.40}"),
+            waiting: false,
+        }),
+    };
+    match done {
+        Ok(v) => v.to_string(),
+        Err(stop) => error(stop.said, stop.waiting),
+    }
+}
+
 /// `GET http://[<npub's address>]:<port><path>` over the mesh, from inside
 /// the process: [`mesh_http_json`] with nothing to send.
 pub fn mesh_http_get_json(

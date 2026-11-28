@@ -340,6 +340,40 @@ pub extern "system" fn Java_org_fips_android_FipsNative_meshHttpRequest(
     to_jstring(&env, &json)
 }
 
+/// `shop(action, npub, port, paramsJson, dir, timeoutMs)` → see
+/// [`crate::engine::shop_json`]. Blocking; call off the main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_shop(
+    mut env: JNIEnv,
+    _class: JClass,
+    action: JString,
+    npub: JString,
+    port: jint,
+    params_json: JString,
+    dir: JString,
+    timeout_ms: jint,
+) -> jstring {
+    let action = from_jstring(&mut env, &action);
+    let npub = from_jstring(&mut env, &npub);
+    let dir = from_jstring(&mut env, &dir);
+    // A token goes to the exit as it is: read as the text it is.
+    let Some(params) = jstring_text(&mut env, &params_json) else {
+        let unread =
+            serde_json::json!({ "error": "the request could not be read", "waiting": false });
+        return to_jstring(&env, &unread.to_string());
+    };
+    let port = u16::try_from(port).unwrap_or(0);
+    let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 120_000) as u64);
+    let json = std::panic::catch_unwind(|| {
+        crate::engine::shop_json(&action, &npub, port, &params, &dir, timeout)
+    })
+    .unwrap_or_else(|_| {
+        // What became of a request is not known after a panic.
+        serde_json::json!({ "error": "panic in shop", "waiting": true }).to_string()
+    });
+    to_jstring(&env, &json)
+}
+
 /// `query(command, paramsJson)` → any snapshot-served `show_*` result.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_fips_android_FipsNative_query(

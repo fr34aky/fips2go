@@ -66,7 +66,12 @@ usable on a device you also use for everything else.
   allow-list. It can also be run open, for any fips node
   (internet access only; the operator's choice). Exits can announce
   themselves on Nostr, and the app can search for them (Internet route →
-  *Find exit nodes*), on mesh relays even with no internet of its own. Their DNS goes to the exit's resolver and nowhere else, and if
+  *Find exit nodes*), on mesh relays even with no internet of its own. A
+  paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
+  sells access in packages: *Buy* opens its terms, and a package is paid
+  with a Cashu token pasted from a wallet, or a Lightning invoice or a
+  bitcoin address paid from one — the app holds no money. The package's
+  key, which manages who is in it, is kept in the app. Their DNS goes to the exit's resolver and nowhere else, and if
   the exit cannot be reached, traffic is blocked rather than sent out through
   the phone. IPv4 only: IPv6 internet traffic is refused at once, so apps
   fall back to IPv4. Mesh traffic never goes through the exit. The same

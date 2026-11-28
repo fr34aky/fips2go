@@ -116,6 +116,20 @@ object FipsNative {
     ): String
 
     /**
+     * Something asked of a paid exit's payment service (`shim/src/shop.rs`):
+     * [action] with [paramsJson], at the exit [npub] whose service listens on
+     * [port], keeping orders and package keys in [dir] (the app's own files).
+     * Actions: `terms`; `buy` `{package, method: cashu|bolt11|onchain, token?,
+     * add?}`; `order` `{order, waited?}`; `new_key` `{order}`; `package`;
+     * `members` `{add?, remove?}`; `join`; `leave`; `key`. Returns the
+     * action's JSON, or `{"error": "...", "waiting": <bool>}`. Blocking (each
+     * request up to [timeoutMs]) — call off the main thread.
+     */
+    external fun shop(
+        action: String, npub: String, port: Int, paramsJson: String, dir: String, timeoutMs: Int,
+    ): String
+
+    /**
      * Can the selected exit be used right now? Two pings to it through the
      * node: a small one, and one that is a full-size mesh packet (1280
      * bytes). Returns `{"exit": npub | null, "reachable": bool, "full_size":

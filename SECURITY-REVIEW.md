@@ -102,6 +102,27 @@ Everything crosses JNI as JSON strings.
    country asked for goes to no relay (none indexes the tag); with one, each
    relay is asked for up to 2000 adverts instead of 400, still at most
    2000 read in all.
+10. **A paid exit's payment service** (only from the purchase screen,
+   `ShopActivity`): JSON answers over the in-process HTTP client, from the
+   exit's fips address at the port its advert names (5170 otherwise),
+   asked by its name (`<npub>.fips:<port>`); read in `shim/src/shop.rs`.
+   The exit is the untrusted side: it says what an order costs and what is
+   to be paid. Before anything is shown to be paid, `shop.rs` checks as
+   fips-exit's own command line does: the terms' version, the exit's npub
+   in its own terms, the order's price against the price the terms named
+   (or the one written down when it was made), that it waits to be paid
+   and is paid the way that was asked, the amount written in a Lightning
+   invoice (its human part, which its signature covers; the signature is
+   not checked here, the paying wallet checks it), and the form of an
+   address. Whom an invoice or an address pays is the exit's word and
+   cannot be checked. Operator text is tidied to one line with nothing
+   hidden; nothing the exit says names a file (the kept file is named by
+   the npub, an order's name goes into a path only as `o` and 16 hex
+   digits). A pasted token goes to that exit only, read as the text it is,
+   24 KiB at the most. The app holds no money; a package's key, which
+   manages the package, is kept in the app's private files
+   (`files/shop/<npub>.json`) and shown when asked, as fips-exit-pay keeps
+   it on a Linux node.
 
 ## Things that would be serious in this codebase
 
