@@ -57,6 +57,71 @@ pub const PACE: Duration = Duration::from_secs(2);
 static KEPT: Mutex<()> = Mutex::new(());
 /// Each write of what is kept goes to a file of its own first.
 static WRITES: AtomicU64 = AtomicU64::new(0);
+/// Where the comparison of the exit's count with this phone's began, for
+/// each exit: see [`meter`].
+static METERS: Mutex<Vec<(String, Meter)>> = Mutex::new(Vec::new());
+
+/// The start of a comparison: the package, what the exit said was left of
+/// it, what this phone had counted then, and when.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Meter {
+    pub package: String,
+    pub left: u64,
+    pub counted: u64,
+    /// The start of this phone's count, so that a count begun again (the
+    /// exit selected anew, the node restarted) begins the comparison anew.
+    pub counting_since: u64,
+    pub at: u64,
+}
+
+/// The exit's count beside this phone's, for the package `package` of which
+/// the exit says `left` is left, where this phone has counted `counted`
+/// bytes to and from this exit since `counting_since`. The first time, or
+/// once the package was topped up (more left than before), or the count
+/// begun again, it begins here: from then on what the exit says was used
+/// is the difference in what is left, and what this phone counted the
+/// difference in its count. `meters` holds where each began.
+pub fn meter(
+    meters: &mut Vec<(String, Meter)>,
+    npub: &str,
+    package: &str,
+    left: u64,
+    counted: u64,
+    counting_since: u64,
+    now: u64,
+) -> Value {
+    let fresh = Meter {
+        package: package.to_string(),
+        left,
+        counted,
+        counting_since,
+        at: now,
+    };
+    let at = meters.iter().position(|(n, _)| n == npub);
+    let began = match at.map(|at| &meters[at].1) {
+        Some(m)
+            if m.package == package
+                && m.counting_since == counting_since
+                && left <= m.left
+                && counted >= m.counted =>
+        {
+            m.clone()
+        }
+        _ => {
+            match at {
+                Some(at) => meters[at].1 = fresh.clone(),
+                None => meters.push((npub.to_string(), fresh.clone())),
+            }
+            fresh
+        }
+    };
+    json!({
+        "since": began.at,
+        "exit_used": began.left - left,
+        "phone_counted": counted - began.counted,
+    })
+}
+
 /// The states an order is in, as the service writes them.
 const STATES: [&str; 4] = ["waiting", "checking", "paid", "expired"];
 
@@ -456,7 +521,10 @@ impl Shop<'_> {
 
     /// The terms, for a screen: what it sells, for how much, how it is paid,
     /// and what this node has there. And the package whose key is kept.
-    pub fn terms(&self) -> Result<Value, Stop> {
+    /// `counted`: this phone's count of what it sent to this exit and had
+    /// from it, and since when, where this exit is the one selected: put
+    /// beside the exit's ([`meter`]).
+    pub fn terms(&self, counted: Option<(u64, u64)>) -> Result<Value, Stop> {
         let terms = self.terms_of()?;
         let exit = &terms["exit"];
         let packages: Vec<Value> = terms["packages"]
@@ -525,6 +593,15 @@ impl Shop<'_> {
             "methods": methods,
             "mints": mints,
             "you": { "address": text(you, "address", 45), "package": package },
+            "meter": match (&package, counted) {
+                (Some(p), Some((counted, since))) if is_package_id(p["id"].as_str().unwrap_or_default()) => {
+                    let mut meters = METERS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                    let id = p["id"].as_str().unwrap_or_default();
+                    let left = p["bytes_left"].as_u64().unwrap_or(0);
+                    meter(&mut meters, self.npub, id, left, counted, since, self.now)
+                }
+                _ => Value::Null,
+            },
             "kept": self.kept.key().map(|(package, _)| package),
         }))
     }
@@ -1007,7 +1084,7 @@ mod tests {
     #[test]
     fn the_terms_are_the_exits_own_and_tidied() {
         let shown = with("terms", vec![ok(200, terms())], |shop, _| {
-            shop.terms().unwrap()
+            shop.terms(None).unwrap()
         });
         assert_eq!(shown["exit"]["name"], "An exit", "nothing hidden in a name");
         assert_eq!(shown["exit"]["country"], "DE");
@@ -1023,13 +1100,13 @@ mod tests {
         let mut other = terms();
         other["exit"]["npub"] = json!("npub1other");
         let refused = with("terms-other", vec![ok(200, other)], |shop, _| {
-            shop.terms().unwrap_err()
+            shop.terms(None).unwrap_err()
         });
         assert!(refused.said.contains("another exit"), "{}", refused.said);
         let mut newer = terms();
         newer["version"] = json!(2);
         let refused = with("terms-newer", vec![ok(200, newer)], |shop, _| {
-            shop.terms().unwrap_err()
+            shop.terms(None).unwrap_err()
         });
         assert!(refused.said.contains("does not know"), "{}", refused.said);
         let refused = with(
@@ -1038,7 +1115,7 @@ mod tests {
                 503,
                 json!({ "error": "The exit is down.", "code": "exit-down" }),
             )],
-            |shop, _| shop.terms().unwrap_err(),
+            |shop, _| shop.terms(None).unwrap_err(),
         );
         assert_eq!(refused.said, "The exit is down. (exit-down)");
     }
@@ -1395,7 +1472,7 @@ mod tests {
             { "id": "big\u{200b}", "bytes": 1_000_000_000, "sat": 1, "days": 30 },
             { "id": "small", "bytes": 10_000_000, "sat": 64, "days": 1 },
         ]);
-        let shown = with("dup", vec![ok(200, t)], |shop, _| shop.terms().unwrap());
+        let shown = with("dup", vec![ok(200, t)], |shop, _| shop.terms(None).unwrap());
         let ids: Vec<(&str, u64)> = shown["packages"]
             .as_array()
             .unwrap()
@@ -1485,5 +1562,60 @@ mod tests {
             Some((PACKAGE.to_string(), KEY.to_string()))
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The exit's count beside this phone's: from where it began, and begun
+    /// again where they can no longer be compared.
+    #[test]
+    fn the_exits_count_is_put_beside_this_phones() {
+        let mut meters = Vec::new();
+        let m =
+            |meters: &mut Vec<(String, Meter)>,
+             package: &str,
+             left: u64,
+             counted: u64,
+             since: u64,
+             now: u64| { meter(meters, NPUB, package, left, counted, since, now) };
+        let first = m(&mut meters, PACKAGE, 10_000_000, 500, 100, NOW);
+        assert_eq!(
+            first,
+            json!({ "since": NOW, "exit_used": 0, "phone_counted": 0 })
+        );
+        let later = m(&mut meters, PACKAGE, 9_000_000, 1_000_400, 100, NOW + 60);
+        assert_eq!(
+            later,
+            json!({ "since": NOW, "exit_used": 1_000_000, "phone_counted": 999_900 })
+        );
+        // Topped up: more left than before. Begun again.
+        let topped = m(&mut meters, PACKAGE, 19_000_000, 1_000_400, 100, NOW + 120);
+        assert_eq!(
+            topped,
+            json!({ "since": NOW + 120, "exit_used": 0, "phone_counted": 0 })
+        );
+        // This phone's count begun again (a restart): begun again.
+        let restarted = m(&mut meters, PACKAGE, 18_000_000, 10, 200, NOW + 180);
+        assert_eq!(restarted["since"], NOW + 180);
+        // Another package: begun again; another exit has its own.
+        assert_eq!(
+            m(&mut meters, "p00000000000000aa", 5, 20, 200, NOW + 240)["since"],
+            NOW + 240
+        );
+        assert_eq!(
+            meter(&mut meters, "npub1other", PACKAGE, 5, 20, 200, NOW + 300)["since"],
+            NOW + 300
+        );
+        assert_eq!(meters.len(), 2);
+        // In the terms, where this exit is the one counted for.
+        let mut t = terms();
+        t["you"]["package"] =
+            json!({ "id": PACKAGE, "standing": "live", "bytes_left": 7, "members": 1 });
+        let shown = with("meter", vec![ok(200, t.clone())], |shop, _| {
+            shop.terms(Some((42, 7))).unwrap()
+        });
+        assert_eq!(shown["meter"]["exit_used"], 0);
+        let shown = with("meter-none", vec![ok(200, t)], |shop, _| {
+            shop.terms(None).unwrap()
+        });
+        assert!(shown["meter"].is_null());
     }
 }

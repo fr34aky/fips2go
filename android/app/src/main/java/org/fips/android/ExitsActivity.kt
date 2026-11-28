@@ -250,18 +250,7 @@ class ExitsActivity : AppCompatActivity() {
     private fun sat(msat: Long): String =
         "${java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()} sat"
 
-    /** Bytes in the decimal units a price counts in. */
-    private fun bytes(n: Long): String {
-        val units = listOf(1_000_000_000_000L to "TB", 1_000_000_000L to "GB", 1_000_000L to "MB", 1_000L to "kB")
-        for ((size, unit) in units) {
-            if (n >= size) {
-                val whole = n / size
-                val tenth = n % size * 10 / size
-                return if (tenth == 0L) "$whole $unit" else "$whole.$tenth $unit"
-            }
-        }
-        return "$n bytes"
-    }
+    private fun bytes(n: Long) = Ui.bytes(n)
 
     private fun relayCount(mesh: Int, public: Int): String {
         val parts = listOfNotNull(

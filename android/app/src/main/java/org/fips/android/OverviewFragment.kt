@@ -430,7 +430,8 @@ class OverviewFragment : Fragment() {
                         "Through exit node ${label(live)} — it answers, but large packets " +
                             "are lost on the way, so pages will not load. The exit, or a " +
                             "node between it and this phone, needs a newer fips."
-                    else -> "Through exit node ${label(live)} — blocked if it cannot be reached."
+                    else -> "Through exit node ${label(live)} — blocked if it cannot be reached." +
+                        counted(status.optJSONObject("exit"))
                 }
             }
             stored != null ->
@@ -438,6 +439,21 @@ class OverviewFragment : Fragment() {
                     "${ConfigStore.exitLabel(stored)}…"
             else -> "Mesh apps use this phone's connection."
         }
+    }
+
+    /**
+     * What this phone sent through the exit and had from it in this run, as
+     * the exit counts it (`ExitSwitch::counted` in the shim): beside a paid
+     * exit's own figure on its purchase screen, a difference shows.
+     */
+    private fun counted(exit: JSONObject?): String {
+        exit ?: return ""
+        val sent = exit.optLong("sent")
+        val received = exit.optLong("received")
+        if (sent + received == 0L) return ""
+        val since = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+            .format(java.util.Date(exit.optLong("since") * 1000))
+        return "\nSince $since: ${Ui.bytes(sent)} sent through it, ${Ui.bytes(received)} received."
     }
 
     private fun updateMeshNames() {

@@ -313,6 +313,28 @@ pub struct ExitSwitch {
     reassembly: Mutex<Reassembly>,
     /// The number of the next outer packet that goes as fragments.
     fragment_id: AtomicU32,
+    /// What this phone sent to the current exit and had from it, as the
+    /// exit counts what it carries (fips-exit: an inner packet's length,
+    /// both ways): this phone's own figure beside the exit's, so that a
+    /// difference shows. Since the exit was selected in this run.
+    counted: Counted,
+}
+
+/// Bytes of inner packets, both ways, and since when.
+#[derive(Default)]
+struct Counted {
+    sent: AtomicU64,
+    received: AtomicU64,
+    since: AtomicU64,
+}
+
+/// What [`ExitSwitch::counted`] says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Counts {
+    pub sent: u64,
+    pub received: u64,
+    /// Unix seconds: since when.
+    pub since: u64,
 }
 
 impl ExitSwitch {
@@ -326,6 +348,7 @@ impl ExitSwitch {
             registered_at: AtomicU64::new(0),
             reassembly: Mutex::new(Reassembly::default()),
             fragment_id: AtomicU32::new(crate::meshhttp::random_u64() as u32),
+            counted: Counted::default(),
         }
     }
 
@@ -359,6 +382,10 @@ impl ExitSwitch {
                 // A flow opened through one exit is not answered by another.
                 self.flows.clear();
                 self.reassembly.lock().unwrap().clear();
+                // Counted for one exit, from when it was selected.
+                self.counted.sent.store(0, Ordering::Relaxed);
+                self.counted.received.store(0, Ordering::Relaxed);
+                self.counted.since.store(unix_secs(), Ordering::Relaxed);
                 match &route {
                     Some(r) => {
                         tracing::info!(exit = %r.npub, "internet traffic now goes through the exit node")
@@ -374,6 +401,16 @@ impl ExitSwitch {
             self.register(npub);
         }
         Ok(())
+    }
+
+    /// What this phone sent to the selected exit and had from it, in bytes
+    /// of inner packets, since it was selected in this run.
+    pub fn counted(&self) -> Counts {
+        Counts {
+            sent: self.counted.sent.load(Ordering::Relaxed),
+            received: self.counted.received.load(Ordering::Relaxed),
+            since: self.counted.since.load(Ordering::Relaxed),
+        }
     }
 
     /// The selected exit's npub, if any.
@@ -411,6 +448,9 @@ impl ExitSwitch {
         }
         let mut inner = packet.to_vec();
         clamp_mss(&mut inner, MSS_IPV4);
+        self.counted
+            .sent
+            .fetch_add(inner.len() as u64, Ordering::Relaxed);
         let outer = wrap(&inner, &self.ours, &route.addr);
         Outbound::Mesh(fragment::split(
             outer,
@@ -456,6 +496,11 @@ impl ExitSwitch {
         let Some(inner) = route.as_ref().and_then(|r| unwrap(packet, &r.addr)) else {
             return Inbound::Drop;
         };
+        // What the exit sent is what it counts, whether it is let in here
+        // or not.
+        self.counted
+            .received
+            .fetch_add(inner.len() as u64, Ordering::Relaxed);
         if inner[16..20] != self.inner || later_fragment(inner) || !self.admits(inner) {
             return Inbound::Drop;
         }
@@ -1134,6 +1179,43 @@ mod tests {
             Inbound::Held,
             "begun again, not completed"
         );
+    }
+
+    /// What the phone sent to the exit and had from it is counted as the
+    /// exit counts it: inner packets, both ways, replies it drops too, a
+    /// reply in fragments once; begun again when the exit changes.
+    #[test]
+    fn what_goes_to_and_comes_from_the_exit_is_counted() {
+        let s = selected();
+        let before = s.sw.counted();
+        assert_eq!((before.sent, before.received), (0, 0));
+        assert!(before.since > 0);
+        s.send(&quic(&s, 100));
+        // One that goes as two fragments: counted once, as the exit does.
+        assert!(matches!(s.sw.outbound(&quic(&s, 1280)), Outbound::Mesh(p) if p.len() == 2));
+        let mut l4 = udp(443, 50000);
+        l4.resize(1260, 0xcd);
+        let answer = ipv4(PROTO_UDP, SERVER, s.me, l4);
+        for f in fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 9) {
+            s.sw.inbound(&f);
+        }
+        // One nobody asked for: dropped here, and counted, since the exit
+        // counts what it sends.
+        let stray = ipv4(PROTO_UDP, SERVER, s.me, udp(443, 50999));
+        assert_eq!(s.reply(&stray), Inbound::Drop);
+        let now = s.sw.counted();
+        assert_eq!(
+            (now.sent, now.received),
+            (100 + 1280, 1280 + stray.len() as u64)
+        );
+        // Another node's packets are not this exit's.
+        let other = *fips::Identity::generate().address().as_bytes();
+        s.sw.inbound(&wrap(&answer, &other, &s.sw.ours));
+        assert_eq!(s.sw.counted().received, now.received);
+        // Another exit: counted from then on.
+        s.sw.set(None).unwrap();
+        s.sw.set(Some(&s.npub)).unwrap();
+        assert_eq!((s.sw.counted().sent, s.sw.counted().received), (0, 0));
     }
 
     #[test]
