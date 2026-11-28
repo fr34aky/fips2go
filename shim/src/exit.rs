@@ -34,7 +34,7 @@ use std::sync::{Mutex, RwLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use crate::filter::{FlowKey, FlowTable};
-use crate::fragment::{self, Reassembly};
+use crate::fragment::{self, Added, Reassembly};
 
 /// IPv6 next header for an encapsulated IPv4 packet.
 pub const IPPROTO_IPIP: u8 = 4;
@@ -427,18 +427,24 @@ impl ExitSwitch {
         // that is not the exit's, dropped.
         let whole;
         let packet = if fragment::is_fragment_of(packet, IPPROTO_IPIP) {
+            // The route stays read while the fragment is kept: a switch of
+            // exits, which empties what is kept, cannot come in between and
+            // leave the fragment of the exit before behind.
             let route = self.route.read().unwrap();
             if route.as_ref().is_none_or(|r| packet[8..24] != r.addr) {
                 return Inbound::Drop;
             }
-            drop(route);
             let put_together = self.reassembly.lock().unwrap().add(packet, Instant::now());
+            drop(route);
             match put_together {
-                Some(packet) => {
+                Added::Whole(packet) => {
                     whole = packet;
                     &whole[..]
                 }
-                None => return Inbound::Held,
+                Added::Waiting => return Inbound::Held,
+                // No good, or at odds with what came of its datagram before,
+                // which is dropped with it.
+                Added::Refused => return Inbound::Drop,
             }
         } else {
             packet
@@ -1040,8 +1046,10 @@ mod tests {
             // with the app's IPv4 packet in it unchanged.
             let mut r = Reassembly::default();
             let now = Instant::now();
-            assert_eq!(r.add(&packets[0], now), None);
-            let whole = r.add(&packets[1], now).unwrap();
+            assert_eq!(r.add(&packets[0], now), Added::Waiting);
+            let Added::Whole(whole) = r.add(&packets[1], now) else {
+                panic!("not put together")
+            };
             assert_eq!(whole, wrap(&app, &s.sw.ours, &s.exit), "{len}");
             // The next one is numbered otherwise.
             let Outbound::Mesh(again) = s.sw.outbound(&app) else {
@@ -1093,8 +1101,12 @@ mod tests {
         }
         assert_eq!(
             s.sw.reassembly.lock().unwrap().add(&app, Instant::now()),
-            None
+            Added::Refused
         );
+        // A fragment from the exit that is no good is dropped, not held.
+        let mut bad = fragment::split(wrap(&answer, &s.exit, &s.sw.ours), 83).remove(0);
+        bad[4..6].copy_from_slice(&2000u16.to_be_bytes());
+        assert_eq!(s.sw.inbound(&bad), Inbound::Drop);
         let none = switch();
         for f in fragment::split(wrap(&answer, &none.exit, &none.sw.ours), 81) {
             assert_eq!(none.sw.inbound(&f), Inbound::Drop);

@@ -238,11 +238,16 @@ mesh, which never goes through the exit.
   (`fd00::/8`, `.fips` names) never does.
 - Each packet is wrapped in an IPv6 packet, plain IP-in-IPv6 with **no tunnel
   header**: source = the phone's fips address, destination = the exit's, hop
-  limit 64, **no extension headers**. An IPv4 packet is **next header 4**
-  (Linux `ip6tnl` mode `ipip6` with `encaplimit none`). Next header 41 is left
+  limit 64, **no extension headers but a Fragment header**. An IPv4 packet is
+  **next header 4** (Linux `ip6tnl` mode `ipip6` with `encaplimit none`). One
+  of 1241 to 1280 bytes does not fit a 1280-byte mesh packet once wrapped,
+  and the phone sends the outer packet as two fragments (RFC 2473 §7.1),
+  which the exit's kernel puts together before `ip6tnl` sees it: an exit
+  written from this contract must not drop next header 44. Next header 41 is left
   for IPv6; this version of the app sends none and refuses IPv6 internet
   traffic on the phone with ICMPv6 "administratively prohibited", so apps fall
-  back to IPv4 at once. Replies come back the same way.
+  back to IPv4 at once. Replies come back the same way, and may come as two
+  fragments of the outer packet: the phone puts them together.
 - The inner IPv4 source is the phone's **inner address**, derived from its
   npub, so nothing is negotiated and two phones never collide in the NAT:
 
@@ -274,17 +279,25 @@ mesh, which never goes through the exit.
 
 ## Limits
 
-- **Packets over 1240 bytes that are not TCP are lost**, in both directions.
-  A Linux `ip6tnl` does not fragment the outer packet, so an inner packet that
-  does not fit a 1280-byte mesh packet once wrapped is dropped. TCP is clamped
-  to fit; QUIC and other UDP at 1241–1280 bytes are not (QUIC starts at 1200
-  bytes, and implementations that probe for a larger size fall back). The
-  container is meant to move to `fips-exit`'s daemon, which fragments the
-  outer packet (RFC 2473 §7.1), once that is public.
-- **A fragmented reply never arrives.** The phone reads the ports of a
+- **Replies over 1240 bytes that are not TCP are lost** on the way to the
+  phone. A Linux `ip6tnl` does not fragment the outer packet, so an inner
+  packet that does not fit a 1280-byte mesh packet once wrapped is dropped.
+  TCP is clamped to fit; QUIC and other UDP at 1241–1280 bytes are not (QUIC
+  starts at 1200 bytes, and implementations that probe for a larger size fall
+  back). The other way it works: the phone fragments the outer packet, and
+  the container's kernel puts it together. `fips-exit`'s daemon fragments the
+  outer packet both ways (RFC 2473 §7.1), and the phone puts its replies
+  together.
+- **A reply the far server fragmented never arrives.** That is the *inner*
+  IPv4 packet in pieces, not the outer one. The phone reads the ports of a
   reply to match it to a flow an app opened, and only the first fragment
   carries them, so later fragments are dropped. In practice this is the same
-  limit: a reply the exit had to fragment was over 1240 bytes.
+  limit: such a reply was over the path's MTU somewhere, which is more than
+  the tunnel carries.
+- **A mesh path to the exit narrower than 1280 bytes** (fips's IPv6 MTU is
+  less where the link's transport MTU is) loses what does not fit it: a
+  fragment of 1280 bytes as much as a TCP segment of the clamped size. The
+  phone sizes both for 1280, the least IPv6 allows.
 
 ## Files
 

@@ -17,6 +17,12 @@
 //! drop their datagram (RFC 5722); an exact duplicate is ignored. Only a
 //! Fragment header straight after the IPv6 header is read: nothing that
 //! sends this traffic puts another extension header before it.
+//!
+//! Fragments are cut for a mesh packet of 1280 bytes, the least IPv6 allows,
+//! as the exit path's TCP clamp is ([`crate::exit::MSS_IPV4`]). A mesh path
+//! narrower than that (fips's IPv6 MTU is less where a link's transport MTU
+//! is) loses what does not fit it, a first fragment as much as a TCP
+//! segment: fips learns that width, and nothing here can read it.
 
 use std::time::{Duration, Instant};
 
@@ -114,9 +120,11 @@ pub fn split(packet: Vec<u8>, id: u32) -> Vec<Vec<u8>> {
     out
 }
 
-/// One datagram being put together.
+/// One datagram being put together: by its source, destination and number
+/// (RFC 8200 section 4.5).
 struct Pending {
     source: [u8; 16],
+    destination: [u8; 16],
     id: u32,
     next: u8,
     /// The IPv6 header of the first fragment that arrived, for the packet
@@ -139,8 +147,14 @@ impl Pending {
         if piece.next != self.next {
             return false;
         }
-        if self.have.contains(&(start, end)) && self.data[start..end] == *piece.data {
-            return true; // an exact duplicate: nothing to do
+        // An exact duplicate: the same bytes in the same place, and the same
+        // word on whether more follow. Nothing to do.
+        let says_last = !piece.more;
+        if self.have.contains(&(start, end))
+            && self.data[start..end] == *piece.data
+            && says_last == (self.total == Some(end))
+        {
+            return true;
         }
         if self.have.iter().any(|&(a, b)| start < b && a < end) {
             return false;
@@ -196,20 +210,31 @@ pub struct Reassembly {
     pending: Vec<Pending>,
 }
 
+/// What became of a fragment.
+#[derive(Debug, PartialEq)]
+pub enum Added {
+    /// It completed its datagram: here as one IPv6 packet with no Fragment
+    /// header.
+    Whole(Vec<u8>),
+    /// Kept, until the rest of its datagram arrives.
+    Waiting,
+    /// No good: not a fragment that can be read, or one that disagrees with
+    /// what arrived of its datagram before, which is then dropped too.
+    Refused,
+}
+
 impl Reassembly {
-    /// Take the fragment `packet` at `now`. The datagram it completes, as
-    /// one IPv6 packet with no Fragment header; `None` while one is not
-    /// complete, or for a fragment that is no good (and then its datagram
-    /// is dropped too where it was one already begun).
-    pub fn add(&mut self, packet: &[u8], now: Instant) -> Option<Vec<u8>> {
+    /// Take the fragment `packet` at `now`.
+    pub fn add(&mut self, packet: &[u8], now: Instant) -> Added {
         self.pending
             .retain(|pending| now.saturating_duration_since(pending.began) < TIMEOUT);
-        let source: [u8; 16] = packet.get(8..24)?.try_into().ok()?;
         let Some(piece) = piece(packet) else {
             // Of what datagram it was cannot be read safely: none is
             // dropped for it, and it is not kept.
-            return None;
+            return Added::Refused;
         };
+        let source: [u8; 16] = packet[8..24].try_into().unwrap_or_default();
+        let destination: [u8; 16] = packet[24..40].try_into().unwrap_or_default();
         // A datagram in one fragment: nothing to put together.
         if piece.offset == 0 && !piece.more {
             let mut whole = Vec::with_capacity(IPV6_HEADER + piece.data.len());
@@ -218,24 +243,26 @@ impl Reassembly {
             whole.push(piece.next);
             whole.extend_from_slice(&packet[7..IPV6_HEADER]);
             whole.extend_from_slice(piece.data);
-            return Some(whole);
+            return Added::Whole(whole);
         }
-        let at = match self
-            .pending
-            .iter()
-            .position(|pending| pending.source == source && pending.id == piece.id)
-        {
+        let at = match self.pending.iter().position(|pending| {
+            pending.source == source && pending.destination == destination && pending.id == piece.id
+        }) {
             Some(at) => at,
             None => {
                 if self.pending.len() >= MAX_PENDING {
                     // The oldest makes room: it is the likeliest to be lost.
                     self.pending.remove(0);
                 }
+                let Ok(header) = packet[..IPV6_HEADER].try_into() else {
+                    return Added::Refused;
+                };
                 self.pending.push(Pending {
                     source,
+                    destination,
                     id: piece.id,
                     next: piece.next,
-                    header: packet[..IPV6_HEADER].try_into().ok()?,
+                    header,
                     data: Vec::new(),
                     have: Vec::new(),
                     total: None,
@@ -246,11 +273,13 @@ impl Reassembly {
         };
         if !self.pending[at].take(&piece) {
             self.pending.remove(at);
-            return None;
+            return Added::Refused;
         }
-        let whole = self.pending[at].whole()?;
+        let Some(whole) = self.pending[at].whole() else {
+            return Added::Waiting;
+        };
         self.pending.remove(at);
-        Some(whole)
+        Added::Whole(whole)
     }
 
     /// Forget everything being put together: the exit changed.
@@ -343,8 +372,8 @@ mod tests {
             // And they are put together again into what was split.
             let mut r = Reassembly::default();
             let now = Instant::now();
-            assert_eq!(r.add(&fragments[1], now), None);
-            assert_eq!(r.add(&fragments[0], now), Some(whole));
+            assert_eq!(r.add(&fragments[1], now), Added::Waiting);
+            assert_eq!(r.add(&fragments[0], now), Added::Whole(whole));
             assert_eq!(r.len(), 0);
         }
     }
@@ -371,8 +400,10 @@ mod tests {
         assert_eq!((inner.len(), first.len(), second.len()), (1280, 1280, 96));
         let mut r = Reassembly::default();
         let now = Instant::now();
-        assert_eq!(r.add(first, now), None);
-        let whole = r.add(second, now).unwrap();
+        assert_eq!(r.add(first, now), Added::Waiting);
+        let Added::Whole(whole) = r.add(second, now) else {
+            panic!("not put together")
+        };
         assert_eq!((whole[6], &whole[IPV6_HEADER..]), (4, &inner[..]));
         assert_eq!(&whole[8..40], &first[8..40]);
         let ours = split(whole, 1);
@@ -396,21 +427,33 @@ mod tests {
         for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0], [2, 0, 1]] {
             let mut r = Reassembly::default();
             for &n in &order[..2] {
-                assert_eq!(r.add(&parts[n], now), None);
-                assert_eq!(r.add(&parts[n], now), None, "the same again");
+                assert_eq!(r.add(&parts[n], now), Added::Waiting);
+                assert_eq!(r.add(&parts[n], now), Added::Waiting, "the same again");
             }
             assert_eq!(
                 r.add(&parts[order[2]], now),
-                Some(whole.clone()),
+                Added::Whole(whole.clone()),
                 "{order:?}"
             );
             assert_eq!(r.len(), 0);
         }
+        // One fragment that is all of it, even with a number that a
+        // datagram being put together has (RFC 6946).
+        let mut r = Reassembly::default();
+        assert_eq!(
+            r.add(&fragment(&whole, 2, 0, 512, true), now),
+            Added::Waiting
+        );
+        assert_eq!(
+            r.add(&fragment(&whole, 2, 0, 1264, false), now),
+            Added::Whole(whole.clone())
+        );
+        assert_eq!(r.len(), 1, "the other is left as it was");
         // One fragment that is all of it.
         let mut r = Reassembly::default();
         assert_eq!(
             r.add(&fragment(&whole, 2, 0, 1264, false), now),
-            Some(whole)
+            Added::Whole(whole)
         );
         assert_eq!(r.len(), 0);
     }
@@ -423,12 +466,22 @@ mod tests {
         let last = fragment(&whole, 1, 1024, 240, false);
         let mut changed = first.clone();
         *changed.last_mut().unwrap() ^= 1;
-        let cases: [(&str, Vec<Vec<u8>>); 4] = [
+        let cases: [(&str, Vec<Vec<u8>>); 5] = [
             (
                 "one that overlaps it",
                 vec![fragment(&whole, 1, 256, 512, true)],
             ),
             ("the same place, other bytes", vec![changed]),
+            // The same bytes in the same place again, saying it is the
+            // last where it said more follow. (One at offset 0 that says so
+            // is a datagram of its own, RFC 6946: taken apart from this.)
+            (
+                "the same, but last",
+                vec![
+                    fragment(&whole, 1, 512, 512, true),
+                    fragment(&whole, 1, 512, 512, false),
+                ],
+            ),
             // A last fragment, and another last one that ends elsewhere.
             (
                 "two ends",
@@ -445,19 +498,24 @@ mod tests {
         ];
         for (what, later) in cases {
             let mut r = Reassembly::default();
-            assert_eq!(r.add(&first, now), None);
-            for packet in &later {
-                assert_eq!(r.add(packet, now), None, "{what}");
+            assert_eq!(r.add(&first, now), Added::Waiting);
+            for (n, packet) in later.iter().enumerate() {
+                let expected = if n + 1 == later.len() {
+                    Added::Refused
+                } else {
+                    Added::Waiting
+                };
+                assert_eq!(r.add(packet, now), expected, "{what}");
             }
             assert_eq!(r.len(), 0, "{what}: dropped");
             // What comes of it afterwards is a datagram of its own, which
             // never completes: what arrived before is gone.
             assert_eq!(
                 r.add(&fragment(&whole, 1, 512, 512, true), now),
-                None,
+                Added::Waiting,
                 "{what}"
             );
-            assert_eq!(r.add(&last, now), None, "{what}");
+            assert_eq!(r.add(&last, now), Added::Waiting, "{what}");
             assert_eq!(r.len(), 1, "{what}");
         }
     }
@@ -470,18 +528,21 @@ mod tests {
         // Past the largest datagram.
         let mut far = fragment(&whole, 1, 1024, 256, false);
         far[42..44].copy_from_slice(&(((1032 / 8) as u16) << 3).to_be_bytes());
-        assert_eq!(r.add(&far, now), None);
+        assert_eq!(r.add(&far, now), Added::Refused);
         // Not a multiple of 8, and not the last.
-        assert_eq!(r.add(&fragment(&whole, 1, 0, 100, true), now), None);
+        assert_eq!(
+            r.add(&fragment(&whole, 1, 0, 100, true), now),
+            Added::Refused
+        );
         // Empty, and not the last.
-        assert_eq!(r.add(&fragment(&whole, 1, 0, 0, true), now), None);
+        assert_eq!(r.add(&fragment(&whole, 1, 0, 0, true), now), Added::Refused);
         // A payload length past the packet; and a packet too short.
         let mut long = fragment(&whole, 1, 0, 512, true);
         long[4..6].copy_from_slice(&2000u16.to_be_bytes());
-        assert_eq!(r.add(&long, now), None);
-        assert_eq!(r.add(&long[..44], now), None);
+        assert_eq!(r.add(&long, now), Added::Refused);
+        assert_eq!(r.add(&long[..44], now), Added::Refused);
         // Not a fragment at all.
-        assert_eq!(r.add(&whole, now), None);
+        assert_eq!(r.add(&whole, now), Added::Refused);
         assert_eq!(r.len(), 0);
         assert!(is_fragment_of(&fragment(&whole, 1, 0, 512, true), 4));
         assert!(!is_fragment_of(&fragment(&whole, 1, 0, 512, true), 41));
@@ -493,32 +554,54 @@ mod tests {
         let whole = datagram(1264);
         let now = Instant::now();
         let mut r = Reassembly::default();
-        assert_eq!(r.add(&fragment(&whole, 1, 0, 1024, true), now), None);
+        assert_eq!(
+            r.add(&fragment(&whole, 1, 0, 1024, true), now),
+            Added::Waiting
+        );
         // Its last part arrives too late: it is a datagram of its own then.
         let late = now + TIMEOUT;
-        assert_eq!(r.add(&fragment(&whole, 1, 1024, 240, false), late), None);
+        assert_eq!(
+            r.add(&fragment(&whole, 1, 1024, 240, false), late),
+            Added::Waiting
+        );
         assert_eq!(r.len(), 1);
         // Many begun at once: the oldest give way.
         let mut r = Reassembly::default();
         for id in 0..20 {
-            assert_eq!(r.add(&fragment(&whole, id, 0, 1024, true), now), None);
+            assert_eq!(
+                r.add(&fragment(&whole, id, 0, 1024, true), now),
+                Added::Waiting
+            );
         }
         assert_eq!(r.len(), MAX_PENDING);
         assert_eq!(
             r.add(&fragment(&whole, 0, 1024, 240, false), now),
-            None,
+            Added::Waiting,
             "given way"
         );
         assert_eq!(
             r.add(&fragment(&whole, 19, 1024, 240, false), now),
-            Some(whole.clone())
+            Added::Whole(whole.clone())
         );
+        // To another destination, the same number is another datagram too.
+        let mut elsewhere = fragment(&whole, 6, 1024, 240, false);
+        elsewhere[24] = 0xfc;
+        let mut r = Reassembly::default();
+        assert_eq!(
+            r.add(&fragment(&whole, 6, 0, 1024, true), now),
+            Added::Waiting
+        );
+        assert_eq!(r.add(&elsewhere, now), Added::Waiting);
+        assert_eq!(r.len(), 2);
         // Of another sender, the same number is another datagram.
         let mut other = fragment(&whole, 5, 1024, 240, false);
         other[8] = 0xfc;
         let mut r = Reassembly::default();
-        assert_eq!(r.add(&fragment(&whole, 5, 0, 1024, true), now), None);
-        assert_eq!(r.add(&other, now), None);
+        assert_eq!(
+            r.add(&fragment(&whole, 5, 0, 1024, true), now),
+            Added::Waiting
+        );
+        assert_eq!(r.add(&other, now), Added::Waiting);
         assert_eq!(r.len(), 2);
         r.clear();
         assert_eq!(r.len(), 0);
