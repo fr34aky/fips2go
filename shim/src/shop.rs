@@ -29,6 +29,9 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use fips_exit_proto as proto;
 use serde_json::{Value, json};
@@ -46,6 +49,16 @@ const KEYS: usize = 32;
 const TRIES: usize = 4;
 /// A package's members a request names, at the most.
 const MEMBERS: usize = 32;
+/// How long to wait before the same is sent again.
+pub const PACE: Duration = Duration::from_secs(2);
+/// What is kept is changed by one call at a time, in this process: the
+/// screen's calls run on threads of their own. Asking an exit for a new key
+/// is under it too, since a key asked for replaces the one before.
+static KEPT: Mutex<()> = Mutex::new(());
+/// Each write of what is kept goes to a file of its own first.
+static WRITES: AtomicU64 = AtomicU64::new(0);
+/// The states an order is in, as the service writes them.
+const STATES: [&str; 4] = ["waiting", "checking", "paid", "expired"];
 
 /// What the exit answered, or why there is no answer.
 pub struct Answer {
@@ -255,11 +268,20 @@ impl Kept {
     /// Keep what `change` makes of it, whole or not at all: written to a
     /// new file of this app's alone, and renamed.
     fn change(&self, change: impl FnOnce(&mut Value)) -> Result<(), String> {
+        let _one = KEPT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.change_held(change)
+    }
+
+    /// [`Kept::change`], by a caller that holds [`KEPT`].
+    fn change_held(&self, change: impl FnOnce(&mut Value)) -> Result<(), String> {
         let mut kept = self.read();
         change(&mut kept);
         let dir = self.file.parent().ok_or("nowhere to keep it")?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        let new = self.file.with_extension("json.new");
+        let n = WRITES.fetch_add(1, Ordering::Relaxed);
+        let new = self
+            .file
+            .with_extension(format!("json.{}.{n}", std::process::id()));
         let written = (|| {
             let mut out = std::fs::File::create(&new)?;
             out.write_all(
@@ -296,7 +318,13 @@ impl Kept {
 
     /// Keep `key` as `package`'s, the package used here from now on.
     pub fn keep_key(&self, package: &str, key: &str) -> Result<(), String> {
-        self.change(|kept| {
+        let _one = KEPT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.keep_key_held(package, key)
+    }
+
+    /// [`Kept::keep_key`], by a caller that holds [`KEPT`].
+    fn keep_key_held(&self, package: &str, key: &str) -> Result<(), String> {
+        self.change_held(|kept| {
             let mut keys: Vec<Value> = kept["keys"].as_array().cloned().unwrap_or_default();
             keys.retain(|k| k["package"] != package);
             keys.push(json!({ "package": package, "key": key }));
@@ -344,6 +372,8 @@ pub struct Shop<'a> {
     pub npub: &'a str,
     pub kept: Kept,
     pub now: u64,
+    /// How long to wait before the same is sent again: [`PACE`].
+    pub pace: Duration,
 }
 
 /// A paid exit's terms as the app shows them; and the price of `package`
@@ -396,6 +426,9 @@ fn to_pay(order: &Value, price: u64, method: &str) -> Result<String, Stop> {
         "onchain" => return Err(nothing("the exit gave what is no address")),
         _ => return Err(nothing("an order paid in a way this app does not show")),
     }
+    if order["expires"].as_u64().is_none() {
+        return Err(nothing("the exit's order has no end"));
+    }
     Ok(id.to_string())
 }
 
@@ -431,11 +464,26 @@ impl Shop<'_> {
             .into_iter()
             .flatten()
             .take(proto::MAX_PACKAGES * 2)
-            .filter_map(|o| {
-                let (id, bytes, sat, days) =
-                    (o["id"].as_str()?, o["bytes"].as_u64()?, o["sat"].as_u64()?, o["days"].as_u64()?);
-                (!id.is_empty() && id.len() <= proto::MAX_PACKAGE_ID && sat > 0)
-                    .then(|| json!({ "id": proto::tidy(id, proto::MAX_PACKAGE_ID), "bytes": bytes, "sat": sat, "days": days }))
+            .enumerate()
+            .filter_map(|(at, o)| {
+                let (id, bytes, sat, days) = (
+                    o["id"].as_str()?,
+                    o["bytes"].as_u64()?,
+                    o["sat"].as_u64()?,
+                    o["days"].as_u64()?,
+                );
+                // Shown as it is, or not at all: an id that tidies to
+                // another, or repeats one before it, could have the screen
+                // show one package's price and buy another's
+                // ([`price_in`] takes the first).
+                let first = terms["packages"]
+                    .as_array()?
+                    .iter()
+                    .position(|p| p["id"].as_str() == Some(id))
+                    == Some(at);
+                let shown = id == proto::tidy(id, proto::MAX_PACKAGE_ID);
+                (first && shown && !id.is_empty() && sat > 0)
+                    .then(|| json!({ "id": id, "bytes": bytes, "sat": sat, "days": days }))
             })
             .collect();
         let methods: Vec<&str> = terms["methods"]
@@ -533,6 +581,9 @@ impl Shop<'_> {
     fn buy_with_token(&self, order: &Value) -> Result<Value, Stop> {
         let mut why = String::new();
         for attempt in 0..TRIES {
+            if attempt > 0 {
+                std::thread::sleep(self.pace);
+            }
             let answer = match (self.ask)("POST", "/v1/orders", Some(order)) {
                 Ok(answer) => answer,
                 Err(Failed::NotSent(said)) if attempt == 0 => return Err(failed(said)),
@@ -588,6 +639,9 @@ impl Shop<'_> {
         let mut why = String::new();
         let mut made = None;
         for attempt in 0..TRIES {
+            if attempt > 0 {
+                std::thread::sleep(self.pace);
+            }
             match (self.ask)("POST", "/v1/orders", Some(asked)) {
                 Ok(answer) if answer.status == 201 || answer.status == 200 => {
                     made = Some(answer.body);
@@ -606,7 +660,7 @@ impl Shop<'_> {
         let order = made.ok_or_else(|| failed(format!("the exit gave no order: {why}")))?;
         let id = to_pay(&order, price, method)?;
         let kept = self.kept.keep_order(&id, method, offer, price, self.now);
-        let mut shown = self.order_shown(&order, method);
+        let mut shown = self.order_shown(&order, method, true);
         if let Err(why) = kept {
             shown["not_kept"] = json!(why);
         }
@@ -614,8 +668,10 @@ impl Shop<'_> {
     }
 
     /// An order for a screen: and, while it waits, what to pay and how.
-    fn order_shown(&self, order: &Value, method: &str) -> Value {
-        let state = text(order, "state", 12);
+    /// `payable`: [`to_pay`] has read it, and what it asks to be paid may be
+    /// shown. Its state is one of [`STATES`], as the caller checked.
+    fn order_shown(&self, order: &Value, method: &str, payable: bool) -> Value {
+        let state = order["state"].as_str().unwrap_or_default();
         let sat = order["sat"].as_u64().unwrap_or(0);
         let mut shown = json!({
             "order": text(order, "order", 20),
@@ -628,13 +684,21 @@ impl Shop<'_> {
             "expires": order["expires"].as_u64(),
             "late": order["expires"].as_u64().is_some_and(|ends| ends <= self.now),
         });
-        if state == "waiting"
+        if payable
+            && state == "waiting"
             && let Some(request) = order["request"].as_str()
         {
             let link = link(method, request, sat);
+            // An invoice in capitals makes a smaller code; an address is
+            // written as it is (a legacy one is case-sensitive).
+            let coded = if method == "bolt11" {
+                link.to_ascii_uppercase()
+            } else {
+                link.clone()
+            };
             shown["request"] = json!(request);
             shown["link"] = json!(link);
-            shown["qr"] = qr(&link.to_ascii_uppercase()).unwrap_or(Value::Null);
+            shown["qr"] = qr(&coded).unwrap_or(Value::Null);
         }
         if order["paid_sat"].is_u64() {
             shown["paid_sat"] = order["paid_sat"].clone();
@@ -653,37 +717,57 @@ impl Shop<'_> {
             return Err(failed("no order's name"));
         }
         let kept = self.kept.order(id);
+        // Who answers, and what it sells for: as before anything is bought.
+        let terms = self.terms_of()?;
         let answer = (self.ask)("GET", &format!("/v1/orders/{id}"), None)?;
         if answer.status != 200 {
             return Err(failed(refusal(&answer)));
         }
         let order = answer.body;
-        let method = order["method"].as_str().unwrap_or_default().to_string();
-        if order["state"] == "waiting" {
-            // What it was ordered for, written down; else what the terms
-            // name now.
+        if order["order"].as_str() != Some(id) {
+            return Err(failed(
+                "the exit answered about another order than the one asked about",
+            ));
+        }
+        let state = order["state"].as_str().unwrap_or_default();
+        if !STATES.contains(&state) {
+            return Err(failed(
+                "the exit's order is in a state this app does not know",
+            ));
+        }
+        // Paid the way it was ordered, where that was written down.
+        let method = match kept.as_ref().and_then(|k| k["method"].as_str()) {
+            Some(method) => method.to_string(),
+            None => order["method"].as_str().unwrap_or_default().to_string(),
+        };
+        let payable = state == "waiting";
+        if payable {
+            // For what it was ordered for, written down; else what the
+            // terms name now.
             let price = match kept.as_ref().and_then(|k| k["sat"].as_u64()) {
                 Some(sat) => sat,
-                None => {
-                    let terms = self.terms_of()?;
-                    price_in(&terms, order["offer"].as_str().unwrap_or_default())
-                        .ok_or_else(|| failed("the exit sells no such package any more"))?
-                }
+                None => price_in(&terms, order["offer"].as_str().unwrap_or_default())
+                    .ok_or_else(|| failed("the exit sells no such package any more"))?,
             };
             to_pay(&order, price, &method)?;
         }
-        let mut shown = self.order_shown(&order, &method);
+        let mut shown = self.order_shown(&order, &method, payable);
         let package = text(&order["package"], "id", 20);
         let paid_alone = order["state"] == "paid"
             && order["added"].as_bool() != Some(true)
             && is_package_id(&package);
-        if paid_alone && self.kept.key_of(&package).is_none() {
-            match waited {
-                true => match self.new_key(id) {
-                    Ok(key) => shown["key"] = json!(key),
-                    Err(stop) => shown["key_not_had"] = json!(stop.said),
-                },
-                false => shown["key_not_kept"] = json!(true),
+        if paid_alone {
+            // Looked at, and asked for, by one call at a time: a key asked
+            // for twice is a key that opens nothing.
+            let _one = KEPT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if self.kept.key_of(&package).is_none() {
+                match waited {
+                    true => match self.new_key_held(id) {
+                        Ok(key) => shown["key"] = json!(key),
+                        Err(stop) => shown["key_not_had"] = json!(stop.said),
+                    },
+                    false => shown["key_not_kept"] = json!(true),
+                }
             }
         }
         Ok(shown)
@@ -692,6 +776,15 @@ impl Shop<'_> {
     /// Ask the exit for a new key of the package order `id` made, and keep
     /// it. Any key it gave before opens nothing then.
     pub fn new_key(&self, id: &str) -> Result<String, Stop> {
+        let _one = KEPT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.new_key_held(id)
+    }
+
+    /// [`Shop::new_key`], by a caller that holds [`KEPT`].
+    fn new_key_held(&self, id: &str) -> Result<String, Stop> {
+        if !is_order_id(id) {
+            return Err(failed("no order's name"));
+        }
         let answer = (self.ask)("POST", &format!("/v1/orders/{id}/key"), Some(&json!({})))?;
         if answer.status != 200 {
             return Err(failed(refusal(&answer)));
@@ -702,7 +795,7 @@ impl Shop<'_> {
             .filter(|k| is_key(k) && is_package_id(&package));
         let key = key.ok_or_else(|| failed("the exit gave what is no key of a package"))?;
         self.kept
-            .keep_key(&package, key)
+            .keep_key_held(&package, key)
             .map_err(|why| failed(format!("THE KEY IS NOT KEPT: {why}. It is {key}")))?;
         Ok(key.to_string())
     }
@@ -867,6 +960,7 @@ mod tests {
             npub: NPUB,
             kept: Kept::at(&dir(name), NPUB),
             now: NOW,
+            pace: Duration::ZERO,
         };
         let out = run(&shop, &exit);
         assert!(
@@ -1113,6 +1207,7 @@ mod tests {
             "days": 30, "sat": 1500, "paid_sat": 1500, "added": false, "package": { "id": PACKAGE },
         });
         let answers = vec![
+            ok(200, terms()),
             ok(200, paid.clone()),
             ok(200, json!({ "package": { "id": PACKAGE }, "key": KEY })),
         ];
@@ -1121,6 +1216,7 @@ mod tests {
             assert_eq!(
                 exit.paths(),
                 [
+                    "GET /v1/terms".to_string(),
                     format!("GET /v1/orders/{ORDER}"),
                     format!("POST /v1/orders/{ORDER}/key")
                 ]
@@ -1137,16 +1233,20 @@ mod tests {
         );
         // Asked about later: no key is asked for by itself, since that
         // would replace one somebody may hold.
-        let shown = with("paid-later", vec![ok(200, paid.clone())], |shop, _| {
-            shop.order(ORDER, false).unwrap()
-        });
+        let shown = with(
+            "paid-later",
+            vec![ok(200, terms()), ok(200, paid.clone())],
+            |shop, _| shop.order(ORDER, false).unwrap(),
+        );
         assert_eq!(shown["key_not_kept"], true);
         // Added to a package: no key of its own.
         let mut added = paid;
         added["added"] = json!(true);
-        let shown = with("paid-added", vec![ok(200, added)], |shop, _| {
-            shop.order(ORDER, true).unwrap()
-        });
+        let shown = with(
+            "paid-added",
+            vec![ok(200, terms()), ok(200, added)],
+            |shop, _| shop.order(ORDER, true).unwrap(),
+        );
         assert!(shown.get("key").is_none() && shown.get("key_not_kept").is_none());
     }
 
@@ -1163,7 +1263,30 @@ mod tests {
             },
         );
         // The same directory: the order is kept, at 1500 sat.
-        let exit = Exit::new(vec![ok(200, invoice_order(1500, "lnbc16u1pzzzzz"))]);
+        let mut onchain_now = invoice_order(1500, "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh");
+        onchain_now["method"] = json!("onchain");
+        let mut another = invoice_order(1500, "lnbc15u1pzzzzz");
+        another["order"] = json!("o0000000000000001");
+        let mut odd_state = invoice_order(1500, "lnbc16u1pzzzzz");
+        odd_state["state"] = json!("waiting ");
+        let mut no_end = invoice_order(1500, "lnbc15u1pzzzzz");
+        no_end.as_object_mut().unwrap().remove("expires");
+        let exit = Exit::new(vec![
+            ok(200, terms()),
+            ok(200, invoice_order(1500, "lnbc16u1pzzzzz")),
+            // Paid now another way than it was ordered.
+            ok(200, terms()),
+            ok(200, onchain_now),
+            // About another order than the one asked about.
+            ok(200, terms()),
+            ok(200, another),
+            // A state that is one only once it is tidied.
+            ok(200, terms()),
+            ok(200, odd_state),
+            // No end.
+            ok(200, terms()),
+            ok(200, no_end),
+        ]);
         let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
         let kept_dir =
             std::env::temp_dir().join(format!("fips2go-shop-{}-again", std::process::id()));
@@ -1172,11 +1295,27 @@ mod tests {
             npub: NPUB,
             kept: Kept::at(&kept_dir, NPUB),
             now: NOW,
+            pace: Duration::ZERO,
         };
         let stop = shop.order(ORDER, true).unwrap_err();
         assert!(stop.said.contains("asks for 1600 sat"), "{}", stop.said);
+        let stop = shop.order(ORDER, true).unwrap_err();
+        assert!(stop.said.contains("paid another way"), "{}", stop.said);
+        let stop = shop.order(ORDER, true).unwrap_err();
+        assert!(stop.said.contains("another order"), "{}", stop.said);
+        let stop = shop.order(ORDER, true).unwrap_err();
+        assert!(
+            stop.said.contains("state this app does not know"),
+            "{}",
+            stop.said
+        );
+        let stop = shop.order(ORDER, true).unwrap_err();
+        assert!(stop.said.contains("has no end"), "{}", stop.said);
+        assert!(exit.answers.borrow().is_empty());
         assert!(!is_order_id("../x") && is_order_id(ORDER));
         let stop = shop.order("../x", true).unwrap_err();
+        assert_eq!(stop.said, "no order's name");
+        let stop = shop.new_key("../package").unwrap_err();
         assert_eq!(stop.said, "no order's name");
     }
 
@@ -1242,6 +1381,109 @@ mod tests {
         // A file that is not this app's JSON is read as nothing.
         std::fs::write(dir.join(format!("{NPUB}.json")), "not json").unwrap();
         assert_eq!(Kept::at(&dir, NPUB).key(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A package's name is shown as it is or not at all, and the first of
+    /// a name only: the price shown is the price the order is held to.
+    #[test]
+    fn a_package_shown_is_the_package_bought() {
+        let mut t = terms();
+        t["packages"] = json!([
+            { "id": "1gb", "bytes": 1_000_000_000, "sat": 15000, "days": 30 },
+            { "id": "1gb", "bytes": 1_000_000_000, "sat": 1500, "days": 30 },
+            { "id": "big\u{200b}", "bytes": 1_000_000_000, "sat": 1, "days": 30 },
+            { "id": "small", "bytes": 10_000_000, "sat": 64, "days": 1 },
+        ]);
+        let shown = with("dup", vec![ok(200, t)], |shop, _| shop.terms().unwrap());
+        let ids: Vec<(&str, u64)> = shown["packages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p["id"].as_str().unwrap(), p["sat"].as_u64().unwrap()))
+            .collect();
+        assert_eq!(ids, [("1gb", 15000), ("small", 64)]);
+    }
+
+    /// An address goes into its code as it is: a legacy one is
+    /// case-sensitive. An invoice goes in capitals.
+    #[test]
+    fn an_address_is_coded_as_it_is_written() {
+        let mut onchain = invoice_order(1500, "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy");
+        onchain["method"] = json!("onchain");
+        let shown = with(
+            "legacy",
+            vec![ok(200, terms()), ok(201, onchain)],
+            |shop, _| shop.buy("1gb", "onchain", None, false).unwrap(),
+        );
+        assert_eq!(
+            shown["link"],
+            "bitcoin:3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy?amount=0.00001500"
+        );
+        let coded = qr("bitcoin:3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy?amount=0.00001500").unwrap();
+        assert_eq!(shown["qr"], coded);
+        let shown = with(
+            "upper",
+            vec![
+                ok(200, terms()),
+                ok(201, invoice_order(1500, "lnbc15u1pzzzzz")),
+            ],
+            |shop, _| shop.buy("1gb", "bolt11", None, false).unwrap(),
+        );
+        assert_eq!(shown["qr"], qr("LIGHTNING:LNBC15U1PZZZZZ").unwrap());
+    }
+
+    /// Two calls at once that would both ask for the key of one paid order:
+    /// it is asked for once.
+    #[test]
+    fn a_key_is_asked_for_once_by_calls_at_once() {
+        let paid = json!({
+            "order": ORDER, "state": "paid", "method": "bolt11", "offer": "1gb", "bytes": 1_000_000_000,
+            "days": 30, "sat": 1500, "paid_sat": 1500, "added": false, "package": { "id": PACKAGE },
+            "expires": NOW + 600,
+        });
+        let dir = dir("once");
+        let keys = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    let ask =
+                        |method: &str, path: &str, _: Option<&Value>| -> Result<Answer, Failed> {
+                            Ok(match (method, path) {
+                                ("GET", "/v1/terms") => Answer {
+                                    status: 200,
+                                    body: terms(),
+                                },
+                                ("GET", _) => Answer {
+                                    status: 200,
+                                    body: paid.clone(),
+                                },
+                                _ => {
+                                    keys.fetch_add(1, Ordering::SeqCst);
+                                    std::thread::sleep(Duration::from_millis(50));
+                                    Answer {
+                                        status: 200,
+                                        body: json!({ "package": { "id": PACKAGE }, "key": KEY }),
+                                    }
+                                }
+                            })
+                        };
+                    let shop = Shop {
+                        ask: &ask,
+                        npub: NPUB,
+                        kept: Kept::at(&dir, NPUB),
+                        now: NOW,
+                        pace: Duration::ZERO,
+                    };
+                    shop.order(ORDER, true).unwrap();
+                });
+            }
+        });
+        assert_eq!(keys.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            Kept::at(&dir, NPUB).key(),
+            Some((PACKAGE.to_string(), KEY.to_string()))
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

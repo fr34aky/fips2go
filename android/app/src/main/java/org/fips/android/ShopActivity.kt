@@ -49,6 +49,10 @@ class ShopActivity : AppCompatActivity() {
     private var order: String? = null
     private var terms: JSONObject? = null
     @Volatile private var busy = false
+    /** A question about the order is under way: one at a time. */
+    private var asking = false
+    /** In front: an order is asked about only then. */
+    private var resumed = false
     private val handler = Handler(Looper.getMainLooper())
     private val poll = Runnable { askOrder() }
 
@@ -68,12 +72,20 @@ class ShopActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (order != null) handler.postDelayed(poll, POLL_MS)
+        resumed = true
+        if (order != null) schedule(0)
     }
 
     override fun onPause() {
         super.onPause()
+        resumed = false
         handler.removeCallbacks(poll)
+    }
+
+    /** Ask about the order in [delay] ms: once, and only while in front. */
+    private fun schedule(delay: Long) {
+        handler.removeCallbacks(poll)
+        if (resumed && order != null) handler.postDelayed(poll, delay)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -115,7 +127,6 @@ class ShopActivity : AppCompatActivity() {
             terms = answer
             renderTerms(answer)
             if (!answer.isNull("kept")) act("package")
-            order?.let { askOrder() }
         }
     }
 
@@ -234,9 +245,9 @@ class ShopActivity : AppCompatActivity() {
 
     /** What became of a package's key: kept, or not. */
     private fun keyNote(answer: JSONObject): String = when {
-        !answer.isNull("not_kept") && answer.has("not_kept") ->
+        answer.has("not_kept") && !answer.isNull("not_kept") ->
             " ITS KEY IS NOT KEPT (${answer.optString("not_kept")}): ${answer.optString("key")} — write it down."
-        answer.optString("key").isNotEmpty() -> " Its key is kept on this phone."
+        answer.optBoolean("kept") -> " Its key is kept on this phone."
         else -> ""
     }
 
@@ -252,20 +263,22 @@ class ShopActivity : AppCompatActivity() {
             status(null)
             order = answer.optString("order")
             showOrder(answer)
-            handler.removeCallbacks(poll)
-            handler.postDelayed(poll, POLL_MS)
+            schedule(POLL_MS)
         }
     }
 
     private fun askOrder() {
         val id = order ?: return
+        if (asking) return
+        asking = true
         call("order", JSONObject().put("order", id).put("waited", true)) { answer ->
+            asking = false
             if (answer.has("error")) {
                 // The exit away for a moment: asked again. Anything else (the
                 // order is not what it was, or the exit refuses): said, and
                 // not asked again.
                 findViewById<TextView>(R.id.shop_pay_state).text = answer.optString("error")
-                if (answer.optBoolean("waiting")) handler.postDelayed(poll, POLL_MS) else order = null
+                if (answer.optBoolean("waiting")) schedule(POLL_MS) else order = null
                 return@call
             }
             showOrder(answer)
@@ -275,7 +288,7 @@ class ShopActivity : AppCompatActivity() {
                     loadTermsQuietly()
                 }
                 "expired" -> order = null
-                else -> handler.postDelayed(poll, POLL_MS)
+                else -> schedule(POLL_MS)
             }
         }
     }
@@ -307,8 +320,9 @@ class ShopActivity : AppCompatActivity() {
             "paid" -> "Paid: ${o.optLong("paid_sat")} sat arrived. " +
                 (if (o.optBoolean("added")) "Added to package " else "Package ") + o.optString("package") + "." +
                 when {
-                    o.optString("key").isNotEmpty() -> " Its key is kept on this phone."
+                    o.has("key") && !o.isNull("key") -> " Its key is kept on this phone."
                     o.has("key_not_had") -> " Its key was not had (${o.optString("key_not_had")})."
+                    o.optBoolean("key_not_kept") -> " No key of it is kept on this phone."
                     else -> ""
                 }
             "expired" -> "The order ended, and nothing was paid for it."

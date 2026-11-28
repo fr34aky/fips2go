@@ -1074,6 +1074,7 @@ pub fn shop_json(
         npub: &npub,
         kept: Kept::at(std::path::Path::new(dir), &npub),
         now,
+        pace: crate::shop::PACE,
     };
     let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
     let done: Result<serde_json::Value, Stop> = match action {
