@@ -101,6 +101,8 @@ jobs:
           # still builds, and its own tests. Its test against a mint needs
           # fips-exit's test mint, and is run by hand (docs/wallet.md).
           cargo test --locked --features wallet wallet::
+          # Paying by channel (docs/channels.md): that it still builds.
+          cargo check --locked --features channels
 
   # The slow one: cross-compile every ABI, then package them into the APK.
   android:

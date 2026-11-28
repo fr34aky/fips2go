@@ -177,7 +177,8 @@ class ShopActivity : AppCompatActivity() {
         val list = findViewById<LinearLayout>(R.id.shop_packages)
         list.removeAllViews()
         val methods = t.optJSONArray("methods")
-        val ways = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }
+        // A channel is no way to buy a package: it has a section of its own.
+        val ways = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }.filter { it != "channel" }
         val packages = t.optJSONArray("packages")
         if (packages == null || packages.length() == 0 || ways.isEmpty()) {
             list.addView(TextView(this).apply {
@@ -219,6 +220,239 @@ class ShopActivity : AppCompatActivity() {
             }
             row.addView(buttons)
             list.addView(row)
+        }
+        if (WalletStore.channels && WalletStore.state(this) is WalletStore.State.Ready) list.addView(channelRow())
+    }
+
+    // ---- paying as it goes, by a channel (shim/src/channel.rs) -----------
+
+    private var channelBox: LinearLayout? = null
+
+    private fun channelRow(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(8), dp(6))
+        }
+        channelBox = box
+        box.addView(TextView(this).apply { text = "Pay as you go: asking the exit…" })
+        call("channel") { renderChannel(it) }
+        return box
+    }
+
+    private fun loadChannel() {
+        if (channelBox != null) call("channel") { renderChannel(it) }
+    }
+
+    private fun line(s: String) = TextView(this).apply { text = s }
+
+    private fun flat(label: String, onClick: () -> Unit) =
+        MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            text = label
+            setOnClickListener { if (!busy) onClick() }
+        }
+
+    private fun renderChannel(a: JSONObject) {
+        val box = channelBox ?: return
+        box.removeAllViews()
+        if (a.has("error")) {
+            box.addView(line("Pay as you go: ${a.optString("error")}"))
+            return
+        }
+        bringHome(a.optJSONArray("over"))
+        val offer = a.optJSONObject("offer")
+        val ch = a.optJSONObject("channel")
+        if (ch == null) {
+            if (offer == null) {
+                box.addView(line("Pay as you go: this exit takes no payment channel just now."))
+                return
+            }
+            val hours = offer.optJSONArray("hours")
+            box.addView(line(
+                "Pay as you go: lock up to ${offer.optLong("capacity_most")} sat of this app's wallet in a channel to " +
+                    "this exit, for ${hours?.optLong(0)} to ${hours?.optLong(1)} hours. It pays for bytes as they are " +
+                    "used, a little ahead; what it did not pay comes back into the wallet when it is closed, or all " +
+                    "of it once it expires, whatever the exit does.",
+            ))
+            box.addView(flat("Open a channel") { askChannel(offer) })
+            return
+        }
+        val view = a.optJSONObject("view")
+        val state = ch.optString("state")
+        val expires = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ch.optLong("expiry") * 1000))
+        val lines = mutableListOf("A channel at ${ch.optString("mint")}: " + when (state) {
+            "open" -> "open"
+            "locked" -> "locked at the mint, and not taken by the exit yet"
+            else -> "being locked at the mint"
+        } + ". It expires $expires.")
+        if (view != null) {
+            lines += "Paid ${view.optLong("balance")} of ${ch.optLong("capacity")} sat, which bought ${bytes(view.optLong("bytes"))}." +
+                (view.optString("package").takeIf { it.isNotEmpty() && it != "null" }?.let {
+                    " Package $it: ${bytes(view.optLong("left"))} left (${view.optString("standing")})."
+                } ?: "")
+        } else {
+            lines += "Paid ${ch.optLong("balance")} of ${ch.optLong("capacity")} sat."
+            a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += "The exit was not heard: $it" }
+        }
+        if (a.optBoolean("keeping")) lines += "Paying as it is used: a look every half minute, while the app runs."
+        box.addView(line(lines.joinToString("\n")))
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        if (state == "open") {
+            buttons.addView(flat("Pay more") { askChannelPay(ch) })
+            val keeping = a.optBoolean("keeping")
+            buttons.addView(flat(if (keeping) "Stop paying as used" else "Pay as it is used") {
+                call("channel_keep", JSONObject().put("on", !keeping)) { k ->
+                    if (k.has("error")) status(k.optString("error"))
+                    loadChannel()
+                }
+            })
+        } else {
+            buttons.addView(flat("Go on with it") { channelOpen(JSONObject(), null) })
+        }
+        buttons.addView(flat("Close") { closeChannel() })
+        box.addView(buttons)
+    }
+
+    private fun askChannel(offer: JSONObject) {
+        val most = offer.optLong("capacity_most")
+        val field = EditText(this).apply {
+            hint = "sat"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(minOf(most, 1000L).toString())
+        }
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Open a channel")
+            .setMessage("How much of the wallet to lock in it, at most $most sat. The mint's fees for locking it and ending it come out of it.")
+            .setView(box)
+            .setPositiveButton("Open") { _, _ ->
+                val sat = field.text.toString().toLongOrNull()?.takeIf { it in 1..most } ?: return@setPositiveButton
+                busy = true
+                status("Making a token in this app's wallet…")
+                val params = JSONObject().put("mints", offer.optJSONArray("mints") ?: org.json.JSONArray())
+                    .put("sat", sat).put("npub", npub).put("package", WalletStore.FOR_CHANNEL)
+                thread(name = "fips-wallet") {
+                    val made = WalletStore.call(this, "send", params)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (made.has("error")) {
+                            busy = false
+                            return@runOnUiThread status(made.optString("error"))
+                        }
+                        channelOpen(JSONObject().put("token", made.optString("token")), made.optString("id"))
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /**
+     * Open, or go on with, the channel. [tokenId]: the wallet's token it is
+     * made of, which the mint redeems when it locks it. Refused before
+     * anything was locked, the token is taken back into the wallet (which
+     * asks the mint first: one that was locked cannot be).
+     */
+    private fun channelOpen(params: JSONObject, tokenId: String?) {
+        busy = true
+        status("Locking it at the mint, and offering it to the exit…")
+        call("channel_open", params) { answer ->
+            if (answer.has("error") && !answer.optBoolean("waiting") && tokenId != null) {
+                thread(name = "fips-wallet") {
+                    val back = WalletStore.call(this, "take_back", JSONObject().put("id", tokenId))
+                    runOnUiThread {
+                        busy = false
+                        status(answer.optString("error") + if (back.has("error")) "" else " The token is back in the wallet.")
+                        loadChannel()
+                    }
+                }
+                return@call
+            }
+            busy = false
+            if (answer.has("error")) {
+                status(answer.optString("error"))
+            } else {
+                status("The channel is open: it can pay for bytes now.")
+                tokenId?.let { id -> thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) } }
+            }
+            loadTermsQuietly()
+        }
+    }
+
+    private fun askChannelPay(ch: JSONObject) {
+        val left = ch.optLong("capacity") - ch.optLong("balance")
+        val field = EditText(this).apply { hint = "sat"; inputType = InputType.TYPE_CLASS_NUMBER }
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Pay more through the channel")
+            .setMessage("It has $left sat left to pay. What is paid buys bytes at the exit's price.")
+            .setView(box)
+            .setPositiveButton("Pay") { _, _ ->
+                val sat = field.text.toString().toLongOrNull() ?: return@setPositiveButton
+                busy = true
+                call("channel_pay", JSONObject().put("sat", sat)) { a ->
+                    busy = false
+                    status(if (a.has("error")) a.optString("error") else "Paid $sat sat more.")
+                    loadTermsQuietly()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun closeChannel() {
+        AlertDialog.Builder(this)
+            .setTitle("Close the channel?")
+            .setMessage("The exit takes what was paid to the mint, and what was not comes back into the wallet. Another can be opened after.")
+            .setPositiveButton("Close") { _, _ ->
+                busy = true
+                status("Asking the exit to close it…")
+                call("channel_close") { a ->
+                    busy = false
+                    if (a.has("error")) {
+                        status(a.optString("error"))
+                    } else {
+                        status("The channel is over: ${a.optLong("home_sat")} sat came home." +
+                            if (a.isNull("token")) "" else " Bringing them into the wallet…")
+                    }
+                    loadTermsQuietly()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /**
+     * What came home of channels that are over, into the wallet: each once.
+     * The token stays in what is kept of the channel, should the wallet not
+     * take it.
+     */
+    private fun bringHome(over: org.json.JSONArray?) {
+        val prefs = getSharedPreferences("fips", Context.MODE_PRIVATE)
+        val had = prefs.getStringSet(KEY_HOME, emptySet()).orEmpty()
+        val due = (0 until (over?.length() ?: 0)).mapNotNull { over!!.optJSONObject(it) }
+            .filter { !it.isNull("token") && it.optString("channel") !in had }
+        if (due.isEmpty()) return
+        thread(name = "fips-wallet") {
+            for (end in due) {
+                val got = WalletStore.call(this, "receive", JSONObject().put("token", end.optString("token")).put("home", true))
+                // Spent already: it was taken before, here or by whoever
+                // has the token too.
+                val taken = !got.has("error") || got.optString("error").contains("spent", ignoreCase = true)
+                if (taken) {
+                    val now = prefs.getStringSet(KEY_HOME, emptySet()).orEmpty() + end.optString("channel")
+                    prefs.edit().putStringSet(KEY_HOME, now).apply()
+                }
+                runOnUiThread {
+                    if (!got.has("error")) status("${got.optLong("sat")} sat of a channel came back into the wallet.")
+                    else if (!taken) status("What came home of a channel did not go into the wallet: ${got.optString("error")}")
+                }
+            }
         }
     }
 
@@ -314,7 +548,9 @@ class ShopActivity : AppCompatActivity() {
                 val out = b.optJSONArray("out")
                 for (i in 0 until (out?.length() ?: 0)) {
                     val o = out!!.optJSONObject(i) ?: continue
-                    if (o.optString("npub") != npub) continue
+                    // A channel's token is the channel's to lock: not sent
+                    // again as a purchase.
+                    if (o.optString("npub") != npub || o.optString("package") == WalletStore.FOR_CHANNEL) continue
                     box.addView(TextView(this).apply {
                         text = "A token of ${o.optLong("sat")} sat for package ${o.optString("package")} is not known to have " +
                             "arrived. The same token again is the same purchase; or take it back in the wallet's screen."
@@ -650,6 +886,8 @@ class ShopActivity : AppCompatActivity() {
         /** fips-exit's payment service listens here unless its operator says otherwise. */
         const val DEFAULT_PORT = 5170
         private const val STATE_ORDER = "order"
+        /** The channels whose tokens the wallet took. */
+        private const val KEY_HOME = "channel_home_received"
         private const val POLL_MS = 5000L
         private const val TIMEOUT_MS = 40_000
 

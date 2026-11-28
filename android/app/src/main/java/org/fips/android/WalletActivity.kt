@@ -139,6 +139,9 @@ class WalletActivity : AppCompatActivity() {
         }
         if (mints.length() == 0) lines += "It has been at no mint yet: a top-up names one."
         b.optLong("minted").takeIf { it > 0 }?.let { lines += "$it sat of a top-up paid before were minted just now." }
+        b.optLong("unlisted").takeIf { it > 0 }?.let {
+            lines += "$it sat are of keysets their mint no longer lists: they are no use there, and are kept aside, not spent."
+        }
         val unheard = b.optJSONArray("unheard")
         for (i in 0 until (unheard?.length() ?: 0)) lines += "Not heard just now: ${unheard!!.optString(i)}."
         body.addView(header("Holds"))
@@ -166,8 +169,11 @@ class WalletActivity : AppCompatActivity() {
 
     private fun outRow(o: JSONObject): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
-        val forWhom = if (o.isNull("npub")) "for you to take elsewhere" else
-            "for package ${o.optString("package")} at ${o.optString("npub").take(16)}…"
+        val forWhom = when {
+            o.isNull("npub") -> "for you to take elsewhere"
+            o.optString("package") == WalletStore.FOR_CHANNEL -> "for a channel at ${o.optString("npub").take(16)}…"
+            else -> "for package ${o.optString("package")} at ${o.optString("npub").take(16)}…"
+        }
         val at = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(o.optLong("at") * 1000))
         box.addView(text("${o.optLong("sat")} sat at ${o.optString("mint")}, $forWhom, since $at"))
         val id = o.optString("id")

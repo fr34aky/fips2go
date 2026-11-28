@@ -46,7 +46,7 @@ const KEYS: usize = 32;
 /// How often the same is sent again where it is not known what became of
 /// it: the same token is the same purchase, and the same order asked for
 /// again within a minute is the same order.
-const TRIES: usize = 4;
+pub(crate) const TRIES: usize = 4;
 /// A package's members a request names, at the most.
 const MEMBERS: usize = 32;
 /// How long to wait before the same is sent again.
@@ -174,14 +174,14 @@ pub struct Stop {
     pub waiting: bool,
 }
 
-fn failed(said: impl Into<String>) -> Stop {
+pub(crate) fn failed(said: impl Into<String>) -> Stop {
     Stop {
         said: said.into(),
         waiting: false,
     }
 }
 
-fn waiting(said: impl Into<String>) -> Stop {
+pub(crate) fn waiting(said: impl Into<String>) -> Stop {
     Stop {
         said: said.into(),
         waiting: true,
@@ -200,7 +200,7 @@ impl From<Failed> for Stop {
 }
 
 /// The exit's text, for a screen: one line, nothing hidden, bounded.
-fn text(of: &Value, field: &str, limit: usize) -> String {
+pub(crate) fn text(of: &Value, field: &str, limit: usize) -> String {
     proto::tidy(of[field].as_str().unwrap_or_default(), limit)
 }
 
@@ -299,7 +299,7 @@ pub fn qr(text: &str) -> Option<Value> {
 
 /// What the service said when it refused: its words, and its word for a
 /// program.
-fn refusal(answer: &Answer) -> String {
+pub(crate) fn refusal(answer: &Answer) -> String {
     let (said, code) = (
         text(&answer.body, "error", 400),
         text(&answer.body, "code", 40),
@@ -312,7 +312,7 @@ fn refusal(answer: &Answer) -> String {
     }
 }
 
-fn code_of(answer: &Answer) -> &str {
+pub(crate) fn code_of(answer: &Answer) -> &str {
     answer.body["code"].as_str().unwrap_or_default()
 }
 
@@ -512,7 +512,7 @@ fn to_pay(order: &Value, price: u64, method: &str) -> Result<String, Stop> {
 impl Shop<'_> {
     /// The exit's terms, as the exit itself says them to this node: of the
     /// version this app knows, and of the exit that was asked for.
-    fn terms_of(&self) -> Result<Value, Stop> {
+    pub(crate) fn terms_of(&self) -> Result<Value, Stop> {
         let answer = (self.ask)("GET", "/v1/terms", None)?;
         if answer.status != 200 {
             return Err(failed(refusal(&answer)));

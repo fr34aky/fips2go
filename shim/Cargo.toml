@@ -19,6 +19,9 @@ crate-type = ["cdylib", "lib"]
 # wallet library build for the three ABIs, how large is it, under which
 # licences (docs/wallet-trial.md).
 wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom", "dep:bip39", "dep:sha2"]
+# Paying an exit as it goes, by a payment channel (docs/channels.md): with
+# the wallet, whose ecash it locks.
+channels = ["wallet", "dep:fips-exit-pay", "dep:fips-exit-channel", "dep:cashu"]
 
 [dependencies]
 # Only with `wallet`: the Cashu wallet fips-exit's payment service runs
@@ -32,6 +35,14 @@ getrandom = { version = "0.3", optional = true }
 bip39 = { version = "2.2", default-features = false, features = ["std"], optional = true }
 # The name of a wallet's store, from its seed: already in the tree.
 sha2 = { version = "0.10", optional = true }
+# The channel's payer, as fips-exit's own Linux client has it: what is
+# locked, how, what each balance's signature is, how what is left comes
+# home, and how all of it is written down. The same revision as
+# fips-exit-proto above, and so the channel's draft revision the exit takes.
+fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "a41fa85", features = ["channels"], optional = true }
+fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "a41fa85", optional = true }
+# Its Cashu types: the version the wallet library is of.
+cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
 # read handle for node status, TunPacketProcessor, show_lan_peers,
 # mDNS exclude_addrs, UDP share_port and dial_prefixes, relay status, the
