@@ -100,6 +100,22 @@ object FipsNative {
     ): String
 
     /**
+     * [meshHttpGet] for a `GET` or a `POST` ([method]): [body] is what a POST
+     * sends, as JSON unless a `Content-Type` in [headersJson] says otherwise.
+     * A `Host` in [headersJson] names the service where it answers to a name
+     * only (a paid exit's payment service: `<npub>.fips:<port>`). An error
+     * also says `"sent": <bool>`: whether some of the request had gone when
+     * it failed, so that the far side may have acted on it. Only with
+     * `false` is a POST that is not safe to repeat sent again, whatever
+     * `unreachable` says: a request that was taken and not answered in time
+     * is both. Blocking (up to [timeoutMs]) — call off the main thread.
+     */
+    external fun meshHttpRequest(
+        method: String, npub: String, port: Int, path: String, headersJson: String, body: String,
+        timeoutMs: Int,
+    ): String
+
+    /**
      * Can the selected exit be used right now? Two pings to it through the
      * node: a small one, and one that is a full-size mesh packet (1280
      * bytes). Returns `{"exit": npub | null, "reachable": bool, "full_size":

@@ -39,6 +39,11 @@ Everything crosses JNI as JSON strings.
    The reply tap (`Divert`) sits in front of the inbound firewall, but only
    claims packets matching an open in-process flow's exact (remote address,
    remote port, local port) — it cannot admit anything to a covered app.
+   The same client can send a POST (`meshHttpRequest`), which nothing in
+   the app calls yet. What goes into a request is this app's own (the
+   method is `GET` or `POST`, a path with a space or a line break is
+   refused, a header with a line break is dropped, the framing headers are
+   the client's), and the answer is parsed as before.
 7. **Packets from an exit node** (only while the user has selected one):
    IPv4-in-IPv6 (next header 4) from the exit's fips address, unwrapped in
    `shim/src/exit.rs` and written to the TUN ahead of `filter.rs`. The exit's

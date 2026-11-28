@@ -72,6 +72,14 @@ fn from_jstring(env: &mut JNIEnv, s: &JString) -> String {
         .unwrap_or_default()
 }
 
+/// A Java string as the text it is, or nothing if it cannot be read. For
+/// what is sent on to somebody else: [`from_jstring`] reads Java's modified
+/// UTF-8 as UTF-8, which turns a character outside the BMP (an emoji) into
+/// replacement characters, and gives an empty string for one it cannot read.
+fn jstring_text(env: &mut JNIEnv, s: &JString) -> Option<String> {
+    env.get_string(s).ok().map(String::from)
+}
+
 /// `deriveIdentity(nsec)` → JSON `{nsec, npub, address}` (generates when
 /// `nsec` is empty) or `{"error": "..."}`.
 #[unsafe(no_mangle)]
@@ -269,7 +277,65 @@ pub extern "system" fn Java_org_fips_android_FipsNative_meshHttpGet(
         crate::engine::mesh_http_get_json(&npub, port, &path, &headers, timeout)
     })
     .unwrap_or_else(|_| {
-        serde_json::json!({ "error": "panic in meshHttpGet", "unreachable": false }).to_string()
+        serde_json::json!({
+            "error": "panic in meshHttpGet",
+            "unreachable": false,
+            "restarted": false,
+            "sent": true,
+        })
+        .to_string()
+    });
+    to_jstring(&env, &json)
+}
+
+/// `meshHttpRequest(method, npub, port, path, headersJson, body, timeoutMs)`
+/// → see [`crate::engine::mesh_http_json`]. Blocking; call off the main
+/// thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_meshHttpRequest(
+    mut env: JNIEnv,
+    _class: JClass,
+    method: JString,
+    npub: JString,
+    port: jint,
+    path: JString,
+    headers_json: JString,
+    body: JString,
+    timeout_ms: jint,
+) -> jstring {
+    let method = from_jstring(&mut env, &method);
+    let npub = from_jstring(&mut env, &npub);
+    // What goes to the far side as it is: read as the text it is, and not
+    // sent at all if it cannot be read (an empty body would be another
+    // request than the caller's).
+    let said = (
+        jstring_text(&mut env, &path),
+        jstring_text(&mut env, &headers_json),
+        jstring_text(&mut env, &body),
+    );
+    let (Some(path), Some(headers), Some(body)) = said else {
+        let unread = serde_json::json!({
+            "error": "the request could not be read",
+            "unreachable": false,
+            "restarted": false,
+            "sent": false,
+        });
+        return to_jstring(&env, &unread.to_string());
+    };
+    let port = u16::try_from(port).unwrap_or(0);
+    let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 120_000) as u64);
+    let json = std::panic::catch_unwind(|| {
+        crate::engine::mesh_http_json(&method, &npub, port, &path, &headers, &body, timeout)
+    })
+    .unwrap_or_else(|_| {
+        // Whether anything had gone is not known after a panic: said so.
+        serde_json::json!({
+            "error": "panic in meshHttpRequest",
+            "unreachable": false,
+            "restarted": false,
+            "sent": true,
+        })
+        .to_string()
     });
     to_jstring(&env, &json)
 }

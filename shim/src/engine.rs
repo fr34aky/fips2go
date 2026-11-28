@@ -979,13 +979,7 @@ pub fn find_exits_json(timeout: Duration) -> String {
 }
 
 /// `GET http://[<npub's address>]:<port><path>` over the mesh, from inside
-/// the process (see [`crate::meshhttp`]). Blocking — call off the UI thread;
-/// the `ENGINE` lock is not held while fetching. `headers_json` is an object
-/// of extra request headers. Answers `{"status": <code>, "body": "<text>"}`
-/// or `{"error": "...", "unreachable": <bool>, "restarted": <bool>}` —
-/// `unreachable` meaning the node could not be reached at all, as opposed to
-/// answering badly; `restarted` that this engine stopped or was rebuilt
-/// under the request (a rebind), which says nothing about the far node.
+/// the process: [`mesh_http_json`] with nothing to send.
 pub fn mesh_http_get_json(
     npub: &str,
     port: u16,
@@ -993,8 +987,39 @@ pub fn mesh_http_get_json(
     headers_json: &str,
     timeout: Duration,
 ) -> String {
+    mesh_http_json("GET", npub, port, path, headers_json, "", timeout)
+}
+
+/// `GET` or `POST http://[<npub's address>]:<port><path>` over the mesh,
+/// from inside the process (see [`crate::meshhttp`]). Blocking — call off
+/// the UI thread; the `ENGINE` lock is not held while fetching.
+/// `headers_json` is an object of extra request headers (a `Host` in it
+/// names the service where it answers to a name only); `body` is what a
+/// POST sends, as JSON unless a `Content-Type` says otherwise. Answers
+/// `{"status": <code>, "body": "<text>"}` or `{"error": "...",
+/// "unreachable": <bool>, "restarted": <bool>, "sent": <bool>}` —
+/// `unreachable` meaning the node could not be reached at all, as opposed to
+/// answering badly; `restarted` that this engine stopped or was rebuilt
+/// under the request (a rebind), which says nothing about the far node;
+/// `sent` that some of the request had gone when it failed, so the far side
+/// may have acted on it (`false`: it cannot have). `sent` is read first by
+/// whoever must not ask twice: a request that was taken and not answered in
+/// time is `unreachable` as well, as the names sync has always been told.
+pub fn mesh_http_json(
+    method: &str,
+    npub: &str,
+    port: u16,
+    path: &str,
+    headers_json: &str,
+    body: &str,
+    timeout: Duration,
+) -> String {
     let error = |message: String, unreachable: bool| {
-        serde_json::json!({ "error": message, "unreachable": unreachable }).to_string()
+        serde_json::json!({ "error": message, "unreachable": unreachable, "restarted": false, "sent": false })
+            .to_string()
+    };
+    let Some(method) = crate::meshhttp::Method::named(method) else {
+        return error("only GET and POST are spoken".into(), false);
     };
     let Some(link) = lock(&ENGINE).as_ref().map(|e| e.mesh.clone()) else {
         return error("not connected".into(), false);
@@ -1006,7 +1031,7 @@ pub fn mesh_http_get_json(
     let Ok(addr) = address.parse() else {
         return error(format!("bad mesh address {address}"), false);
     };
-    if port == 0 || !path.starts_with('/') {
+    if port == 0 || !path.starts_with('/') || path.contains([' ', '\r', '\n']) {
         return error("bad port or path".into(), false);
     }
     let headers_json = if headers_json.trim().is_empty() {
@@ -1022,7 +1047,17 @@ pub fn mesh_http_get_json(
                 .collect(),
             Err(e) => return error(format!("bad headers: {e}"), false),
         };
-    match crate::meshhttp::get(&link, &npub, addr, port, path, &headers, timeout) {
+    let sent = crate::meshhttp::request(
+        &link,
+        method,
+        &npub,
+        (addr, port),
+        path,
+        &headers,
+        body.as_bytes(),
+        timeout,
+    );
+    match sent {
         Ok(r) => serde_json::json!({
             "status": r.status,
             "body": String::from_utf8_lossy(&r.body),
@@ -1032,6 +1067,7 @@ pub fn mesh_http_get_json(
             "error": e.message,
             "unreachable": e.unreachable,
             "restarted": e.restarted,
+            "sent": e.sent,
         })
         .to_string(),
     }
