@@ -136,7 +136,8 @@ object FipsNative {
      * The in-app wallet (`shim/src/wallet.rs`, `docs/wallet.md`; through
      * [WalletStore]): [action] with [paramsJson], on the wallet of [words]
      * kept in [dir]. Actions: `new_words`; `check_words` `{words}`; `balance`;
-     * `top_up` `{mint, sat}`; `top_up_state` `{mint, quote}`; `send` `{mints,
+     * `top_up` `{mint, sat}`; `top_up_state` `{mint, quote}`; `forget_top_up`
+     * `{mint, quote}`; `send` `{mints,
      * sat, npub?, package?}`; `token` `{id}`; `settled` `{id}`; `take_back`
      * `{id}`; `receive` `{token}`; `restore` `{mint}`. Returns the action's
      * JSON, or `{"error": "..."}`. Exported only by a build with the shim's

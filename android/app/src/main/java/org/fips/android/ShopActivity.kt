@@ -298,18 +298,14 @@ class ShopActivity : AppCompatActivity() {
             return box
         }
         thread(name = "fips-wallet") {
-            val b = WalletStore.call(this, "balance")
+            val b = WalletStore.call(this, "balance", JSONObject().put("mints", mints ?: org.json.JSONArray()))
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (b.has("error")) {
                     line.text = "This app's wallet could not be read: ${b.optString("error")}"
                     return@runOnUiThread
                 }
-                val taken = (0 until (mints?.length() ?: 0)).map { mints!!.optString(it) }.toSet()
-                val held = b.optJSONArray("mints")
-                val here = (0 until (held?.length() ?: 0)).mapNotNull { held!!.optJSONObject(it) }
-                    .filter { it.optString("mint") in taken }.sumOf { it.optLong("sat") }
-                line.text = "This app's wallet holds ${b.optLong("total")} sat, $here of it at mints this exit takes."
+                line.text = "This app's wallet holds ${b.optLong("total")} sat, ${b.optLong("at_these")} of it at mints this exit takes."
                 val out = b.optJSONArray("out")
                 for (i in 0 until (out?.length() ?: 0)) {
                     val o = out!!.optJSONObject(i) ?: continue
@@ -379,6 +375,7 @@ class ShopActivity : AppCompatActivity() {
                     sendToken(pkg, add, id, token.optString("token"))
                 }
             }
+            Unit
         }
         if (terms?.isNull("kept") != false) return go(false)
         AlertDialog.Builder(this)

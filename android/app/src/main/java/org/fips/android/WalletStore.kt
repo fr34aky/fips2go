@@ -13,7 +13,10 @@ import java.io.File
  * The words are the wallet's money. Unlike the nsec ([IdentityStore]), they
  * are never made anew by themselves: where the sealed words cannot be read
  * (the Keystore key was lost), the wallet is [State.Unreadable], and the user
- * is asked for them. Only the user starts a new wallet over an old one.
+ * is asked for them. Only the user starts a new wallet over an old one, and
+ * even then the old sealed words are kept aside, not overwritten. A Keystore
+ * that fails for a moment is [State.Failed], to be tried again: not a lost
+ * wallet.
  */
 object WalletStore {
     private const val PREFS = "fips"
@@ -26,6 +29,8 @@ object WalletStore {
         /** There is one, but its words cannot be read here. */
         object Unreadable : State()
         class Ready(val words: String) : State()
+        /** The Keystore failed just now: try again. */
+        class Failed(val why: String) : State()
     }
 
     private fun prefs(context: Context) =
@@ -46,17 +51,32 @@ object WalletStore {
             State.Ready(SecureStore.decrypt(enc))
         } catch (e: Exception) {
             Log.w(TAG, "the wallet's words could not be decrypted", e)
-            State.Unreadable
+            // Only a key that is gone, or that does not open them, is a
+            // lost key: SecureStore makes a new key where there is none,
+            // and that one fails the tag check.
+            val lost = e is javax.crypto.AEADBadTagException ||
+                e is android.security.keystore.KeyPermanentlyInvalidatedException ||
+                e is java.security.UnrecoverableKeyException
+            if (lost) State.Unreadable else State.Failed(e.toString())
         }
     }
 
     fun words(context: Context): String? = (state(context) as? State.Ready)?.words
 
-    /** Seal and keep [words], checked already by the shim. */
+    /**
+     * Seal and keep [words], checked already by the shim. Sealed words kept
+     * before are not overwritten: they are kept aside, should a key that
+     * opens them come back.
+     */
     fun store(context: Context, words: String) {
+        val prefs = prefs(context)
+        val edit = prefs.edit()
+        prefs.getString(KEY_WORDS_ENC, null)?.let { old ->
+            edit.putString("${KEY_WORDS_ENC}_aside_${System.currentTimeMillis() / 1000}", old)
+        }
         // commit, not apply: the words are the money, and the screen shows
         // them as kept next.
-        prefs(context).edit().putString(KEY_WORDS_ENC, SecureStore.encrypt(words)).commit()
+        edit.putString(KEY_WORDS_ENC, SecureStore.encrypt(words)).commit()
     }
 
     /** Where the shim keeps the wallet: the app's own files. */

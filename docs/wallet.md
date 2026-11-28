@@ -20,7 +20,13 @@ fips-exit's payment service runs) and what it costs.
   invoice (read first: it must be for exactly what was asked), the screen
   shows it with a QR code and hands it to a wallet app, and asks every few
   seconds until it is paid, then mints. A top-up under way is kept: leaving
-  the screen loses nothing.
+  the screen loses nothing, and whatever was paid is minted whenever the
+  wallet is next opened, up to a day after its invoice ended. An open
+  invoice counts under the cap, until it ends or the user says they will
+  not pay it.
+- **Finishes what was cut off.** A request to a mint given up on after 25 s
+  is, to the library, a crash: before anything is done at a mint, the
+  library's recovery finishes or undoes what was under way there.
 - **Pays an exit**: on the purchase screen, *Wallet* beside each package,
   where the exit takes Cashu tokens. A token of the price, its fee to
   redeem it included, at the first mint the exit takes that has enough.

@@ -40,6 +40,10 @@ class ExitsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_exits)
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<MaterialButton>(R.id.exit_wallet).apply {
+            visibility = if (WalletStore.built) View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(WalletActivity.intent(this@ExitsActivity)) }
+        }
         appliedExit = if (savedInstanceState?.containsKey(STATE_APPLIED) == true) {
             savedInstanceState.getString(STATE_APPLIED)
         } else {

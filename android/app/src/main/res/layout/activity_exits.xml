@@ -69,6 +69,16 @@
                 android:text="Buy access at the selected exit"
                 android:visibility="gone" />
 
+            <!-- The in-app wallet (WalletActivity): only in a build that has
+                 one. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/exit_wallet"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="This app's wallet"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/exit_apply_hint"
                 style="@style/Widget.Fips.Summary"

@@ -18,7 +18,7 @@ crate-type = ["cdylib", "lib"]
 # stages 7 and 8): off unless asked for. Stage 7 is its trial: does the
 # wallet library build for the three ABIs, how large is it, under which
 # licences (docs/wallet-trial.md).
-wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom", "dep:bip39"]
+wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom", "dep:bip39", "dep:sha2"]
 
 [dependencies]
 # Only with `wallet`: the Cashu wallet fips-exit's payment service runs
@@ -30,6 +30,8 @@ cdk-sqlite = { version = "=0.18.3", default-features = false, features = ["walle
 getrandom = { version = "0.3", optional = true }
 # The wallet's words (BIP-39, English): already in the tree, at this version.
 bip39 = { version = "2.2", default-features = false, features = ["std"], optional = true }
+# The name of a wallet's store, from its seed: already in the tree.
+sha2 = { version = "0.10", optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
 # read handle for node status, TunPacketProcessor, show_lan_peers,
 # mDNS exclude_addrs, UDP share_port and dial_prefixes, relay status, the

@@ -49,8 +49,11 @@ const MAX_TOKEN: usize = crate::shop::MAX_TOKEN;
 /// How long anything asked of a mint may take: the library sets no limit
 /// of its own on a request.
 const MINT_TIME: Duration = Duration::from_secs(25);
-/// Tokens given out and remembered, at the most.
+/// Tokens out at once, at the most: one more is not made till one is
+/// redeemed or taken back.
 const OUT: usize = 64;
+/// How long past its end a top-up is still asked about.
+const DAY: u64 = 24 * 60 * 60;
 /// One call at a time: the screen's calls run on threads of their own, and
 /// a top-up minted twice at once, or a token taken back while it is sent,
 /// is not what anyone asked for.
@@ -95,12 +98,20 @@ fn seed_of(words: &str) -> Result<[u8; 64], String> {
     Ok(read.to_seed(""))
 }
 
-/// A mint's address as the library writes it, or why it is none.
+/// A mint's address as the library writes it, or why it is none. Plain
+/// HTTP only to this phone itself (a mint of the tests', reached over USB):
+/// anywhere else, whoever sees the traffic sees the tokens.
 fn mint_of(mint: &str) -> Result<MintUrl, String> {
     let url =
         MintUrl::from_str(mint.trim()).map_err(|e| format!("that is no mint's address: {e}"))?;
     let text = url.to_string();
-    if !(text.starts_with("https://") || text.starts_with("http://")) {
+    let here = ["http://127.0.0.1", "http://localhost", "http://[::1]"]
+        .iter()
+        .any(|h| {
+            text.strip_prefix(h)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/']))
+        });
+    if !(text.starts_with("https://") || here) {
         return Err("a mint's address begins with https://".into());
     }
     Ok(url)
@@ -147,14 +158,11 @@ impl Ledger {
         std::fs::rename(&new, &self.file).map_err(said)
     }
 
-    /// Write `out` down, before the token is made. The oldest go where there
-    /// are more than [`OUT`]; the library still has them.
+    /// Write `out` down, before the token is made.
     pub fn add(&self, out: Out) -> Result<(), String> {
         let mut outs = self.read();
         outs.retain(|o| o.id != out.id);
         outs.push(out);
-        let over = outs.len().saturating_sub(OUT);
-        outs.drain(..over);
         self.write(&outs)
     }
 
@@ -178,12 +186,28 @@ pub struct Purse {
     db: Arc<WalletSqliteDatabase>,
     seed: [u8; 64],
     ledger: Ledger,
+    forgotten_file: PathBuf,
 }
 
 impl Purse {
-    pub async fn open(dir: &Path, words: &str) -> Result<Purse, String> {
+    /// The wallet of `words` in `dir`. A store made for other words is set
+    /// aside first (into `old-<its seed's name>-<now>/`): one seed's proofs
+    /// are not another's, and the library counts what it derived per keyset,
+    /// not per seed, so a new seed that went on from an old one's counts
+    /// would not be found again from its own words.
+    pub async fn open(dir: &Path, words: &str, now: u64) -> Result<Purse, String> {
         let seed = seed_of(words)?;
         std::fs::create_dir_all(dir).map_err(said)?;
+        let named = dir.join("wallet-seed.id");
+        let name = seed_name(&seed);
+        match std::fs::read_to_string(&named) {
+            Ok(was) if was.trim() == name => {}
+            Ok(was) => set_aside(dir, &format!("old-{}-{now}", was.trim()))?,
+            // A store of no name yet: one made before names were written
+            // (none outside a test), or none at all.
+            Err(_) => {}
+        }
+        write_file(&named, name.as_bytes())?;
         let db = WalletSqliteDatabase::new(&dir.join("wallet.sqlite"))
             .await
             .map_err(said)?;
@@ -191,6 +215,7 @@ impl Purse {
             db: Arc::new(db),
             seed,
             ledger: Ledger::at(dir),
+            forgotten_file: dir.join("wallet-forgotten.json"),
         })
     }
 
@@ -203,6 +228,32 @@ impl Purse {
             None,
         )
         .map_err(said)
+    }
+
+    /// Finish, or undo, what was cut off at `wallet`'s mint: a request given
+    /// up on after [`MINT_TIME`] is, to the library, a crash, and this is its
+    /// way back from one. Before anything else is done there.
+    async fn recover(&self, wallet: &Wallet) -> Result<(), String> {
+        within(wallet.recover_incomplete_sagas()).await.map(|_| ())
+    }
+
+    /// Mint what was paid for and not minted: a top-up whose screen was
+    /// left, or forgotten, or replaced. Quotes a day past their end are not
+    /// asked about any more (each one asked about tells the mint it is this
+    /// wallet's).
+    async fn mint_paid(&self, wallet: &Wallet, now: u64) -> Result<u64, String> {
+        let mut minted = 0;
+        for quote in wallet.get_unissued_mint_quotes().await.map_err(said)? {
+            if quote.expiry > 0 && quote.expiry.saturating_add(DAY) < now {
+                continue;
+            }
+            let state = within(wallet.check_mint_quote_status(&quote.id)).await?;
+            if state.state == MintQuoteState::Paid {
+                let proofs = within(wallet.mint(&quote.id, SplitTarget::default(), None)).await?;
+                minted += proofs.iter().map(|p| p.amount.to_u64()).sum::<u64>();
+            }
+        }
+        Ok(minted)
     }
 
     /// The mints this wallet has been at.
@@ -231,16 +282,76 @@ impl Purse {
         Ok(held)
     }
 
-    async fn total(&self) -> Result<u64, String> {
-        Ok(self.held().await?.values().sum())
+    /// What is this wallet's, or may be again: what it holds, the tokens it
+    /// gave out that may come back, and the top-ups asked for that may yet be
+    /// paid.
+    async fn committed(&self) -> Result<u64, String> {
+        let mut sum: u64 = self.held().await?.values().sum();
+        sum = sum.saturating_add(self.ledger.read().iter().map(|o| o.sat).sum());
+        let forgotten = self.forgotten();
+        for mint in self.mints().await? {
+            for quote in self
+                .at(&mint)?
+                .get_active_mint_quotes()
+                .await
+                .map_err(said)?
+            {
+                if !forgotten.contains(&quote.id) {
+                    sum = sum.saturating_add(quote.amount.map_or(0, |a| a.to_u64()));
+                }
+            }
+        }
+        Ok(sum)
     }
 
-    /// Refused where `more` would take the wallet above [`CAP_SAT`].
+    /// The top-ups the user said they will not pay: not counted under the
+    /// cap. The wallet still mints one that is paid even so.
+    fn forgotten(&self) -> Vec<String> {
+        std::fs::read(&self.forgotten_file)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    /// Forget top-up `quote` at `mint`, where it is not paid: it counts under
+    /// the cap no more.
+    pub async fn forget_top_up(&self, mint: &str, quote: &str) -> Result<Value, String> {
+        let wallet = self.at(&mint_of(mint)?)?;
+        let now = within(wallet.check_mint_quote_status(quote)).await?;
+        if now.state != MintQuoteState::Unpaid {
+            return Ok(json!({ "forgotten": false }));
+        }
+        let active: Vec<String> = wallet
+            .get_active_mint_quotes()
+            .await
+            .map_err(said)?
+            .into_iter()
+            .map(|q| q.id)
+            .collect();
+        // Those still open, and this one: the list stays as short as that.
+        let mut forgotten: Vec<String> = self
+            .forgotten()
+            .into_iter()
+            .filter(|q| active.contains(q))
+            .collect();
+        if !forgotten.iter().any(|q| q == quote) {
+            forgotten.push(quote.to_string());
+        }
+        write_file(
+            &self.forgotten_file,
+            &serde_json::to_vec(&forgotten).map_err(said)?,
+        )?;
+        Ok(json!({ "forgotten": true }))
+    }
+
+    /// Refused where `more` would take the wallet above [`CAP_SAT`], with
+    /// all that may be its counted.
     async fn under_cap(&self, more: u64) -> Result<(), String> {
-        let total = self.total().await?;
-        if total.saturating_add(more) > CAP_SAT {
+        let has = self.committed().await?;
+        if has.saturating_add(more) > CAP_SAT {
             return Err(format!(
-                "this wallet holds {CAP_SAT} sat at the most, and has {total}: {more} more would be too much"
+                "this wallet holds {CAP_SAT} sat at the most, and has {has} (with tokens out and invoices open): \
+                 {more} more would be too much"
             ));
         }
         Ok(())
@@ -254,19 +365,52 @@ impl Purse {
         Ok(wallet)
     }
 
-    /// What it holds, and what it gave out that is not known to be redeemed.
-    pub async fn balance(&self) -> Result<Value, String> {
+    /// What it holds, and what it gave out that is not known to be redeemed;
+    /// and of it, what is at `these` mints. Each mint is asked first to finish
+    /// what was cut off and to mint what was paid; one not heard is named.
+    pub async fn balance(&self, these: &[String], now: u64) -> Result<Value, String> {
+        let mut unheard = vec![];
+        let mut minted = 0;
+        for mint in self.mints().await? {
+            let wallet = self.at(&mint)?;
+            let caught = async {
+                self.recover(&wallet).await?;
+                self.mint_paid(&wallet, now).await
+            };
+            match caught.await {
+                Ok(sat) => minted += sat,
+                Err(_) => unheard.push(mint.to_string()),
+            }
+        }
         let held = self.held().await?;
         let total: u64 = held.values().sum();
+        let these: Vec<String> = these
+            .iter()
+            .filter_map(|m| mint_of(m).ok())
+            .map(|m| m.to_string())
+            .collect();
+        let at_these: u64 = held
+            .iter()
+            .filter(|(mint, _)| these.contains(mint))
+            .map(|(_, sat)| sat)
+            .sum();
         let mints: Vec<Value> = held
             .iter()
             .map(|(mint, sat)| json!({ "mint": mint, "sat": sat }))
             .collect();
-        Ok(json!({ "mints": mints, "total": total, "cap": CAP_SAT, "out": self.ledger.read() }))
+        Ok(json!({
+            "mints": mints,
+            "total": total,
+            "at_these": at_these,
+            "cap": CAP_SAT,
+            "out": self.ledger.read(),
+            "minted": minted,
+            "unheard": unheard,
+        }))
     }
 
     /// An invoice for `sat`, from `mint`: what it pays, the mint makes into
-    /// money here ([`Purse::top_up_state`]).
+    /// money here ([`Purse::top_up_state`], or the next [`Purse::balance`]).
     pub async fn top_up(&self, mint: &str, sat: u64) -> Result<Value, String> {
         if sat == 0 {
             return Err("how much?".into());
@@ -293,14 +437,18 @@ impl Purse {
     }
 
     /// What became of top-up `quote` at `mint`: paid, it is minted here.
+    /// `minted`: by this call; `issued`: before, as the mint says.
     pub async fn top_up_state(&self, mint: &str, quote: &str) -> Result<Value, String> {
         let mint = mint_of(mint)?;
         let wallet = self.at(&mint)?;
+        // A mint cut off before is finished first, so that what the mint
+        // issued then is here before it is said to be.
+        self.recover(&wallet).await?;
         let now = within(wallet.check_mint_quote_status(quote)).await?;
         Ok(match now.state {
             MintQuoteState::Unpaid => json!({ "state": "waiting" }),
             MintQuoteState::Issued => {
-                json!({ "state": "minted", "sat": now.amount_issued.to_u64() })
+                json!({ "state": "issued", "sat": now.amount_issued.to_u64() })
             }
             MintQuoteState::Paid => {
                 let proofs = within(wallet.mint(quote, SplitTarget::default(), None)).await?;
@@ -324,6 +472,13 @@ impl Purse {
         if sat == 0 {
             return Err("how much?".into());
         }
+        // What is written down is how a token is found again: none is made
+        // that could not be.
+        if self.ledger.read().len() >= OUT {
+            return Err(format!(
+                "{OUT} tokens are out and not known to be redeemed: take some back, or ask whether they were, first"
+            ));
+        }
         let held = self.held().await?;
         let mut why = format!("this wallet has no {sat} sat at a mint asked for");
         for mint in mints {
@@ -332,6 +487,7 @@ impl Purse {
                 continue;
             }
             let wallet = self.at(&url)?;
+            self.recover(&wallet).await?;
             let options = SendOptions {
                 include_fee: true,
                 ..SendOptions::default()
@@ -360,75 +516,102 @@ impl Purse {
             }
             let token = match within(prepared.confirm(None)).await {
                 Ok(token) => token.to_string(),
-                Err(e) => {
-                    // What the library has of it, it finishes or undoes at
-                    // its next start; what is written down shows it till then.
-                    return Err(format!("the token was not made: {e}"));
-                }
+                // Cut off: the library finishes or undoes it when this mint
+                // is next asked ([`Purse::recover`]); it stays written down
+                // till then.
+                Err(e) => return Err(format!("the token was not made: {e}")),
             };
             return Ok(json!({ "id": id, "mint": url.to_string(), "sat": sat, "token": token }));
         }
         Err(why)
     }
 
-    /// The token given out as `id`, while the library keeps it.
-    pub async fn token(&self, id: &str) -> Result<Option<String>, String> {
+    /// Where the library is with the token given out as `id`.
+    async fn kept(&self, id: &str) -> Result<Kept, String> {
         let Ok(name) = id.parse() else {
-            return Ok(None);
+            return Err("no token's name".into());
         };
         let saga = self.db.get_saga(&name).await.map_err(said)?;
         Ok(match saga.map(|s| (s.state, s.data)) {
+            None => Kept::Gone,
             Some((
                 WalletSagaState::Send(SendSagaState::TokenCreated),
                 OperationData::Send(data),
-            )) => data.token,
-            _ => None,
+            )) => match data.token {
+                Some(token) => Kept::Out(token),
+                None => Kept::UnderWay,
+            },
+            Some(_) => Kept::UnderWay,
         })
+    }
+
+    /// The token given out as `id`, while the library keeps it.
+    pub async fn token(&self, id: &str) -> Result<Option<String>, String> {
+        Ok(match self.kept(id).await? {
+            Kept::Out(token) => Some(token),
+            Kept::Gone | Kept::UnderWay => None,
+        })
+    }
+
+    /// The written-down token `id`, and its mint's wallet, with what was cut
+    /// off there finished first.
+    async fn out_at(&self, id: &str) -> Result<(Out, Wallet), String> {
+        let out = self
+            .ledger
+            .get(id)
+            .ok_or("no such token was given out here")?;
+        let wallet = self.at(&mint_of(&out.mint)?)?;
+        self.recover(&wallet).await?;
+        Ok((out, wallet))
     }
 
     /// Ask the mint whether token `id` was redeemed: if so, it is struck off.
     pub async fn settled(&self, id: &str) -> Result<Value, String> {
-        let out = self
-            .ledger
-            .get(id)
-            .ok_or("no such token was given out here")?;
-        let Ok(name) = id.parse() else {
-            return Err("no token's name".into());
+        let (_, wallet) = self.out_at(id).await?;
+        let state = match self.kept(id).await? {
+            // The library has nothing of it any more: it was redeemed, and
+            // the library knows, or it was taken back.
+            Kept::Gone => "gone",
+            Kept::UnderWay => "under-way",
+            Kept::Out(_) => {
+                let name = id.parse().map_err(said)?;
+                match within(wallet.check_send_status(name)).await? {
+                    true => "redeemed",
+                    false => "out",
+                }
+            }
         };
-        let made = self.token(id).await?.is_some();
-        let redeemed = match made {
-            true => within(self.at(&mint_of(&out.mint)?)?.check_send_status(name)).await?,
-            // The library has no token of that name: it was never made, or it
-            // was taken back, or is long redeemed. Nothing of it is out.
-            false => true,
-        };
-        if redeemed {
+        if ["gone", "redeemed"].contains(&state) {
             self.ledger.strike(id)?;
         }
-        Ok(json!({ "redeemed": redeemed && made, "made": made }))
+        Ok(json!({ "state": state }))
     }
 
     /// Take token `id` back into the wallet, where nobody redeemed it yet.
     pub async fn take_back(&self, id: &str) -> Result<Value, String> {
-        let out = self
-            .ledger
-            .get(id)
-            .ok_or("no such token was given out here")?;
-        let Ok(name) = id.parse() else {
-            return Err("no token's name".into());
-        };
-        if self.token(id).await?.is_none() {
-            self.ledger.strike(id)?;
-            return Ok(json!({ "sat": 0, "had": false }));
+        let (_, wallet) = self.out_at(id).await?;
+        match self.kept(id).await? {
+            Kept::Gone => {
+                self.ledger.strike(id)?;
+                return Err(
+                    "nothing of it is out any more: it was redeemed, or taken back before".into(),
+                );
+            }
+            Kept::UnderWay => {
+                return Err("the wallet is still at work on it: ask again in a moment".into());
+            }
+            Kept::Out(_) => {}
         }
-        let wallet = self.at(&mint_of(&out.mint)?)?;
+        let name = id.parse().map_err(said)?;
         if within(wallet.check_send_status(name)).await? {
             self.ledger.strike(id)?;
             return Err("it was redeemed already: it is not this wallet's any more".into());
         }
+        // Cut off, it stays written down: the library finishes taking it
+        // back, or not, when the mint is next asked.
         let back = within(wallet.revoke_send(name)).await?.to_u64();
         self.ledger.strike(id)?;
-        Ok(json!({ "sat": back, "had": true }))
+        Ok(json!({ "sat": back }))
     }
 
     /// Receive `token`, of a mint this wallet then has.
@@ -442,9 +625,10 @@ impl Purse {
         if read.unit().is_some_and(|unit| unit != CurrencyUnit::Sat) {
             return Err("this wallet holds sat only".into());
         }
+        let mint = mint_of(&read.mint_url().map_err(said)?.to_string())?;
         self.under_cap(sat).await?;
-        let mint = read.mint_url().map_err(said)?;
         let wallet = self.meet(&mint).await?;
+        self.recover(&wallet).await?;
         let got = within(wallet.receive(token, ReceiveOptions::default()))
             .await?
             .to_u64();
@@ -456,6 +640,7 @@ impl Purse {
     pub async fn restore(&self, mint: &str) -> Result<Value, String> {
         let mint = mint_of(mint)?;
         let wallet = self.meet(&mint).await?;
+        self.recover(&wallet).await?;
         let found = tokio::time::timeout(MINT_TIME * 8, wallet.restore())
             .await
             .map_err(|_| "the mint did not answer in time".to_string())?
@@ -466,6 +651,55 @@ impl Purse {
             "pending": found.pending.to_u64(),
         }))
     }
+}
+
+/// Where the library is with a token given out.
+enum Kept {
+    /// It has the token, and it is out.
+    Out(String),
+    /// Something of it is cut off, or under way: finished or undone when the
+    /// mint is next asked.
+    UnderWay,
+    /// Nothing of it: redeemed, or taken back.
+    Gone,
+}
+
+/// A seed's name: what tells one store from another's, and nothing of the
+/// seed.
+fn seed_name(seed: &[u8; 64]) -> String {
+    use sha2::{Digest, Sha256};
+    let hash = Sha256::new()
+        .chain_update(b"fips2go wallet store")
+        .chain_update(seed)
+        .finalize();
+    hash[..8].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Move the store, and what was given out from it, into `dir/<into>`.
+fn set_aside(dir: &Path, into: &str) -> Result<(), String> {
+    let aside = dir.join(into);
+    std::fs::create_dir_all(&aside).map_err(said)?;
+    for file in [
+        "wallet.sqlite",
+        "wallet.sqlite-wal",
+        "wallet.sqlite-shm",
+        "wallet-out.json",
+        "wallet-forgotten.json",
+    ] {
+        let from = dir.join(file);
+        if from.exists() {
+            std::fs::rename(&from, aside.join(file)).map_err(said)?;
+        }
+    }
+    Ok(())
+}
+
+fn write_file(file: &Path, bytes: &[u8]) -> Result<(), String> {
+    let new = file.with_extension("new");
+    let mut f = std::fs::File::create(&new).map_err(said)?;
+    f.write_all(bytes).map_err(said)?;
+    f.sync_all().map_err(said)?;
+    std::fs::rename(&new, file).map_err(said)
 }
 
 /// One call of the app: `action` with `params`, on the wallet of `words` in
@@ -489,9 +723,19 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
     };
     let s = |field: &str| params[field].as_str().unwrap_or_default().to_string();
     let done = runtime.block_on(async {
-        let purse = Purse::open(dir, words).await?;
+        let purse = Purse::open(dir, words, now).await?;
+        let list = |field: &str| -> Vec<String> {
+            params[field]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .take(8)
+                .map(str::to_string)
+                .collect()
+        };
         match action {
-            "balance" => purse.balance().await,
+            "balance" => purse.balance(&list("mints"), now).await,
             "top_up" => {
                 purse
                     .top_up(&s("mint"), params["sat"].as_u64().unwrap_or(0))
@@ -499,14 +743,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             }
             "top_up_state" => purse.top_up_state(&s("mint"), &s("quote")).await,
             "send" => {
-                let mints: Vec<String> = params["mints"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .take(8)
-                    .map(str::to_string)
-                    .collect();
+                let mints = list("mints");
                 let npub = params["npub"].as_str();
                 let package = params["package"].as_str();
                 purse
@@ -527,6 +764,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             "take_back" => purse.take_back(&s("id")).await,
             "receive" => purse.receive(&s("token")).await,
             "restore" => purse.restore(&s("mint")).await,
+            "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,
             _ => Err(format!("no such action: {action}")),
         }
     });
@@ -597,6 +835,9 @@ mod tests {
     fn a_mint_is_a_web_address() {
         assert!(mint_of("https://mint.example.com").is_ok());
         assert!(mint_of("http://127.0.0.1:3338").is_ok());
+        assert!(mint_of("http://localhost").is_ok());
+        assert!(mint_of("http://mint.example.com").is_err());
+        assert!(mint_of("http://127.0.0.1.example.com").is_err());
         assert!(mint_of("mint.example.com").is_err());
         assert!(mint_of("file:///etc/passwd").is_err());
     }
@@ -632,11 +873,35 @@ mod tests {
         ledger.strike("b").unwrap();
         ledger.strike("nothing").unwrap();
         assert_eq!(ledger.read(), vec![out("a")]);
-        for i in 0..OUT + 5 {
-            ledger.add(out(&i.to_string())).unwrap();
-        }
-        assert_eq!(ledger.read().len(), OUT);
-        assert_eq!(ledger.read()[0].id, "5");
+    }
+
+    #[test]
+    fn a_store_of_other_words_is_set_aside() {
+        let dir = Scratch::new();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let (one, two) = (new_words().unwrap(), new_words().unwrap());
+        rt.block_on(async {
+            Purse::open(dir.path(), &one, 5).await.unwrap();
+            Ledger::at(dir.path()).add(out("a")).unwrap();
+            // The same words again: the same store.
+            Purse::open(dir.path(), &one, 6).await.unwrap();
+            assert_eq!(Ledger::at(dir.path()).read(), vec![out("a")]);
+            // Other words: the old store and its tokens set aside, whole.
+            Purse::open(dir.path(), &two, 7).await.unwrap();
+            assert!(Ledger::at(dir.path()).read().is_empty());
+            let old = dir
+                .path()
+                .join(format!("old-{}-7", seed_name(&seed_of(&one).unwrap())));
+            assert!(old.join("wallet.sqlite").exists());
+            assert_eq!(Ledger::at(&old).read(), vec![out("a")]);
+        });
+        assert_ne!(
+            seed_name(&seed_of(&one).unwrap()),
+            seed_name(&seed_of(&two).unwrap())
+        );
     }
 
     /// Against a mint (fips-exit's `fips-exit-test-mint serve`, whose
@@ -693,7 +958,53 @@ mod tests {
             json!({ "mint": mint, "quote": quote["quote"] }),
         );
         assert_eq!(minted, json!({ "state": "minted", "sat": 500 }));
-        assert_eq!(act("balance", json!({}))["total"], 500);
+        let again = act(
+            "top_up_state",
+            json!({ "mint": mint, "quote": quote["quote"] }),
+        );
+        assert_eq!(again, json!({ "state": "issued", "sat": 500 }));
+
+        // An invoice paid while nobody looked: minted when the wallet is
+        // next opened.
+        let unseen = act("top_up", json!({ "mint": mint, "sat": 20 }));
+        let paid = std::process::Command::new(&pay)
+            .args(["pay", &mint, unseen["request"].as_str().unwrap()])
+            .status()
+            .unwrap();
+        assert!(paid.success());
+        let balance = act("balance", json!({ "mints": [format!("{mint}/")] }));
+        assert_eq!(balance["minted"], 20, "{balance}");
+        assert_eq!(balance["total"], 520);
+        assert_eq!(balance["at_these"], 520);
+
+        // The cap counts what may be paid too: with 520 held, an open
+        // invoice of 19,000 leaves room for 480 more, not 19,480.
+        act("top_up", json!({ "mint": mint, "sat": 19_000 }));
+        let over = super::act(
+            dir.path(),
+            &words,
+            "top_up",
+            &json!({ "mint": mint, "sat": 481 }),
+            1,
+        );
+        assert!(
+            over["error"].as_str().unwrap().contains("at the most"),
+            "{over}"
+        );
+        let last = act("top_up", json!({ "mint": mint, "sat": 480 }));
+        // An invoice the user will not pay counts no more; a paid one is
+        // not forgotten.
+        let forgot = act(
+            "forget_top_up",
+            json!({ "mint": mint, "quote": last["quote"] }),
+        );
+        assert_eq!(forgot["forgotten"], true, "{forgot}");
+        let not = act(
+            "forget_top_up",
+            json!({ "mint": mint, "quote": quote["quote"] }),
+        );
+        assert_eq!(not["forgotten"], false, "{not}");
+        act("top_up", json!({ "mint": mint, "sat": 480 }));
 
         // A token for an exit: written down, then taken back.
         let sent = act(
@@ -706,11 +1017,11 @@ mod tests {
         assert_eq!(balance["out"][0]["id"], id);
         assert_eq!(balance["out"][0]["package"], "small");
         assert_eq!(act("token", json!({ "id": id }))["token"], sent["token"]);
-        assert_eq!(act("settled", json!({ "id": id }))["redeemed"], false);
+        assert_eq!(act("settled", json!({ "id": id }))["state"], "out");
         assert_eq!(act("take_back", json!({ "id": id }))["sat"], 100);
         let back = act("balance", json!({}));
         assert_eq!(back["out"], json!([]));
-        assert!(back["total"].as_u64().unwrap() >= 498, "{back}");
+        assert!(back["total"].as_u64().unwrap() >= 518, "{back}");
 
         // A token redeemed elsewhere: settled, and cannot be taken back.
         let sent = act("send", json!({ "mints": [mint], "sat": 50 }));
@@ -735,6 +1046,6 @@ mod tests {
         // The words on a new phone: the money is found again.
         let again = Scratch::new();
         let found = super::act(again.path(), &words, "restore", &json!({ "mint": mint }), 1);
-        assert!(found["unspent"].as_u64().unwrap() >= 440, "{found}");
+        assert!(found["unspent"].as_u64().unwrap() >= 460, "{found}");
     }
 }

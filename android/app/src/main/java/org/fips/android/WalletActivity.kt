@@ -113,8 +113,12 @@ class WalletActivity : AppCompatActivity() {
                 ))
                 body.addView(row(button("Enter its words") { askWords() }, button("Start a new wallet") { startOver() }))
             }
+            is WalletStore.State.Failed -> {
+                body.addView(text("The wallet's words could not be read just now (${(WalletStore.state(this) as? WalletStore.State.Failed)?.why ?: ""}). They are not lost: try again."))
+                body.addView(row(button("Try again") { refresh() }))
+            }
             is WalletStore.State.Ready -> {
-                body.addView(text("Asking the wallet…"))
+                body.addView(text("Asking the wallet and its mints…"))
                 call("balance") { render(it) }
             }
         }
@@ -134,6 +138,9 @@ class WalletActivity : AppCompatActivity() {
             lines += "${m.optLong("sat")} sat at ${m.optString("mint")}"
         }
         if (mints.length() == 0) lines += "It has been at no mint yet: a top-up names one."
+        b.optLong("minted").takeIf { it > 0 }?.let { lines += "$it sat of a top-up paid before were minted just now." }
+        val unheard = b.optJSONArray("unheard")
+        for (i in 0 until (unheard?.length() ?: 0)) lines += "Not heard just now: ${unheard!!.optString(i)}."
         body.addView(header("Holds"))
         body.addView(text(lines.joinToString("\n")))
         body.addView(row(button("Top up") { askTopUpAmount(b) }, button("Receive a token") { askReceive() }))
@@ -174,8 +181,9 @@ class WalletActivity : AppCompatActivity() {
                 call("settled", JSONObject().put("id", id)) { a ->
                     status(when {
                         a.has("error") -> a.optString("error")
-                        a.optBoolean("redeemed") -> "It was redeemed: it is struck off."
-                        !a.optBoolean("made") -> "The wallet has no such token: nothing of it is out. Struck off."
+                        a.optString("state") == "redeemed" -> "It was redeemed: it is struck off."
+                        a.optString("state") == "gone" -> "Nothing of it is out any more (redeemed, or taken back): struck off."
+                        a.optString("state") == "under-way" -> "The wallet is still at work on it: ask again in a moment."
                         else -> "Not redeemed yet."
                     })
                     refresh()
@@ -193,7 +201,7 @@ class WalletActivity : AppCompatActivity() {
             .setPositiveButton("Take back") { _, _ ->
                 status("Taking it back…")
                 call("take_back", JSONObject().put("id", id)) { a ->
-                    status(if (a.has("error")) a.optString("error") else "${a.optLong("sat")} sat back in the wallet.")
+                    status(if (a.has("error")) a.optString("error") else "${a.optLong("sat")} sat back in the wallet, after the mint's fee.")
                     refresh()
                 }
             }
@@ -204,7 +212,10 @@ class WalletActivity : AppCompatActivity() {
     // ---- words ----------------------------------------------------------
 
     private fun make() {
+        if (busy) return
+        busy = true
         call("new_words") { a ->
+            busy = false
             if (a.has("error")) return@call status(a.optString("error"))
             val words = a.optString("words")
             WalletStore.store(this, words)
@@ -323,7 +334,24 @@ class WalletActivity : AppCompatActivity() {
                 }
             },
             button("Copy") { Ui.copy(it, "invoice", t.optString("request"), "Copied") },
-            button("Forget it") { forgetTopUp(); refresh() },
+            button("Forget it") {
+                AlertDialog.Builder(this)
+                    .setTitle("Stop waiting for it?")
+                    .setMessage("It counts under the wallet's cap no more. Paid even so, it is not lost: the wallet mints what was paid whenever it is opened, up to a day after the invoice ends.")
+                    .setPositiveButton("Stop waiting") { _, _ ->
+                        val params = JSONObject().put("mint", t.optString("mint")).put("quote", t.optString("quote"))
+                        call("forget_top_up", params) { a ->
+                            when {
+                                a.has("error") -> status("The mint was not heard (${a.optString("error")}): it is still waited for.")
+                                !a.optBoolean("forgotten") -> status("It was paid already: it is made into money here.")
+                                else -> forgetTopUp()
+                            }
+                            refresh()
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            },
         ))
         return box
     }
@@ -350,11 +378,19 @@ class WalletActivity : AppCompatActivity() {
                     status("Topped up: ${a.optLong("sat")} sat.")
                     refresh()
                 }
+                a.optString("state") == "issued" -> {
+                    forgetTopUp()
+                    status("The mint says it was paid and made into money here before: ${a.optLong("sat")} sat. If the wallet does not show it, restore at the mint.")
+                    refresh()
+                }
                 else -> {
-                    val ended = t.optLong("expires").let { it > 0 && it < System.currentTimeMillis() / 1000 }
+                    // By this phone's clock: which may be wrong. Asked no more,
+                    // but not lost if it was paid even so (the wallet mints it
+                    // when it is next opened).
+                    val ended = t.optLong("expires").let { it > 0 && it + ENDED_GRACE_S < System.currentTimeMillis() / 1000 }
                     if (ended) {
                         forgetTopUp()
-                        status("The invoice ended, and nothing was paid for it.")
+                        status("The invoice ended unpaid, by this phone's clock. Paid even so, it is minted when the wallet is next opened.")
                         refresh()
                     } else {
                         schedule(POLL_MS)
@@ -512,6 +548,8 @@ class WalletActivity : AppCompatActivity() {
         const val EXTRA_MINT = "mint"
         private const val KEY_TOPUP = "wallet_topup"
         private const val POLL_MS = 3000L
+        /** Asked about this long past its end by this phone's clock. */
+        private const val ENDED_GRACE_S = 120L
 
         fun intent(context: Context, mint: String? = null) =
             Intent(context, WalletActivity::class.java).apply { mint?.let { putExtra(EXTRA_MINT, it) } }
