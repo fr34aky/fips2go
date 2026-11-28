@@ -188,6 +188,15 @@ class ExitsActivity : AppCompatActivity() {
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
             v.findViewById<TextView>(R.id.found_npub).text = npub
+            exit.optJSONObject("terms")?.let { terms ->
+                v.findViewById<MaterialButton>(R.id.found_buy).apply {
+                    visibility = View.VISIBLE
+                    contentDescription = "Buy access at ${name.ifEmpty { npub }}"
+                    setOnClickListener {
+                        startActivity(ShopActivity.intent(this@ExitsActivity, npub, terms.optInt("port", ShopActivity.DEFAULT_PORT), name))
+                    }
+                }
+            }
             val add = v.findViewById<MaterialButton>(R.id.found_add)
             val known = CS.exitNodes(this).any { it.npub == npub }
             add.isEnabled = !known
@@ -318,6 +327,16 @@ class ExitsActivity : AppCompatActivity() {
             }
         }
         updateHint()
+        // The selected exit's purchase screen; whether it sells anything,
+        // the exit says there. Its service at the port fips-exit uses unless
+        // told otherwise.
+        val chosen = CS.selectedExit(this)
+        findViewById<MaterialButton>(R.id.exit_shop).apply {
+            visibility = if (chosen == null) View.GONE else View.VISIBLE
+            setOnClickListener {
+                chosen?.let { startActivity(ShopActivity.intent(this@ExitsActivity, it.npub, ShopActivity.DEFAULT_PORT, CS.exitLabel(it))) }
+            }
+        }
         // An exit removed above can be added again from the list below.
         if (foundJson != null) renderFound()
     }

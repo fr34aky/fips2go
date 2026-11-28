@@ -77,6 +77,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ShopActivity"
+            android:exported="false"
+            android:label="Buy access"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RelaysActivity"
             android:exported="false"
             android:label="Nostr relays"

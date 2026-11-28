@@ -35,6 +35,9 @@ pubdom-resolve = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8
 # fr34aky/fips-exit, the crate the exit and its clients share, with the
 # vectors both are held to): no dependencies of its own. Pinned like fips.
 fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "68a422e" }
+# An invoice or an address as a QR code, for the purchase screen (shop.rs):
+# no dependencies with its default features off; the app draws the modules.
+qrcode = { version = "0.14", default-features = false }
 # Exit adverts (exitfind.rs) are fetched with the relay client the tree
 # already has through fips and pubdom-resolve: same version, same features.
 nostr-sdk = { version = "0.44", default-features = false }

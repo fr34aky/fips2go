@@ -58,6 +58,17 @@
                     android:paddingVertical="4dp" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- The selected exit's purchase screen (ShopActivity), for an
+                 exit that sells access. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/exit_shop"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Buy access at the selected exit"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/exit_apply_hint"
                 style="@style/Widget.Fips.Summary"

@@ -25,6 +25,7 @@ pub mod meshudp;
 pub mod names;
 pub mod packet;
 pub mod pump;
+pub mod shop;
 
 /// Called with the raw fd of a socket that must leave on the underlying
 /// network, not through this app's own tunnel: `VpnService.protect`, plus
