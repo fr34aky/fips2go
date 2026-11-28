@@ -32,11 +32,12 @@ The event (the contract with the phone, shim/src/exitfind.rs):
 `access` is what the operator says, not a promise: `open` serves any fips
 node, `allow-list` only npubs the operator added (the phone shows its own
 npub to send them). `country` is the operator's word for where the exit's
-traffic leaves, and nothing checks it. The phone does not read it yet: it
-ignores the tag, as it ignores any tag it does not know. A reader that does
-read it drops an advert whose country is not one of the assigned codes, as
-fips-exit's reader does: a country is what a list is filtered by, and an
-odd one is not shown rather than half shown. The same tag, with the same
+traffic leaves, and nothing checks it. The phone shows it, and finds exits
+by it. A reader drops an advert whose country is not one of the assigned
+codes, as fips-exit's reader does (the phone reads with fips-exit's own,
+`fips-exit-proto`): a country is what a list is filtered by, and an odd one
+is not shown rather than half shown. A phone from before country ignores
+the tag, as it ignores any tag it does not know. The same tag, with the same
 codes, is in the adverts of fips-exit (github.com/fr34aky/fips-exit,
 docs/paid-exit.md). The advert expires TTL seconds after it was made and is
 published again well before that, so an exit that has gone away drops out of

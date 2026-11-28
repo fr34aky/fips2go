@@ -942,10 +942,15 @@ pub fn exit_probe_json(timeout: Duration) -> String {
 
 /// Look for exit adverts on the relays (see [`crate::exitfind`]). Blocking,
 /// up to about `timeout` — call off the UI thread; the `ENGINE` lock is not
-/// held while searching. Answers `{"exits": [{npub, name, about, access,
-/// created_at, expires}], "mesh_relays": n, "public_relays": n}` or
-/// `{"error": "..."}`.
-pub fn find_exits_json(timeout: Duration) -> String {
+/// held while searching. `country` (`""` for any) lists only exits that
+/// say they are there. Answers `{"exits": [{npub, name, about, access,
+/// country, terms, created_at, expires}], "mesh_relays": n,
+/// "public_relays": n, "country": <the one asked for, or null>}` or
+/// `{"error": "..."}`; `access` is `open`,
+/// `allow-list` or `paid`, `country` an ISO 3166-1 code or null, and
+/// `terms` (a paid exit's, else null) `{price_msat_per_gb, methods, port,
+/// packages: [{id, bytes, sat, days}]}`.
+pub fn find_exits_json(timeout: Duration, country: &str) -> String {
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
     let Some((link, config_json, own_npub)) = lock(&ENGINE)
         .as_ref()
@@ -971,6 +976,7 @@ pub fn find_exits_json(timeout: Duration) -> String {
         &public,
         online,
         &own_npub,
+        Some(country.trim()).filter(|code| !code.is_empty()),
         timeout,
     ) {
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),

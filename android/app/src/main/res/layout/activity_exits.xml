@@ -128,13 +128,40 @@
                 android:layout_marginTop="0dp"
                 android:text="Exits can announce themselves on Nostr. Searching asks the mesh relays from Settings and, while you are online, the public relays — which then know this phone looked for an exit. What an exit says about itself is its operator's word; adding one does not select it." />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/exit_find"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Search" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Only exits that say they are in this country: two
+                     capital letters, ISO 3166-1. Never sent to a relay. -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/exit_country_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Country, e.g. DE (optional)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/exit_country"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionSearch"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:maxLength="2" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/exit_find"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Search" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/exit_find_status"

@@ -85,15 +85,20 @@ Everything crosses JNI as JSON strings.
    the Internet route screen): events fetched in `shim/src/exitfind.rs` from
    the mesh relays and, while online, the public ones. Anyone can publish
    one. The signature makes the author the exit it names and nothing more;
-   name, note and "open" are the author's claims. Events are read as a
-   stream, reduced at once to an advert's six short tags, and no more than
-   2000 are read in one search, so a relay cannot decide how much the phone
-   holds. Each event is checked for
-   kind, marker, contract version, access word and validity window, the two
-   text fields are reduced to one printable line each (no control or
-   bidi-formatting characters, 40 / 200 characters), and at most 100 are
-   listed. The app shows them as plain text, and adding one does not select
-   it.
+   name, note, "open", a country and a paid exit's price are the author's
+   claims. Events are read as a stream, reduced at once to an advert's own
+   tags (the first of each it has once, one more mint and package than the
+   reader takes, each tag to its words and each word to 1024 bytes), and no
+   more than 2000 are read in one search, so a relay cannot decide how much
+   the phone holds. What is kept is read by `fips_exit_proto`, the reader
+   fips-exit's publishers are held to (its vectors are in
+   `shim/src/exitfind_vectors.json`, and the tests check that what is kept
+   is read as the whole event would be): kind, marker, contract version,
+   access word and validity window, a country that is one, a paid exit's
+   terms all there and in bounds; the two text fields reduced to one line
+   with nothing hidden in it (40 / 200 characters). At most 100 are listed,
+   after a country asked for is applied. The app shows them as plain text,
+   and adding one does not select it. A country asked for goes to no relay.
 
 ## Things that would be serious in this codebase
 

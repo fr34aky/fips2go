@@ -22,6 +22,13 @@ commit tagged v0.2.10) — MIT License, Copyright (c) fr34aky. Public
 domain names over fips: the verification policy and the resolver this
 app's DNS proxy runs.
 
+## fips-exit
+
+[fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
+v0.1.0, the `payd/proto` crate; git dependency at rev 68a422e) — MIT
+License, Copyright (c) fr34aky. What an exit's advert on Nostr says, as
+fips-exit's exits write it: the reader the exit search uses.
+
 ## Android app dependencies
 
 Apache License 2.0: AndroidX (core-ktx, appcompat, fragment-ktx,

@@ -12,6 +12,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
 import org.json.JSONObject
+import java.util.Locale
 import kotlin.concurrent.thread
 import org.fips.android.ConfigStore as CS
 
@@ -69,6 +70,10 @@ class ExitsActivity : AppCompatActivity() {
         }
         foundJson = savedInstanceState?.getString(STATE_FOUND)
         findViewById<MaterialButton>(R.id.exit_find).setOnClickListener { search() }
+        findViewById<EditText>(R.id.exit_country).setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) search()
+            action == EditorInfo.IME_ACTION_SEARCH
+        }
         render()
         renderFound()
     }
@@ -81,6 +86,15 @@ class ExitsActivity : AppCompatActivity() {
     private fun search() {
         if (searching) return
         val status = findViewById<TextView>(R.id.exit_find_status)
+        // Only exits that say they are in this country. The shim checks it
+        // against the codes that exist; it is never sent to a relay.
+        val countryLayout = findViewById<TextInputLayout>(R.id.exit_country_layout)
+        val country = findViewById<EditText>(R.id.exit_country).text.toString().trim().uppercase(Locale.ROOT)
+        if (country.isNotEmpty() && !country.matches(Regex("[A-Z]{2}"))) {
+            countryLayout.error = "Two letters, e.g. DE"
+            return
+        }
+        countryLayout.error = null
         if (!FipsNative.isRunning()) {
             status.text = "Connect to the mesh first: the search runs through the node."
             status.visibility = View.VISIBLE
@@ -92,7 +106,7 @@ class ExitsActivity : AppCompatActivity() {
         status.visibility = View.VISIBLE
         thread(name = "fips-find-exits") {
             val json = try {
-                FipsNative.findExits(SEARCH_MS)
+                FipsNative.findExits(SEARCH_MS, country)
             } catch (e: Throwable) {
                 JSONObject().put("error", e.toString()).toString()
             }
@@ -124,6 +138,8 @@ class ExitsActivity : AppCompatActivity() {
             return
         }
         val exits = found.optJSONArray("exits")
+        val inCountry = found.optString("country").takeIf { it.length == 2 && !found.isNull("country") }
+            ?.let { " in ${countryName(it)}" } ?: ""
         val meshRelays = found.optInt("mesh_relays")
         val publicRelays = found.optInt("public_relays")
         status.visibility = View.VISIBLE
@@ -133,8 +149,8 @@ class ExitsActivity : AppCompatActivity() {
                 "No relay to ask. This phone has no internet right now and no mesh relay is " +
                     "set: add one under Settings → Mesh relays for public names."
             exits == null || exits.length() == 0 ->
-                "No exit is advertising on the ${relayCount(meshRelays, publicRelays)} asked."
-            else -> "${exits.length()} found on the ${relayCount(meshRelays, publicRelays)} asked."
+                "No exit is advertising$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."
+            else -> "${exits.length()} found$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."
         }
         if (exits == null || exits.length() == 0) {
             card.visibility = View.GONE
@@ -146,14 +162,18 @@ class ExitsActivity : AppCompatActivity() {
             val exit = exits.optJSONObject(i) ?: continue
             val npub = exit.optString("npub")
             val name = exit.optString("name")
-            val open = exit.optString("access") == "open"
             val v = layoutInflater.inflate(R.layout.item_found_exit, list, false)
             v.findViewById<TextView>(R.id.found_title).text =
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
-            v.findViewById<TextView>(R.id.found_access).text = if (open) {
-                "Says it is open to anyone"
-            } else {
-                "Allow-list: its operator has to add this phone's npub"
+            v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
+                "open" -> "Says it is open to anyone"
+                "paid" -> "Paid: anyone it has been paid for. Paying from this phone comes " +
+                    "later; a package's owner can add this phone's npub to it"
+                else -> "Allow-list: its operator has to add this phone's npub"
+            }
+            v.findViewById<TextView>(R.id.found_terms).apply {
+                text = termsLine(exit)
+                visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
             v.findViewById<TextView>(R.id.found_about).apply {
                 text = exit.optString("about")
@@ -172,6 +192,58 @@ class ExitsActivity : AppCompatActivity() {
             }
             list.addView(v)
         }
+    }
+
+    /**
+     * Where an exit says it is and, for a paid one, what it says it costs:
+     * the price per GB and the cheapest package. All the operator's word
+     * (`shim/src/exitfind.rs` has checked only that it is well formed); the
+     * exit is asked for its own terms before anything is paid.
+     */
+    private fun termsLine(exit: JSONObject): String {
+        val parts = mutableListOf<String>()
+        exit.optString("country").takeIf { it.length == 2 && !exit.isNull("country") }?.let {
+            parts += "Says it is in ${countryName(it)}"
+        }
+        val terms = exit.optJSONObject("terms")
+        if (terms != null) {
+            parts += "${sat(terms.optLong("price_msat_per_gb"))} per GB"
+            val packages = terms.optJSONArray("packages")
+            var cheapest: JSONObject? = null
+            for (i in 0 until (packages?.length() ?: 0)) {
+                val p = packages!!.optJSONObject(i) ?: continue
+                if (cheapest == null || p.optLong("sat") < cheapest.optLong("sat")) cheapest = p
+            }
+            cheapest?.let {
+                val days = it.optInt("days")
+                parts += "packages from ${it.optLong("sat")} sat " +
+                    "(${bytes(it.optLong("bytes"))}, $days ${if (days == 1) "day" else "days"})"
+            }
+        }
+        return parts.joinToString(" · ")
+    }
+
+    /** A country's name in this phone's language, with its code. */
+    private fun countryName(code: String): String {
+        val name = Locale("", code).getDisplayCountry(Locale.getDefault())
+        return if (name.isEmpty() || name == code) code else "$name ($code)"
+    }
+
+    /** Millisatoshi as sat, with a fraction only where there is one. */
+    private fun sat(msat: Long): String =
+        if (msat % 1000 == 0L) "${msat / 1000} sat" else String.format(Locale.ROOT, "%.3f sat", msat / 1000.0)
+
+    /** Bytes in the decimal units a price counts in. */
+    private fun bytes(n: Long): String {
+        val units = listOf(1_000_000_000_000L to "TB", 1_000_000_000L to "GB", 1_000_000L to "MB", 1_000L to "kB")
+        for ((size, unit) in units) {
+            if (n >= size) {
+                val whole = n / size
+                val tenth = n % size * 10 / size
+                return if (tenth == 0L) "$whole $unit" else "$whole.$tenth $unit"
+            }
+        }
+        return "$n bytes"
     }
 
     private fun relayCount(mesh: Int, public: Int): String {

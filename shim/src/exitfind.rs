@@ -27,25 +27,17 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use fips_exit_proto as proto;
 use nostr_sdk::prelude::*;
 
 use crate::meshhttp::MeshLink;
 use crate::meshtcp::MeshRelayProxy;
 
-/// NIP-78 application data; see `exit-node/advert.py`.
-const KIND: u16 = 30078;
-const D_TAG: &str = "fips-exit";
-/// The wire contract this app speaks (`exit.rs`): adverts of another are
-/// not listed, since selecting such an exit would only block traffic.
-const VERSION: &str = "1";
-const MAX_NAME: usize = 40;
-const MAX_ABOUT: usize = 200;
+/// NIP-78 application data, marked `fips-exit`: see `fips_exit_proto`.
+const KIND: u16 = proto::KIND;
+const D_TAG: &str = proto::D_TAG;
 /// Adverts listed at most. Anyone can publish one; the list is for a person.
 pub const MAX_ADVERTS: usize = 100;
-/// An advert may be dated this far ahead (clock differences), and may not
-/// claim to be valid for longer than this.
-const MAX_SKEW_SECS: u64 = 600;
-const MAX_LIFETIME_SECS: u64 = 31 * 86400;
 
 /// One exit's advert, as the app shows it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -55,11 +47,37 @@ pub struct Advert {
     pub name: String,
     /// The operator's note, possibly empty.
     pub about: String,
-    /// `"open"` or `"allow-list"`: what the operator says.
+    /// `"open"`, `"allow-list"` or `"paid"`: what the operator says.
     pub access: String,
+    /// Where the operator says it is: ISO 3166-1 alpha-2, if it says.
+    pub country: Option<String>,
+    /// What it costs, for a paid exit: what the operator says. The exit is
+    /// asked for its own terms before anything is paid.
+    pub terms: Option<Terms>,
     /// Unix seconds the advert was made, and until when it is valid.
     pub created_at: u64,
     pub expires: u64,
+}
+
+/// A paid exit's terms, as its advert says them.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Terms {
+    /// Millisatoshi per gigabyte (10^9 bytes).
+    pub price_msat_per_gb: u64,
+    /// The ways of paying on offer that this app knows the words of.
+    pub methods: Vec<String>,
+    /// The payment service's TCP port on the exit's fips address.
+    pub port: u16,
+    /// Prepaid packages: what each gives, for how much, for how long.
+    pub packages: Vec<Package>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Package {
+    pub id: String,
+    pub bytes: u64,
+    pub sat: u64,
+    pub days: u32,
 }
 
 /// A received event, reduced to what [`advert_of`] reads. Its signature has
@@ -71,67 +89,68 @@ pub struct Raw {
     pub tags: Vec<Vec<String>>,
 }
 
-/// Operator text for a list on a phone: one line, no control characters
-/// (they could reorder or hide what is shown next to it), bounded.
-fn tidy(text: &str, limit: usize) -> String {
-    let cleaned: String = text
-        .chars()
-        .map(|c| if c.is_whitespace() { ' ' } else { c })
-        .filter(|c| !c.is_control() && !is_format_control(*c))
-        .collect();
-    let words: Vec<&str> = cleaned.split(' ').filter(|w| !w.is_empty()).collect();
-    words.join(" ").chars().take(limit).collect()
-}
-
-/// Bidirectional and invisible formatting characters: an "about" must not
-/// be able to rearrange the line it is shown on.
-fn is_format_control(c: char) -> bool {
-    matches!(c,
-        '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
-}
-
-/// The advert in `raw`, if it is one this app can use now: the right kind
-/// and marker, this app's contract version, a known access word, and valid
-/// at `now`. `None` for anything else — an advert is untrusted input, and
-/// one that is odd is not shown rather than half shown.
+/// The advert in `raw`, if it is one this app can use now: the right kind,
+/// and then whatever `fips_exit_proto` reads from its tags, which is the
+/// one reader fips-exit's publishers are held to (`vectors/advert.json`
+/// there): the marker, this app's contract version (`exit.rs`), a known
+/// access word, valid at `now`, a country that is one, and a paid exit's
+/// terms all there and in order. Name and note are tidied there too: one
+/// line, nothing hidden that could reorder what is shown next to it.
+/// `None` for anything else: an advert is untrusted input, and one that is
+/// odd is not shown rather than half shown.
 pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
-    if raw.kind != KIND || raw.created_at > now + MAX_SKEW_SECS {
+    if raw.kind != KIND {
         return None;
     }
-    let tag = |name: &str| {
-        raw.tags
+    let read = proto::Advert::read(&raw.tags, raw.created_at, now)?;
+    let terms = read.terms.map(|terms| Terms {
+        price_msat_per_gb: terms.price_msat_per_gb,
+        methods: terms
+            .methods
             .iter()
-            .find(|t| t.first().map(String::as_str) == Some(name))
-            .and_then(|t| t.get(1))
-            .map(String::as_str)
-    };
-    if tag("d") != Some(D_TAG) || tag("v") != Some(VERSION) {
-        return None;
-    }
-    let access = tag("access")?;
-    if access != "open" && access != "allow-list" {
-        return None;
-    }
-    // No expiration, or one already past: an exit that stopped advertising
-    // is gone. One absurdly far ahead is not believed either.
-    let expires: u64 = tag("expiration")?.parse().ok()?;
-    if expires <= now || expires > now + MAX_LIFETIME_SECS {
-        return None;
-    }
+            .map(|method| method.word().to_string())
+            .collect(),
+        port: terms.port,
+        packages: terms
+            .packages
+            .into_iter()
+            .map(|package| Package {
+                id: package.id,
+                bytes: package.bytes,
+                sat: package.sat,
+                days: package.days,
+            })
+            .collect(),
+    });
     Some(Advert {
         npub: raw.npub.clone(),
-        name: tidy(tag("name").unwrap_or(""), MAX_NAME),
-        about: tidy(tag("about").unwrap_or(""), MAX_ABOUT),
-        access: access.to_string(),
+        name: read.name,
+        about: read.about,
+        access: read.access.word().to_string(),
+        country: read.country,
+        terms,
         created_at: raw.created_at,
-        expires,
+        expires: read.expires,
     })
 }
 
+/// Where an exit stands in the list: those that serve anyone (open), then
+/// those that serve anyone who pays, then those that serve whom their
+/// operator added.
+fn rank(access: &str) -> u8 {
+    match access {
+        "open" => 0,
+        "paid" => 1,
+        _ => 2,
+    }
+}
+
 /// The list to show: one advert per exit (its newest), never this node's
-/// own, open exits first and then the most recently published, at most
-/// [`MAX_ADVERTS`].
-pub fn select(raws: &[Raw], own_npub: &str, now: u64) -> Vec<Advert> {
+/// own, only those in `country` if one is asked for, open exits first, then
+/// paid ones, then allow-list ones, each the most recently published first,
+/// at most [`MAX_ADVERTS`]. The country is applied before the list is cut,
+/// so that the exits of a country are not cut away by those of others.
+pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> Vec<Advert> {
     let mut newest: HashMap<&str, Advert> = HashMap::new();
     for raw in raws {
         if raw.npub == own_npub {
@@ -140,6 +159,9 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64) -> Vec<Advert> {
         let Some(advert) = advert_of(raw, now) else {
             continue;
         };
+        if country.is_some_and(|wanted| advert.country.as_deref() != Some(wanted)) {
+            continue;
+        }
         match newest.get(raw.npub.as_str()) {
             Some(have) if have.created_at >= advert.created_at => {}
             _ => {
@@ -149,8 +171,8 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64) -> Vec<Advert> {
     }
     let mut list: Vec<Advert> = newest.into_values().collect();
     list.sort_by(|a, b| {
-        (b.access == "open")
-            .cmp(&(a.access == "open"))
+        rank(&a.access)
+            .cmp(&rank(&b.access))
             .then(b.created_at.cmp(&a.created_at))
             .then(a.npub.cmp(&b.npub))
     });
@@ -166,19 +188,26 @@ pub struct Found {
     /// instead of "nothing found".
     pub mesh_relays: usize,
     pub public_relays: usize,
+    /// The country asked for, if one was.
+    pub country: Option<String>,
 }
 
 /// Ask the relays for exit adverts. Blocking, up to about `timeout`.
 /// `mesh_relays` are `ws://<npub>.fips…` URLs; `public_relays` are asked
-/// only when `online`.
+/// only when `online`. With a `country`, only exits that say they are there
+/// are listed; it is not sent to any relay.
 pub fn find(
     link: &Arc<MeshLink>,
     mesh_relays: &[String],
     public_relays: &[String],
     online: bool,
     own_npub: &str,
+    country: Option<&str>,
     timeout: Duration,
 ) -> Result<Found, String> {
+    if country.is_some_and(|code| !proto::is_country(code)) {
+        return Err("not a country: two capital letters, ISO 3166-1 (DE, IS, US, …)".into());
+    }
     // The listeners live for this search only.
     let proxies: Vec<MeshRelayProxy> = mesh_relays
         .iter()
@@ -199,6 +228,7 @@ pub fn find(
             exits: Vec::new(),
             mesh_relays: 0,
             public_relays: 0,
+            country: country.map(str::to_string),
         });
     }
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -210,7 +240,7 @@ pub fn find(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let exits = select(&raws, own_npub, now);
+    let exits = select(&raws, own_npub, now, country);
     tracing::info!(
         mesh_relays = mesh_count,
         public_relays = public.len(),
@@ -222,13 +252,44 @@ pub fn find(
         exits,
         mesh_relays: mesh_count,
         public_relays: public.len(),
+        country: country.map(str::to_string),
     })
 }
 
-/// The tags an advert has. Nothing else of an event is kept.
-const TAGS: [&str; 6] = ["d", "v", "access", "name", "about", "expiration"];
-/// A tag value is cut here before anything looks at it (the longest real
-/// one, `about`, is 200 characters; [`tidy`] does the exact trimming).
+/// The tags an advert has once: of each, the first is kept, as
+/// `fips_exit_proto` reads it.
+const ONCE: [&str; 10] = [
+    "d",
+    "v",
+    "access",
+    "name",
+    "about",
+    "country",
+    "price",
+    "pay",
+    "port",
+    "expiration",
+];
+/// The tags a paid advert may have several of, and how many it may have.
+/// One more than that is kept, so that the reader sees there are too many
+/// and refuses the advert, as it would have with all of them.
+const MANY: [(&str, usize); 2] = [
+    ("mint", proto::MAX_MINTS + 1),
+    ("package", proto::MAX_PACKAGES + 1),
+];
+/// Words kept of a tag, its name among them: `pay` names the ways of paying
+/// (one more than the reader takes, as above), `package` has four values,
+/// every other tag one.
+fn words_kept(name: &str) -> usize {
+    match name {
+        "pay" => 1 + proto::MAX_METHODS + 1,
+        "package" => 5,
+        _ => 2,
+    }
+}
+/// A value is cut here before anything looks at it: the longest real one,
+/// `about`, is 200 characters, and a mint 256 bytes. One cut at this length
+/// is still too long for whatever limit the reader holds it to.
 const MAX_TAG_BYTES: usize = 1024;
 /// Events read from the relays in one search, all relays together.
 const MAX_EVENTS: usize = 2000;
@@ -238,27 +299,41 @@ const MAX_EVENTS: usize = 2000;
 /// only its signature, so this is the line that must not be lost.
 fn raw_of(event: &Event) -> Option<Raw> {
     event.verify().ok()?;
-    let mut tags: Vec<Vec<String>> = Vec::with_capacity(TAGS.len());
-    for tag in event.tags.iter() {
-        let [name, value, ..] = tag.as_slice() else {
-            continue;
-        };
-        // The first of each name, as `advert_of` reads them.
-        if !TAGS.contains(&name.as_str()) || tags.iter().any(|t| &t[0] == name) {
-            continue;
-        }
-        let mut end = value.len().min(MAX_TAG_BYTES);
-        while !value.is_char_boundary(end) {
-            end -= 1;
-        }
-        tags.push(vec![name.clone(), value[..end].to_string()]);
-    }
     Some(Raw {
         npub: event.pubkey.to_bech32().ok()?,
         kind: event.kind.as_u16(),
         created_at: event.created_at.as_secs(),
-        tags,
+        tags: kept(event.tags.iter().map(|tag| tag.as_slice())),
     })
+}
+
+/// Of an event's `tags`, what an advert is read from: the first of each tag
+/// it has once, as many of those it has several of as the reader would
+/// take and one more, each cut to the words it has and each word to
+/// [`MAX_TAG_BYTES`]. What is kept is read as all of it would be: a tag
+/// that is there without its value is kept without it, to be refused for
+/// that. Whatever a relay sends, a record stays small.
+fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
+    let mut kept: Vec<Vec<String>> = Vec::new();
+    for tag in tags {
+        let Some(name) = tag.first() else { continue };
+        let room = match MANY.iter().find(|(many, _)| many == name) {
+            Some((_, most)) => kept.iter().filter(|t| &t[0] == name).count() < *most,
+            None => ONCE.contains(&name.as_str()) && !kept.iter().any(|t| &t[0] == name),
+        };
+        if !room {
+            continue;
+        }
+        let words = tag.iter().take(words_kept(name)).map(|word| {
+            let mut end = word.len().min(MAX_TAG_BYTES);
+            while !word.is_char_boundary(end) {
+                end -= 1;
+            }
+            word[..end].to_string()
+        });
+        kept.push(words.collect());
+    }
+    kept
 }
 
 async fn fetch(urls: &[String], timeout: Duration) -> Vec<Raw> {
@@ -346,6 +421,29 @@ mod tests {
         }
     }
 
+    /// A paid exit's advert, as fips-exit writes one.
+    fn paid(npub: &str, created_at: u64, country: &str) -> Raw {
+        let exp = (NOW + 3600).to_string();
+        raw(
+            npub,
+            created_at,
+            &[
+                &["d", D_TAG],
+                &["v", "1"],
+                &["access", "paid"],
+                &["name", "A paid exit"],
+                &["country", country],
+                &["price", "2000000"],
+                &["pay", "bolt11", "cashu", "a-way-not-known-yet"],
+                &["port", "5170"],
+                &["mint", "https://mint.example.org"],
+                &["package", "1gb", "1000000000", "1500", "30"],
+                &["package", "5gb", "5000000000", "6000", "90"],
+                &["expiration", &exp],
+            ],
+        )
+    }
+
     #[test]
     fn a_well_formed_advert_is_read() {
         let a = advert_of(&with("", None), NOW).unwrap();
@@ -356,15 +454,59 @@ mod tests {
                 name: "My exit".into(),
                 about: "Zurich".into(),
                 access: "open".into(),
+                country: None,
+                terms: None,
                 created_at: NOW - 60,
                 expires: NOW + 3600,
             }
         );
         let a = advert_of(&with("access", Some("allow-list")), NOW).unwrap();
         assert_eq!(a.access, "allow-list");
-        // Name and note are optional.
+        // Name and note are optional; a country is read where it is one.
         let a = advert_of(&with("name", None), NOW).unwrap();
         assert_eq!(a.name, "");
+        let a = advert_of(&with("country", Some("CH")), NOW).unwrap();
+        assert_eq!(a.country.as_deref(), Some("CH"));
+    }
+
+    #[test]
+    fn a_paid_advert_is_read_with_its_terms() {
+        let a = advert_of(&paid("npub1paid", NOW - 60, "DE"), NOW).unwrap();
+        assert_eq!(
+            (a.access.as_str(), a.country.as_deref()),
+            ("paid", Some("DE"))
+        );
+        let terms = a.terms.unwrap();
+        assert_eq!(terms.price_msat_per_gb, 2_000_000);
+        assert_eq!(
+            terms.methods,
+            ["bolt11", "cashu"],
+            "a way of paying not known yet is passed over"
+        );
+        assert_eq!(terms.port, 5170);
+        assert_eq!(
+            terms.packages,
+            [
+                Package {
+                    id: "1gb".into(),
+                    bytes: 1_000_000_000,
+                    sat: 1500,
+                    days: 30
+                },
+                Package {
+                    id: "5gb".into(),
+                    bytes: 5_000_000_000,
+                    sat: 6000,
+                    days: 90
+                },
+            ]
+        );
+        // The JSON the app reads.
+        let json =
+            serde_json::to_value(advert_of(&paid("npub1paid", NOW - 60, "DE"), NOW)).unwrap();
+        assert_eq!(json["terms"]["packages"][1]["sat"], 6000);
+        assert_eq!(json["country"], "DE");
+        assert!(serde_json::to_value(advert_of(&with("", None), NOW)).unwrap()["terms"].is_null());
     }
 
     #[test]
@@ -376,12 +518,17 @@ mod tests {
             ("d", None),
             ("v", Some("2")),
             ("v", None),
-            ("access", Some("paid")),
+            ("access", Some("rented")),
             ("access", None),
+            // Paid, without what a paid exit must say.
+            ("access", Some("paid")),
             ("expiration", None),
             ("expiration", Some(past.as_str())),
             ("expiration", Some(far.as_str())),
             ("expiration", Some("soon")),
+            // A country that is none is a claim not to be filtered by.
+            ("country", Some("de")),
+            ("country", Some("EU")),
         ] {
             assert_eq!(advert_of(&with(tag, value), NOW), None, "{tag} = {value:?}");
         }
@@ -394,21 +541,64 @@ mod tests {
     }
 
     /// The operator's text ends up on a line in a list: one line, bounded,
-    /// and unable to rearrange what stands next to it.
+    /// and unable to rearrange what stands next to it. (The reader's own
+    /// cases are in the vectors, below.)
     #[test]
     fn operator_text_is_tidied() {
-        assert_eq!(tidy("  two\n\tlines  here ", 40), "two lines here");
-        assert_eq!(tidy("bell\u{7}and\u{0}null", 40), "bellandnull");
-        assert_eq!(tidy("abc\u{202E}dcba", 40), "abcdcba", "no right-to-left override");
-        assert_eq!(tidy("zero\u{200B}width", 40), "zerowidth");
-        assert_eq!(tidy(&"x".repeat(500), MAX_NAME).chars().count(), MAX_NAME);
-        assert_eq!(tidy("Zürich ☕", 40), "Zürich ☕");
+        let a = advert_of(&with("about", Some("  two\n\tlines \u{202E}here ")), NOW).unwrap();
+        assert_eq!(a.about, "two lines here");
         let a = advert_of(&with("about", Some(&"é".repeat(1000))), NOW).unwrap();
-        assert_eq!(a.about.chars().count(), MAX_ABOUT);
+        assert_eq!(a.about.chars().count(), proto::MAX_ABOUT);
+        let a = advert_of(&with("name", Some("Zürich ☕")), NOW).unwrap();
+        assert_eq!(a.name, "Zürich ☕");
+    }
+
+    /// fips-exit's vectors (`exitfind_vectors.json`, its
+    /// `payd/proto/vectors/advert.json` at the pinned revision): what is kept
+    /// of a case's tags ([`kept`]) is read as all of them are, every case.
+    #[test]
+    fn what_is_kept_of_an_event_is_read_as_all_of_it_is() {
+        let vectors: serde_json::Value =
+            serde_json::from_str(include_str!("exitfind_vectors.json")).unwrap();
+        let cases = vectors["read"].as_array().unwrap();
+        assert!(cases.len() >= 90, "{}", cases.len());
+        let (mut listed, mut refused) = (0, 0);
+        for case in cases {
+            let name = case["case"].as_str().unwrap();
+            let tags: Vec<Vec<String>> = serde_json::from_value(case["tags"].clone()).unwrap();
+            let (created_at, now) = (
+                case["created_at"].as_u64().unwrap(),
+                case["now"].as_u64().unwrap(),
+            );
+            let all = proto::Advert::read(&tags, created_at, now);
+            let reduced = kept(tags.iter().map(Vec::as_slice));
+            assert_eq!(
+                proto::Advert::read(&reduced, created_at, now),
+                all,
+                "{name}"
+            );
+            let raw = Raw {
+                npub: "npub1x".into(),
+                kind: KIND,
+                created_at,
+                tags,
+            };
+            assert_eq!(
+                advert_of(&raw, now).is_some(),
+                !case["advert"].is_null(),
+                "{name}"
+            );
+            if all.is_some() {
+                listed += 1
+            } else {
+                refused += 1
+            }
+        }
+        assert!(listed > 10 && refused > 10, "{listed} {refused}");
     }
 
     #[test]
-    fn the_list_has_one_advert_per_exit_open_first_and_never_ourselves() {
+    fn the_list_has_one_advert_per_exit_open_then_paid_then_allow_list_and_never_ourselves() {
         let exp = (NOW + 3600).to_string();
         let advert = |npub: &str, at: u64, access: &str, name: &str| {
             raw(
@@ -423,7 +613,7 @@ mod tests {
                 ],
             )
         };
-        let raws = vec![
+        let mut raws = vec![
             advert("npub1a", NOW - 500, "allow-list", "old a"),
             advert("npub1a", NOW - 100, "allow-list", "new a"),
             advert("npub1b", NOW - 900, "open", "b"),
@@ -431,38 +621,102 @@ mod tests {
             advert(ME, NOW - 10, "open", "this phone"),
             raw("npub1junk", NOW - 10, &[&["d", D_TAG]]),
         ];
-        let list = select(&raws, ME, NOW);
+        raws.push(paid("npub1p", NOW - 5, "DE"));
+        let list = select(&raws, ME, NOW, None);
         let names: Vec<&str> = list.iter().map(|a| a.name.as_str()).collect();
-        assert_eq!(names, ["c", "b", "new a"]);
+        assert_eq!(names, ["c", "b", "A paid exit", "new a"]);
     }
 
-    /// Of a received event only an advert's own tags are kept, the first of
-    /// each, cut to a bound: whatever a relay sends, a record stays small.
+    /// A country is asked for before the list is cut: the exits of one
+    /// country are found among many more of others.
+    #[test]
+    fn a_country_is_applied_before_the_list_is_cut() {
+        let mut raws: Vec<Raw> = (0..MAX_ADVERTS * 3)
+            .map(|i| paid(&format!("npub1de{i}"), NOW - 10, "DE"))
+            .collect();
+        raws.push(paid("npub1is", NOW - 900, "IS"));
+        raws.push(with("country", Some("IS")));
+        let list = select(&raws, ME, NOW, Some("IS"));
+        let found: Vec<&str> = list.iter().map(|a| a.npub.as_str()).collect();
+        assert_eq!(found, ["npub1exit", "npub1is"], "the open one first");
+        assert_eq!(select(&raws, ME, NOW, Some("FR")), []);
+        assert_eq!(select(&raws, ME, NOW, None).len(), MAX_ADVERTS);
+    }
+
+    /// Of a received event only an advert's own tags are kept: the first of
+    /// each it has once, one more of those it has several of than the
+    /// reader takes, each cut to its words and each word to a bound.
+    /// Whatever a relay sends, a record stays small.
     #[test]
     fn only_an_adverts_tags_are_kept_and_they_are_bounded() {
         let keys = Keys::generate();
         let long = "é".repeat(4000);
-        let event = EventBuilder::new(Kind::from(KIND), "ignored content")
-            .tags([
-                Tag::identifier(D_TAG),
-                Tag::parse(["v", "1"]).unwrap(),
-                Tag::parse(["access", "open"]).unwrap(),
-                Tag::parse(["access", "allow-list"]).unwrap(),
-                Tag::parse(["about", long.as_str()]).unwrap(),
-                Tag::parse(["p", "something else entirely"]).unwrap(),
-                Tag::parse(["lonely"]).unwrap(),
+        let mut tags = vec![
+            Tag::identifier(D_TAG),
+            Tag::parse(["v", "1"]).unwrap(),
+            Tag::parse(["access", "open"]).unwrap(),
+            Tag::parse(["access", "allow-list"]).unwrap(),
+            Tag::parse(["about", long.as_str(), "and", "more"]).unwrap(),
+            Tag::parse(["p", "something else entirely"]).unwrap(),
+            Tag::parse(["lonely"]).unwrap(),
+            Tag::parse([
+                "pay", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
             ])
+            .unwrap(),
+        ];
+        for n in 0..50 {
+            tags.push(Tag::parse(["mint", &format!("https://m{n}.example")]).unwrap());
+            tags.push(
+                Tag::parse(["package", &format!("p{n}"), "1", "1", "1", "extra", "words"]).unwrap(),
+            );
+        }
+        let event = EventBuilder::new(Kind::from(KIND), "ignored content")
+            .tags(tags)
             .sign_with_keys(&keys)
             .unwrap();
         let raw = raw_of(&event).unwrap();
         assert_eq!(raw.npub, keys.public_key().to_bech32().unwrap());
         assert_eq!(raw.kind, KIND);
-        let names: Vec<&str> = raw.tags.iter().map(|t| t[0].as_str()).collect();
-        assert_eq!(names, ["d", "v", "access", "about"]);
-        assert_eq!(raw.tags[2][1], "open", "the first of a repeated tag");
-        let about = &raw.tags[3][1];
-        assert!(about.len() <= MAX_TAG_BYTES && about.len() > MAX_TAG_BYTES - 4);
-        assert!(about.chars().all(|c| c == 'é'), "cut on a character boundary");
+        let count = |name: &str| raw.tags.iter().filter(|t| t[0] == name).count();
+        assert_eq!(
+            (
+                count("d"),
+                count("v"),
+                count("access"),
+                count("about"),
+                count("pay")
+            ),
+            (1, 1, 1, 1, 1)
+        );
+        assert_eq!(
+            (count("mint"), count("package")),
+            (proto::MAX_MINTS + 1, proto::MAX_PACKAGES + 1)
+        );
+        assert_eq!((count("p"), count("lonely")), (0, 0));
+        assert_eq!(
+            raw.tags.len(),
+            5 + proto::MAX_MINTS + 1 + proto::MAX_PACKAGES + 1
+        );
+        let access = raw.tags.iter().find(|t| t[0] == "access").unwrap();
+        assert_eq!(access[1], "open", "the first of a repeated tag");
+        let about = raw.tags.iter().find(|t| t[0] == "about").unwrap();
+        assert_eq!(about.len(), 2, "a name and a value");
+        assert!(about[1].len() <= MAX_TAG_BYTES && about[1].len() > MAX_TAG_BYTES - 4);
+        assert!(
+            about[1].chars().all(|c| c == 'é'),
+            "cut on a character boundary"
+        );
+        let pay = raw.tags.iter().find(|t| t[0] == "pay").unwrap();
+        assert_eq!(pay.len(), 1 + proto::MAX_METHODS + 1);
+        assert!(
+            raw.tags
+                .iter()
+                .filter(|t| t[0] == "package")
+                .all(|t| t.len() == 5)
+        );
+        // And so many ways of paying, or mints, refuse the advert, as all of
+        // them would.
+        assert_eq!(proto::Advert::read(&raw.tags, raw.created_at, NOW), None);
     }
 
     /// Against a real relay holding adverts from `exit-node/advert.py`: set
@@ -481,7 +735,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        let list = select(&raws, ME, now);
+        let list = select(&raws, ME, now, None);
         println!("EVENTS {} ADVERTS {}", raws.len(), serde_json::to_string(&list).unwrap());
         assert!(!list.is_empty(), "no advert read from the relay");
     }
@@ -503,6 +757,6 @@ mod tests {
                 )
             })
             .collect();
-        assert_eq!(select(&raws, ME, NOW).len(), MAX_ADVERTS);
+        assert_eq!(select(&raws, ME, NOW, None).len(), MAX_ADVERTS);
     }
 }
