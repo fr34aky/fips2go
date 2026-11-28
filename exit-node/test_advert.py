@@ -109,7 +109,24 @@ class Event(unittest.TestCase):
             [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["country", "IS"], ["expiration", "1800010800"]],
         )
 
+    # fips-exit's list (payd/proto/vectors/advert.json, "countries"), as it
+    # is there: the two publishers take and refuse the same codes.
+    FIPS_EXIT_COUNTRIES = (
+        "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI "
+        "BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN "
+        "CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK "
+        "FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM "
+        "HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN "
+        "KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK "
+        "ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP "
+        "NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
+        "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF "
+        "TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI "
+        "VN VU WF WS YE YT ZA ZM ZW"
+    )
+
     def test_the_countries_are_the_ones_assigned(self):
+        self.assertEqual(sorted(a.COUNTRIES), self.FIPS_EXIT_COUNTRIES.split(" "))
         self.assertEqual(len(a.COUNTRIES), 249)
         self.assertTrue(all(len(c) == 2 and c.isascii() and c.isupper() for c in a.COUNTRIES))
         for code in ("DE", "IS", "US", "CH", "ZW", "AX"):

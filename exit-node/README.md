@@ -96,8 +96,7 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - **`ADVERT_COUNTRY`** (optional) says where the exit's traffic leaves to
   the internet: two capital letters, ISO 3166-1 (`DE`, `IS`, `US`, …).
   Anything else stops the exit at start, like a bad relay. It is your word
-  and nothing checks it; a phone shows it as that. The app does not show it
-  yet.
+  and nothing checks it. The app does not read or show it yet.
 - **Relays**: at least one. `wss://…` for public relays, and
   `ws://<npub>.fips[:port]` for a relay on a fips node — the one kind a phone
   with no internet of its own can still read. The phone looks on the mesh
@@ -113,10 +112,13 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional
 `["name",…]`, `["about",…]` and `["country",…]`, and a NIP-40
-`["expiration",…]`; empty content. A reader ignores tags it does not know.
-`advert.py` is the whole implementation, standard library only. Exits run
-with [fips-exit](https://github.com/fr34aky/fips-exit) publish the same
-event, with more tags for a paid exit.
+`["expiration",…]`; empty content. A reader ignores tags it does not know,
+and drops an advert whose `country` is not one of the codes ISO 3166-1 has
+assigned. `advert.py` is the whole implementation, standard library only.
+Open and allow-list exits run with
+[fips-exit](https://github.com/fr34aky/fips-exit) publish the same event,
+with the same tags. A paid one says `["access","paid"]`, with more tags, and
+the app does not list it yet.
 
 ## This network's public address
 
