@@ -240,6 +240,7 @@ impl Pump {
                                         tracing::trace!("dropped IPv4-in-IPv6 that answers no flow through the exit");
                                         continue;
                                     }
+                                    crate::exit::Inbound::Held => continue,
                                 }
                                 if let Some(f) = filter.as_deref()
                                     && !f.allow_inbound(&pkt)
@@ -638,11 +639,19 @@ fn run_reader(
                     // that is not this node (one with no route yet is the
                     // node's to queue or refuse), and the exit is never this
                     // node (`ExitSwitch::set` refuses our own npub). Anything
-                    // else would be dropped, never sent around the exit.
-                    crate::exit::Outbound::Mesh(mut outer) => {
-                        if matches!(processor.process(&mut outer), TunPacketAction::Forward)
-                            && outbound_tx.blocking_send(outer).is_err()
-                        {
+                    // else would be dropped, never sent around the exit. Two
+                    // packets are the fragments of one too large for the mesh.
+                    crate::exit::Outbound::Mesh(packets) => {
+                        let mut gone = false;
+                        for mut outer in packets {
+                            if matches!(processor.process(&mut outer), TunPacketAction::Forward)
+                                && outbound_tx.blocking_send(outer).is_err()
+                            {
+                                gone = true;
+                                break;
+                            }
+                        }
+                        if gone {
                             break; // node gone
                         }
                     }

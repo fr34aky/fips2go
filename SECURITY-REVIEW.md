@@ -57,7 +57,15 @@ Everything crosses JNI as JSON strings.
    ICMP type are dropped. Only packets the apps send refresh a flow; the
    exit cannot keep one alive by sending on it. There is no port allowlist
    and no off switch on this path, and any IPv4-in-IPv6 it does not deliver
-   is dropped, whatever `inbound_filter` says. Also from the exit: the
+   is dropped, whatever `inbound_filter` says. A reply too large for one
+   mesh packet comes as two fragments of the outer packet, put together in
+   `shim/src/fragment.rs` before any of that is looked at: only fragments
+   of IPv4-in-IPv6 from the selected exit's address are kept (any other is
+   dropped), with only a Fragment header straight after the IPv6 header,
+   1280 bytes put together at the most, eight datagrams at once, five
+   seconds each; fragments that overlap drop their datagram (RFC 5722). A
+   datagram put together is then held to the flow table like any other
+   reply. Also from the exit: the
    answers of its DNS resolver
    (`dns.rs` via `meshudp.rs`), which carry every non-`.fips` name while it
    is selected.
