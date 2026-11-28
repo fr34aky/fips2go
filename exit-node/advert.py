@@ -8,10 +8,13 @@ advertise that exit. Standard library only, like exitctl.py: the signature
 (BIP-340) and the WebSocket client are written out here so the container
 needs no further tool, and so both can be tested.
 
-    advert.py check   ACCESS NAME ABOUT RELAY...          validate, print nothing
-    advert.py event   KEYFILE ACCESS NAME ABOUT TTL       the signed event (stdout)
-    advert.py publish KEYFILE ACCESS NAME ABOUT TTL RELAY...
+    advert.py check   ACCESS NAME ABOUT COUNTRY RELAY...  validate, print nothing
+    advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY TTL
+                                                          the signed event (stdout)
+    advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY TTL RELAY...
                                                           sign and send; one line per relay
+
+NAME, ABOUT and COUNTRY may each be "" for none.
 
 The event (the contract with the phone, shim/src/exitfind.rs):
 
@@ -22,12 +25,18 @@ The event (the contract with the phone, shim/src/exitfind.rs):
              ["access", "open" | "allow-list"]
              ["name", <up to 40 characters>]        optional
              ["about", <up to 200 characters>]      optional
+             ["country", <ISO 3166-1 alpha-2>]      optional: "DE", "IS", …
              ["expiration", <unix seconds>]         NIP-40
     content  ""
 
 `access` is what the operator says, not a promise: `open` serves any fips
 node, `allow-list` only npubs the operator added (the phone shows its own
-npub to send them). The advert expires TTL seconds after it was made and is
+npub to send them). `country` is the operator's word for where the exit's
+traffic leaves, and nothing checks it: a phone shows it as that. A phone
+that does not know the tag ignores it, as it ignores any tag it does not
+know. The same tag, with the same codes, is in the adverts of fips-exit
+(github.com/fr34aky/fips-exit, docs/paid-exit.md), whose exits a phone
+finds the same way. The advert expires TTL seconds after it was made and is
 published again well before that, so an exit that has gone away drops out of
 the lists by itself.
 
@@ -59,6 +68,23 @@ ACCESS = ("open", "allow-list")
 MAX_NAME = 40
 MAX_ABOUT = 200
 MAX_RELAYS = 8
+# ISO 3166-1 alpha-2, as assigned: the same list as fips-exit's
+# (payd/proto/src/lib.rs), so that what one publishes the other would.
+COUNTRIES = frozenset(
+    (
+        "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI "
+        "BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN "
+        "CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK "
+        "FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM "
+        "HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN "
+        "KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK "
+        "ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP "
+        "NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
+        "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF "
+        "TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI "
+        "VN VU WF WS YE YT ZA ZM ZW"
+    ).split()
+)
 TIMEOUT = 10
 FIPS_DNS = ("::1", 5354)
 
@@ -209,7 +235,17 @@ def clean(text: str, limit: int, what: str) -> str:
     return text
 
 
-def build_event(seckey: bytes, access: str, name: str, about: str, ttl: int, now=None, aux=None):
+def check_country(country: str) -> str:
+    """The country an operator named, or "" for none: two capital letters
+    that ISO 3166-1 assigned to a country."""
+    if country and country not in COUNTRIES:
+        raise AdvertError(
+            f"ADVERT_COUNTRY {country[:8]!r} is not a country: two capital letters, ISO 3166-1 (DE, IS, US, …)"
+        )
+    return country
+
+
+def build_event(seckey: bytes, access: str, name: str, about: str, ttl: int, now=None, aux=None, country=""):
     """The signed advert, as a dict ready for `["EVENT", …]`."""
     if access not in ACCESS:
         raise AdvertError(f"access must be one of {', '.join(ACCESS)}")
@@ -222,6 +258,8 @@ def build_event(seckey: bytes, access: str, name: str, about: str, ttl: int, now
         tags.append(["name", name])
     if about:
         tags.append(["about", about])
+    if check_country(country):
+        tags.append(["country", country])
     tags.append(["expiration", str(now + ttl)])
     pub = pubkey(seckey).hex()
     body = json.dumps([0, pub, now, KIND, tags, ""], separators=(",", ":"), ensure_ascii=False)
@@ -398,19 +436,20 @@ def main(argv):
     cmd, args = argv[0], argv[1:]
     try:
         if cmd == "check":
-            access, name, about = args[:3]
+            access, name, about, country = args[:4]
             if access not in ACCESS:
                 raise AdvertError(f"access must be one of {', '.join(ACCESS)}")
             clean(name, MAX_NAME, "ADVERT_NAME")
             clean(about, MAX_ABOUT, "ADVERT_ABOUT")
-            parse_relays(" ".join(args[3:]))
+            check_country(country)
+            parse_relays(" ".join(args[4:]))
         elif cmd == "event":
-            keyfile, access, name, about, ttl = args
-            print(json.dumps(build_event(read_key(keyfile), access, name, about, int(ttl))))
+            keyfile, access, name, about, country, ttl = args
+            print(json.dumps(build_event(read_key(keyfile), access, name, about, int(ttl), country=country)))
         elif cmd == "publish":
-            keyfile, access, name, about, ttl = args[:5]
-            relays = parse_relays(" ".join(args[5:]))
-            event = build_event(read_key(keyfile), access, name, about, int(ttl))
+            keyfile, access, name, about, country, ttl = args[:6]
+            relays = parse_relays(" ".join(args[6:]))
+            event = build_event(read_key(keyfile), access, name, about, int(ttl), country=country)
             accepted = 0
             for url in relays:
                 try:

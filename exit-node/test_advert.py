@@ -93,9 +93,34 @@ class Event(unittest.TestCase):
         self.assertIn(["name", "two lines"], e["tags"])
         self.assertIn(["name", "Zürich ☕"], self.event(name="Zürich ☕")["tags"])
 
+    def test_a_country_goes_after_the_note(self):
+        e = self.event(country="CH")
+        self.assertEqual(
+            e["tags"],
+            [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["name", "My exit"],
+             ["about", "Zurich"], ["country", "CH"], ["expiration", "1800010800"]],
+        )
+        self.assertNotIn("country", [t[0] for t in self.event()["tags"]])
+        # As fips-exit writes it (payd/proto/vectors/advert.json, "an open
+        # exit that says only where it is"): the same tags, in the same order.
+        e = self.event(name="", about="", country="IS")
+        self.assertEqual(
+            e["tags"],
+            [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["country", "IS"], ["expiration", "1800010800"]],
+        )
+
+    def test_the_countries_are_the_ones_assigned(self):
+        self.assertEqual(len(a.COUNTRIES), 249)
+        self.assertTrue(all(len(c) == 2 and c.isascii() and c.isupper() for c in a.COUNTRIES))
+        for code in ("DE", "IS", "US", "CH", "ZW", "AX"):
+            self.assertEqual(a.check_country(code), code)
+        self.assertEqual(a.check_country(""), "")
+
     def test_bad_input_is_refused(self):
         for kw in (dict(access="paid"), dict(name="x" * 41), dict(about="x" * 201),
-                   dict(name="bell\x07"), dict(ttl=60), dict(ttl=31 * 86400)):
+                   dict(name="bell\x07"), dict(ttl=60), dict(ttl=31 * 86400),
+                   dict(country="ch"), dict(country="CHE"), dict(country="EU"), dict(country="UK"),
+                   dict(country="XX"), dict(country="C"), dict(country=" CH"), dict(country="ＣＨ")):
             with self.assertRaises(a.AdvertError, msg=kw):
                 self.event(**kw)
 
@@ -124,9 +149,24 @@ class Relays(unittest.TestCase):
             a.parse_relays(" ".join(f"wss://r{i}.example" for i in range(9)))
 
     def test_check_command(self):
-        self.assertEqual(a.main(["check", "open", "My exit", "", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", ""]), 1)
-        self.assertEqual(a.main(["check", "paid", "", "", "wss://relay.example.org"]), 1)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", ""]), 1)
+        self.assertEqual(a.main(["check", "paid", "", "", "", "wss://relay.example.org"]), 1)
+        self.assertEqual(a.main(["check", "open", "", "", "Germany", "wss://relay.example.org"]), 1)
+
+    def test_event_command(self):
+        import contextlib
+        import io
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
+            key.write(KEY.hex())
+            key.flush()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", "3600"]), 0)
+            self.assertIn(["country", "CH"], json.loads(out.getvalue())["tags"])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "3600"]), 1)
 
 
 if __name__ == "__main__":
