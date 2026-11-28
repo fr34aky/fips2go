@@ -144,6 +144,15 @@ jobs:
       - name: Build the shim for every ABI
         run: ./build-native.sh
 
+      # The wallet (docs/wallet-trial.md), which no release builds yet: that
+      # it still builds for the phone, on the ABI most likely to break, with
+      # its bundled SQLite compiled by the NDK.
+      - name: The wallet feature still builds for armeabi-v7a
+        run: |
+          set -euo pipefail
+          source ./android-env.sh
+          cd shim && cargo check --locked --release --features wallet --target armv7-linux-androideabi
+
       - name: Verify page alignment per ABI
         run: |
           set -euo pipefail

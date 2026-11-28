@@ -1578,6 +1578,7 @@ dependencies = [
  "cdk-sqlite",
  "fips-exit-proto",
  "fips-mesh",
+ "getrandom 0.3.4",
  "ipstack",
  "jni 0.21.1",
  "libc",

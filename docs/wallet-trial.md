@@ -10,9 +10,10 @@ fips-exit's payment service runs — `cdk` 0.18.3, with its SQLite store
 
 What was built: a `wallet` cargo feature in `shim/` (off unless asked for),
 and `shim/src/wallet.rs`, which gives the library a real call graph — a
-wallet opened on its SQLite store, a mint asked for its info and keysets, a
-token received, the balance read — reached from a JNI export
-(`walletTrial`, in a build with the feature only). Without a caller the
+wallet opened on its SQLite store, a mint asked for its info and keysets,
+the balance read — reached from a JNI export (`walletTrial`, in a build
+with the feature only). It takes no money: its seed is made for the one
+call, so what it received could never be found again. Without a caller the
 linker would drop the library, and the sizes below would mean nothing.
 Nothing in the app calls it.
 
@@ -72,25 +73,30 @@ else in the normal build changes (292 crates either way).
 
 ## What the trial found that stage 8 has to settle
 
-- **No trusted certificates on Android.** The library's HTTP client finds
-  its roots with `rustls-native-certs`, which on a `unix` that is not
-  macOS asks `openssl-probe`. Rust's `target_os` for a phone is `android`,
-  not `linux`, so the probe falls back to `/etc/ssl/certs`, which no phone
-  has. Every HTTPS request to a mint would fail its certificate check.
-  Android's roots are in `/system/etc/security/cacerts` and, since Android
-  14, `/apex/com.android.conscrypt/cacerts` (112 each on the Pixel 9 Pro,
-  Android 17). Two ways, both small:
-  - turn on `bitreq`'s `webpki-roots` feature from the shim (features add
-    up): Mozilla's list, compiled in, updated with the app. A CA a user
-    installed by hand is not trusted, and a root Android revokes is
-    trusted until the app is updated;
-  - or point `SSL_CERT_DIR` at Android's directory before the first
-    request: the phone's own list, as it updates. Setting an environment
-    variable in a process that already runs threads is not sound in Rust;
-    it would have to happen before the node starts.
-
-  The trial recommends the first, for stage 8: it does not depend on
-  where a given Android keeps its certificates.
+- **Which certificates a mint is trusted by.** The library's HTTP client
+  (`bitreq`, through `cdk-http-client`'s `async-https-rustls`) is built
+  with Mozilla's root list compiled in (`webpki-roots`): a request to a
+  mint over HTTPS is checked against that list, on a phone as anywhere.
+  It is not checked against Android's own store, so a CA a user installed
+  by hand is not trusted, and a root Android revokes is trusted until the
+  app is updated with a newer list. Stage 8 can live with that, or add
+  Android's roots (`/system/etc/security/cacerts`, and since Android 14
+  `/apex/com.android.conscrypt/cacerts`: 112 each on the Pixel 9 Pro,
+  Android 17).
+- **The WebSocket client looks for native roots too, and finds none.** For
+  a mint's notifications over `wss://` (NUT-17) the library uses
+  `tokio-tungstenite` with `rustls-tls-native-roots`, which loads roots
+  with `rustls-native-certs`. That asks `openssl-probe`, and Rust's
+  `target_os` for a phone is `android`, not `linux`: it looks in
+  `/etc/ssl/certs`, which no phone has, and logs a warning. It is not
+  left without roots: one build has one `tokio-tungstenite`, and the
+  relay libraries (fips, nostr-sdk, pubdom-resolve) already turn on its
+  `rustls-tls-webpki-roots`, so Mozilla's roots are added to the empty
+  native ones, and a `wss://` connection to a mint is checked as an HTTPS
+  request is. The same holds the other way: with the feature, every relay
+  connection the app makes also looks for native roots, finds none, logs
+  that warning, and connects with Mozilla's roots as before. Stage 8
+  should keep that warning out of the in-app log, or say what it means.
 - **SQLite with an open advisory.** `cdk-sqlite` pins `rusqlite` 0.31,
   which has RUSTSEC-2026-0459 (memory disclosure on a crafted WAL file).
   fips-exit records and accepts the same for its server: whoever can write
@@ -99,7 +105,10 @@ else in the normal build changes (292 crates either way).
 - **Its seed.** The wallet's money is its seed. The design says: separate
   from the nsec, so that a new fips identity does not strand money, kept
   sealed by the Android Keystore like the nsec, with a backup the user can
-  write down.
+  write down. Unlike the nsec, it must never be made anew by itself where
+  the sealed one cannot be read: that would lose the money; the user is
+  asked for the backup instead. It comes from the system's own source of
+  randomness (`getrandom`).
 - **The mint sees the phone.** A wallet in the phone asks its mint from the
   phone's own connection, so the mint sees the phone's address, as with
   any wallet app. fips-exit's design leaves open whether the exit should
@@ -109,13 +118,16 @@ else in the normal build changes (292 crates either way).
 
 It did not run the wallet on a phone. The call graph above is built and
 linked for the three ABIs, but SQLite opening a file in the app's
-directory, a mint answering over HTTP, and the certificate finding above
-are first seen working in stage 8, against the tests' own mint.
+directory, a mint answering over HTTP, and the certificate findings above
+are first seen in stage 8, against the tests' own mint. CI builds the feature
+for armeabi-v7a, with the NDK, on every pull request.
 
 ## Verdict
 
 The library fits: it builds for the three ABIs, its licences are all
-permissive, and it costs about 4 MB of download per ABI. The one thing
-that would not have worked is HTTPS, and its fix is a feature flag.
-Stage 8 can go ahead behind the `wallet` feature, with releases built
-without it until it has proven itself.
+permissive, and it costs about 4 MB of download per ABI. HTTPS and
+WebSocket to a mint are checked against Mozilla's roots, compiled in.
+What stage 8 has to settle: whether Android's own roots should be
+trusted too, and a warning about native roots that every TLS connection
+then logs. Stage 8 can go ahead behind the `wallet` feature, with releases
+built without it until it has proven itself.

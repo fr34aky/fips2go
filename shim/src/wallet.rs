@@ -6,25 +6,23 @@
 //! does it add to the app, and under which licences. This module gives the
 //! library a real call graph (a wallet opened on its store, a mint asked),
 //! so that what is measured is what a wallet would link, and nothing the
-//! linker drops as unused. It holds nothing and is called by nothing in the
-//! app yet.
+//! linker drops as unused. It takes no money: its seed is made for the one
+//! call, so whatever it received could not be found again. Nothing in the
+//! app calls it.
 
 use std::path::Path;
-use std::str::FromStr;
 use std::sync::Arc;
 
 use cdk::nuts::CurrencyUnit;
-use cdk::wallet::{ReceiveOptions, Wallet};
+use cdk::wallet::Wallet;
 use cdk_sqlite::WalletSqliteDatabase;
 
-/// Open a wallet of `seed` at `mint` on a store in `dir`, and ask the mint
-/// what it is: its name, its keysets; with `token`, receive it. JSON.
-pub async fn trial(
-    dir: &Path,
-    mint: &str,
-    seed: [u8; 64],
-    token: Option<&str>,
-) -> Result<serde_json::Value, String> {
+/// Open a wallet at `mint` on a store in `dir`, with a seed made for this
+/// call, and ask the mint what it is: its name, its keysets; and the
+/// wallet's balance there, which is nothing. JSON.
+pub async fn trial(dir: &Path, mint: &str) -> Result<serde_json::Value, String> {
+    let mut seed = [0u8; 64];
+    getrandom::fill(&mut seed).map_err(|e| e.to_string())?;
     let file = dir.join("wallet-trial.sqlite");
     let db = Arc::new(
         WalletSqliteDatabase::new(&file)
@@ -37,17 +35,6 @@ pub async fn trial(
         .keysets(Default::default())
         .await
         .map_err(|e| e.to_string())?;
-    let received = match token {
-        Some(token) => {
-            let token = cdk::nuts::Token::from_str(token).map_err(|e| e.to_string())?;
-            wallet
-                .receive(&token.to_string(), ReceiveOptions::default())
-                .await
-                .map_err(|e| e.to_string())?
-                .to_u64()
-        }
-        None => 0,
-    };
     let balance = wallet
         .total_balance()
         .await
@@ -56,7 +43,6 @@ pub async fn trial(
     Ok(serde_json::json!({
         "mint": info.and_then(|i| i.name),
         "keysets": keysets.len(),
-        "received": received,
         "balance": balance,
     }))
 }
