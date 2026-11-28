@@ -1,5 +1,7 @@
-//! In-process HTTP GET to a mesh node — the "Mesh names" sync from a node
-//! running fips-ui (its `/api/hosts`, served on the node's fips0 address).
+//! In-process HTTP to a mesh node: a GET or a POST, one request on a
+//! connection of its own. The "Mesh names" sync asks a node running fips-ui
+//! this way (its `/api/hosts`, served on the node's fips0 address); a POST
+//! is what a paid exit's payment service takes an order by.
 //!
 //! The app cannot simply open a socket to an `fd00::/8` address: with mesh
 //! apps selected, fips2go's own UID is outside its tunnel (see
@@ -33,6 +35,9 @@ const MTU: usize = 1280;
 /// Largest response body accepted. A fips-ui `/api/hosts` answer carries at
 /// most 2000 names three times over (effective, local, synced): well under.
 const MAX_BODY: usize = 4 << 20;
+/// Largest request body sent. The longest thing a payment service reads is
+/// a Cashu token of 24 KiB inside a little JSON.
+const MAX_REQUEST_BODY: usize = 64 << 10;
 /// Local ports for in-process flows: above Linux's ephemeral range
 /// (32768–60999), so a kernel-chosen app port never shares a flow key.
 const LOCAL_PORTS: std::ops::RangeInclusive<u16> = 61000..=65535;
@@ -185,11 +190,16 @@ pub(crate) fn random_u64() -> u64 {
 /// to one that answered badly — the caller backs off differently.
 /// `restarted`: the engine stopped or was rebuilt under the request — says
 /// nothing about the far node; worth a prompt retry.
+/// `sent`: some of the request had been handed to the connection when it
+/// failed, so the far side may have read it and acted on it. `false` means
+/// it cannot have: nothing of the request left this node. A POST that is
+/// not safe to repeat is repeated only then.
 #[derive(Debug)]
 pub struct FetchError {
     pub message: String,
     pub unreachable: bool,
     pub restarted: bool,
+    pub sent: bool,
 }
 
 impl FetchError {
@@ -198,6 +208,7 @@ impl FetchError {
             message: message.into(),
             unreachable: false,
             restarted: false,
+            sent: false,
         }
     }
     pub(crate) fn unreachable(message: impl Into<String>) -> Self {
@@ -205,6 +216,7 @@ impl FetchError {
             message: message.into(),
             unreachable: true,
             restarted: false,
+            sent: false,
         }
     }
     pub(crate) fn restarted() -> Self {
@@ -212,6 +224,38 @@ impl FetchError {
             message: "the node restarted during the request".into(),
             unreachable: false,
             restarted: true,
+            sent: false,
+        }
+    }
+    /// The same failure, of a request of which `sent` says whether any of
+    /// it had gone.
+    fn with_sent(mut self, sent: bool) -> Self {
+        self.sent = sent;
+        self
+    }
+}
+
+/// What is asked. Nothing else is spoken here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    Get,
+    Post,
+}
+
+impl Method {
+    /// `GET` or `POST`, as a caller across the JNI names it.
+    pub fn named(name: &str) -> Option<Method> {
+        match name {
+            "GET" => Some(Method::Get),
+            "POST" => Some(Method::Post),
+            _ => None,
+        }
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            Method::Get => "GET",
+            Method::Post => "POST",
         }
     }
 }
@@ -233,6 +277,38 @@ pub fn get(
     headers: &[(String, String)],
     timeout: Duration,
 ) -> Result<Response, FetchError> {
+    request(
+        link,
+        Method::Get,
+        npub,
+        (addr, port),
+        path,
+        headers,
+        &[],
+        timeout,
+    )
+}
+
+/// `method` `http://[addr]:port<path>` over the mesh with the extra
+/// `headers`, and `body` if it is a POST. Blocking; the caller's thread runs
+/// the TCP stack. See [`build_request`] for what a caller's headers can say.
+#[allow(clippy::too_many_arguments)]
+pub fn request(
+    link: &MeshLink,
+    method: Method,
+    npub: &str,
+    (addr, port): (Ipv6Addr, u16),
+    path: &str,
+    headers: &[(String, String)],
+    body: &[u8],
+    timeout: Duration,
+) -> Result<Response, FetchError> {
+    if body.len() > MAX_REQUEST_BODY {
+        return Err(FetchError::other("request body too large"));
+    }
+    if method == Method::Get && !body.is_empty() {
+        return Err(FetchError::other("a GET carries no body"));
+    }
     if addr == link.our_addr {
         return Err(FetchError::other("that is this node's own address"));
     }
@@ -256,7 +332,7 @@ pub fn get(
             TunPacketAction::Drop => Ok(()),
         }
     };
-    let request = build_request(addr, port, path, headers);
+    let request = build_request(method, addr, port, path, headers, body);
     exchange(
         egress,
         &flow.rx,
@@ -304,20 +380,62 @@ pub(crate) fn aaaa_query(id: u16, name: &str) -> Vec<u8> {
     q
 }
 
-fn build_request(addr: Ipv6Addr, port: u16, path: &str, headers: &[(String, String)]) -> Vec<u8> {
+/// The request as it goes out. The host is the address and port asked
+/// unless the caller names another with a `Host` header: a service that
+/// answers to its name only (a paid exit's, `<npub>.fips:<port>`) is asked
+/// by it. A POST says how long its body is, and that it is JSON unless the
+/// caller says what else. What frames the request is not the caller's to
+/// set: `Connection`, `Content-Length` and `Transfer-Encoding` are dropped.
+fn build_request(
+    method: Method,
+    addr: Ipv6Addr,
+    port: u16,
+    path: &str,
+    headers: &[(String, String)],
+    body: &[u8],
+) -> Vec<u8> {
+    // Header injection is the caller's own foot to shoot, but a stray
+    // newline would silently corrupt the request: such headers are dropped.
+    let sound = |(name, value): &&(String, String)| {
+        !name.is_empty() && !name.contains(['\r', '\n', ':', ' ']) && !value.contains(['\r', '\n'])
+    };
+    let is = |name: &str, other: &str| name.eq_ignore_ascii_case(other);
+    let said = |wanted: &str| {
+        headers
+            .iter()
+            .filter(sound)
+            .find(|(name, value)| is(name, wanted) && !value.trim().is_empty())
+            .map(|(_, value)| value.trim().to_string())
+    };
+    let host = said("host").unwrap_or_else(|| format!("[{addr}]:{port}"));
     let mut r = format!(
-        "GET {path} HTTP/1.1\r\nHost: [{addr}]:{port}\r\nAccept: application/json\r\nConnection: close\r\n"
+        "{} {path} HTTP/1.1\r\nHost: {host}\r\nAccept: application/json\r\nConnection: close\r\n",
+        method.word()
     );
-    for (name, value) in headers {
-        // Header injection is the caller's own foot to shoot, but a stray
-        // newline would silently corrupt the request: drop such headers.
-        if name.contains(['\r', '\n', ':']) || value.contains(['\r', '\n']) {
+    if method == Method::Post {
+        let kind = said("content-type").unwrap_or_else(|| "application/json".into());
+        r.push_str(&format!(
+            "Content-Type: {kind}\r\nContent-Length: {}\r\n",
+            body.len()
+        ));
+    }
+    const OURS: [&str; 5] = [
+        "host",
+        "connection",
+        "content-length",
+        "transfer-encoding",
+        "content-type",
+    ];
+    for (name, value) in headers.iter().filter(sound) {
+        if OURS.iter().any(|ours| is(name, ours)) {
             continue;
         }
         r.push_str(&format!("{name}: {value}\r\n"));
     }
     r.push_str("\r\n");
-    r.into_bytes()
+    let mut r = r.into_bytes();
+    r.extend_from_slice(body);
+    r
 }
 
 /// smoltcp device: received packets queue in `rx`, transmitted ones go to
@@ -383,6 +501,7 @@ impl<E: FnMut(Vec<u8>) -> Result<(), FetchError>> phy::Device for Device<E> {
 
 /// One request/response over a fresh smoltcp connection from `local` to
 /// `remote`: `rx` delivers the far side's packets, `egress` carries ours.
+/// A failure says whether any of the request had gone ([`FetchError::sent`]).
 fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
     egress: E,
     rx: &Receiver<Vec<u8>>,
@@ -391,6 +510,26 @@ fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
     request: &[u8],
     deadline: Instant,
     alive: &AtomicBool,
+) -> Result<Response, FetchError> {
+    let mut sent = 0;
+    exchange_counting(
+        egress, rx, local, remote, request, deadline, alive, &mut sent,
+    )
+    .map_err(|e| e.with_sent(sent > 0))
+}
+
+/// [`exchange`], counting in `sent` how much of the request was handed to
+/// the connection: from the first byte on, the far side may have it.
+#[allow(clippy::too_many_arguments)]
+fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
+    egress: E,
+    rx: &Receiver<Vec<u8>>,
+    local: (Ipv6Addr, u16),
+    remote: (Ipv6Addr, u16),
+    request: &[u8],
+    deadline: Instant,
+    alive: &AtomicBool,
+    sent: &mut usize,
 ) -> Result<Response, FetchError> {
     let start = Instant::now();
     let now = || smoltcp::time::Instant::from_millis(start.elapsed().as_millis() as i64);
@@ -422,7 +561,6 @@ fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
         .map_err(|e| FetchError::other(format!("connect: {e}")))?;
 
     let where_ = format!("[{}]:{}", remote.0, remote.1);
-    let mut sent = 0;
     let mut established = false;
     let mut unreachable = 0;
     let mut data = Vec::new();
@@ -441,8 +579,8 @@ fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
         if socket.is_active() && socket.state() != tcp::State::SynSent {
             established = true;
         }
-        if sent < request.len() && socket.can_send() {
-            sent += socket.send_slice(&request[sent..]).unwrap_or(0);
+        if *sent < request.len() && socket.can_send() {
+            *sent += socket.send_slice(&request[*sent..]).unwrap_or(0);
         }
         while socket.can_recv() {
             let n = socket.recv_slice(&mut buf).unwrap_or(0);
@@ -612,11 +750,113 @@ mod tests {
             ),
             ("x-evil".to_string(), "a\r\nHost: b".to_string()),
         ];
-        let r = String::from_utf8(build_request(addr, 8321, "/api/hosts", &headers)).unwrap();
+        let r = String::from_utf8(build_request(
+            Method::Get,
+            addr,
+            8321,
+            "/api/hosts",
+            &headers,
+            &[],
+        ))
+        .unwrap();
         assert!(r.starts_with("GET /api/hosts HTTP/1.1\r\nHost: [fd01::1]:8321\r\n"));
         assert!(r.contains("x-fips-ui-sync: version=1;interval=5\r\n"));
         assert!(!r.contains("x-evil"));
         assert!(r.ends_with("\r\n\r\n"));
+        // A GET says nothing of a body it does not have.
+        assert!(!r.to_ascii_lowercase().contains("content-"));
+    }
+
+    #[test]
+    fn a_post_says_its_length_and_is_asked_of_the_host_the_caller_names() {
+        let addr: Ipv6Addr = "fd01::1".parse().unwrap();
+        let header = |name: &str, value: &str| (name.to_string(), value.to_string());
+        let body = br#"{"package":"1gb","method":"bolt11"}"#;
+        // As a paid exit's payment service is asked: by its name, which is
+        // the only one it answers to.
+        let named = vec![header("Host", "npub1exit.fips:5170")];
+        let r = build_request(Method::Post, addr, 5170, "/v1/orders", &named, body);
+        let r = String::from_utf8(r).unwrap();
+        let (head, sent) = r.split_once("\r\n\r\n").unwrap();
+        let head = format!("{head}\r\n");
+        assert!(
+            head.starts_with("POST /v1/orders HTTP/1.1\r\nHost: npub1exit.fips:5170\r\n"),
+            "{head}"
+        );
+        assert_eq!(head.matches("Host:").count(), 1, "{head}");
+        assert!(
+            head.contains("\r\nContent-Type: application/json\r\n"),
+            "{head}"
+        );
+        assert!(
+            head.contains(&format!("\r\nContent-Length: {}\r\n", body.len())),
+            "{head}"
+        );
+        assert_eq!(sent.as_bytes(), body);
+
+        // What frames the request is not the caller's to say; another kind
+        // of body is; and a host that is no line of its own is not taken.
+        let odd = vec![
+            header("content-length", "3"),
+            header("Transfer-Encoding", "chunked"),
+            header("connection", "keep-alive"),
+            header("Content-Type", "text/plain"),
+            header("host", "evil\r\nX-Injected: 1"),
+            header("X-Kept", "yes"),
+            header("bad name", "x"),
+            header("", "x"),
+        ];
+        let r = String::from_utf8(build_request(
+            Method::Post,
+            addr,
+            5170,
+            "/v1/orders",
+            &odd,
+            b"abc",
+        ))
+        .unwrap();
+        let head = format!(
+            "{}\r\n",
+            r.split_once("\r\n\r\n").unwrap().0.to_ascii_lowercase()
+        );
+        assert!(head.contains("\r\nhost: [fd01::1]:5170\r\n"), "{head}");
+        assert_eq!(head.matches("content-length:").count(), 1, "{head}");
+        assert!(
+            head.contains("\r\ncontent-length: 3\r\n")
+                && head.contains("\r\ncontent-type: text/plain\r\n")
+        );
+        assert_eq!(head.matches("connection:").count(), 1, "{head}");
+        assert!(
+            head.contains("\r\nconnection: close\r\n") && !head.contains("chunked"),
+            "{head}"
+        );
+        assert!(
+            head.contains("\r\nx-kept: yes")
+                && !head.contains("x-injected")
+                && !head.contains("bad name")
+        );
+        // A POST of nothing says that it is of nothing.
+        let r = String::from_utf8(build_request(
+            Method::Post,
+            addr,
+            5170,
+            "/v1/leave",
+            &[],
+            b"",
+        ))
+        .unwrap();
+        assert!(
+            r.contains("\r\nContent-Length: 0\r\n") && r.ends_with("\r\n\r\n"),
+            "{r}"
+        );
+        assert_eq!(
+            (Method::named("GET"), Method::named("POST")),
+            (Some(Method::Get), Some(Method::Post))
+        );
+        assert_eq!(
+            (Method::named("get"), Method::named("DELETE")),
+            (None, None)
+        );
     }
 
     #[test]
@@ -735,7 +975,7 @@ mod tests {
             String::from_utf8(request).unwrap()
         });
 
-        let request = build_request(server_addr, 8321, "/api/hosts", &[]);
+        let request = build_request(Method::Get, server_addr, 8321, "/api/hosts", &[], &[]);
         let response = exchange(
             move |p| {
                 let _ = to_server.send(p);
@@ -757,6 +997,188 @@ mod tests {
                 .unwrap()
                 .starts_with("GET /api/hosts HTTP/1.1\r\n")
         );
+    }
+
+    /// A server on the far end of two channels that reads one request, as
+    /// long as it says it is, and then does what `answer` says with it:
+    /// `Some` is sent back, `None` closes without a word. What it read.
+    fn far_server(
+        server_addr: Ipv6Addr,
+        server_rx: Receiver<Vec<u8>>,
+        to_client: Sender<Vec<u8>>,
+        answer: impl Fn(&[u8]) -> Option<Vec<u8>> + Send + 'static,
+    ) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let start = Instant::now();
+            let now = || smoltcp::time::Instant::from_millis(start.elapsed().as_millis() as i64);
+            let mut device = Device {
+                rx: VecDeque::new(),
+                egress: move |p: Vec<u8>| {
+                    let _ = to_client.send(p);
+                    Ok(())
+                },
+                failed: None,
+            };
+            let mut iface = Interface::new(Config::new(HardwareAddress::Ip), &mut device, now());
+            iface.update_ip_addrs(|a| {
+                let _ = a.push(IpCidr::new(IpAddress::Ipv6(server_addr), 8));
+            });
+            let mut sockets = SocketSet::new(Vec::new());
+            let mut sock = tcp::Socket::new(
+                tcp::SocketBuffer::new(vec![0; 8192]),
+                tcp::SocketBuffer::new(vec![0; 8192]),
+            );
+            sock.listen(5170).unwrap();
+            let h = sockets.add(sock);
+            let mut request = Vec::new();
+            let mut reply: Option<Vec<u8>> = None;
+            let (mut answered, mut replied) = (false, 0);
+            while start.elapsed() < Duration::from_secs(10) {
+                while let Ok(p) = server_rx.try_recv() {
+                    device.rx.push_back(p);
+                }
+                iface.poll(now(), &mut device, &mut sockets);
+                let s = sockets.get_mut::<tcp::Socket>(h);
+                let mut b = [0u8; 1024];
+                while let Ok(n @ 1..) = s.recv_slice(&mut b) {
+                    request.extend_from_slice(&b[..n]);
+                }
+                let whole = header_end(&request).is_some_and(|end| {
+                    let head = String::from_utf8_lossy(&request[..end]);
+                    let length =
+                        header_value(&head, "content-length").and_then(|v| v.parse::<usize>().ok());
+                    request.len() >= end + length.unwrap_or(0)
+                });
+                if !answered && whole {
+                    reply = answer(&request);
+                    answered = true;
+                    if reply.is_none() {
+                        s.close();
+                    }
+                }
+                if let Some(reply) = &reply
+                    && replied < reply.len()
+                    && s.can_send()
+                {
+                    replied += s.send_slice(&reply[replied..]).unwrap_or(0);
+                    if replied == reply.len() {
+                        s.close();
+                    }
+                }
+                if answered && !s.is_open() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            request
+        })
+    }
+
+    /// A POST whose body is longer than the connection's send buffer goes
+    /// out whole, and its answer comes back.
+    #[test]
+    fn a_post_longer_than_the_send_buffer_arrives_whole() {
+        let client_addr: Ipv6Addr = "fd00::1".parse().unwrap();
+        let server_addr: Ipv6Addr = "fd00::2".parse().unwrap();
+        let (to_server, server_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let (to_client, client_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let server = far_server(server_addr, server_rx, to_client, |request| {
+            let body = &request[header_end(request).unwrap()..];
+            let said = format!("{{\"read\":{}}}", body.len());
+            Some(
+                format!(
+                    "HTTP/1.1 201 Created\r\nContent-Length: {}\r\n\r\n{said}",
+                    said.len()
+                )
+                .into_bytes(),
+            )
+        });
+        // A token as long as a payment service reads one, in a little JSON.
+        let body = format!("{{\"token\":\"cashuB{}\"}}", "x".repeat(24 * 1024));
+        let host = vec![("Host".to_string(), "npub1exit.fips:5170".to_string())];
+        let request = build_request(
+            Method::Post,
+            server_addr,
+            5170,
+            "/v1/orders",
+            &host,
+            body.as_bytes(),
+        );
+        let response = exchange(
+            move |p| {
+                let _ = to_server.send(p);
+                Ok(())
+            },
+            &client_rx,
+            (client_addr, 61234),
+            (server_addr, 5170),
+            &request,
+            Instant::now() + Duration::from_secs(10),
+            &AtomicBool::new(true),
+        )
+        .unwrap();
+        assert_eq!(response.status, 201);
+        assert_eq!(
+            response.body,
+            format!("{{\"read\":{}}}", body.len()).as_bytes()
+        );
+        let read = server.join().unwrap();
+        assert!(read.starts_with(b"POST /v1/orders HTTP/1.1\r\nHost: npub1exit.fips:5170\r\n"));
+        assert!(read.ends_with(body.as_bytes()));
+    }
+
+    /// A request that was read and never answered may have been acted on:
+    /// the failure says that some of it had gone. One that nobody took says
+    /// that none had.
+    #[test]
+    fn a_failure_says_whether_any_of_the_request_had_gone() {
+        let client_addr: Ipv6Addr = "fd00::1".parse().unwrap();
+        let server_addr: Ipv6Addr = "fd00::2".parse().unwrap();
+        let (to_server, server_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let (to_client, client_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let server = far_server(server_addr, server_rx, to_client, |_| None);
+        let request = build_request(Method::Post, server_addr, 5170, "/v1/orders", &[], b"{}");
+        let err = exchange(
+            move |p| {
+                let _ = to_server.send(p);
+                Ok(())
+            },
+            &client_rx,
+            (client_addr, 61234),
+            (server_addr, 5170),
+            &request,
+            Instant::now() + Duration::from_secs(10),
+            &AtomicBool::new(true),
+        )
+        .unwrap_err();
+        assert!(err.sent && !err.restarted, "{err:?}");
+        assert!(server.join().unwrap().ends_with(b"\r\n\r\n{}"));
+
+        // Nobody there: nothing of the request left this node.
+        let (_tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let err = exchange(
+            |_| Ok(()),
+            &rx,
+            (client_addr, 61000),
+            (server_addr, 5170),
+            &request,
+            Instant::now() + Duration::from_millis(300),
+            &AtomicBool::new(true),
+        )
+        .unwrap_err();
+        assert!(err.unreachable && !err.sent, "{err:?}");
+        // And the engine stopping before the connection was made.
+        let err = exchange(
+            |_| Ok(()),
+            &rx,
+            (client_addr, 61000),
+            (server_addr, 5170),
+            &request,
+            Instant::now() + Duration::from_secs(5),
+            &AtomicBool::new(false),
+        )
+        .unwrap_err();
+        assert!(err.restarted && !err.sent, "{err:?}");
     }
 
     /// Nothing answers: the client gives up at the deadline and calls it
