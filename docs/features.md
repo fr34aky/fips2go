@@ -2,14 +2,14 @@
 
 Every feature in full. The [README](../README.md) has them in a line each.
 
-| Light theme | Nostr relays |
+| Internet route | Nostr relays |
 |---|---|
-| ![Overview in the light theme](screenshots/overview-light.png) | ![Add and remove Nostr relays](screenshots/relays.png) |
+| ![Choose and find exit nodes](screenshots/exits.png) | ![Add and remove Nostr relays](screenshots/relays.png) |
 
-<sub>Captured on a Pixel 9 Pro joined to the live public mesh, with the
-maintainer's own names, peers and app list blanked. The app is dark by
-default; Settings → Appearance switches to light or to following the
-system.</sub>
+<sub>On a Pixel 9 Pro joined to the live public mesh. The exits' names and
+npubs are placeholders, standing in for the maintainer's own. The app is
+dark by default; Settings → Appearance switches to light or to following
+the system.</sub>
 
 Beyond running a fips node on the phone, the app is what makes that node
 usable on a device you also use for everything else.
