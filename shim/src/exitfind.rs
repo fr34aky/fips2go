@@ -414,9 +414,12 @@ mod tests {
     #[test]
     fn the_relays_exits_publish_to_are_fips_exits() {
         assert_eq!(&ADVERT_RELAYS[..], &proto::DEFAULT_RELAYS[1..]);
-        // And the relay on the mesh is the app's default for finding exits.
+        // And the relay on the mesh is the app's default for finding exits:
+        // in DEFAULT_EXIT_MESH_RELAYS itself, not anywhere in the file.
         let app = include_str!("../../android/app/src/main/java/org/fips/android/ConfigStore.kt");
-        assert!(app.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])));
+        let declared = &app[app.find("val DEFAULT_EXIT_MESH_RELAYS =").expect("the app's default")..];
+        let declared = &declared[..declared.find("\n\n").unwrap_or(declared.len())];
+        assert!(declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])), "{declared}");
     }
 
     const NOW: u64 = 1_800_000_000;
