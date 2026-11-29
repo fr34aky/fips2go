@@ -41,12 +41,12 @@ const D_TAG: &str = proto::D_TAG;
 /// Adverts listed at most. Anyone can publish one; the list is for a person.
 pub const MAX_ADVERTS: usize = 100;
 
-/// The public relays exits publish to by default: fips-exit's
-/// `DEFAULT_RELAYS` (in `fips_exit_proto` after its 0.2.0; read it from
-/// there once the pin moves past that) without its first entry, the relay
-/// on the mesh, which the app's Settings hold
-/// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). `exit-node/advert.py`'s `default`
-/// is the two together; its test holds all three equal.
+/// The public relays exits publish to by default:
+/// `fips_exit_proto::DEFAULT_RELAYS` without its first entry, the relay on
+/// the mesh, which the app's Settings hold
+/// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). Written out here so that
+/// `exit-node/advert.py`'s test can hold its `default` (the two together)
+/// equal to it; this module's test holds both equal to fips-exit's.
 pub const ADVERT_RELAYS: [&str; 6] = [
     "wss://nos.lol",
     "wss://offchain.pub",
@@ -410,6 +410,17 @@ async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_relays_exits_publish_to_are_fips_exits() {
+        assert_eq!(&ADVERT_RELAYS[..], &proto::DEFAULT_RELAYS[1..]);
+        // And the relay on the mesh is the app's default for finding exits:
+        // in DEFAULT_EXIT_MESH_RELAYS itself, not anywhere in the file.
+        let app = include_str!("../../android/app/src/main/java/org/fips/android/ConfigStore.kt");
+        let declared = &app[app.find("val DEFAULT_EXIT_MESH_RELAYS =").expect("the app's default")..];
+        let declared = &declared[..declared.find("\n\n").unwrap_or(declared.len())];
+        assert!(declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])), "{declared}");
+    }
 
     const NOW: u64 = 1_800_000_000;
     const ME: &str = "npub1me";
