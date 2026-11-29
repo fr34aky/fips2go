@@ -13,7 +13,21 @@ publish = false
 name = "fips_android"
 crate-type = ["cdylib", "lib"]
 
+[features]
+# A Cashu wallet in the phone (fips-exit, docs/paid-exit.md, *The phone*,
+# stages 7 and 8): off unless asked for. Stage 7 is its trial: does the
+# wallet library build for the three ABIs, how large is it, under which
+# licences (docs/wallet-trial.md).
+wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom"]
+
 [dependencies]
+# Only with `wallet`: the Cashu wallet fips-exit's payment service runs
+# (cdk), with its SQLite store, in the versions fips-exit pins exactly.
+cdk = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
+cdk-sqlite = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
+# A wallet's seed, from the system's own source of randomness. Already in
+# the tree through the wallet library, at this version.
+getrandom = { version = "0.3", optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
 # read handle for node status, TunPacketProcessor, show_lan_peers,
 # mDNS exclude_addrs, UDP share_port and dial_prefixes, relay status, the
