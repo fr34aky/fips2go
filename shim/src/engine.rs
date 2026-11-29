@@ -1130,7 +1130,7 @@ pub fn shop_json(
 /// build with the `channels` feature: `channel` (where it is); `channel_open`
 /// `{token?, sat?, hours?, add?}`; `channel_pay` `{sat}`; `channel_keep`
 /// `{on, ahead_mb?}` (paying as it is used, in a thread of its own);
-/// `channel_keep_step` `{ahead_mb?}` (one look of that); `channel_close`;
+/// `channel_keep_step` `{ahead_mb?, price?}` (one look of that); `channel_close`;
 /// `channel_forget`.
 #[cfg(feature = "channels")]
 fn channel_json(
@@ -1155,7 +1155,7 @@ fn channel_json(
             params["add"].as_bool() == Some(true),
         ),
         "channel_pay" => payer.pay(params["sat"].as_u64().unwrap_or(0)),
-        "channel_keep_step" => payer.keep_step(ahead),
+        "channel_keep_step" => payer.keep_step(ahead, params["price"].as_u64()),
         "channel_keep" => {
             if params["on"].as_bool() != Some(true) {
                 crate::channel::stop_keeping(npub);
@@ -1166,8 +1166,14 @@ fn channel_json(
                 .as_str()
                 .filter(|state| *state == "open")
                 .ok_or_else(|| crate::shop::failed("no channel is open at this exit"))?;
+            // Each step pays at the price there is now, and pays no more by
+            // itself where the exit names another.
+            let price = shop.terms_of()?["price_msat_per_gb"]
+                .as_u64()
+                .filter(|price| *price > 0)
+                .ok_or_else(|| crate::shop::failed("the exit names no price"))?;
             let (npub, dir) = (npub.to_string(), dir.to_string());
-            let step = serde_json::json!({ "ahead_mb": ahead / 1_000_000 }).to_string();
+            let step = serde_json::json!({ "ahead_mb": ahead / 1_000_000, "price": price }).to_string();
             let looked = npub.clone();
             crate::channel::keep(&looked, move || {
                 let answer = shop_json("channel_keep_step", &npub, port, &step, &dir, timeout);

@@ -39,8 +39,8 @@ sha2 = { version = "0.10", optional = true }
 # locked, how, what each balance's signature is, how what is left comes
 # home, and how all of it is written down. The same revision as
 # fips-exit-proto above, and so the channel's draft revision the exit takes.
-fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "a41fa85", features = ["channels"], optional = true }
-fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "a41fa85", optional = true }
+fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "8160382", features = ["channels"], optional = true }
+fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "8160382", optional = true }
 # Its Cashu types: the version the wallet library is of.
 cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public

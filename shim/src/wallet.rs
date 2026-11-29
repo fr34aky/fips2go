@@ -37,7 +37,7 @@ use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
 use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
-use cdk::wallet::types::{OperationData, SendSagaState, WalletSagaState};
+use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, SendOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use serde_json::{Value, json};
@@ -115,6 +115,13 @@ fn mint_of(mint: &str) -> Result<MintUrl, String> {
         return Err("a mint's address begins with https://".into());
     }
     Ok(url)
+}
+
+/// Proofs of `mint` set aside: their keyset was not listed there.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct Aside {
+    mint: String,
+    proofs: Vec<cdk::nuts::Proof>,
 }
 
 /// A token given out: for whom, and how much.
@@ -239,14 +246,21 @@ impl Purse {
         within(wallet.recover_incomplete_sagas())
             .await
             .map_err(|e| format!("{e} (finishing what was cut off there)"))?;
-        self.set_aside_unlisted(wallet).await.map(|_| ())
+        // Not in the way of what is asked: a mint slow to list its keysets
+        // leaves what is held as it is, this time.
+        if let Err(why) = self.set_aside_unlisted(wallet).await {
+            tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
+        }
+        Ok(())
     }
 
     /// Proofs of a keyset the mint does not list are no use there: a token
     /// with one in it is refused, whatever else is in it, and so is a swap.
     /// A mint lists every keyset it ever signed with, so it has lost that
-    /// one. They are taken out of what the wallet spends, and kept in
-    /// `wallet-unlisted.json`, not thrown away. What was set aside, in sat.
+    /// one, or lists it no more for a while. They are taken out of what the
+    /// wallet spends, into `wallet-unlisted.json`, not thrown away; and put
+    /// back once the mint lists their keyset again. What is set aside now,
+    /// in sat.
     async fn set_aside_unlisted(&self, wallet: &Wallet) -> Result<u64, String> {
         // Asked of the mint itself: the library's own list keeps every
         // keyset it ever learnt, listed by the mint now or not.
@@ -275,6 +289,28 @@ impl Purse {
         if !gone.is_empty() {
             self.db.add_mint_keysets(wallet.mint_url.clone(), gone).await.map_err(said)?;
         }
+        let mint = wallet.mint_url.to_string();
+        let mut aside = self.aside()?;
+        // Back, those whose keyset the mint lists again: in the store first,
+        // then out of the file.
+        let mut back = vec![];
+        for entry in aside.iter_mut().filter(|entry| entry.mint == mint) {
+            let (listed_again, still): (Vec<_>, Vec<_>) =
+                entry.proofs.drain(..).partition(|proof| listed.contains(&proof.keyset_id));
+            entry.proofs = still;
+            back.extend(listed_again);
+        }
+        if !back.is_empty() {
+            let infos = back
+                .iter()
+                .map(|proof| ProofInfo::new(proof.clone(), wallet.mint_url.clone(), ProofState::Unspent, CurrencyUnit::Sat))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(said)?;
+            self.db.update_proofs(infos, vec![]).await.map_err(said)?;
+            aside.retain(|entry| !entry.proofs.is_empty());
+            self.write_aside(&aside)?;
+            tracing::info!("{} proofs of {mint} put back: it lists their keyset again", back.len());
+        }
         let held = self
             .db
             .get_proofs(Some(wallet.mint_url.clone()), Some(CurrencyUnit::Sat), Some(vec![ProofState::Unspent]), None)
@@ -285,31 +321,41 @@ impl Purse {
             return Ok(0);
         }
         let sat = unlisted.iter().map(|info| info.proof.amount.to_u64()).sum();
-        let mut aside: Vec<Value> = std::fs::read(&self.unlisted_file)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
-        aside.push(json!({
-            "mint": wallet.mint_url.to_string(),
-            "sat": sat,
-            "proofs": unlisted.iter().map(|info| &info.proof).collect::<Vec<_>>(),
-        }));
+        aside.push(Aside {
+            mint: mint.clone(),
+            proofs: unlisted.iter().map(|info| info.proof.clone()).collect(),
+        });
         // Written down first: the store forgets them only then.
-        write_file(&self.unlisted_file, &serde_json::to_vec(&aside).map_err(said)?)?;
+        self.write_aside(&aside)?;
         let ys = unlisted.iter().map(|info| info.y).collect();
         self.db.update_proofs(vec![], ys).await.map_err(said)?;
-        tracing::warn!("{sat} sat of keysets {} does not list set aside", wallet.mint_url);
+        tracing::warn!("{sat} sat of keysets {mint} does not list set aside");
         Ok(sat)
     }
 
-    /// What was set aside, as [`Purse::set_aside_unlisted`] did, in sat.
+    /// What is set aside. A file that cannot be read is not taken for none:
+    /// it may be the only copy of what is in it.
+    fn aside(&self) -> Result<Vec<Aside>, String> {
+        match std::fs::read(&self.unlisted_file) {
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| {
+                format!("{} cannot be read ({e}): nothing more is set aside, and it is left as it is", self.unlisted_file.display())
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
+            Err(e) => Err(format!("{}: {e}", self.unlisted_file.display())),
+        }
+    }
+
+    fn write_aside(&self, aside: &[Aside]) -> Result<(), String> {
+        write_file(&self.unlisted_file, &serde_json::to_vec(aside).map_err(said)?)
+    }
+
+    /// What is set aside, as [`Purse::set_aside_unlisted`] did, in sat.
     fn unlisted(&self) -> u64 {
-        std::fs::read(&self.unlisted_file)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Vec<Value>>(&b).ok())
+        self.aside()
             .unwrap_or_default()
             .iter()
-            .map(|aside| aside["sat"].as_u64().unwrap_or(0))
+            .flat_map(|entry| entry.proofs.iter())
+            .map(|proof| proof.amount.to_u64())
             .sum()
     }
 

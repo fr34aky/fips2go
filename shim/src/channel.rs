@@ -112,7 +112,9 @@ impl Payer<'_> {
 
     /// The channel under way at this exit, as it is kept.
     fn kept(&self) -> Result<Option<Record>, Stop> {
-        let Some(kept) = self.journal.channel(self.npub()) else { return Ok(None) };
+        let Some(kept) = self.journal.channel(self.npub()) else {
+            return Ok(None);
+        };
         Record::read(&kept).map(Some).map_err(|why| {
             failed(format!(
                 "what is kept of a channel at this exit is not whole ({why}): it is left as it is"
@@ -121,7 +123,10 @@ impl Payer<'_> {
     }
 
     fn keep_record(&self, record: &Record) -> Result<(), Stop> {
-        self.journal.keep_channel(self.npub(), &record.written()).map(|_| ()).map_err(failed)
+        self.journal
+            .keep_channel(self.npub(), &record.written())
+            .map(|_| ())
+            .map_err(failed)
     }
 
     /// What became of what is locked, said with every refusal after it is.
@@ -136,7 +141,9 @@ impl Payer<'_> {
     fn offer(&self) -> Result<Offer, Stop> {
         let terms = self.shop.terms_of()?;
         let offer = &terms["channel"];
-        let named = terms["methods"].as_array().is_some_and(|ways| ways.iter().any(|way| way == "channel"));
+        let named = terms["methods"]
+            .as_array()
+            .is_some_and(|ways| ways.iter().any(|way| way == "channel"));
         if !named || !offer.is_object() {
             return Err(failed("the exit takes no payment channel just now"));
         }
@@ -162,7 +169,10 @@ impl Payer<'_> {
             .take(8)
             .filter_map(|mint| mint::name(mint).ok())
             .collect();
-        let (least, most) = (offer["life_least"].as_u64().unwrap_or(0), offer["life_most"].as_u64().unwrap_or(0));
+        let (least, most) = (
+            offer["life_least"].as_u64().unwrap_or(0),
+            offer["life_most"].as_u64().unwrap_or(0),
+        );
         let life = (least.saturating_add(EDGE), most.saturating_sub(EDGE));
         Ok(Offer {
             receiver,
@@ -222,9 +232,21 @@ impl Payer<'_> {
     /// Open a channel of `token`'s ecash at this exit, or go on with the one
     /// under way (no `token`). `sat`: the most it may pay. `add`: what it
     /// pays goes into the package whose key is kept.
-    pub fn open(&self, token: Option<&str>, sat: Option<u64>, hours: Option<u64>, add: bool) -> Result<Value, Stop> {
+    pub fn open(
+        &self,
+        token: Option<&str>,
+        sat: Option<u64>,
+        hours: Option<u64>,
+        add: bool,
+    ) -> Result<Value, Stop> {
         let key = match add {
-            true => Some(self.shop.kept.key().ok_or_else(|| failed("no key of a package is kept for this exit"))?.1),
+            true => Some(
+                self.shop
+                    .kept
+                    .key()
+                    .ok_or_else(|| failed("no key of a package is kept for this exit"))?
+                    .1,
+            ),
             false => None,
         };
         let (mut record, mint, fresh) = match (self.kept()?, token) {
@@ -235,6 +257,18 @@ impl Payer<'_> {
                 ));
             }
             (Some(record), _) => {
+                // What it pays into was said when it was made, and the exit
+                // is told the same each time: not something else now.
+                if key.is_some() && key != record.add {
+                    return Err(failed(format!(
+                        "the channel under way at this exit was made {}: go on with it as it is",
+                        if record.add.is_some() {
+                            "to add to another package"
+                        } else {
+                            "to pay for a package of its own"
+                        }
+                    )));
+                }
                 let mint = Mint::at(&record.params.mint).map_err(failed)?;
                 (record, mint, false)
             }
@@ -269,18 +303,30 @@ impl Payer<'_> {
         if !offer.mints.contains(&of) {
             return Err(failed(format!(
                 "the token is of {of}, and the exit takes channels at {}",
-                if offer.mints.is_empty() { "no mint".to_string() } else { offer.mints.join(", ") }
+                if offer.mints.is_empty() {
+                    "no mint".to_string()
+                } else {
+                    offer.mints.join(", ")
+                }
             )));
         }
         let (from, to) = offer.life;
         if from > to {
-            return Err(failed("the exit names no length of life a channel could have"));
+            return Err(failed(
+                "the exit names no length of life a channel could have",
+            ));
         }
         let life = match hours {
             Some(hours) => hours
                 .checked_mul(3600)
                 .filter(|life| (from..=to).contains(life))
-                .ok_or_else(|| failed(format!("the exit takes channels that last {} to {} hours", from.div_ceil(3600), to / 3600)))?,
+                .ok_or_else(|| {
+                    failed(format!(
+                        "the exit takes channels that last {} to {} hours",
+                        from.div_ceil(3600),
+                        to / 3600
+                    ))
+                })?,
             None => (HOURS * 3600).clamp(from, to),
         };
         let most = offer.capacity_most.min(sat.unwrap_or(u64::MAX));
@@ -289,7 +335,12 @@ impl Payer<'_> {
         }
         let mint = Mint::at(&of).map_err(failed)?;
         let now = self.now();
-        let wanted = Wanted { receiver: offer.receiver, most, now, expiry: now + life };
+        let wanted = Wanted {
+            receiver: offer.receiver,
+            most,
+            now,
+            expiry: now + life,
+        };
         let mut record = payer::plan(&mint, token, &wanted).map_err(failed)?;
         record.add = add;
         // Written down before anything is sent: the key is what brings back
@@ -309,11 +360,17 @@ impl Payer<'_> {
             // Nothing of this channel was ever sent to the mint: its key
             // opens nothing, and is not kept.
             Err(NotLocked::NotSent(why)) if fresh => {
-                self.journal.channel_over(&npub, &record.id(), None).map_err(failed)?;
-                Err(failed(format!("{why}. Nothing was sent to the mint, and nothing is kept of the channel")))
+                self.journal
+                    .channel_over(&npub, &record.id(), None)
+                    .map_err(failed)?;
+                Err(failed(format!(
+                    "{why}. Nothing was sent to the mint, and nothing is kept of the channel"
+                )))
             }
             Err(NotLocked::Refused(why)) if fresh => {
-                self.journal.channel_over(&npub, &record.id(), None).map_err(failed)?;
+                self.journal
+                    .channel_over(&npub, &record.id(), None)
+                    .map_err(failed)?;
                 Err(failed(format!(
                     "the mint did not take the token: {why}. Nothing is locked, and nothing is kept of the channel"
                 )))
@@ -357,13 +414,17 @@ impl Payer<'_> {
             }
             match (self.shop.ask)("POST", "/v1/channel", Some(asked)) {
                 Ok(answer) if answer.status == 200 => return Ok(Ok(answer.body)),
-                Ok(answer) if ["busy", "try-again"].contains(&code_of(&answer)) => why = refusal(&answer),
+                Ok(answer) if ["busy", "try-again"].contains(&code_of(&answer)) => {
+                    why = refusal(&answer)
+                }
                 Ok(answer) => return Ok(Err(answer)),
                 Err(Failed::Refused(said)) => return Err(failed(said)),
                 Err(f) => why = f_said(&f),
             }
         }
-        Err(waiting(format!("the exit did not say what became of it ({why})")))
+        Err(waiting(format!(
+            "the exit did not say what became of it ({why})"
+        )))
     }
 
     /// What opens `record` at the exit: sent again, it is the same channel.
@@ -386,7 +447,10 @@ impl Payer<'_> {
         let id = text(&kept, "channel", 64);
         kept["how"] = json!(how);
         kept["ended"] = json!(self.now());
-        self.journal.channel_over(self.npub(), &id, Some(kept)).map(|_| ()).map_err(failed)
+        self.journal
+            .channel_over(self.npub(), &id, Some(kept))
+            .map(|_| ())
+            .map_err(failed)
     }
 
     /// Offer the exit the channel that is locked. Its view of it.
@@ -405,7 +469,11 @@ impl Payer<'_> {
                 self.locked_said(record)
             ))),
             Err(stop) if stop.waiting => Err(waiting(format!("{}: {again}", stop.said))),
-            Err(stop) => Err(failed(format!("{}. {}; {again}", stop.said, self.locked_said(record)))),
+            Err(stop) => Err(failed(format!(
+                "{}. {}; {again}",
+                stop.said,
+                self.locked_said(record)
+            ))),
         }
     }
 
@@ -414,10 +482,18 @@ impl Payer<'_> {
     fn asked(&self, record: &Record) -> Result<Value, Stop> {
         let answer = (self.shop.ask)("GET", &format!("/v1/channel/{}", record.id()), None)?;
         if answer.status != 200 {
-            return Err(failed(format!("{}. {}", refusal(&answer), self.locked_said(record))));
+            return Err(failed(format!(
+                "{}. {}",
+                refusal(&answer),
+                self.locked_said(record)
+            )));
         }
         let view = answer.body;
-        if view["state"] == "open" && view["balance"].as_u64().is_some_and(|theirs| theirs < record.balance) {
+        if view["state"] == "open"
+            && view["balance"]
+                .as_u64()
+                .is_some_and(|theirs| theirs < record.balance)
+        {
             return self.paid(record);
         }
         Ok(view)
@@ -433,9 +509,9 @@ impl Payer<'_> {
         let kept = "It is signed and kept: it is sent again when the channel is next looked at";
         match self.sent(&asked) {
             Ok(Ok(view)) if view["state"] != "open" => Err(failed(CLOSED)),
-            Ok(Ok(view)) if view["balance"].as_u64() != Some(record.balance) => {
-                Err(waiting(format!("the exit has the channel at another balance than was sent. {kept}")))
-            }
+            Ok(Ok(view)) if view["balance"].as_u64() != Some(record.balance) => Err(waiting(
+                format!("the exit has the channel at another balance than was sent. {kept}"),
+            )),
             Ok(Ok(view)) => Ok(view),
             Ok(Err(answer)) if answer.body["code"] == "closed" => Err(failed(CLOSED)),
             Ok(Err(answer)) => Err(failed(refusal(&answer))),
@@ -448,7 +524,9 @@ impl Payer<'_> {
     fn open_here(&self) -> Result<Record, Stop> {
         match self.kept()? {
             Some(record) if record.state == State::Open => Ok(record),
-            Some(_) => Err(failed("the channel kept for this exit is not open there yet: go on with it first")),
+            Some(_) => Err(failed(
+                "the channel kept for this exit is not open there yet: go on with it first",
+            )),
             None => Err(failed("no channel is open at this exit")),
         }
     }
@@ -488,16 +566,41 @@ impl Payer<'_> {
     /// that counts wrongly is paid for what was not used, a step at a time.
     /// What a step buys is checked against the exit's own price, and paying
     /// stops where it buys less.
-    pub fn keep_step(&self, ahead: u64) -> Result<Value, Stop> {
-        let price = self.shop.terms_of()?["price_msat_per_gb"].as_u64().filter(|price| *price > 0);
-        let price = price.ok_or_else(|| failed("the exit names no price"))?;
+    ///
+    /// `price`: the exit's price when paying as it is used began, which each
+    /// step pays at; where the exit names another now, nothing more is paid.
+    /// An exit that raised it would otherwise take the whole channel in one
+    /// step, and the check of what it bought would pass at its own price.
+    ///
+    /// `Err` is a look that did not happen (the exit not heard, or not as it
+    /// should be): looked again. `done` is a step that decided to pay no
+    /// more.
+    pub fn keep_step(&self, ahead: u64, price: Option<u64>) -> Result<Value, Stop> {
+        let now = self.shop.terms_of()?["price_msat_per_gb"]
+            .as_u64()
+            .filter(|price| *price > 0);
+        let now = now.ok_or_else(|| failed("the exit names no price"))?;
         let mut record = self.open_here()?;
         let view = self.asked(&record)?;
         let done = |why: &str, view: &Value, record: &Record| {
-            Ok(json!({ "done": why, "view": view_shown(view), "channel": shown(record), "paid": 0 }))
+            Ok(
+                json!({ "done": why, "view": view_shown(view), "channel": shown(record), "paid": 0 }),
+            )
         };
+        let price = price.unwrap_or(now);
+        if now != price {
+            let why = format!(
+                "the exit's price is {now} msat a GB now, and was {price} when paying as it is used began: nothing more \
+                 is paid by itself"
+            );
+            return done(&why, &view, &record);
+        }
         if view["state"] != "open" {
-            return done("the exit has closed the channel: close it here, and what is left comes home", &view, &record);
+            return done(
+                "the exit has closed the channel: close it here, and what is left comes home",
+                &view,
+                &record,
+            );
         }
         let left = view["left"].as_u64().unwrap_or(0);
         // A package that has bytes and is past its end is no use: a payment
@@ -508,26 +611,38 @@ impl Payer<'_> {
         }
         let room = record.params.capacity.saturating_sub(record.balance);
         if room == 0 {
-            return done("the channel is used up: it pays for no more than is left", &view, &record);
+            return done(
+                "the channel is used up: it pays for no more than is left",
+                &view,
+                &record,
+            );
         }
         let wanted = u128::from(ahead.saturating_mul(2).saturating_sub(left)) * u128::from(price);
-        let sat = u64::try_from(wanted.div_ceil(1_000_000_000_000)).unwrap_or(u64::MAX).clamp(1, room);
+        let sat = u64::try_from(wanted.div_ceil(1_000_000_000_000))
+            .unwrap_or(u64::MAX)
+            .clamp(1, room);
         let paid = self.pay_through(&mut record, sat)?;
         self.keep_package_key(&record, &paid);
         // Did it buy what the exit's price says, within a hundredth? And is
         // the package live for it?
-        let bought = paid["bytes"].as_u64().unwrap_or(0).saturating_sub(view["bytes"].as_u64().unwrap_or(0));
-        let due = u64::try_from(u128::from(sat) * 1_000_000_000_000 / u128::from(price)).unwrap_or(u64::MAX);
+        let bought = paid["bytes"]
+            .as_u64()
+            .unwrap_or(0)
+            .saturating_sub(view["bytes"].as_u64().unwrap_or(0));
+        let due = u64::try_from(u128::from(sat) * 1_000_000_000_000 / u128::from(price))
+            .unwrap_or(u64::MAX);
         if bought < due - due / 100 {
-            return Err(failed(format!(
+            let why = format!(
                 "{sat} sat bought {bought} bytes where the exit's price says {due}: nothing more is paid"
-            )));
+            );
+            return done(&why, &paid, &record);
         }
         if paid["standing"] != "live" {
-            return Err(failed(format!(
+            let why = format!(
                 "the package is not live after a payment ({}): nothing more is paid",
                 text(&paid, "standing", 12)
-            )));
+            );
+            return done(&why, &paid, &record);
         }
         Ok(json!({ "view": view_shown(&paid), "channel": shown(&record), "paid": sat }))
     }
@@ -550,13 +665,24 @@ impl Payer<'_> {
             let id = record.id();
             let mut view = match self.sent(&json!({ "channel": id, "close": true })) {
                 Ok(Ok(view)) => Some(view),
-                Ok(Err(answer)) if record.state == State::Locked && answer.body["code"] == "no-such-channel" => None,
+                Ok(Err(answer))
+                    if record.state == State::Locked
+                        && answer.body["code"] == "no-such-channel" =>
+                {
+                    None
+                }
                 Ok(Err(answer)) => {
-                    not_closed = Some(format!("the exit does not close the channel: {}", refusal(&answer)));
+                    not_closed = Some(format!(
+                        "the exit does not close the channel: {}",
+                        refusal(&answer)
+                    ));
                     None
                 }
                 Err(stop) => {
-                    not_closed = Some(format!("the exit was not asked to close the channel: {}", stop.said));
+                    not_closed = Some(format!(
+                        "the exit was not asked to close the channel: {}",
+                        stop.said
+                    ));
                     None
                 }
             };
@@ -566,7 +692,8 @@ impl Payer<'_> {
             }
             for _ in 0..CLOSING {
                 let waits = view.as_ref().is_some_and(|view| {
-                    ["open", "closing"].contains(&view["state"].as_str().unwrap_or_default()) && view["closed"].is_null()
+                    ["open", "closing"].contains(&view["state"].as_str().unwrap_or_default())
+                        && view["closed"].is_null()
                 });
                 if !waits {
                     break;
@@ -577,9 +704,15 @@ impl Payer<'_> {
                     _ => None,
                 };
             }
-            if let Some(closed) = view.as_ref().map(|view| &view["closed"]).filter(|closed| closed.is_object()) {
-                let signatures: Option<Vec<BlindSignature>> = serde_json::from_value(closed["signatures"].clone()).ok();
-                if let (Some(balance), Some(signatures)) = (closed["balance"].as_u64(), signatures) {
+            if let Some(closed) = view
+                .as_ref()
+                .map(|view| &view["closed"])
+                .filter(|closed| closed.is_object())
+            {
+                let signatures: Option<Vec<BlindSignature>> =
+                    serde_json::from_value(closed["signatures"].clone()).ok();
+                if let (Some(balance), Some(signatures)) = (closed["balance"].as_u64(), signatures)
+                {
                     said = Some((balance, signatures));
                 }
             }
@@ -598,15 +731,22 @@ impl Payer<'_> {
                 self.aside(record.written(), "not-locked")?;
                 Ok(json!({ "how": "not-locked", "home_sat": 0, "token": null }))
             }
-            Back::UnderWay => Err(waiting("a swap of the channel's is under way at the mint: close it again in a moment")),
+            Back::UnderWay => Err(waiting(
+                "a swap of the channel's is under way at the mint: close it again in a moment",
+            )),
             Back::Locked => {
                 let why = match record.state {
                     State::Open => format!(
                         "the exit has not closed the channel{}. When it has, what is left comes home; and after it \
                          expires, all of it does, whatever the exit does",
-                        not_closed.map(|why| format!(" ({why})")).unwrap_or_default()
+                        not_closed
+                            .map(|why| format!(" ({why})"))
+                            .unwrap_or_default()
                     ),
-                    _ => format!("the exit never took the channel. {}", self.locked_said(&record)),
+                    _ => format!(
+                        "the exit never took the channel. {}",
+                        self.locked_said(&record)
+                    ),
                 };
                 Err(waiting(why))
             }
@@ -639,7 +779,9 @@ impl Payer<'_> {
         self.journal.channel_over(self.npub(), &id, Some(end)).map_err(|why| {
             failed(format!("{why}. What came home is not written down: closing it again brings it home again"))
         })?;
-        Ok(json!({ "channel": id, "how": word, "balance": balance, "home_sat": sat, "token": token }))
+        Ok(
+            json!({ "channel": id, "how": word, "balance": balance, "home_sat": sat, "token": token }),
+        )
     }
 
     /// Set aside the channel that cannot be ended: nothing asks about it
@@ -658,7 +800,12 @@ impl Payer<'_> {
     /// payment, once: where that answer was lost, the opening is sent
     /// again, which the exit answers with a new key for that package.
     fn keep_package_key(&self, record: &Record, view: &Value) {
-        let Some(package) = view["package"].as_str().filter(|id| crate::shop::is_package_id(id)) else { return };
+        let Some(package) = view["package"]
+            .as_str()
+            .filter(|id| crate::shop::is_package_id(id))
+        else {
+            return;
+        };
         if let Some(key) = view["key"].as_str().filter(|key| crate::shop::is_key(key)) {
             let _ = self.shop.kept.keep_key(package, key);
             return;
@@ -668,7 +815,10 @@ impl Payer<'_> {
         }
         let again = self.opening(record).and_then(|opening| self.sent(&opening));
         let Ok(Ok(again)) = again else { return };
-        match (again["key"].as_str().filter(|key| crate::shop::is_key(key)), &record.add) {
+        match (
+            again["key"].as_str().filter(|key| crate::shop::is_key(key)),
+            &record.add,
+        ) {
             (Some(key), _) if again["package"] == package => {
                 let _ = self.shop.kept.keep_key(package, key);
             }
@@ -693,12 +843,16 @@ fn f_said(f: &Failed) -> String {
 static KEEPING: Mutex<Option<HashMap<String, Arc<AtomicBool>>>> = Mutex::new(None);
 
 fn keeping(npub: &str) -> bool {
-    let keeping = KEEPING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let keeping = KEEPING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     keeping.as_ref().is_some_and(|k| k.contains_key(npub))
 }
 
 pub fn stop_keeping(npub: &str) {
-    let mut keeping = KEEPING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut keeping = KEEPING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(flag) = keeping.get_or_insert_with(HashMap::new).remove(npub) {
         flag.store(true, Ordering::SeqCst);
     }
@@ -713,7 +867,9 @@ pub fn stop_keeping(npub: &str) {
 pub fn keep(npub: &str, look: impl Fn() -> Value + Send + 'static) -> bool {
     let stop = Arc::new(AtomicBool::new(false));
     {
-        let mut keeping = KEEPING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut keeping = KEEPING
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let keeping = keeping.get_or_insert_with(HashMap::new);
         if keeping.contains_key(npub) {
             return false;
@@ -725,15 +881,17 @@ pub fn keep(npub: &str, look: impl Fn() -> Value + Send + 'static) -> bool {
     let spawned = std::thread::Builder::new().name("fips-channel-keep".into()).spawn(move || {
         let mut silent = 0;
         while !stop.load(Ordering::SeqCst) {
-            let looked = look();
+            // A step that panics ends paying as it is used, and says so.
+            let looked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&look))
+                .unwrap_or_else(|_| json!({ "done": "a step of paying as it is used failed inside this app" }));
             let ends = match looked["error"].as_str() {
                 None => looked["done"].is_string(),
-                // Away, or not known: looked at again, and not for ever.
-                Some(_) if looked["waiting"] == true || looked["error"] == "not connected" => {
+                // A look that did not happen (the exit away, busy, or not as
+                // it should be just now): looked again, and not for ever.
+                Some(_) => {
                     silent += 1;
                     silent >= SILENT
                 }
-                Some(_) => true,
             };
             if looked["error"].is_null() {
                 silent = 0;

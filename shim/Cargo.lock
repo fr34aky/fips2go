@@ -1627,7 +1627,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=a41fa85#a41fa857d65cef2b3dc56f434726b765d509a66c"
+source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1637,11 +1637,11 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=a41fa85#a41fa857d65cef2b3dc56f434726b765d509a66c"
+source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
 dependencies = [
  "cashu",
  "fips-exit-channel",
- "fips-exit-proto 0.1.0 (git+https://github.com/fr34aky/fips-exit?rev=a41fa85)",
+ "fips-exit-proto 0.1.0 (git+https://github.com/fr34aky/fips-exit?rev=8160382)",
  "qrcode",
  "serde",
  "serde_json",
@@ -1657,7 +1657,7 @@ source = "git+https://github.com/fr34aky/fips-exit?rev=68a422e#68a422e999bf4940a
 [[package]]
 name = "fips-exit-proto"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=a41fa85#a41fa857d65cef2b3dc56f434726b765d509a66c"
+source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
 
 [[package]]
 name = "fips-mesh"

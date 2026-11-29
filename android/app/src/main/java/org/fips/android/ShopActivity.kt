@@ -180,11 +180,15 @@ class ShopActivity : AppCompatActivity() {
         // A channel is no way to buy a package: it has a section of its own.
         val ways = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }.filter { it != "channel" }
         val packages = t.optJSONArray("packages")
+        // A channel can be closed, and what came home of one taken in,
+        // whatever the exit sells just now.
+        val channels = WalletStore.channels && WalletStore.state(this) is WalletStore.State.Ready
         if (packages == null || packages.length() == 0 || ways.isEmpty()) {
             list.addView(TextView(this).apply {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
-                text = if (ways.isEmpty()) "It sells nothing just now (its mint may be away)." else "It sells no package."
+                text = if (ways.isEmpty()) "It sells no package just now (its mint may be away)." else "It sells no package."
             })
+            if (channels) list.addView(channelRow())
             return
         }
         val hasKey = !t.isNull("kept")
@@ -221,7 +225,7 @@ class ShopActivity : AppCompatActivity() {
             row.addView(buttons)
             list.addView(row)
         }
-        if (WalletStore.channels && WalletStore.state(this) is WalletStore.State.Ready) list.addView(channelRow())
+        if (channels) list.addView(channelRow())
     }
 
     // ---- paying as it goes, by a channel (shim/src/channel.rs) -----------
@@ -306,10 +310,27 @@ class ShopActivity : AppCompatActivity() {
                 }
             })
         } else {
-            buttons.addView(flat("Go on with it") { channelOpen(JSONObject(), null) })
+            buttons.addView(flat("Go on with it") { goOn() })
         }
         buttons.addView(flat("Close") { closeChannel() })
         box.addView(buttons)
+    }
+
+    /**
+     * Go on with the channel under way, which is not open at the exit: with
+     * the wallet's token it was made of, so that the wallet is told what
+     * became of it.
+     */
+    private fun goOn() {
+        busy = true
+        thread(name = "fips-wallet") {
+            val b = WalletStore.call(this, "balance")
+            val out = b.optJSONArray("out")
+            val id = (0 until (out?.length() ?: 0)).mapNotNull { out!!.optJSONObject(it) }
+                .lastOrNull { it.optString("npub") == npub && it.optString("package") == WalletStore.FOR_CHANNEL }
+                ?.optString("id")
+            runOnUiThread { if (!isFinishing && !isDestroyed) channelOpen(JSONObject(), id) }
+        }
     }
 
     private fun askChannel(offer: JSONObject) {
@@ -416,6 +437,7 @@ class ShopActivity : AppCompatActivity() {
                     busy = false
                     if (a.has("error")) {
                         status(a.optString("error"))
+                        if (!a.optBoolean("waiting")) offerForget(a.optString("error"))
                     } else {
                         status("The channel is over: ${a.optLong("home_sat")} sat came home." +
                             if (a.isNull("token")) "" else " Bringing them into the wallet…")
@@ -424,6 +446,28 @@ class ShopActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /**
+     * A channel that cannot be ended stands in the way of another: it can be
+     * set aside, its key and proofs kept with the channels that are over.
+     */
+    private fun offerForget(why: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Set the channel aside?")
+            .setMessage(
+                "It could not be ended: $why\n\nSet aside, nothing asks about it any more, and another can be opened. " +
+                    "Its key and what it locked stay kept on this phone, with whatever of it is not spent; it is not " +
+                    "brought home by itself.",
+            )
+            .setPositiveButton("Set it aside") { _, _ ->
+                call("channel_forget") { f ->
+                    status(if (f.has("error")) f.optString("error") else "The channel is set aside.")
+                    loadTermsQuietly()
+                }
+            }
+            .setNegativeButton("Leave it", null)
             .show()
     }
 
