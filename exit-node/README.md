@@ -101,9 +101,9 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - **Relays**: at least one. `default` is where the app looks unless its
   user changed that: a relay on the mesh
   (`ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips`)
-  and six public ones (`relay.damus.io`, `nos.lol`, `relay.primal.net`,
-  `offchain.pub`, `relay.snort.social`, `relay.nostr.net`); it changes with
-  releases. Beside it, or instead: `wss://…` for public relays, and
+  and six public ones (`nos.lol`, `offchain.pub`, `relay.snort.social`,
+  `relay.nostr.net`, `nostr.bitcoiner.social`, `relay.primal.net`); it
+  changes with releases. Beside it, or instead: `wss://…` for public relays, and
   `ws://<npub>.fips[:port]` for a relay on a fips node — the one kind a phone
   with no internet of its own can still read. Twelve in all. The phone looks
   on the mesh relays set in its Settings (that one by default), and on

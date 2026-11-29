@@ -80,12 +80,12 @@ MAX_RELAYS = 12
 # internet; then public relays.
 DEFAULT_RELAYS = [
     "ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips",
-    "wss://relay.damus.io",
     "wss://nos.lol",
-    "wss://relay.primal.net",
     "wss://offchain.pub",
     "wss://relay.snort.social",
     "wss://relay.nostr.net",
+    "wss://nostr.bitcoiner.social",
+    "wss://relay.primal.net",
 ]
 # ISO 3166-1 alpha-2, as assigned: the same list as fips-exit's
 # (payd/proto/src/lib.rs), so that what one publishes the other would.

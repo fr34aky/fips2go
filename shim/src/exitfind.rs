@@ -14,9 +14,9 @@
 //!   each through its own loopback listener ([`MeshRelayProxy`]) for the
 //!   length of one search. These answer with no internet at all, which is
 //!   the case the feature exists for.
-//! - The **public relays** exits publish to ([`ADVERT_RELAYS`]), and the
-//!   user's own relays if they named any, only while Android reports a
-//!   validated Internet: without one they would only be waited for.
+//! - The **public relays** exits publish to ([`ADVERT_RELAYS`]), or the
+//!   user's own relays alone if they named any, only while Android reports
+//!   a validated Internet: without one they would only be waited for.
 //!
 //! Only ever on request (the Internet route screen's button): asking a
 //! public relay for exit adverts tells it that this address is looking for
@@ -48,12 +48,12 @@ pub const MAX_ADVERTS: usize = 100;
 /// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). `exit-node/advert.py`'s `default`
 /// is the two together; its test holds all three equal.
 pub const ADVERT_RELAYS: [&str; 6] = [
-    "wss://relay.damus.io",
     "wss://nos.lol",
-    "wss://relay.primal.net",
     "wss://offchain.pub",
     "wss://relay.snort.social",
     "wss://relay.nostr.net",
+    "wss://nostr.bitcoiner.social",
+    "wss://relay.primal.net",
 ];
 
 /// One exit's advert, as the app shows it.

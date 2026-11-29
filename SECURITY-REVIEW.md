@@ -84,8 +84,8 @@ Everything crosses JNI as JSON strings.
 9. **Exit adverts from Nostr relays** (only when the user presses Search on
    the Internet route screen): events fetched in `shim/src/exitfind.rs` from
    the mesh relays (by default one the app names, which exits publish to)
-   and, while online, the public relays exits publish to and the user's
-   own. Anyone can publish
+   and, while online, the public relays exits publish to, or the user's
+   own alone if they named any. Anyone can publish
    one. The signature makes the author the exit it names and nothing more;
    name, note, "open", a country and a paid exit's price are the author's
    claims. Events are read as a stream, reduced at once to an advert's own

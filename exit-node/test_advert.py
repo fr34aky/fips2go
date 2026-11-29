@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import pathlib
 import sys
 import tempfile
 import unittest
@@ -176,12 +177,12 @@ class Relays(unittest.TestCase):
         self.assertTrue(a.DEFAULT_RELAYS[0].startswith("ws://npub1") and a.DEFAULT_RELAYS[0].endswith(".fips"))
         self.assertLess(len(a.DEFAULT_RELAYS), a.MAX_RELAYS)
         # The shim asks the public ones; the app's Settings hold the mesh one.
-        shim = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shim", "src", "exitfind.rs")).read()
+        here = pathlib.Path(__file__).resolve().parent
+        shim = (here / ".." / "shim" / "src" / "exitfind.rs").read_text()
         for url in a.DEFAULT_RELAYS[1:]:
             self.assertIn(f'"{url}"', shim, url)
-        app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "android", "app", "src", "main", "java",
-                           "org", "fips", "android", "ConfigStore.kt")
-        self.assertIn(f'"{a.DEFAULT_RELAYS[0]}"', open(app).read())
+        app = here / ".." / "android" / "app" / "src" / "main" / "java" / "org" / "fips" / "android" / "ConfigStore.kt"
+        self.assertIn(f'"{a.DEFAULT_RELAYS[0]}"', app.read_text())
 
     def test_check_command(self):
         self.assertEqual(a.main(["check", "open", "My exit", "", "", "wss://relay.example.org"]), 0)

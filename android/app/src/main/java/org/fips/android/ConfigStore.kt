@@ -538,14 +538,18 @@ object ConfigStore {
             // New, so no choice of the user's to keep: the default. And a
             // relay on the mesh an older build let into the discovery list,
             // where fips cannot reach it, moves here.
+            // Only one that can be moved leaves: the rest stay as they were.
+            // And a list left with nothing stays too, since an absent list
+            // means fips's own public relays, which the user had kept out.
             val listed = (p.getString(NOSTR_RELAYS, "") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }
-            val (mesh, discovery) = listed.partition { looksLikeMeshRelay(it) }
-            val moved = mesh.mapNotNull { normalizeMeshRelay(it) }
-            e.putString(EXIT_MESH_RELAYS, (DEFAULT_EXIT_MESH_RELAYS + moved).distinct().joinToString("\n"))
-            if (mesh.isNotEmpty()) {
-                if (discovery.isEmpty()) e.remove(NOSTR_RELAYS)
-                else e.putString(NOSTR_RELAYS, discovery.joinToString("\n"))
+            val asMesh = listed.associateWith { entry ->
+                if (!looksLikeMeshRelay(entry)) null
+                else normalizeMeshRelay(entry) ?: normalizeMeshRelay(entry.replaceFirst(Regex("^wss://", RegexOption.IGNORE_CASE), "ws://"))
             }
+            val moved = asMesh.values.filterNotNull()
+            val staying = listed.filter { asMesh[it] == null }
+            e.putString(EXIT_MESH_RELAYS, (DEFAULT_EXIT_MESH_RELAYS + moved).distinct().joinToString("\n"))
+            if (moved.isNotEmpty() && staying.isNotEmpty()) e.putString(NOSTR_RELAYS, staying.joinToString("\n"))
         }
         RETIRED_KEYS.filter { p.contains(it) }.forEach { e.remove(it) }
         e.apply()
@@ -664,13 +668,14 @@ object ConfigStore {
             // other UID can reach it. The node creates and removes it.
             .put("control_path", java.io.File(context.filesDir, "control.sock").absolutePath)
 
-        // Public domain names over fips: the pin file next to the hosts file.
-        // Sending the path is what turns the feature on in the shim; a name
-        // without a verified binding is forwarded to the upstreams as before.
         // Asked only when looking for exits, names on or off.
         exitMeshRelays(context).takeIf { it.isNotEmpty() }?.let {
             config.put("exit_mesh_relays", JSONArray(it))
         }
+
+        // Public domain names over fips: the pin file next to the hosts file.
+        // Sending the path is what turns the feature on in the shim; a name
+        // without a verified binding is forwarded to the upstreams as before.
         if (publicNames(context)) {
             config.put("names_pins_path", namesPinsFile(context).absolutePath)
             meshRelays(context).takeIf { it.isNotEmpty() }?.let {
