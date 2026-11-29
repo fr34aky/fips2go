@@ -1580,7 +1580,7 @@ dependencies = [
  "cdk-sqlite",
  "fips-exit-channel",
  "fips-exit-pay",
- "fips-exit-proto 0.1.0 (git+https://github.com/fr34aky/fips-exit?rev=68a422e)",
+ "fips-exit-proto",
  "fips-mesh",
  "getrandom 0.3.4",
  "ipstack",
@@ -1627,7 +1627,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1637,11 +1637,11 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
 dependencies = [
  "cashu",
  "fips-exit-channel",
- "fips-exit-proto 0.1.0 (git+https://github.com/fr34aky/fips-exit?rev=8160382)",
+ "fips-exit-proto",
  "qrcode",
  "serde",
  "serde_json",
@@ -1652,12 +1652,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-proto"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=68a422e#68a422e999bf4940ae5546d056ef636b534263c2"
-
-[[package]]
-name = "fips-exit-proto"
-version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=8160382#8160382384d5b3a1b43c3b713058dbe3a909f361"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
 
 [[package]]
 name = "fips-mesh"
