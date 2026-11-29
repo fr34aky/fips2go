@@ -39,8 +39,10 @@ sha2 = { version = "0.10", optional = true }
 # locked, how, what each balance's signature is, how what is left comes
 # home, and how all of it is written down. The same revision as
 # fips-exit-proto, and so the channel's draft revision the exit takes.
-fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "dcd5652", features = ["channels"], optional = true }
-fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "dcd5652", optional = true }
+# Without its default feature, `find`, which is its command line's own
+# search of Nostr relays (TLS, a WebSocket client): the app has exitfind.rs.
+fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "ec5f394", default-features = false, features = ["channels"], optional = true }
+fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "ec5f394", optional = true }
 # Its Cashu types: the version the wallet library is of.
 cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
@@ -63,7 +65,7 @@ pubdom-resolve = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8
 # What an exit's advert says, read as fips-exit writes it (payd/proto in
 # fr34aky/fips-exit, the crate the exit and its clients share, with the
 # vectors both are held to): no dependencies of its own. Pinned like fips.
-fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "dcd5652" }
+fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "ec5f394" }
 # An invoice or an address as a QR code, for the purchase screen (shop.rs):
 # no dependencies with its default features off; the app draws the modules.
 qrcode = { version = "0.14", default-features = false }
