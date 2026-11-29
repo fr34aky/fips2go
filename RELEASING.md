@@ -96,8 +96,11 @@ notices) or version bump changes what is linked. The table comes from
 `cd shim && cargo tree --target aarch64-linux-android -e normal --prefix none
 -f "{p}|{l}" --locked | sort -u`, one row per crate and version: strip the
 `(*)` (repeated subtree) and `(proc-macro)` markers, drop the shim crate
-itself, keep the git dependencies (fips, fips-pub-domains) in their own
-sections with their pinned rev rather than in the crates.io table.
+itself, keep the git dependencies (fips, fips-pub-domains, fips-exit) in
+their own sections with their pinned rev rather than in the crates.io
+table. That is the tree of the default features, which is what a release
+builds; a release built with `SHIM_FEATURES` (the wallet, channels) links
+more, and its table is made with the same `--features`.
 Otherwise attach the existing one.
 
 ## 3. Publish the GitHub release

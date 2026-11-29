@@ -2,9 +2,11 @@
 
 Binary releases of fips-android bundle `libfips_android.so`, which
 statically links the components below. This file is generated from the
-`aarch64-linux-android` dependency tree of `shim/` (normal dependencies
-only, build tools excluded; proc-macro crates appear in that tree and are
-listed for completeness, though they run at build time and do not ship).
+`aarch64-linux-android` dependency tree of `shim/` with its default
+features, which is what releases build (not `wallet` or `channels`;
+normal dependencies only, build tools excluded; proc-macro crates
+appear in that tree and are listed for completeness, though they run at
+build time and do not ship).
 
 ## fips
 
@@ -26,8 +28,9 @@ app's DNS proxy runs.
 
 [fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
 v0.1.0, the `payd/proto` crate; git dependency at rev dcd5652) — MIT
-License, Copyright (c) fr34aky. What an exit's advert on Nostr says, as
-fips-exit's exits write it: the reader the exit search uses.
+License, Copyright (c) fr34aky. What an exit's advert on Nostr says, and
+the limits on what its payment service answers, as fips-exit's exits
+write them: the reader the exit search and the purchase screen use.
 
 ## Android app dependencies
 
@@ -336,6 +339,7 @@ crates.io per MPL §3.2(b).
 
 - MIT: <https://opensource.org/license/mit>
 - Apache-2.0: <https://www.apache.org/licenses/LICENSE-2.0>
+- LLVM-exception (to Apache-2.0): <https://spdx.org/licenses/LLVM-exception.html>
 - BSD-3-Clause: <https://opensource.org/license/bsd-3-clause>
 - BSD-2-Clause: <https://opensource.org/license/bsd-2-clause>
 - 0BSD: <https://opensource.org/license/0bsd>
