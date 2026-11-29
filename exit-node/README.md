@@ -80,7 +80,7 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 
 ```yaml
       ADVERTISE: "1"
-      ADVERT_RELAYS: "wss://relay.example.org ws://npub1….fips:7777"
+      ADVERT_RELAYS: "default"
       ADVERT_NAME: "My exit"
       ADVERT_ABOUT: "Zurich, on Init7. Ask me on Nostr to be added."
       ADVERT_COUNTRY: "CH"
@@ -98,10 +98,16 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   Anything else stops the exit at start, like a bad relay. It is your word
   and nothing checks it. The app shows it beside the exit, as yours, and
   can look for exits in one country.
-- **Relays**: at least one. `wss://…` for public relays, and
+- **Relays**: at least one. `default` is where the app looks unless its
+  user changed that: a relay on the mesh
+  (`ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips`)
+  and six public ones (`nos.lol`, `offchain.pub`, `relay.snort.social`,
+  `relay.nostr.net`, `nostr.bitcoiner.social`, `relay.primal.net`); it
+  changes with releases. Beside it, or instead: `wss://…` for public relays, and
   `ws://<npub>.fips[:port]` for a relay on a fips node — the one kind a phone
-  with no internet of its own can still read. The phone looks on the mesh
-  relays set in its Settings, and on public relays only while it is online.
+  with no internet of its own can still read. Twelve in all. The phone looks
+  on the mesh relays set in its Settings (that one by default), and on
+  public relays only while it is online.
 - Published at start and every `ADVERT_INTERVAL` (default 3600 s), valid for
   three intervals: an exit that is switched off disappears from the lists by
   itself. A relay that is down is logged, not fatal.

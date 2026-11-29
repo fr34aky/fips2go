@@ -35,9 +35,10 @@ services:
       # Advert: publish a signed Nostr event saying this exit exists, so
       # phones can find it (Internet route → Find exit nodes). It names the
       # exit's npub and whether it is open or allow-list only. Off unless
-      # set. Relays: wss://…, or one on the mesh as ws://<npub>.fips[:port].
+      # set. Relays: default (where the app looks: a relay on the mesh, and
+      # public ones), wss://…, or one on the mesh as ws://<npub>.fips[:port].
       # ADVERTISE: "1"
-      # ADVERT_RELAYS: "wss://relay.example.org ws://npub1….fips:7777"
+      # ADVERT_RELAYS: "default"
       # ADVERT_NAME: "My exit"          # up to 40 characters
       # ADVERT_ABOUT: "Zurich, Init7"   # up to 200 characters
       # ADVERT_COUNTRY: "CH"            # where traffic leaves: ISO 3166-1, two capitals

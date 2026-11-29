@@ -159,7 +159,7 @@ class ExitsActivity : AppCompatActivity() {
             found.has("error") -> "Search failed: ${found.optString("error")}"
             meshRelays + publicRelays == 0 ->
                 "No relay to ask. This phone has no internet right now and no mesh relay is " +
-                    "set: add one under Settings → Mesh relays for public names."
+                    "set: add one under Settings → Mesh relays for finding exits."
             exits == null || exits.length() == 0 ->
                 "No exit is advertising$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."
             else -> "${exits.length()} found$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."

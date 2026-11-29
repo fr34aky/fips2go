@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import pathlib
 import sys
 import tempfile
 import unittest
@@ -162,8 +163,26 @@ class Relays(unittest.TestCase):
         self.assertEqual(a.parse_relays("wss://a.example, ws://b.example"), ["wss://a.example", "ws://b.example"])
         with self.assertRaises(a.AdvertError):
             a.parse_relays("")
+        self.assertEqual(len(a.parse_relays(" ".join(f"wss://r{i}.example" for i in range(a.MAX_RELAYS)))),
+                         a.MAX_RELAYS)
         with self.assertRaises(a.AdvertError):
-            a.parse_relays(" ".join(f"wss://r{i}.example" for i in range(9)))
+            a.parse_relays(" ".join(f"wss://r{i}.example" for i in range(a.MAX_RELAYS + 1)))
+
+    def test_default_is_where_the_app_looks_in_its_place(self):
+        self.assertEqual(a.parse_relays("default"), a.DEFAULT_RELAYS)
+        self.assertEqual(a.parse_relays("wss://mine.example default wss://nos.lol"),
+                         ["wss://mine.example", *a.DEFAULT_RELAYS])
+        for url in a.DEFAULT_RELAYS:
+            a.parse_relay(url)
+        self.assertTrue(a.DEFAULT_RELAYS[0].startswith("ws://npub1") and a.DEFAULT_RELAYS[0].endswith(".fips"))
+        self.assertLess(len(a.DEFAULT_RELAYS), a.MAX_RELAYS)
+        # The shim asks the public ones; the app's Settings hold the mesh one.
+        here = pathlib.Path(__file__).resolve().parent
+        shim = (here / ".." / "shim" / "src" / "exitfind.rs").read_text()
+        for url in a.DEFAULT_RELAYS[1:]:
+            self.assertIn(f'"{url}"', shim, url)
+        app = here / ".." / "android" / "app" / "src" / "main" / "java" / "org" / "fips" / "android" / "ConfigStore.kt"
+        self.assertIn(f'"{a.DEFAULT_RELAYS[0]}"', app.read_text())
 
     def test_check_command(self):
         self.assertEqual(a.main(["check", "open", "My exit", "", "", "wss://relay.example.org"]), 0)

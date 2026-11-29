@@ -142,6 +142,23 @@
                     android:id="@+id/nostr_discovery_summary"
                     style="@style/Widget.Fips.Summary" />
                 <View style="@style/Widget.Fips.Divider" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/exit_mesh_relays_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Mesh relays for finding exits">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/exit_mesh_relays"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textUri|textMultiLine|textNoSuggestions"
+                        android:minLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Nostr relays running on fips nodes, one per line: ws://npub1….fips[:port]. Internet route → Find exit nodes asks them over the mesh, so exits are found even without internet. Reached only once this phone is connected, so they cannot help it find peers. The first is the relay exits publish to by default. Blank: none." />
+                <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/public_names"
                     style="@style/Widget.Fips.SettingSwitch"

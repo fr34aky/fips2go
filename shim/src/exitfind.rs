@@ -9,12 +9,14 @@
 //!
 //! Where it looks:
 //!
-//! - The **mesh relays** from Settings (`names_mesh_relays`,
-//!   `ws://<npub>.fips`), each through its own loopback listener
-//!   ([`MeshRelayProxy`]) for the length of one search. These answer with no
-//!   internet at all, which is the case the feature exists for.
-//! - The **public relays**, only while Android reports a validated Internet:
-//!   without one they would only be waited for.
+//! - The **mesh relays** from Settings (`exit_mesh_relays`, by default the
+//!   one exits publish to, and `names_mesh_relays`; `ws://<npub>.fips`),
+//!   each through its own loopback listener ([`MeshRelayProxy`]) for the
+//!   length of one search. These answer with no internet at all, which is
+//!   the case the feature exists for.
+//! - The **public relays** exits publish to ([`ADVERT_RELAYS`]), or the
+//!   user's own relays alone if they named any, only while Android reports
+//!   a validated Internet: without one they would only be waited for.
 //!
 //! Only ever on request (the Internet route screen's button): asking a
 //! public relay for exit adverts tells it that this address is looking for
@@ -38,6 +40,21 @@ const KIND: u16 = proto::KIND;
 const D_TAG: &str = proto::D_TAG;
 /// Adverts listed at most. Anyone can publish one; the list is for a person.
 pub const MAX_ADVERTS: usize = 100;
+
+/// The public relays exits publish to by default: fips-exit's
+/// `DEFAULT_RELAYS` (in `fips_exit_proto` after its 0.2.0; read it from
+/// there once the pin moves past that) without its first entry, the relay
+/// on the mesh, which the app's Settings hold
+/// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). `exit-node/advert.py`'s `default`
+/// is the two together; its test holds all three equal.
+pub const ADVERT_RELAYS: [&str; 6] = [
+    "wss://nos.lol",
+    "wss://offchain.pub",
+    "wss://relay.snort.social",
+    "wss://relay.nostr.net",
+    "wss://nostr.bitcoiner.social",
+    "wss://relay.primal.net",
+];
 
 /// One exit's advert, as the app shows it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]

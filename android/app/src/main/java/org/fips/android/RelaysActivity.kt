@@ -68,6 +68,10 @@ class RelaysActivity : AppCompatActivity() {
     /** Returns the error to show under the field, or null when added. */
     private fun addRelay(typed: String): String? {
         if (typed.isBlank()) return "Enter a relay address"
+        if (CS.looksLikeMeshRelay(typed)) {
+            return "A relay on the mesh: fips reaches it only once it is connected, so it cannot help " +
+                "find peers. It goes in Settings → Mesh relays for finding exits, as ws://npub1….fips."
+        }
         val relay = CS.normalizeRelay(typed)
             ?: return "Not a relay address — expected wss://host or ws://host"
         val current = CS.effectiveRelays(this)

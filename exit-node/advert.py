@@ -12,7 +12,9 @@ needs no further tool, and so both can be tested.
     advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY TTL
                                                           the signed event (stdout)
     advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY TTL RELAY...
-                                                          sign and send; one line per relay
+                                                          sign and send; one line per relay;
+                                                          ends 0 when every relay took it,
+                                                          3 when some did, 1 when none did
 
 NAME, ABOUT and COUNTRY may each be "" for none.
 
@@ -70,7 +72,21 @@ VERSION = "1"
 ACCESS = ("open", "allow-list")
 MAX_NAME = 40
 MAX_ABOUT = 200
-MAX_RELAYS = 8
+MAX_RELAYS = 12
+# What `default` stands for in ADVERT_RELAYS: where the app and fips-exit's
+# clients look (fips-exit-proto's DEFAULT_RELAYS, in payd/proto/src/lib.rs of
+# fr34aky/fips-exit, and the same in the shim's exitfind.rs and the app's
+# Settings). First a relay on the mesh, which a phone reads without the
+# internet; then public relays.
+DEFAULT_RELAYS = [
+    "ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips",
+    "wss://nos.lol",
+    "wss://offchain.pub",
+    "wss://relay.snort.social",
+    "wss://relay.nostr.net",
+    "wss://nostr.bitcoiner.social",
+    "wss://relay.primal.net",
+]
 # ISO 3166-1 alpha-2, as assigned: the same list as fips-exit's
 # (payd/proto/src/lib.rs), so that what one publishes the other would.
 COUNTRIES = frozenset(
@@ -305,11 +321,17 @@ def parse_relay(url: str):
 
 
 def parse_relays(text: str):
-    urls = exitctl._split_specs(text)  # noqa: SLF001
+    """The relays named, in order and each once; `default` stands for
+    DEFAULT_RELAYS, where it is written."""
+    urls = []
+    for word in exitctl._split_specs(text):  # noqa: SLF001
+        for url in DEFAULT_RELAYS if word == "default" else [word]:
+            if url not in urls:
+                urls.append(url)
     if not urls:
-        raise AdvertError("ADVERT_RELAYS is empty: name at least one relay to publish to")
+        raise AdvertError("ADVERT_RELAYS is empty: name at least one relay to publish to, or default")
     if len(urls) > MAX_RELAYS:
-        raise AdvertError(f"ADVERT_RELAYS: at most {MAX_RELAYS} relays")
+        raise AdvertError(f"ADVERT_RELAYS: at most {MAX_RELAYS} relays (default is {len(DEFAULT_RELAYS)} of them)")
     for url in urls:
         parse_relay(url)
     return urls
@@ -461,7 +483,10 @@ def main(argv):
                     print(f"{url}: accepted{' (' + remark[:80] + ')' if remark else ''}")
                 except (AdvertError, OSError) as e:
                     print(f"{url}: {e}")
-            return 0 if accepted else 1
+            # 0: every relay took it; 3: some did; 1: none did. The
+            # entrypoint tries again soon after anything but 0: a relay on
+            # the mesh is often not reachable yet right after a start.
+            return 0 if accepted == len(relays) else 3 if accepted else 1
         else:
             print(f"unknown command: {cmd}", file=sys.stderr)
             return 2

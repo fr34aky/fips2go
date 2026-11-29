@@ -731,12 +731,15 @@ fn select_exit(
     result
 }
 
-/// True when two config JSONs differ at most in `exit_node`.
+/// True when two config JSONs differ at most in `exit_node`, and in
+/// `exit_mesh_relays`, which only a search reads (from the stored config,
+/// which this path updates).
 fn same_but_exit(a: &str, b: &str) -> bool {
     let strip = |s: &str| {
         serde_json::from_str::<serde_json::Value>(s).ok().map(|mut v| {
             if let Some(o) = v.as_object_mut() {
                 o.remove("exit_node");
+                o.remove("exit_mesh_relays");
             }
             v
         })
@@ -967,17 +970,26 @@ pub fn find_exits_json(timeout: Duration, country: &str) -> String {
         Ok(c) => c,
         Err(e) => return error(e),
     };
-    // The same public relays the names resolver uses: the user's list, or
-    // the library's defaults.
-    let public = if config.nostr_relays.is_empty() {
-        pubdom_resolve::ResolverConfig::default().public_relays
+    // On the mesh: the relays set for finding exits (by default the one
+    // exits publish to), then those for public names. On the internet:
+    // where exits publish by default, or, where the user named relays of
+    // their own, those alone — a relay asked learns that this address
+    // looks for an exit, and such a user chose whom to tell.
+    let mut mesh: Vec<String> = config.exit_mesh_relays.clone();
+    for url in &config.names_mesh_relays {
+        if !mesh.contains(url) {
+            mesh.push(url.clone());
+        }
+    }
+    let public: Vec<String> = if config.nostr_relays.is_empty() {
+        crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect()
     } else {
         config.nostr_relays.clone()
     };
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
     match crate::exitfind::find(
         &link,
-        &config.names_mesh_relays,
+        &mesh,
         &public,
         online,
         &own_npub,
@@ -1295,6 +1307,9 @@ mod tests {
         assert!(same_but_exit(r#"{"nsec":"x"}"#, exit.replace(r#""peers":[],"#, "").as_str()));
         assert!(!same_but_exit(base, other));
         assert!(!same_but_exit(base, "not json"));
+        // The relays a search asks are not the node's either.
+        let relays = r#"{"nsec":"x","peers":[],"exit_node":null,"exit_mesh_relays":["ws://a.fips"]}"#;
+        assert!(same_but_exit(base, relays));
     }
 
     #[test]
