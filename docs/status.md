@@ -1,0 +1,71 @@
+# What has been verified, and caveats
+
+What was checked on a device or in tests, measured, and what is known not to work.
+
+- **Exercised on a device** (Pixel 9 Pro, GrapheneOS / Android). Verified:
+  connect/disconnect and joining a live ~1300-node mesh; `.fips` resolution
+  and upstream DNS; per-app split tunnel (selected apps get mesh **and**
+  clearnet, other apps untouched); automatic Wi-Fi↔cellular hand-over in both
+  directions — the node stays up and both peers were re-pinned 0.5 s (to
+  LTE) and 0.3 s (back to Wi-Fi) after the network callback, with no link
+  lost through the liveness window, including on a roaming IPv4-only CGNAT
+  5G network, with `.fips` resolution surviving past Chromium's 60 s
+  IPv6-probe window; Keystore identity
+  + regenerate; the Material 3 UI (Overview / Settings / Diagnostics), npub
+  resolve, and the log viewer; the battery profile (relaxed timers). Also
+  unit-tested on the host (engine lifecycle, DNS proxy, packet codecs) and
+  cross-compiled for arm64.
+- **Battery profile measured** (Pixel 9 Pro, 10-min screen-off idle windows,
+  per-thread `/proc` deltas): `battery_saver` cuts the shim's idle CPU ~40%
+  (5.5 vs 9.2 ms CPU/s) and process wakeups ~19% (19.3 vs 23.9 wake/s) —
+  mostly via the relaxed maintenance tick and halved heartbeats (encrypt
+  wakeups 0.6 vs 2.0/s). The pump's former 250 ms stop-flag tick (12 wake/s
+  across 3 threads, ~62% of process wakeups) has since been eliminated
+  (eventfd in the reader's poll, stop sentinel / channel-close instead of
+  recv timeouts): re-measured, the pump now contributes ~0 idle wakeups and
+  the process idles at 7.5 wake/s / 3.7 ms CPU per s (was 19.3 / 5.5 before
+  the fix, same saver-on conditions). Not yet measured: a full multi-hour
+  Doze cycle. The forwarder was validated on a few flows, not under broad
+  real-app load.
+- mDNS LAN discovery sits behind a Settings toggle, **on by default since
+  0.3**, and is live-verified against a fips daemon on the same Wi-Fi: the
+  phone discovered the host via `_fips._udp` within ~1.5 min, dialed its LAN
+  address directly (no relay/mesh hop), and the advert carried only the
+  Wi-Fi address — the tunnel ULA stays off the LAN. The app holds a
+  `MulticastLock` while discovery can actually work — the toggle is on and
+  the underlay is Wi-Fi, or a FIPS Hotspot is joined (which forces LAN
+  discovery on for that link) — and never on cellular: the lock disables the
+  chip's hardware multicast filtering, so every LAN multicast frame wakes the
+  CPU and chatty LANs cost battery. Discovery over the phone's **own**
+  hotspot needs no lock: with the phone as the access point (underlay
+  cellular, lock not held) a laptop running fips on the hotspot was
+  discovered and the link came up (Pixel, 0.6.0) — so do not widen the lock
+  to cover tethering, it would only cost battery. The tunnel's own addresses are excluded
+  from the adverts so the mesh ULA is not broadcast on the LAN. mDNS sockets
+  cannot be socket-protected (no fd access) — fine for the per-app split
+  tunnel, non-functional under "Block connections without VPN". BLE/Ethernet
+  transports are not available on Android. ICMP to clearnet is not
+  forwarded (TCP/UDP are).
+- Exit nodes are verified with a phone using the `exit-node/` container
+  through `compose.yaml` (internet traffic and DNS through the exit). The
+  container's allow-list is tested end to end on Docker (`exit-node/e2e-test.sh`:
+  an allowed client gets internet and DNS but not the exit's private network;
+  a node with a working fips session but not on the list gets neither, also
+  when forging the client's inner address). Publishing is verified with a
+  phone opening a published web service in a browser through an exit, and
+  end to end
+  (only the allowed client reaches the published service; an unpublished port
+  stays closed). The public-address block is tested end to end against a
+  fake lookup service: blocked at start, no answer stops the exit, and the
+  block follows a change while the exit runs.
+- Public domain names are device-verified with a real bound domain: online
+  (first-visit discovery and pinning), offline from a pin, offline from the
+  claim's DNSSEC proof through a mesh relay, and offline through witnesses'
+  attestations (fips-pub-domains' `docs/testing.md`, levels 5, 5b and 5c).
+- Signed per-ABI releases are published on GitHub Releases and on
+  [Zapstore](https://zapstore.dev), and the app can update itself: *Check for updates* (Diagnostics) downloads the ABI-matching
+  APK, verifies it against the release's sha256, and hands it to the system
+  installer — which only proceeds with the VPN disconnected and enforces the
+  release signing key (identity and settings survive; verified live by
+  updating v0.1.2 → v0.1.3 from within the app). Only `arm64-v8a` has been
+  exercised on real hardware.

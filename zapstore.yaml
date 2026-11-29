@@ -22,9 +22,9 @@ website: https://github.com/fr34aky/fips2go
 license: MIT
 
 # zsp's default asset ranking favours arm64-v8a and deprioritises the other
-# ABIs, which would ship Zapstore users the 17.9 MB arm64 APK — correct for
+# ABIs, which would ship Zapstore users the ~25 MB arm64 APK — correct for
 # almost every phone, but an "app not installed" for anyone else. Pin the
-# universal APK instead: one 40.8 MB artifact that installs on every device.
+# universal APK instead: one ~60 MB artifact that installs on every device.
 # Drop this line to fall back to arm64-v8a.
 match: '.*-universal\.apk$'
 
