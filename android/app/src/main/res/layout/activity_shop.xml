@@ -114,6 +114,7 @@
                 android:text="Packages" />
 
             <TextView
+                android:id="@+id/shop_packages_about"
                 style="@style/Widget.Fips.Summary"
                 android:layout_marginTop="0dp"
                 android:text="What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes, or with Lightning or bitcoin from a wallet of yours: this app holds no money. What is bought is the exit's to give; there are no refunds." />

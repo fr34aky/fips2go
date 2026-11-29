@@ -83,6 +83,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".WalletActivity"
+            android:exported="false"
+            android:label="Wallet"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RelaysActivity"
             android:exported="false"
             android:label="Nostr relays"
