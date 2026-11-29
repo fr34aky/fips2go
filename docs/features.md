@@ -1,0 +1,133 @@
+# What fips2go does
+
+Every feature in full. The [README](../README.md) has them in a line each.
+
+| Light theme | Nostr relays |
+|---|---|
+| ![Overview in the light theme](screenshots/overview-light.png) | ![Add and remove Nostr relays](screenshots/relays.png) |
+
+<sub>Captured on a Pixel 9 Pro joined to the live public mesh, with the
+maintainer's own names, peers and app list blanked. The app is dark by
+default; Settings → Appearance switches to light or to following the
+system.</sub>
+
+Beyond running a fips node on the phone, the app is what makes that node
+usable on a device you also use for everything else.
+
+- **Per-app split tunnel.** You pick which apps reach the mesh. Those apps get
+  the mesh **and** normal internet — clearnet traffic rides a userspace
+  forwarder on sockets protected from the tunnel — and every other app on the
+  phone is untouched. With nothing selected the tunnel captures only fips2go
+  itself, so it does nothing. Change the selection while connected and the
+  mesh reconnects for a moment to apply it — no manual reconnect.
+- **`.fips` names just resolve.** Covered apps' DNS is intercepted in-process:
+  `.fips` names are answered by the built-in resolver, everything else goes to
+  your normal upstreams. A `.fips` hostname works in the browser with nothing
+  to configure.
+- **Public domain names over fips.** A site owner who binds `www.example.org`
+  to a mesh node (a `_fips-dns` TXT record plus a signed claim on Nostr —
+  [fips-pub-domains](https://github.com/fr34aky/fips-pub-domains)) is reached
+  over the mesh by name, in any covered app, with the ordinary Internet
+  address as the fallback. The binding is verified before it is used (DNSSEC
+  where the zone is signed, two resolvers otherwise) and then pinned; a domain
+  already verified, or one whose claim carries a DNSSEC proof, keeps resolving
+  with no Internet at all through a relay on the mesh, and nodes you trust
+  can vouch for others (Settings → *Public domain names over fips*).
+  Everything else resolves exactly as before, and the first lookup of an
+  ordinary name does not wait for the decision.
+- **Mesh names.** An address book on Overview maps readable names to npubs —
+  `home.fips` instead of `npub1k3ae….fips` — for every mesh app, like a hosts
+  file (it *is* one: fips's `name npub` format). Names are local to the
+  device, and adding or re-pointing one applies to the next lookup; the mesh
+  does not reconnect. Optionally they can also be pulled from a node you run
+  with [fips-ui](https://github.com/fr34aky/fips-ui) — the same sync its own
+  nodes use: hourly and on demand, over the mesh, with that node admitting
+  this device by its npub as a viewer.
+- **Bluetooth** (Settings, off by default, Android 10+). Links to fips nodes
+  in Bluetooth range with no network at all, over fips's BLE transport. Slow:
+  enough for messages and names. To spare the battery the phone only looks
+  for neighbours while the mesh has no link or the app is open; it can always
+  be found.
+- **Exit nodes.** The mesh apps' internet traffic can leave through a fips
+  node you trust instead of the phone's own connection, like a VPN server
+  (Overview → *Internet route*). The exit is a Docker container
+  ([`exit-node/`](../exit-node/README.md)) that serves only the npubs on its
+  allow-list. It can also be run open, for any fips node
+  (internet access only; the operator's choice). Exits can announce
+  themselves on Nostr, and the app can search for them (Internet route →
+  *Find exit nodes*), on mesh relays even with no internet of its own. A
+  paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
+  sells access in packages: *Buy* opens its terms, and a package is paid
+  with a Cashu token pasted from a wallet, or a Lightning invoice or a
+  bitcoin address paid from one — the app holds no money. The package's
+  key, which manages who is in it, is kept in the app. Their DNS goes to the exit's resolver and nowhere else, and if
+  the exit cannot be reached, traffic is blocked rather than sent out through
+  the phone. IPv4 only: IPv6 internet traffic is refused at once, so apps
+  fall back to IPv4. Mesh traffic never goes through the exit. The same
+  exit can also **publish services from its LAN** to those phones — a NAS's
+  web page, say, at `http://home.fips:8000` — without opening a port on the
+  router, and whether or not the exit is the phone's internet route. Nothing
+  else on that LAN is reachable through it, including the router by its own
+  public address, which the exit looks up and keeps blocked as it changes.
+- **Default-deny inbound firewall.** Any authorized node on the mesh can
+  otherwise reach any port your selected apps listen on, as if you had joined
+  a shared LAN. Only replies to connections the phone opened, ICMPv6, and an
+  explicit port allowlist get through; blocked ports show up in the log.
+- **Identity sealed by the Android Keystore, with backup and restore.** The
+  node's secret key is encrypted with a non-exportable Keystore key. Overview
+  can reveal it for backup (clipboard flagged sensitive) and take it back
+  afterwards — the only way an identity survives an uninstall, since the
+  Keystore key dies with the app.
+- **FIPS Hotspot.** While connected, the app auto-joins any open Wi-Fi named
+  `!FIPS`, anywhere, to reach fips peers on it — your internet stays on your
+  normal network. On dual-Wi-Fi phones it joins as a *second*, local-only
+  connection without giving up the Wi-Fi you are already on.
+- **Three links into the mesh, not one.** Besides the bootstrap server you
+  picked, the node peers with two more public servers in other regions
+  (Settings → *Fallback bootstrap peers*, on by default), so one server
+  going down does not take the mesh with it. Every configured peer is also
+  re-found through its Nostr advert if it moves to a new address.
+- **Peer discovery via Nostr** (Settings, off by default). The node also links
+  to a few nodes that announce themselves on the relays — capped at three, so
+  the mesh survives every bootstrap server being down without the phone
+  collecting links the way a server would.
+- **LAN discovery (mDNS).** Finds fips peers on your Wi-Fi and dials them
+  directly, with no relay or mesh hop. The tunnel's own addresses are kept out
+  of the adverts, so the mesh ULA is never broadcast on the LAN. It also works
+  the other way round: a device **tethered to this phone's own hotspot** that
+  runs fips is found and linked over the hotspot LAN, with nothing to set up —
+  which is how tethered devices get the mesh. (Android gives an app no way to
+  route a tethered client's traffic into the tunnel: the kernel forwards it,
+  no app owns it, and tethering never uses a VPN as its upstream.)
+- **Survives network changes.** A Wi-Fi↔cellular hand-over keeps the node
+  running: sessions, tree position and routes are all kept, and the peers
+  whose path moved are re-pinned within about half a second of Android
+  reporting the new network (the service pokes fips's medium-change detector
+  the moment the callback fires). No restart, no manual reconnect — including
+  on IPv4-only CGNAT mobile networks, where extra probe routes keep AAAA
+  lookups (and so `.fips` names) resolving. Only two network events still
+  restart the node: an underlay whose IPv6 status differs from the last one,
+  and a FIPS Hotspot joining or leaving. (Changing the mesh apps or the relay
+  list while connected restarts it too, once, because you asked.)
+- **Your choice of Nostr relays.** The node publishes its address to, and looks
+  peers up on, fips's three default relays out of the box. Add your own or
+  remove any of them from Overview; addresses are validated before they are
+  saved, because one the relay client rejects would take the whole rendezvous
+  down with it.
+- **Diagnostics that answer the real questions.** Resolve or ping an npub,
+  live peer sessions with byte counts, nearby mDNS sightings, which Nostr
+  relays the node is actually connected to, and a log viewer you can expand
+  and copy.
+- **In-app updates.** Checks GitHub Releases, downloads the APK matching your
+  device's ABI, verifies it against the release's sha256, and hands it to the
+  system installer — which enforces the release signing key and refuses while
+  the VPN is up. Identity and settings survive.
+- **Zero-config first run.** A fresh install connects without opening
+  Settings: a bootstrap peer and working defaults are seeded on first launch.
+  (Android's *Always-on VPN* is deliberately not supported: the app declares
+  so, and the toggle is greyed out in system settings. Connect from the app.)
+- **Battery-aware.** A saver profile relaxes the maintenance tick and halves
+  heartbeats, measured at ~40% less idle CPU; the packet pump idles at
+  essentially zero wakeups.
+- **Dark by default.** The whole app uses a dark Material 3 scheme unless
+  Settings → Appearance says light, or to follow the phone.

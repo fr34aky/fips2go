@@ -263,7 +263,7 @@ each confirmed on-device.
 ## Not done / next
 
 - ~~Measure actual battery/wakeup savings~~ **Done 2026-08-13** (screen-off
-  A/B, per-thread `/proc` deltas — results in README): saver cuts idle CPU
+  A/B, per-thread `/proc` deltas — results in docs/status.md): saver cuts idle CPU
   ~40%, wakeups ~19%; the pump's 250 ms stop-flag tick (12 wake/s across 3
   threads) was the dominant remaining idle cost — since eliminated (eventfd
   wake + stop sentinel; pump now ~0 idle wakeups, process 19.3 → 7.5 wake/s).

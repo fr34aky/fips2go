@@ -16,7 +16,7 @@
 # matches no ABI, so the updater never selects it and installed users keep
 # taking the ~18 MB arm64 APK instead of the ~40 MB universal one.
 #
-# Needs android/keystore.properties (gitignored; see README "Release") for
+# Needs android/keystore.properties (gitignored; see docs/building.md, "Release build") for
 # signing — without it the APKs come out unsigned. Artifacts land in
 # dist/v<versionName>/: per-ABI APK + sha256 + unstripped .so, and the
 # universal APK + sha256.
