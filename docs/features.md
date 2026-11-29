@@ -55,7 +55,9 @@ usable on a device you also use for everything else.
   allow-list. It can also be run open, for any fips node
   (internet access only; the operator's choice). Exits can announce
   themselves on Nostr, and the app can search for them (Internet route →
-  *Find exit nodes*), on mesh relays even with no internet of its own. A
+  *Find exit nodes*), on mesh relays even with no internet of its own
+  (Settings → *Mesh relays for finding exits*; by default the one exits
+  publish to). A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
   sells access in packages: *Buy* opens its terms, and a package is paid
   with a Cashu token pasted from a wallet, or a Lightning invoice or a

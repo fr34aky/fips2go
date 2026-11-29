@@ -266,17 +266,28 @@ fi
 #     intervals, so two missed rounds do not make the exit vanish and an exit
 #     that is gone drops out of the lists within three. A relay that is down
 #     is not a reason to stop serving clients: failures are logged.
+#     A round that missed a relay is tried again after 1, 2 and 4 minutes
+#     before the interval: a relay on the mesh is often not reachable yet
+#     right after a start, and is then where an offline phone looks.
 advertise() {
   sleep 20 # the mesh needs a moment before a relay on it is reachable
+  local again=60 status
   while :; do
     # shellcheck disable=SC2086
-    if $ADV publish "$DATA/fips.key" "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" \
-      "${ADVERT_COUNTRY:-}" $((ADVERT_INTERVAL * 3)) ${ADVERT_RELAYS:-} > "$RUN/advert.out" 2>&1; then
-      log "advert published ($ADVERT_ACCESS): $(tr '\n' ' ' < "$RUN/advert.out")"
+    $ADV publish "$DATA/fips.key" "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" \
+      "${ADVERT_COUNTRY:-}" $((ADVERT_INTERVAL * 3)) ${ADVERT_RELAYS:-} > "$RUN/advert.out" 2>&1 && status=0 || status=$?
+    case $status in
+      0) log "advert published ($ADVERT_ACCESS): $(tr '\n' ' ' < "$RUN/advert.out")" ;;
+      3) log "advert published ($ADVERT_ACCESS), not on every relay: $(tr '\n' ' ' < "$RUN/advert.out")" ;;
+      *) log "advert NOT published: $(tr '\n' ' ' < "$RUN/advert.out")" ;;
+    esac
+    if [ "$status" != 0 ] && [ "$again" -le 240 ]; then
+      sleep "$again"
+      again=$((again * 2))
     else
-      log "advert NOT published: $(tr '\n' ' ' < "$RUN/advert.out")"
+      sleep "$ADVERT_INTERVAL"
+      again=60
     fi
-    sleep "$ADVERT_INTERVAL"
   done
 }
 if [ "$ADVERTISE" = 1 ]; then

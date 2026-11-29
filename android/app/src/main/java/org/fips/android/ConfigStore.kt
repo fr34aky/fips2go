@@ -34,6 +34,22 @@ object ConfigStore {
      */
     const val NAMES_MESH_RELAYS = "names_mesh_relays"
     /**
+     * Relays on the mesh asked when looking for exits, besides
+     * [NAMES_MESH_RELAYS]: one `ws://<npub>.fips[:port]` per line, as typed;
+     * [exitMeshRelays] validates on the way out. Blank = none. Seeded with
+     * [DEFAULT_EXIT_MESH_RELAYS].
+     */
+    const val EXIT_MESH_RELAYS = "exit_mesh_relays"
+
+    /**
+     * The relay on the mesh that exits publish to by default: fips-exit's
+     * `DEFAULT_RELAYS` (`fips_exit_proto`), its first entry; the shim's
+     * `exitfind::ADVERT_RELAYS` are the rest. exit-node/test_advert.py holds
+     * them equal to `exit-node/advert.py`'s `default`.
+     */
+    val DEFAULT_EXIT_MESH_RELAYS =
+        listOf("ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips")
+    /**
      * Witnesses for public names, one `npub1…` per line, as typed;
      * [witnesses] validates on the way out. Their attestations let a domain
      * never seen resolve offline when its claim carries no DNSSEC proof.
@@ -324,6 +340,11 @@ object ConfigStore {
     fun exitLabel(node: ExitNode): String =
         node.name.ifEmpty { "${node.npub.take(12)}…${node.npub.takeLast(6)}" }
 
+    /** The mesh relays for finding exits, validated; at most [MAX_RELAYS]. */
+    fun exitMeshRelays(context: Context): List<String> =
+        (prefs(context).getString(EXIT_MESH_RELAYS, "") ?: "").lines()
+            .mapNotNull { normalizeMeshRelay(it) }.distinct().take(MAX_RELAYS)
+
     /** The mesh relays for public names, validated; at most [MAX_RELAYS]. */
     fun meshRelays(context: Context): List<String> =
         (prefs(context).getString(NAMES_MESH_RELAYS, "") ?: "").lines()
@@ -349,6 +370,20 @@ object ConfigStore {
         val port = if (uri.port == -1) "" else ":${uri.port}"
         val path = (uri.rawPath ?: "").trimEnd('/')
         return "ws://$host$port$path"
+    }
+
+    /**
+     * Is [typed] meant as a relay on the mesh — `ws://<npub>.fips`, any
+     * `.fips` host, an `fd…` address, or a bare npub? Those cannot serve
+     * fips's own discovery: they are reached over the mesh it is looking
+     * for. The relay editor points them to Settings.
+     */
+    fun looksLikeMeshRelay(typed: String): Boolean {
+        val raw = typed.trim()
+        if (normalizeMeshRelay(raw) != null || isNpub(raw.lowercase())) return true
+        val withScheme = if ("://" in raw) raw else "wss://$raw"
+        val host = runCatching { java.net.URI(withScheme).host }.getOrNull()?.lowercase() ?: return false
+        return host.endsWith(".fips") || host.startsWith("[fd")
     }
 
     /** Lines of [text] that are not a valid mesh relay (for the Settings hint). */
@@ -499,6 +534,19 @@ object ConfigStore {
             e.putBoolean(BOOTSTRAP_FALLBACKS, DEF_BOOTSTRAP_FALLBACKS)
         }
         if (!p.contains(NOSTR_DISCOVERY)) e.putBoolean(NOSTR_DISCOVERY, DEF_NOSTR_DISCOVERY)
+        if (!p.contains(EXIT_MESH_RELAYS)) {
+            // New, so no choice of the user's to keep: the default. And a
+            // relay on the mesh an older build let into the discovery list,
+            // where fips cannot reach it, moves here.
+            val listed = (p.getString(NOSTR_RELAYS, "") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val (mesh, discovery) = listed.partition { looksLikeMeshRelay(it) }
+            val moved = mesh.mapNotNull { normalizeMeshRelay(it) }
+            e.putString(EXIT_MESH_RELAYS, (DEFAULT_EXIT_MESH_RELAYS + moved).distinct().joinToString("\n"))
+            if (mesh.isNotEmpty()) {
+                if (discovery.isEmpty()) e.remove(NOSTR_RELAYS)
+                else e.putString(NOSTR_RELAYS, discovery.joinToString("\n"))
+            }
+        }
         RETIRED_KEYS.filter { p.contains(it) }.forEach { e.remove(it) }
         e.apply()
     }
@@ -619,6 +667,10 @@ object ConfigStore {
         // Public domain names over fips: the pin file next to the hosts file.
         // Sending the path is what turns the feature on in the shim; a name
         // without a verified binding is forwarded to the upstreams as before.
+        // Asked only when looking for exits, names on or off.
+        exitMeshRelays(context).takeIf { it.isNotEmpty() }?.let {
+            config.put("exit_mesh_relays", JSONArray(it))
+        }
         if (publicNames(context)) {
             config.put("names_pins_path", namesPinsFile(context).absolutePath)
             meshRelays(context).takeIf { it.isNotEmpty() }?.let {

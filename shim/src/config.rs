@@ -156,6 +156,12 @@ pub struct ShimConfig {
     /// resolve only pinned domains.
     #[serde(default)]
     pub names_mesh_relays: Vec<String>,
+    /// Relays on the mesh asked for exit adverts (`ws://<npub>.fips[:port]`),
+    /// besides `names_mesh_relays`: Settings → "Mesh relays for finding
+    /// exits", which holds the relay exits publish to by default. Reached
+    /// once the node is connected, and only for a search.
+    #[serde(default)]
+    pub exit_mesh_relays: Vec<String>,
     /// Offline, resolve a domain whose claim cannot be verified (no pin, no
     /// DNSSEC proof) — logged as UNVERIFIED on every use. Off by default.
     #[serde(default)]
@@ -613,6 +619,10 @@ mod tests {
         assert_eq!(c.names_dnssec, Some(false));
         assert_eq!(c.names_pins_path.as_deref(), Some("/p/pins.json"));
         assert_eq!(c.names_mesh_relays, vec!["ws://x.fips:80"]);
+        assert!(c.exit_mesh_relays.is_empty());
+        let exits = ShimConfig::from_json(&format!(r#"{base}, "exit_mesh_relays": ["ws://y.fips"]}}"#)).unwrap();
+        assert_eq!(exits.exit_mesh_relays, vec!["ws://y.fips"]);
+        assert!(exits.names_mesh_relays.is_empty());
         assert_eq!(
             c.names_witnesses.len(),
             2,

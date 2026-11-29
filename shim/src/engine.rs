@@ -967,17 +967,27 @@ pub fn find_exits_json(timeout: Duration, country: &str) -> String {
         Ok(c) => c,
         Err(e) => return error(e),
     };
-    // The same public relays the names resolver uses: the user's list, or
-    // the library's defaults.
-    let public = if config.nostr_relays.is_empty() {
-        pubdom_resolve::ResolverConfig::default().public_relays
-    } else {
-        config.nostr_relays.clone()
-    };
+    // On the mesh: the relays set for finding exits (by default the one
+    // exits publish to), then those for public names. On the internet:
+    // where exits publish by default, then the user's own relays, if they
+    // named any. An exit is found only where it published.
+    let mut mesh: Vec<String> = config.exit_mesh_relays.clone();
+    for url in &config.names_mesh_relays {
+        if !mesh.contains(url) {
+            mesh.push(url.clone());
+        }
+    }
+    let mut public: Vec<String> =
+        crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect();
+    for url in &config.nostr_relays {
+        if !public.contains(url) {
+            public.push(url.clone());
+        }
+    }
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
     match crate::exitfind::find(
         &link,
-        &config.names_mesh_relays,
+        &mesh,
         &public,
         online,
         &own_npub,

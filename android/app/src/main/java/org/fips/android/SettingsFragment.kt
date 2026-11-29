@@ -211,6 +211,15 @@ class SettingsFragment : Fragment() {
         }
         relays.doAfterTextChanged { showInvalid() }
         showInvalid()
+        val exitRelays = edit(view, R.id.exit_mesh_relays)
+        val showInvalidExit = {
+            val bad = CS.invalidMeshRelays(exitRelays.text.toString())
+            view.findViewById<TextInputLayout>(R.id.exit_mesh_relays_layout).error =
+                if (bad.isEmpty()) null
+                else "Not a ws://npub1….fips relay, ignored: " + bad.joinToString(", ")
+        }
+        exitRelays.doAfterTextChanged { showInvalidExit() }
+        showInvalidExit()
         // Witnesses: invalid lines, a list without a mesh relay to read
         // attestations from, and a k no list could reach are each a silent
         // no-op in the shim — say so here.
@@ -315,6 +324,7 @@ class SettingsFragment : Fragment() {
             sw(view, R.id.names_witnesses_from_hosts).isChecked !=
             CS.namesWitnessesFromHosts(requireContext()) ||
             e(R.id.names_mesh_relays) != p.getString(CS.NAMES_MESH_RELAYS, "") ||
+            e(R.id.exit_mesh_relays) != p.getString(CS.EXIT_MESH_RELAYS, "") ||
             e(R.id.names_witnesses) != p.getString(CS.NAMES_WITNESSES, "") ||
             CS.parseAttestationThreshold(e(R.id.names_attestation_k)) !=
             p.getInt(CS.NAMES_ATTESTATION_K, CS.DEF_NAMES_ATTESTATION_K) ||
@@ -428,6 +438,7 @@ class SettingsFragment : Fragment() {
             p.getBoolean(CS.INBOUND_FILTER, CS.DEF_INBOUND_FILTER)
         edit(view, R.id.inbound_ports).setText(p.getString(CS.INBOUND_PORTS, ""))
         edit(view, R.id.names_mesh_relays).setText(p.getString(CS.NAMES_MESH_RELAYS, ""))
+        edit(view, R.id.exit_mesh_relays).setText(p.getString(CS.EXIT_MESH_RELAYS, ""))
         edit(view, R.id.names_witnesses).setText(p.getString(CS.NAMES_WITNESSES, ""))
         edit(view, R.id.names_attestation_k)
             .setText(p.getInt(CS.NAMES_ATTESTATION_K, CS.DEF_NAMES_ATTESTATION_K).toString())
@@ -484,6 +495,7 @@ class SettingsFragment : Fragment() {
                 sw(view, R.id.names_witnesses_from_hosts).isChecked
             )
             .putString(CS.NAMES_MESH_RELAYS, edit(view, R.id.names_mesh_relays).text.toString().trim())
+            .putString(CS.EXIT_MESH_RELAYS, edit(view, R.id.exit_mesh_relays).text.toString().trim())
             .putString(CS.NAMES_WITNESSES, edit(view, R.id.names_witnesses).text.toString().trim())
             .putInt(
                 CS.NAMES_ATTESTATION_K,
@@ -522,7 +534,7 @@ class SettingsFragment : Fragment() {
         )
         val TEXT_FIELDS = intArrayOf(
             R.id.peer_npub, R.id.peer_endpoint, R.id.peer_transport, R.id.inbound_ports,
-            R.id.worker_threads, R.id.log_level, R.id.theme, R.id.names_mesh_relays,
+            R.id.worker_threads, R.id.log_level, R.id.theme, R.id.names_mesh_relays, R.id.exit_mesh_relays,
             R.id.names_witnesses, R.id.names_attestation_k,
         )
     }
