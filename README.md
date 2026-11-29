@@ -11,8 +11,9 @@ and keep their normal internet; every other app is left alone.
 ## Install
 
 From [GitHub Releases](https://github.com/fr34aky/fips2go/releases/latest)
-or [Zapstore](https://zapstore.dev). Most phones take the `arm64-v8a` APK;
-if unsure, the `universal` one. Android 8 or later.
+or [Zapstore](https://zapstore.dev). For a first install take the
+`universal` APK, which installs on any phone; updates then fetch the smaller
+one for your phone by themselves. Android 8 or later.
 
 The app updates itself (Diagnostics → *Check for updates*). Release signing
 certificate, SHA-256:
@@ -27,7 +28,8 @@ A fresh install connects with no setup.
 - **`.fips` names** resolve in those apps, with nothing to configure.
 - **Mesh names:** your own address book, `home.fips` instead of an npub.
 - **Public domain names over fips:** a site bound to a mesh node is reached
-  over the mesh by its ordinary name, verified, also with no internet.
+  over the mesh by its ordinary name, verified, and keeps resolving with no
+  internet once verified.
 - **Exit nodes:** your mesh apps' internet traffic can leave through a fips
   node you trust, like a VPN server. You can find exits on Nostr, including
   paid ones, and buy access from your own wallet. An exit can also publish
@@ -35,7 +37,8 @@ A fresh install connects with no setup.
 - **Inbound firewall,** closed by default.
 - **Identity** sealed by the Android Keystore, with backup and restore.
 - **Stays connected** across Wi-Fi and cellular, with three bootstrap peers,
-  LAN discovery, Bluetooth, and auto-join of open `!FIPS` Wi-Fi.
+  LAN discovery, auto-join of open `!FIPS` Wi-Fi, and optionally Bluetooth
+  (Android 10+).
 - **Diagnostics:** peers, relays, ping and resolve by npub, logs.
 
 All of it in full: [docs/features.md](docs/features.md).
@@ -55,7 +58,8 @@ How they fit together: [docs/ecosystem.md](docs/ecosystem.md).
 
 ## Build
 
-Rust 1.94.1, NDK r27c (its path in `android-env.sh`), JDK 17, Gradle 8.7.
+Rust 1.94.1, NDK r27c (its path in `android-env.sh`), JDK 17, Gradle 8.7,
+and the Android SDK 34 (its path in `android/local.properties`).
 
 ```bash
 ./build-native.sh                 # the Rust shim, all ABIs
@@ -81,4 +85,5 @@ Details, single-ABI builds and the emulator:
 
 MIT (see `LICENSE`). Binary releases bundle
 [fips](https://github.com/jmcorgan/fips) (MIT, © Johnathan Corgan) and other
-Rust crates: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+crates and libraries, whose notices ship with each release:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
