@@ -1575,8 +1575,11 @@ name = "fips-android-shim"
 version = "0.1.0"
 dependencies = [
  "bip39",
+ "cashu",
  "cdk",
  "cdk-sqlite",
+ "fips-exit-channel",
+ "fips-exit-pay",
  "fips-exit-proto",
  "fips-mesh",
  "getrandom 0.3.4",
@@ -1622,9 +1625,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "fips-exit-channel"
+version = "0.1.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
+dependencies = [
+ "bitcoin",
+ "cashu",
+ "serde_json",
+]
+
+[[package]]
+name = "fips-exit-pay"
+version = "0.1.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
+dependencies = [
+ "cashu",
+ "fips-exit-channel",
+ "fips-exit-proto",
+ "qrcode",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+]
+
+[[package]]
 name = "fips-exit-proto"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=68a422e#68a422e999bf4940ae5546d056ef636b534263c2"
+source = "git+https://github.com/fr34aky/fips-exit?rev=dcd5652#dcd56529a8acf2376773f148f0f07a60e64c5742"
 
 [[package]]
 name = "fips-mesh"
@@ -4140,6 +4168,7 @@ version = "0.23.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
+ "log",
  "once_cell",
  "ring",
  "rustls-pki-types",
@@ -5264,6 +5293,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "ureq"
+version = "3.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
+dependencies = [
+ "base64 0.23.1",
+ "log",
+ "percent-encoding",
+ "rustls",
+ "rustls-pki-types",
+ "ureq-proto",
+ "utf8-zero",
+ "webpki-roots 1.0.12",
+]
+
+[[package]]
+name = "ureq-proto"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
+dependencies = [
+ "base64 0.23.1",
+ "http",
+ "httparse",
+ "log",
+]
+
+[[package]]
 name = "url"
 version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5281,6 +5338,12 @@ name = "utf-8"
 version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
+
+[[package]]
+name = "utf8-zero"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
 
 [[package]]
 name = "utf8_iter"

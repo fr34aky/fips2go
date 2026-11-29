@@ -382,7 +382,10 @@ pub extern "system" fn Java_org_fips_android_FipsNative_features(
     env: JNIEnv,
     _class: JClass,
 ) -> jstring {
-    let json = serde_json::json!({ "wallet": cfg!(feature = "wallet") });
+    let json = serde_json::json!({
+        "wallet": cfg!(feature = "wallet"),
+        "channels": cfg!(feature = "channels"),
+    });
     to_jstring(&env, &json.to_string())
 }
 

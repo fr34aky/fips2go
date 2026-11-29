@@ -33,6 +33,11 @@ fips-exit's payment service runs) and what it costs.
 - **Gives money back out** as a token to paste into another wallet, and
   receives one from another wallet.
 - **Finds its money again from its words** (NUT-09/13), at a mint named.
+- **Sets aside what a mint no longer takes**: proofs of a keyset the mint
+  does not list (asked of the mint itself) are taken out of what is spent,
+  into `wallet-unlisted.json`, before anything is done there. A mint lists
+  every keyset it ever signed with; one it does not list, it has lost, and
+  a token with one such proof in it would be refused whole.
 
 ## Its words
 

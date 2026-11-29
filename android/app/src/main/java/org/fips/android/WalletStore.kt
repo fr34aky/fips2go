@@ -22,6 +22,8 @@ object WalletStore {
     private const val PREFS = "fips"
     private const val KEY_WORDS_ENC = "wallet_words_enc"
     private const val TAG = "WalletStore"
+    /** What a token made for a channel is for, as the wallet writes it down. */
+    const val FOR_CHANNEL = "channel"
 
     sealed class State {
         /** No wallet was made on this phone. */
@@ -40,6 +42,15 @@ object WalletStore {
     val built: Boolean by lazy {
         try {
             JSONObject(FipsNative.features()).optBoolean("wallet")
+        } catch (e: Throwable) {
+            false
+        }
+    }
+
+    /** Can this build pay an exit as it goes, by a channel (`shim/src/channel.rs`). */
+    val channels: Boolean by lazy {
+        try {
+            JSONObject(FipsNative.features()).optBoolean("channels")
         } catch (e: Throwable) {
             false
         }

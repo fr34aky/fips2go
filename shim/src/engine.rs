@@ -1111,6 +1111,10 @@ pub fn shop_json(
             Some((package, key)) => serde_json::json!({ "package": package, "key": key }),
             None => serde_json::json!({ "package": null, "key": null }),
         }),
+        #[cfg(feature = "channels")]
+        channel if channel.starts_with("channel") => {
+            channel_json(channel, &shop, &params, npub.as_str(), port, dir, timeout)
+        }
         other => Err(Stop {
             said: format!("no such action: {other:.40}"),
             waiting: false,
@@ -1119,6 +1123,67 @@ pub fn shop_json(
     match done {
         Ok(v) => v.to_string(),
         Err(stop) => error(stop.said, stop.waiting),
+    }
+}
+
+/// The channel's actions of [`shop_json`] (see [`crate::channel`]), in a
+/// build with the `channels` feature: `channel` (where it is); `channel_open`
+/// `{token?, sat?, hours?, add?}`; `channel_pay` `{sat}`; `channel_keep`
+/// `{on, ahead_mb?}` (paying as it is used, in a thread of its own);
+/// `channel_keep_step` `{ahead_mb?, price?}` (one look of that); `channel_close`;
+/// `channel_forget`.
+#[cfg(feature = "channels")]
+fn channel_json(
+    action: &str,
+    shop: &crate::shop::Shop,
+    params: &serde_json::Value,
+    npub: &str,
+    port: u16,
+    dir: &str,
+    timeout: Duration,
+) -> Result<serde_json::Value, crate::shop::Stop> {
+    use crate::channel::{AHEAD_MB, Payer};
+    let journal = fips_exit_pay::kept::Kept::at(Some(&format!("{dir}/channels")), &|_| None);
+    let payer = Payer { shop, journal };
+    let ahead = params["ahead_mb"].as_u64().unwrap_or(AHEAD_MB).clamp(1, 10_000) * 1_000_000;
+    match action {
+        "channel" => payer.shown(),
+        "channel_open" => payer.open(
+            params["token"].as_str(),
+            params["sat"].as_u64(),
+            params["hours"].as_u64(),
+            params["add"].as_bool() == Some(true),
+        ),
+        "channel_pay" => payer.pay(params["sat"].as_u64().unwrap_or(0)),
+        "channel_keep_step" => payer.keep_step(ahead, params["price"].as_u64()),
+        "channel_keep" => {
+            if params["on"].as_bool() != Some(true) {
+                crate::channel::stop_keeping(npub);
+                return Ok(serde_json::json!({ "keeping": false }));
+            }
+            // Only a channel that is open is paid through.
+            payer.shown()?["channel"]["state"]
+                .as_str()
+                .filter(|state| *state == "open")
+                .ok_or_else(|| crate::shop::failed("no channel is open at this exit"))?;
+            // Each step pays at the price there is now, and pays no more by
+            // itself where the exit names another.
+            let price = shop.terms_of()?["price_msat_per_gb"]
+                .as_u64()
+                .filter(|price| *price > 0)
+                .ok_or_else(|| crate::shop::failed("the exit names no price"))?;
+            let (npub, dir) = (npub.to_string(), dir.to_string());
+            let step = serde_json::json!({ "ahead_mb": ahead / 1_000_000, "price": price }).to_string();
+            let looked = npub.clone();
+            crate::channel::keep(&looked, move || {
+                let answer = shop_json("channel_keep_step", &npub, port, &step, &dir, timeout);
+                serde_json::from_str(&answer).unwrap_or_default()
+            });
+            Ok(serde_json::json!({ "keeping": true }))
+        }
+        "channel_close" => payer.close(),
+        "channel_forget" => payer.forget(),
+        other => Err(crate::shop::failed(format!("no such action: {other:.40}"))),
     }
 }
 

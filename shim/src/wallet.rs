@@ -36,8 +36,8 @@ use cdk::amount::SplitTarget;
 use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
-use cdk::nuts::{CurrencyUnit, MintQuoteState, PaymentMethod, Token};
-use cdk::wallet::types::{OperationData, SendSagaState, WalletSagaState};
+use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
+use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, SendOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use serde_json::{Value, json};
@@ -117,6 +117,13 @@ fn mint_of(mint: &str) -> Result<MintUrl, String> {
     Ok(url)
 }
 
+/// Proofs of `mint` set aside: their keyset was not listed there.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct Aside {
+    mint: String,
+    proofs: Vec<cdk::nuts::Proof>,
+}
+
 /// A token given out: for whom, and how much.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Out {
@@ -187,6 +194,7 @@ pub struct Purse {
     seed: [u8; 64],
     ledger: Ledger,
     forgotten_file: PathBuf,
+    unlisted_file: PathBuf,
 }
 
 impl Purse {
@@ -216,6 +224,7 @@ impl Purse {
             seed,
             ledger: Ledger::at(dir),
             forgotten_file: dir.join("wallet-forgotten.json"),
+            unlisted_file: dir.join("wallet-unlisted.json"),
         })
     }
 
@@ -234,7 +243,120 @@ impl Purse {
     /// up on after [`MINT_TIME`] is, to the library, a crash, and this is its
     /// way back from one. Before anything else is done there.
     async fn recover(&self, wallet: &Wallet) -> Result<(), String> {
-        within(wallet.recover_incomplete_sagas()).await.map(|_| ())
+        within(wallet.recover_incomplete_sagas())
+            .await
+            .map_err(|e| format!("{e} (finishing what was cut off there)"))?;
+        // Not in the way of what is asked: a mint slow to list its keysets
+        // leaves what is held as it is, this time.
+        if let Err(why) = self.set_aside_unlisted(wallet).await {
+            tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
+        }
+        Ok(())
+    }
+
+    /// Proofs of a keyset the mint does not list are no use there: a token
+    /// with one in it is refused, whatever else is in it, and so is a swap.
+    /// A mint lists every keyset it ever signed with, so it has lost that
+    /// one, or lists it no more for a while. They are taken out of what the
+    /// wallet spends, into `wallet-unlisted.json`, not thrown away; and put
+    /// back once the mint lists their keyset again. What is set aside now,
+    /// in sat.
+    async fn set_aside_unlisted(&self, wallet: &Wallet) -> Result<u64, String> {
+        // Asked of the mint itself: the library's own list keeps every
+        // keyset it ever learnt, listed by the mint now or not.
+        use cdk::wallet::MintConnector;
+        let client = cdk::wallet::HttpClient::new(wallet.mint_url.clone(), None);
+        let listed: Vec<Id> = within(client.get_mint_keysets())
+            .await
+            .map_err(|e| format!("{e} (asked for its keysets)"))?
+            .keysets
+            .iter()
+            .map(|keyset| keyset.id)
+            .collect();
+        if listed.is_empty() {
+            return Ok(0);
+        }
+        // Nor is one it does not list active: new proofs are not asked of it.
+        let known = self.db.get_mint_keysets(wallet.mint_url.clone()).await.map_err(said)?.unwrap_or_default();
+        let gone: Vec<_> = known
+            .into_iter()
+            .filter(|keyset| keyset.active && !listed.contains(&keyset.id))
+            .map(|mut keyset| {
+                keyset.active = false;
+                keyset
+            })
+            .collect();
+        if !gone.is_empty() {
+            self.db.add_mint_keysets(wallet.mint_url.clone(), gone).await.map_err(said)?;
+        }
+        let mint = wallet.mint_url.to_string();
+        let mut aside = self.aside()?;
+        // Back, those whose keyset the mint lists again: in the store first,
+        // then out of the file.
+        let mut back = vec![];
+        for entry in aside.iter_mut().filter(|entry| entry.mint == mint) {
+            let (listed_again, still): (Vec<_>, Vec<_>) =
+                entry.proofs.drain(..).partition(|proof| listed.contains(&proof.keyset_id));
+            entry.proofs = still;
+            back.extend(listed_again);
+        }
+        if !back.is_empty() {
+            let infos = back
+                .iter()
+                .map(|proof| ProofInfo::new(proof.clone(), wallet.mint_url.clone(), ProofState::Unspent, CurrencyUnit::Sat))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(said)?;
+            self.db.update_proofs(infos, vec![]).await.map_err(said)?;
+            aside.retain(|entry| !entry.proofs.is_empty());
+            self.write_aside(&aside)?;
+            tracing::info!("{} proofs of {mint} put back: it lists their keyset again", back.len());
+        }
+        let held = self
+            .db
+            .get_proofs(Some(wallet.mint_url.clone()), Some(CurrencyUnit::Sat), Some(vec![ProofState::Unspent]), None)
+            .await
+            .map_err(said)?;
+        let unlisted: Vec<_> = held.into_iter().filter(|info| !listed.contains(&info.proof.keyset_id)).collect();
+        if unlisted.is_empty() {
+            return Ok(0);
+        }
+        let sat = unlisted.iter().map(|info| info.proof.amount.to_u64()).sum();
+        aside.push(Aside {
+            mint: mint.clone(),
+            proofs: unlisted.iter().map(|info| info.proof.clone()).collect(),
+        });
+        // Written down first: the store forgets them only then.
+        self.write_aside(&aside)?;
+        let ys = unlisted.iter().map(|info| info.y).collect();
+        self.db.update_proofs(vec![], ys).await.map_err(said)?;
+        tracing::warn!("{sat} sat of keysets {mint} does not list set aside");
+        Ok(sat)
+    }
+
+    /// What is set aside. A file that cannot be read is not taken for none:
+    /// it may be the only copy of what is in it.
+    fn aside(&self) -> Result<Vec<Aside>, String> {
+        match std::fs::read(&self.unlisted_file) {
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| {
+                format!("{} cannot be read ({e}): nothing more is set aside, and it is left as it is", self.unlisted_file.display())
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
+            Err(e) => Err(format!("{}: {e}", self.unlisted_file.display())),
+        }
+    }
+
+    fn write_aside(&self, aside: &[Aside]) -> Result<(), String> {
+        write_file(&self.unlisted_file, &serde_json::to_vec(aside).map_err(said)?)
+    }
+
+    /// What is set aside, as [`Purse::set_aside_unlisted`] did, in sat.
+    fn unlisted(&self) -> u64 {
+        self.aside()
+            .unwrap_or_default()
+            .iter()
+            .flat_map(|entry| entry.proofs.iter())
+            .map(|proof| proof.amount.to_u64())
+            .sum()
     }
 
     /// Mint what was paid for and not minted: a top-up whose screen was
@@ -406,6 +528,7 @@ impl Purse {
             "out": self.ledger.read(),
             "minted": minted,
             "unheard": unheard,
+            "unlisted": self.unlisted(),
         }))
     }
 
@@ -614,8 +737,10 @@ impl Purse {
         Ok(json!({ "sat": back }))
     }
 
-    /// Receive `token`, of a mint this wallet then has.
-    pub async fn receive(&self, token: &str) -> Result<Value, String> {
+    /// Receive `token`, of a mint this wallet then has. `home`: it is this
+    /// wallet's own coming back (what was left of a channel), and is taken
+    /// whatever the cap: refused, it would be stranded.
+    pub async fn receive(&self, token: &str, home: bool) -> Result<Value, String> {
         let token = token.trim();
         if token.len() > MAX_TOKEN {
             return Err("the token is longer than this wallet reads".into());
@@ -626,9 +751,12 @@ impl Purse {
             return Err("this wallet holds sat only".into());
         }
         let mint = mint_of(&read.mint_url().map_err(said)?.to_string())?;
-        self.under_cap(sat).await?;
+        if !home {
+            self.under_cap(sat).await?;
+        }
+        // Nothing cut off before is in the way of receiving: what was is
+        // finished when something is next spent there.
         let wallet = self.meet(&mint).await?;
-        self.recover(&wallet).await?;
         let got = within(wallet.receive(token, ReceiveOptions::default()))
             .await?
             .to_u64();
@@ -685,6 +813,7 @@ fn set_aside(dir: &Path, into: &str) -> Result<(), String> {
         "wallet.sqlite-shm",
         "wallet-out.json",
         "wallet-forgotten.json",
+        "wallet-unlisted.json",
     ] {
         let from = dir.join(file);
         if from.exists() {
@@ -762,7 +891,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             },
             "settled" => purse.settled(&s("id")).await,
             "take_back" => purse.take_back(&s("id")).await,
-            "receive" => purse.receive(&s("token")).await,
+            "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
             "restore" => purse.restore(&s("mint")).await,
             "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,
             _ => Err(format!("no such action: {action}")),
