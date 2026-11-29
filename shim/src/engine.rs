@@ -840,10 +840,15 @@ pub fn status_json() -> String {
             "status": engine.read_handle.query("show_status", None)
                 .and_then(|mut v| v.get_mut("data").map(serde_json::Value::take)),
             "relays": lock(&engine.relay_status).clone(),
-            "exit": engine.exit.selected().map(|npub| serde_json::json!({
-                "npub": npub,
-                "inner_ipv4": engine.exit.inner().to_string(),
-            })),
+            "exit": engine.exit.selected_counted().map(|(npub, counted)| {
+                serde_json::json!({
+                    "npub": npub,
+                    "inner_ipv4": engine.exit.inner().to_string(),
+                    "sent": counted.sent,
+                    "received": counted.received,
+                    "since": counted.since,
+                })
+            }),
         }),
     };
     if let Some(engine) = slot.as_ref() {
@@ -1078,7 +1083,16 @@ pub fn shop_json(
     };
     let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
     let done: Result<serde_json::Value, Stop> = match action {
-        "terms" => shop.terms(),
+        "terms" => {
+            // This phone's count, where this exit is the one traffic goes to.
+            let counted = || {
+                lock(&ENGINE).as_ref().and_then(|e| {
+                    let (selected, c) = e.exit.selected_counted()?;
+                    (selected == npub).then_some((c.sent + c.received, c.generation))
+                })
+            };
+            shop.terms(&counted)
+        }
         "buy" => shop.buy(
             &string("package"),
             &string("method"),

@@ -147,6 +147,17 @@ class ShopActivity : AppCompatActivity() {
                 "${bytes(mine.optLong("bytes_left"))} left${until(mine)}" +
                 (if (mine.optBoolean("ipv4", true)) "" else ". Carried over IPv6 only: another client has this phone's inner address")
         }
+        // The exit's count beside this phone's, since the first time this
+        // package was seen here in this run (`shop.rs`, `meter`).
+        t.optJSONObject("meter")?.let { m ->
+            val since = Ui.since(m.optLong("since"))
+            val others = (mine?.optInt("members") ?: 1) > 1
+            lines += "Since $since the exit counted ${bytes(m.optLong("exit_used"))} used of it, " +
+                "this phone ${bytes(m.optLong("phone_counted"))} sent and received through it" +
+                (if (others) " (the package's other members count too)." else ".") +
+                " The exit's figure can be a few seconds behind; packets lost on the way, and what " +
+                "the exit refuses once the package is used up, make the two differ a little."
+        }
         findViewById<TextView>(R.id.shop_exit).text = lines.joinToString("\n")
 
         val list = findViewById<LinearLayout>(R.id.shop_packages)
@@ -447,17 +458,7 @@ class ShopActivity : AppCompatActivity() {
     private fun sat(msat: Long): String =
         "${java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()} sat"
 
-    private fun bytes(n: Long): String {
-        val units = listOf(1_000_000_000_000L to "TB", 1_000_000_000L to "GB", 1_000_000L to "MB", 1_000L to "kB")
-        for ((size, unit) in units) {
-            if (n >= size) {
-                val whole = n / size
-                val tenth = n % size * 10 / size
-                return if (tenth == 0L) "$whole $unit" else "$whole.$tenth $unit"
-            }
-        }
-        return "$n bytes"
-    }
+    private fun bytes(n: Long) = Ui.bytes(n)
 
     companion object {
         const val EXTRA_NPUB = "npub"

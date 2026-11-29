@@ -643,16 +643,24 @@ fn run_reader(
                     // packets are the fragments of one too large for the mesh.
                     crate::exit::Outbound::Mesh(packets) => {
                         let mut gone = false;
+                        let mut handed = true;
+                        let counted = packets.clone();
                         for mut outer in packets {
-                            if matches!(processor.process(&mut outer), TunPacketAction::Forward)
-                                && outbound_tx.blocking_send(outer).is_err()
-                            {
+                            if !matches!(processor.process(&mut outer), TunPacketAction::Forward) {
+                                handed = false;
+                                continue;
+                            }
+                            if outbound_tx.blocking_send(outer).is_err() {
                                 gone = true;
                                 break;
                             }
                         }
                         if gone {
                             break; // node gone
+                        }
+                        // Handed to the node whole: what the exit may count.
+                        if handed {
+                            exit.sent(&counted);
                         }
                     }
                     crate::exit::Outbound::Refuse(answer) => {
