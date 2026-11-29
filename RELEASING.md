@@ -346,6 +346,39 @@ git config nostr.trust-server-domains github.com
 git fetch nostr && ngit repo        # health: ok, three servers
 ```
 
+**Pull requests opened on Nostr.** A contributor can open a pull request on
+ngit instead of GitHub. Review happens there, and GitHub's CI does not see
+it. [`mirror-ngit-prs.sh`](mirror-ngit-prs.sh) brings the open ones to a
+GitHub **fork**, one branch per pull request (`ngit/<name>-<8 hex of the
+event id>`) at its latest revision, so the checks can run on them in a
+GitHub pull request:
+
+```bash
+./mirror-ngit-prs.sh -n <fork>         # what would be pushed
+./mirror-ngit-prs.sh <fork>            # push them
+./mirror-ngit-prs.sh --prune <fork>    # and delete the ones no longer open
+```
+
+`--prune` deletes only the fork's `ngit/…` branches whose pull request is no
+longer open or a draft, and nothing when Nostr gives no open pull request at
+all (a relay that did not answer looks the same).
+
+The script never pushes to fr34aky/fips2go itself, nor to its Nostr remote, which
+pushes to GitHub too: a branch there would run as a same-repository pull
+request, with a write-scoped token and the repository's environments; from a
+fork it gets a read-only token and neither. It opens no GitHub pull request
+either. One you open yourself is not held for the approval outside
+contributors need, so read what the branch does to `.github/` first (the
+script says when it changes it), then:
+
+```bash
+gh pr create --repo fr34aky/fips2go --head <fork owner>:<branch> \
+  --title "<subject> (ngit <id>)" --body "Mirrored from ngit; review happens there."
+```
+
+Nothing flows back: CI results and GitHub comments are not posted to ngit.
+The script's header has the rest.
+
 ## 9. Clean up
 
 Nothing to shred: `~/.zsp-nsec` is the publisher identity and stays (step 5).
