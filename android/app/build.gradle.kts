@@ -21,8 +21,8 @@ android {
         applicationId = "org.fips.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 39
-        versionName = "0.13.1"
+        versionCode = 40
+        versionName = "0.14.0"
     }
 
     signingConfigs {

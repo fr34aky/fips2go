@@ -2,9 +2,11 @@
 
 Binary releases of fips-android bundle `libfips_android.so`, which
 statically links the components below. This file is generated from the
-`aarch64-linux-android` dependency tree of `shim/` (normal dependencies
-only, build tools excluded; proc-macro crates appear in that tree and are
-listed for completeness, though they run at build time and do not ship).
+`aarch64-linux-android` dependency tree of `shim/` with its default
+features, which is what releases build (not `wallet` or `channels`;
+normal dependencies only, build tools excluded; proc-macro crates
+appear in that tree and are listed for completeness, though they run at
+build time and do not ship).
 
 ## fips
 
@@ -25,9 +27,10 @@ app's DNS proxy runs.
 ## fips-exit
 
 [fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
-v0.1.0, the `payd/proto` crate; git dependency at rev 68a422e) — MIT
-License, Copyright (c) fr34aky. What an exit's advert on Nostr says, as
-fips-exit's exits write it: the reader the exit search uses.
+v0.1.0, the `payd/proto` crate; git dependency at rev dcd5652) — MIT
+License, Copyright (c) fr34aky. What an exit's advert on Nostr says, and
+the limits on what its payment service answers, as fips-exit's exits
+write them: the reader the exit search and the purchase screen use.
 
 ## Android app dependencies
 
@@ -73,8 +76,8 @@ crates.io per MPL §3.2(b).
 | castaway | 0.2.4 | MIT |
 | cesu8 | 1.1.0 | Apache-2.0/MIT |
 | cfg-if | 1.0.4 | MIT OR Apache-2.0 |
-| chacha20 | 0.9.1 | Apache-2.0 OR MIT |
 | chacha20 | 0.10.1 | MIT OR Apache-2.0 |
+| chacha20 | 0.9.1 | Apache-2.0 OR MIT |
 | chacha20poly1305 | 0.10.1 | Apache-2.0 OR MIT |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | clap | 4.6.6 | MIT OR Apache-2.0 |
@@ -117,7 +120,7 @@ crates.io per MPL §3.2(b).
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | flume | 0.12.0 | Apache-2.0/MIT |
 | foldhash | 0.2.0 | Zlib |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 |
 | futures | 0.3.33 | MIT OR Apache-2.0 |
 | futures-channel | 0.3.33 | MIT OR Apache-2.0 |
 | futures-core | 0.3.33 | MIT OR Apache-2.0 |
@@ -220,15 +223,16 @@ crates.io per MPL §3.2(b).
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | psl | 2.1.238 | MIT/Apache-2.0 |
 | psl-types | 2.0.11 | MIT/Apache-2.0 |
+| qrcode | 0.14.1 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
+| rand | 0.10.2 | MIT OR Apache-2.0 |
 | rand | 0.8.7 | MIT OR Apache-2.0 |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
-| rand | 0.10.2 | MIT OR Apache-2.0 |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
 | rand_chacha | 0.9.0 | MIT OR Apache-2.0 |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 |
 | rand_core | 0.6.4 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
-| rand_core | 0.10.1 | MIT OR Apache-2.0 |
 | ratatui | 0.30.2 | MIT |
 | ratatui-core | 0.1.2 | MIT |
 | ratatui-crossterm | 0.1.2 | MIT |
@@ -241,7 +245,7 @@ crates.io per MPL §3.2(b).
 | rustix | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 |
-| rustls-webpki | 0.103.15 | ISC |
+| rustls-webpki | 0.103.17 | ISC |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 |
@@ -311,13 +315,13 @@ crates.io per MPL §3.2(b).
 | universal-hash | 0.5.1 | MIT OR Apache-2.0 |
 | unsafe-libyaml | 0.2.11 | MIT |
 | untrusted | 0.9.0 | ISC |
-| url | 2.5.8 | MIT OR Apache-2.0 |
+| url | 2.5.9 | MIT OR Apache-2.0 |
 | utf-8 | 0.7.6 | MIT OR Apache-2.0 |
 | utf8_iter | 1.0.4 | Apache-2.0 OR MIT |
 | utf8parse | 0.2.2 | Apache-2.0 OR MIT |
-| uuid | 1.24.0 | Apache-2.0 OR MIT |
+| uuid | 1.29.3 | Apache-2.0 OR MIT |
 | webpki-roots | 0.26.11 | CDLA-Permissive-2.0 |
-| webpki-roots | 1.0.9 | CDLA-Permissive-2.0 |
+| webpki-roots | 1.0.12 | CDLA-Permissive-2.0 |
 | writeable | 0.6.3 | Unicode-3.0 |
 | yoke | 0.8.3 | Unicode-3.0 |
 | yoke-derive | 0.8.2 | Unicode-3.0 |
@@ -335,6 +339,7 @@ crates.io per MPL §3.2(b).
 
 - MIT: <https://opensource.org/license/mit>
 - Apache-2.0: <https://www.apache.org/licenses/LICENSE-2.0>
+- LLVM-exception (to Apache-2.0): <https://spdx.org/licenses/LLVM-exception.html>
 - BSD-3-Clause: <https://opensource.org/license/bsd-3-clause>
 - BSD-2-Clause: <https://opensource.org/license/bsd-2-clause>
 - 0BSD: <https://opensource.org/license/0bsd>
