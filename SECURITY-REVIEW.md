@@ -103,7 +103,20 @@ Everything crosses JNI as JSON strings.
    app shows them as plain text, and adding one does not select it. A
    country asked for goes to no relay (none indexes the tag); with one, each
    relay is asked for up to 2000 adverts instead of 400, still at most
-   2000 read in all.
+   2000 read in all. **The local network** is listened to for three
+   seconds of the same search, by mDNS (`mdns-sd`, as fips's own LAN
+   discovery), on the interfaces that are no point-to-point link or
+   loopback (so not the VPN's own TUN), under a Wi-Fi multicast lock held
+   for the search alone: anyone on it can announce `_fips-exit._udp`.
+   From an announcement only its TXT record is read, and from that only
+   `v=1` and the pieces `e0`, `e1`, ... of one event (64 pieces and 8 KiB at
+   most, 500 announcements); the event then goes through `raw_of` as a
+   relay's does (the signature checked, the tags kept as above), and an
+   exit it lists is marked *Announced on this network*. That mark proves
+   nothing of where the exit is: anyone here can announce a copy of any
+   exit's current advert, as anyone can publish one to a relay. fips-exit's
+   vector for the announcement is copied to
+   `shim/src/exitfind_mdns_vector.json`, and the tests read it.
 10. **A paid exit's payment service** (only from the purchase screen,
    `ShopActivity`): JSON answers over the in-process HTTP client, from the
    exit's fips address at the port its advert names (5170 otherwise),
@@ -234,8 +247,9 @@ Everything crosses JNI as JSON strings.
   encryption) on purpose: strangers must be able to link, and fips encrypts
   and authenticates above it.
 - A search for exit adverts asks the public relays while online, which
-  tells them this address is looking for an exit. It runs only when the user
-  presses Search, and the screen says so.
+  tells them this address is looking for an exit, and asks on the local
+  network (mDNS), which tells that network the same. It runs only when the
+  user presses Search, and the screen says so.
 - An advert saying "open" is not verified. Selecting an exit that will not
   serve this phone blocks its mesh apps' internet (as any unreachable exit
   does) until the user switches back; nothing is leaked.

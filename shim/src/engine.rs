@@ -948,12 +948,14 @@ pub fn exit_probe_json(timeout: Duration) -> String {
     serde_json::json!({ "exit": npub, "reachable": reachable, "full_size": full_size }).to_string()
 }
 
-/// Look for exit adverts on the relays (see [`crate::exitfind`]). Blocking,
-/// up to about `timeout` — call off the UI thread; the `ENGINE` lock is not
-/// held while searching. `country` (`""` for any) lists only exits that
-/// say they are there. Answers `{"exits": [{npub, name, about, access,
-/// country, terms, created_at, expires}], "mesh_relays": n,
-/// "public_relays": n, "country": <the one asked for, or null>}` or
+/// Look for exit adverts on the relays, and on the local network (see
+/// [`crate::exitfind`]). Blocking, up to about `timeout` — call off the UI
+/// thread, holding a Wi-Fi multicast lock for the search; the `ENGINE` lock
+/// is not held while searching. `country` (`""` for any) lists only exits
+/// that say they are there. Answers `{"exits": [{npub, name, about, access,
+/// country, terms, created_at, expires, announced_here}], "mesh_relays": n,
+/// "public_relays": n, "announced_here": n, "country": <the one asked for,
+/// or null>}` or
 /// `{"error": "..."}`; `access` is `open`,
 /// `allow-list` or `paid`, `country` an ISO 3166-1 code or null, and
 /// `terms` (a paid exit's, else null) `{price_msat_per_gb, methods, port,

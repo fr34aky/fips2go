@@ -17,6 +17,16 @@
 //! - The **public relays** exits publish to ([`ADVERT_RELAYS`]), or the
 //!   user's own relays alone if they named any, only while Android reports
 //!   a validated Internet: without one they would only be waited for.
+//! - The **local network**, for three seconds of the search ([`LAN_WAIT`]),
+//!   by mDNS: an exit with fips-exit's `ADVERT_MDNS=on` announces a DNS-SD
+//!   service there, [`MDNS_SERVICE`], whose TXT record carries the same
+//!   signed advert in pieces ([`announced`]; fips-exit's
+//!   `payd/proto/vectors/mdns.json`, copied to `exitfind_mdns_vector.json`).
+//!   What is announced counts only as a relay's event does, and such an exit
+//!   is marked `announced_here`, which is all that is known: anyone on the
+//!   network can announce a copy of any exit's current advert. Listened to
+//!   on the interfaces that are no point-to-point link (not the VPN's own
+//!   TUN): asking there says on the network that something looks for exits.
 //!
 //! Only ever on request (the Internet route screen's button): asking a
 //! public relay for exit adverts tells it that this address is looking for
@@ -25,7 +35,7 @@
 //! Nothing found here is used by itself. The app lists it; the user adds an
 //! exit and then selects it, as with one typed by hand.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -56,6 +66,81 @@ pub const ADVERT_RELAYS: [&str; 6] = [
     "wss://relay.primal.net",
 ];
 
+/// The service exits announce themselves as on a local network (fips-exit's
+/// `ADVERT_MDNS=on`), with their signed advert in its TXT record.
+pub const MDNS_SERVICE: &str = "_fips-exit._udp.local.";
+/// How long the local network is listened to, while the relays are asked.
+pub const LAN_WAIT: Duration = Duration::from_secs(3);
+/// The most pieces, and bytes, of one announced advert that are read (a
+/// piece is at most 255 bytes, a TXT string's), and the most announcements
+/// kept: as fips-exit-pay reads them.
+const MAX_PIECES: usize = 64;
+const MAX_ANNOUNCED: usize = 8 * 1024;
+const MAX_ANNOUNCEMENTS: usize = 500;
+
+/// The event an announcement's TXT record carries (`get` is its value of a
+/// key): its pieces `e0`, `e1`, ... joined, as fips-exit-pay reads them.
+/// `None` for a record of another version, none, or one too large.
+pub fn announced(get: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
+    if get("v")? != b"1" {
+        return None;
+    }
+    let mut text = Vec::new();
+    for i in 0..MAX_PIECES {
+        let Some(piece) = get(&format!("e{i}")) else {
+            break;
+        };
+        text.extend_from_slice(&piece);
+        if text.len() > MAX_ANNOUNCED {
+            return None;
+        }
+    }
+    (!text.is_empty()).then_some(text)
+}
+
+/// What is announced on this network within `wait`: each announcement's
+/// event, read and checked as a relay's is ([`raw_of`]). Not on a
+/// point-to-point link or loopback, so not into the VPN's own TUN.
+fn lan_raws(wait: Duration) -> Vec<Raw> {
+    let daemon = match mdns_sd::ServiceDaemon::new() {
+        Ok(daemon) => daemon,
+        Err(e) => {
+            tracing::warn!(error = %e, "the local network not listened to for exits");
+            return Vec::new();
+        }
+    };
+    let _ = daemon.disable_interface(mdns_sd::IfKind::Predicate(mdns_sd::IfPredicate::new(|i| {
+        i.is_p2p() || i.is_loopback()
+    })));
+    let Ok(browsing) = daemon.browse(MDNS_SERVICE) else {
+        let _ = daemon.shutdown();
+        return Vec::new();
+    };
+    let deadline = std::time::Instant::now() + wait;
+    let mut raws = Vec::new();
+    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
+        match browsing.recv_timeout(left) {
+            Ok(mdns_sd::ServiceEvent::ServiceResolved(service)) => {
+                let txt = service.get_properties();
+                let get = |key: &str| txt.get_property_val(key).flatten().map(<[u8]>::to_vec);
+                let raw = announced(&get)
+                    .and_then(|json| Event::from_json(json).ok())
+                    .and_then(|event| raw_of(&event));
+                if let Some(raw) = raw
+                    && raws.len() < MAX_ANNOUNCEMENTS
+                {
+                    raws.push(Raw { lan: true, ..raw });
+                }
+            }
+            Ok(_) => {}
+            // Over, or the daemon gone.
+            Err(_) => break,
+        }
+    }
+    let _ = daemon.shutdown();
+    raws
+}
+
 /// One exit's advert, as the app shows it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct Advert {
@@ -74,6 +159,9 @@ pub struct Advert {
     /// Unix seconds the advert was made, and until when it is valid.
     pub created_at: u64,
     pub expires: u64,
+    /// Whether an advert of it that holds was announced on this network:
+    /// what is known, not where the exit is (see the module's note).
+    pub announced_here: bool,
 }
 
 /// A paid exit's terms, as its advert says them.
@@ -104,6 +192,8 @@ pub struct Raw {
     pub kind: u16,
     pub created_at: u64,
     pub tags: Vec<Vec<String>>,
+    /// Announced on this network, not given by a relay.
+    pub lan: bool,
 }
 
 /// The advert in `raw`, if it is one this app can use now: the right kind,
@@ -148,6 +238,7 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         terms,
         created_at: raw.created_at,
         expires: read.expires,
+        announced_here: false,
     })
 }
 
@@ -170,6 +261,11 @@ fn rank(access: &str) -> u8 {
 /// longer says does not list it; and before the list is cut, so that the
 /// exits of a country are not cut away by those of others.
 pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> Vec<Advert> {
+    let here: HashSet<&str> = raws
+        .iter()
+        .filter(|raw| raw.lan)
+        .map(|raw| raw.npub.as_str())
+        .collect();
     let mut newest: HashMap<&str, Advert> = HashMap::new();
     for raw in raws {
         if raw.npub == own_npub {
@@ -188,6 +284,10 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> 
     let mut list: Vec<Advert> = newest
         .into_values()
         .filter(|advert| country.is_none_or(|wanted| advert.country.as_deref() == Some(wanted)))
+        .map(|advert| Advert {
+            announced_here: here.contains(advert.npub.as_str()),
+            ..advert
+        })
         .collect();
     list.sort_by(|a, b| {
         rank(&a.access)
@@ -207,6 +307,8 @@ pub struct Found {
     /// instead of "nothing found".
     pub mesh_relays: usize,
     pub public_relays: usize,
+    /// Of the exits listed, those announced on this network.
+    pub announced_here: usize,
     /// The country asked for, if one was.
     pub country: Option<String>,
 }
@@ -242,28 +344,34 @@ pub fn find(
     let mesh_count = urls.len();
     let public: &[String] = if online { public_relays } else { &[] };
     urls.extend(public.iter().cloned());
-    if urls.is_empty() {
-        return Ok(Found {
-            exits: Vec::new(),
-            mesh_relays: 0,
-            public_relays: 0,
-            country: country.map(str::to_string),
-        });
-    }
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| format!("runtime: {e}"))?;
-    let raws = rt.block_on(fetch(&urls, country.is_some(), timeout));
+    // The local network, listened to meanwhile: with no relay to ask too.
+    let heard = std::thread::Builder::new()
+        .name("fips-exit-lan".into())
+        .spawn(|| lan_raws(LAN_WAIT))
+        .map_err(|e| format!("thread: {e}"))?;
+    let mut raws = if urls.is_empty() {
+        Vec::new()
+    } else {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| format!("runtime: {e}"))?;
+        rt.block_on(fetch(&urls, country.is_some(), timeout))
+    };
+    let lan = heard.join().unwrap_or_default();
+    let lan_count = lan.len();
+    raws.extend(lan);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let exits = select(&raws, own_npub, now, country);
+    let announced_here = exits.iter().filter(|exit| exit.announced_here).count();
     tracing::info!(
         mesh_relays = mesh_count,
         public_relays = public.len(),
         events = raws.len(),
+        announced = lan_count,
         exits = exits.len(),
         "looked for exit adverts"
     );
@@ -271,6 +379,7 @@ pub fn find(
         exits,
         mesh_relays: mesh_count,
         public_relays: public.len(),
+        announced_here,
         country: country.map(str::to_string),
     })
 }
@@ -323,6 +432,7 @@ fn raw_of(event: &Event) -> Option<Raw> {
         kind: event.kind.as_u16(),
         created_at: event.created_at.as_secs(),
         tags: kept(event.tags.iter().map(|tag| tag.as_slice())),
+        lan: false,
     })
 }
 
@@ -411,15 +521,139 @@ async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw
 mod tests {
     use super::*;
 
+    /// fips-exit's announcement of an advert on the local network
+    /// (`payd/proto/vectors/mdns.json` there): the event, and the strings
+    /// of the TXT record its `fips-exit advert` writes for it.
+    fn mdns_vector() -> (serde_json::Value, HashMap<String, Vec<u8>>) {
+        let vector: serde_json::Value =
+            serde_json::from_str(include_str!("exitfind_mdns_vector.json")).unwrap();
+        let txt = vector["txt"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| {
+                let (k, v) = s.as_str().unwrap().split_once('=').unwrap();
+                (k.to_string(), v.as_bytes().to_vec())
+            })
+            .collect();
+        (vector["event"].clone(), txt)
+    }
+
+    fn raw_announced(txt: &HashMap<String, Vec<u8>>) -> Option<Raw> {
+        announced(&|key| txt.get(key).cloned())
+            .and_then(|json| Event::from_json(json).ok())
+            .and_then(|event| raw_of(&event))
+    }
+
+    #[test]
+    fn an_announcement_is_read_as_fips_exit_writes_it() {
+        let (event, txt) = mdns_vector();
+        let json = announced(&|key| txt.get(key).cloned()).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&json).unwrap(),
+            event
+        );
+        let raw = raw_announced(&txt).expect("the announced advert holds");
+        assert_eq!(
+            txt["npub"],
+            raw.npub.as_bytes(),
+            "the npub beside it is its author's"
+        );
+        let advert =
+            advert_of(&raw, event["created_at"].as_u64().unwrap() + 60).expect("an advert");
+        assert_eq!(
+            (advert.name.as_str(), advert.access.as_str()),
+            ("Zürich ☕", "allow-list")
+        );
+        // A piece missing, another version, none at all: nothing.
+        let mut gap = txt.clone();
+        gap.remove("e1");
+        assert!(raw_announced(&gap).is_none());
+        let mut other = txt.clone();
+        other.insert("v".into(), b"2".to_vec());
+        assert!(raw_announced(&other).is_none());
+        assert_eq!(announced(&|key| (key == "v").then(|| b"1".to_vec())), None);
+        // A piece changed after signing: read, and not taken.
+        let mut changed = txt.clone();
+        let e0 = String::from_utf8(changed["e0"].clone()).unwrap().replacen(
+            "1800000000",
+            "1800000001",
+            1,
+        );
+        changed.insert("e0".into(), e0.into_bytes());
+        assert!(announced(&|key| changed.get(key).cloned()).is_some());
+        assert!(raw_announced(&changed).is_none());
+        // Up to the limit, and not past it.
+        let object = |bytes: usize| {
+            let text = format!("{{\"a\":\"{}\"}}", "x".repeat(bytes - 8));
+            move |key: &str| match key {
+                "v" => Some(b"1".to_vec()),
+                _ => {
+                    let i: usize = key.strip_prefix('e')?.parse().ok()?;
+                    text.as_bytes().chunks(255).nth(i).map(<[u8]>::to_vec)
+                }
+            }
+        };
+        assert!(announced(&object(MAX_ANNOUNCED)).is_some());
+        assert_eq!(announced(&object(MAX_ANNOUNCED + 1)), None);
+        const { assert!(MAX_ANNOUNCED < MAX_PIECES * 255) };
+    }
+
+    #[test]
+    fn what_was_announced_here_is_marked() {
+        let exp = (NOW + 3600).to_string();
+        let tags: &[&[&str]] = &[
+            &["d", D_TAG],
+            &["v", "1"],
+            &["access", "open"],
+            &["expiration", &exp],
+        ];
+        let from_relay = raw("npub1far", NOW - 10, tags);
+        let both_relay = raw("npub1both", NOW - 20, tags);
+        let both_here = Raw {
+            lan: true,
+            ..raw("npub1both", NOW - 30, tags)
+        };
+        let only_here = Raw {
+            lan: true,
+            ..raw("npub1near", NOW - 40, tags)
+        };
+        let list = select(
+            &[from_relay, both_relay, both_here, only_here],
+            ME,
+            NOW,
+            None,
+        );
+        let marked: Vec<(&str, bool)> = list
+            .iter()
+            .map(|a| (a.npub.as_str(), a.announced_here))
+            .collect();
+        assert_eq!(
+            marked,
+            [
+                ("npub1far", false),
+                ("npub1both", true),
+                ("npub1near", true)
+            ]
+        );
+        // The newest advert is the one listed, wherever it came from.
+        assert_eq!(list[1].created_at, NOW - 20);
+    }
+
     #[test]
     fn the_relays_exits_publish_to_are_fips_exits() {
         assert_eq!(&ADVERT_RELAYS[..], &proto::DEFAULT_RELAYS[1..]);
         // And the relay on the mesh is the app's default for finding exits:
         // in DEFAULT_EXIT_MESH_RELAYS itself, not anywhere in the file.
         let app = include_str!("../../android/app/src/main/java/org/fips/android/ConfigStore.kt");
-        let declared = &app[app.find("val DEFAULT_EXIT_MESH_RELAYS =").expect("the app's default")..];
+        let declared = &app[app
+            .find("val DEFAULT_EXIT_MESH_RELAYS =")
+            .expect("the app's default")..];
         let declared = &declared[..declared.find("\n\n").unwrap_or(declared.len())];
-        assert!(declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])), "{declared}");
+        assert!(
+            declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])),
+            "{declared}"
+        );
     }
 
     const NOW: u64 = 1_800_000_000;
@@ -434,6 +668,7 @@ mod tests {
                 .iter()
                 .map(|t| t.iter().map(|s| s.to_string()).collect())
                 .collect(),
+            lan: false,
         }
     }
 
@@ -461,6 +696,7 @@ mod tests {
             kind: KIND,
             created_at: NOW - 60,
             tags,
+            lan: false,
         }
     }
 
@@ -501,6 +737,7 @@ mod tests {
                 terms: None,
                 created_at: NOW - 60,
                 expires: NOW + 3600,
+                announced_here: false,
             }
         );
         let a = advert_of(&with("access", Some("allow-list")), NOW).unwrap();
@@ -626,6 +863,7 @@ mod tests {
                 kind: KIND,
                 created_at,
                 tags,
+                lan: false,
             };
             assert_eq!(
                 advert_of(&raw, now).is_some(),

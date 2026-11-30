@@ -1,0 +1,48 @@
+{
+  "what": "An advert as fips-exit advert announces it on the local network (ADVERT_MDNS=on): the event, signed with the key 00..03 and no auxiliary randomness, and the strings of the TXT record that carry it. The script writes these strings from the event (test/test_advert.py); fips-exit-pay find reads the event back from them (payd/client/src/find.rs).",
+  "event": {
+    "id": "e98fc06746842344d82aff5fe7b7b910e059da1a086679a78766e0186b326cd4",
+    "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+    "created_at": 1800000000,
+    "kind": 30078,
+    "tags": [
+      [
+        "d",
+        "fips-exit"
+      ],
+      [
+        "v",
+        "1"
+      ],
+      [
+        "access",
+        "allow-list"
+      ],
+      [
+        "name",
+        "Zürich ☕"
+      ],
+      [
+        "about",
+        "Im Keller, hinter dem Router — ein Ausgang für Gäste: “bitte nett sein” & <keine> Spiele. Im Keller, hinter dem Router — ein Ausgang für Gäste: “bitte nett sein” & <keine> Spiele."
+      ],
+      [
+        "country",
+        "CH"
+      ],
+      [
+        "expiration",
+        "1800010800"
+      ]
+    ],
+    "content": "",
+    "sig": "42ebabe92192126f802c243c6d977b7e9910d99801d72248bbd497adf971b8359df032d2444cdc4e6fd2540a37b971f76667800b2b5760010472a18f1d2de178"
+  },
+  "txt": [
+    "v=1",
+    "npub=npub1lycg5qvjtrp3qjf5f7zl382j9x6nrjz9sdhenvyxq8c3808qxmus6gq266",
+    "e0={\"id\":\"e98fc06746842344d82aff5fe7b7b910e059da1a086679a78766e0186b326cd4\",\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"created_at\":1800000000,\"kind\":30078,\"tags\":[[\"d\",\"fips-exit\"],[\"v\",\"1\"],[\"access\",\"allow-l",
+    "e1=ist\"],[\"name\",\"Z\\u00fcrich \\u2615\"],[\"about\",\"Im Keller, hinter dem Router \\u2014 ein Ausgang f\\u00fcr G\\u00e4ste: \\u201cbitte nett sein\\u201d & <keine> Spiele. Im Keller, hinter dem Router \\u2014 ein Ausgang f\\u00fcr G\\u00e4ste: \\u201cbitt",
+    "e2=e nett sein\\u201d & <keine> Spiele.\"],[\"country\",\"CH\"],[\"expiration\",\"1800010800\"]],\"content\":\"\",\"sig\":\"42ebabe92192126f802c243c6d977b7e9910d99801d72248bbd497adf971b8359df032d2444cdc4e6fd2540a37b971f76667800b2b5760010472a18f1d2de178\"}"
+  ]
+}

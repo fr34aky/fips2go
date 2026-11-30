@@ -57,7 +57,9 @@ usable on a device you also use for everything else.
   themselves on Nostr, and the app can search for them (Internet route →
   *Find exit nodes*), on mesh relays even with no internet of its own
   (Settings → *Mesh relays for finding exits*; by default the one exits
-  publish to). A
+  publish to), and on the Wi-Fi it is on: an exit run with fips-exit's
+  `ADVERT_MDNS=on` announces itself there, and the search lists it as
+  *Announced on this network*. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
   sells access in packages: *Buy* opens its terms, and a package is paid
   with a Cashu token pasted from a wallet, or a Lightning invoice or a
