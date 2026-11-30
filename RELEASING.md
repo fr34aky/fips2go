@@ -19,7 +19,7 @@ git diff <last-tag>..main -- android/app/src/ shim/src/
 
 If that is **empty**, the binary is functionally identical to the last
 release. `DEF_AUTO_UPDATE` is on, so every installed user gets prompted to
-download ~18 MB for no behavioural change. That is sometimes still the right
+download about 25 MB (arm64, as of 0.16.0) for no behavioural change. That is sometimes still the right
 call — v0.3.3 was cut precisely that way, because v0.3.2's artifacts had been
 built by a verification script that turned out never to work — but it should
 be a decision, not an accident, and the release notes should say so plainly.
@@ -202,34 +202,48 @@ credentials there.
 
 ```bash
 cd ~/fips2go
-SIGN_WITH=$(cat ~/.zsp-nsec) zsp publish -q --skip-preview zapstore.yaml
+SIGN_WITH=$(cat ~/.zsp-nsec) zsp publish -q --skip-preview --verbose zapstore.yaml
 ```
 
 `-q` auto-confirms; without it, `zsp publish` opens an interactive selector
-that needs a real TTY.
+that needs a real TTY. `--verbose` is what tells a publish from a silent
+no-op (below).
 
 > **`zsp publish -q` prints nothing on success**, and zsp documents "nothing to
 > do: silent exit 0". **Exit 0 does not mean it published.** Always verify
 > against the relay.
 
-**A new release can come out as "nothing to do" too.** Releasing 0.16.0
-(2026-11-30), the command above exited 0 and published nothing, although
-the GitHub release `v0.16.0` existed and `/releases/latest` named it;
-`--verbose` printed only `Source type: github`. The `--overwrite-release`
-form below, which zsp describes as bypassing its cache, published it: with
-`--verbose` it names the new APK's download URL, then `software_application`,
-`software_release` and `software_asset` each `-> wss://relay.zapstore.dev:
-OK`. When step 7 shows the previous release, run that form.
-
-**Then wait, and look at the CDN before calling it a failure.** The asset
-event names a copy of the APK at `cdn.zapstore.dev/<sha256>`. For 0.16.0's
-62 MB universal APK that copy answered 404 for about two minutes after
-zsp's `OK`s, and the relay showed the release only once it answered 200;
-step 7's query showed 0.15.0 as the newest until then.
+**Did it publish? Read the `--verbose` output first.** A publish names the
+new APK's download URL, then `software_application`, `software_release`
+and `software_asset`, each `-> wss://relay.zapstore.dev: OK`. A no-op prints
+only `Source type: github`, and a new release can come out as one too:
+releasing 0.16.0 (2026-11-30) the command above did exactly that, although
+the GitHub release `v0.16.0` existed and `/releases/latest` named it. zsp
+keeps the GitHub release it last saw in `~/.cache/zsp/github/fr34aky_fips2go.json`
+(an `etag`, the release, `latest_published_release_version`), and a stale
+entry there is the likely cause. Then run the same with
+`--overwrite-release`, which zsp describes as bypassing that cache, and
+which published 0.16.0:
 
 ```bash
-curl -sI "https://cdn.zapstore.dev/$(sha256sum dist/v<version>/fips-android-v<version>-universal.apk | cut -c1-64)" | head -1
+SIGN_WITH=$(cat ~/.zsp-nsec) zsp publish -q --skip-preview --verbose --overwrite-release zapstore.yaml
 ```
+
+**After the `OK`s, wait before step 7.** The asset event names a copy of the
+APK at `cdn.zapstore.dev/<sha256>`, and the relay shows the release only
+once that copy is there. For 0.16.0's 62 MB universal APK it answered 404
+for about two minutes after zsp's `OK`s, and step 7's query showed 0.15.0
+as the newest until it answered 200. So a release that step 7 does not show
+yet is not a failure while the CDN still answers 404; re-run with
+`--overwrite-release` only if the output was the no-op's, or if after a few
+minutes the CDN still answers 404 and step 7 still shows the old release:
+
+```bash
+curl -sSI "https://cdn.zapstore.dev/$(cut -c1-64 dist/v<version>/fips-android-v<version>-universal.apk.sha256)" | head -1   # HTTP/2 200 once it is there
+```
+
+Then verify as step 7 says: the newest `d` is `org.fips.android@<version>`,
+and the asset's `x` and `size` are the APK's.
 
 **Listing text or screenshots changed, no new release?** Plain `zsp publish`
 is "nothing to do" then and exits 0 without touching the relay (seen
@@ -238,7 +252,7 @@ current release's events together with the kind-32267 app event, which is
 what carries `description`, `summary` and `images`:
 
 ```bash
-SIGN_WITH=$(cat ~/.zsp-nsec) zsp publish -q --skip-preview --overwrite-release zapstore.yaml
+SIGN_WITH=$(cat ~/.zsp-nsec) zsp publish -q --skip-preview --verbose --overwrite-release zapstore.yaml
 ```
 
 The release events are byte-for-byte about the same APK (same `x`, same
@@ -258,7 +272,8 @@ client-side, so `curl`/fetch tools show "No releases found." even for
 long-published apps. Do not read anything into that.
 
 Quickest check, with `nak` (the release event is kind 30063, addressed by the
-package id; the file event it references is kind 1063):
+package id; the asset event it references is kind 3063, zsp's
+`software_asset`):
 
 ```bash
 nak req -k 30063 -t i=org.fips.android --limit 3 wss://relay.zapstore.dev \
