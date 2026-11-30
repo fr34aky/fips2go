@@ -158,18 +158,21 @@ object FipsNative {
 
     /**
      * Look for exits that advertise themselves on Nostr (`exitfind.rs`): the
-     * mesh relays from Settings and, while online, the public relays.
-     * [country] (`""` for any) lists only exits that say they are there: two
-     * capital letters, ISO 3166-1. Returns `{"exits": [{npub, name, about,
-     * access, country, terms, created_at, expires}], "mesh_relays": n,
-     * "public_relays": n, "country": <asked for, or null>}` or `{"error": "..."}`. `access` is `open`,
+     * mesh relays from Settings and, while online, the public relays; and
+     * for those announced on the network of [lanInterface] (the Wi-Fi's, or
+     * Ethernet's, the phone is on; `""` for none). [country] (`""` for any)
+     * lists only exits that say they are there: two capital letters, ISO
+     * 3166-1. Returns `{"exits": [{npub, name, about, access, country,
+     * terms, created_at, expires, announced_here}], "mesh_relays": n,
+     * "public_relays": n, "announced_here": n, "country": <asked for, or
+     * null>}` or `{"error": "..."}`. `access` is `open`,
      * `allow-list` or `paid`; `country` is a code or null; `terms` is null but
      * for a paid exit, `{price_msat_per_gb, methods, port, packages: [{id,
      * bytes, sat, days}]}`. All of it is the operator's word; `name` and
      * `about` are already reduced to one printable line each. Blocking (up to
      * about [timeoutMs]) — call off the main thread.
      */
-    external fun findExits(timeoutMs: Int, country: String): String
+    external fun findExits(timeoutMs: Int, country: String, lanInterface: String): String
 
     /** The most recent node log lines (newline-joined). */
     external fun recentLogs(maxLines: Int): String

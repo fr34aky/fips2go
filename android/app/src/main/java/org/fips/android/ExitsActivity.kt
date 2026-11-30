@@ -1,5 +1,8 @@
 package org.fips.android
 
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -83,8 +86,9 @@ class ExitsActivity : AppCompatActivity() {
     }
 
     /**
-     * Ask the relays for exit adverts (`shim/src/exitfind.rs`). Only ever
-     * from this button: the search tells a public relay that this phone is
+     * Ask the relays for exit adverts, and listen for exits announced on
+     * this network (`shim/src/exitfind.rs`). Only ever from this button:
+     * the search tells a public relay, and the network, that this phone is
      * looking for an exit.
      */
     private fun search() {
@@ -108,11 +112,26 @@ class ExitsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.exit_find).isEnabled = false
         status.text = "Searching…"
         status.visibility = View.VISIBLE
+        val lan = lanInterface()
         thread(name = "fips-find-exits") {
+            // Wi-Fi filters multicast out unless a lock asks otherwise: the
+            // answers to the search's mDNS question would not arrive. Held
+            // for the search alone, and only where there is a network to ask
+            // (the VPN's own lock is held only while fips's LAN discovery is
+            // on).
+            val lock = if (lan == null) null else try {
+                applicationContext.getSystemService(WifiManager::class.java)
+                    ?.createMulticastLock("fips-exit-find")
+                    ?.apply { setReferenceCounted(false); acquire() }
+            } catch (e: Exception) {
+                null
+            }
             val json = try {
-                FipsNative.findExits(SEARCH_MS, country)
+                FipsNative.findExits(SEARCH_MS, country, lan ?: "")
             } catch (e: Throwable) {
                 JSONObject().put("error", e.toString()).toString()
+            } finally {
+                lock?.takeIf { it.isHeld }?.release()
             }
             runOnUiThread {
                 searching = false
@@ -154,15 +173,21 @@ class ExitsActivity : AppCompatActivity() {
             ?.let { " in ${countryName(it)}" } ?: ""
         val meshRelays = found.optInt("mesh_relays")
         val publicRelays = found.optInt("public_relays")
+        val here = found.optInt("announced_here")
+        val none = exits == null || exits.length() == 0
         status.visibility = View.VISIBLE
         status.text = when {
             found.has("error") -> "Search failed: ${found.optString("error")}"
-            meshRelays + publicRelays == 0 ->
-                "No relay to ask. This phone has no internet right now and no mesh relay is " +
-                    "set: add one under Settings → Mesh relays for finding exits."
-            exits == null || exits.length() == 0 ->
-                "No exit is advertising$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."
-            else -> "${exits.length()} found$inCountry on the ${relayCount(meshRelays, publicRelays)} asked."
+            meshRelays + publicRelays == 0 && none ->
+                "No relay to ask, and no exit announced on this network. This phone has no " +
+                    "internet right now and no mesh relay is set: add one under Settings → " +
+                    "Mesh relays for finding exits."
+            none ->
+                "No exit is advertising$inCountry on the ${relayCount(meshRelays, publicRelays)} " +
+                    "asked, or on this network."
+            else -> "${exits!!.length()} found$inCountry" +
+                (if (meshRelays + publicRelays > 0) " on the ${relayCount(meshRelays, publicRelays)} asked" else "") +
+                (if (here > 0) ", $here announced on this network" else "") + "."
         }
         if (exits == null || exits.length() == 0) {
             card.visibility = View.GONE
@@ -223,6 +248,9 @@ class ExitsActivity : AppCompatActivity() {
      */
     private fun termsLine(exit: JSONObject): String {
         val parts = mutableListOf<String>()
+        // Announced here: which is all that is known, not that the exit is
+        // here (anyone on the network can announce a copy of an advert).
+        if (exit.optBoolean("announced_here")) parts += "Announced on this network"
         exit.optString("country").takeIf { it.length == 2 && !exit.isNull("country") }?.let {
             parts += "Says it is in ${countryName(it)}"
         }
@@ -262,6 +290,26 @@ class ExitsActivity : AppCompatActivity() {
             public.takeIf { it > 0 }?.let { "$it public relay${if (it == 1) "" else "s"}" },
         )
         return parts.joinToString(" and ")
+    }
+
+    /**
+     * The interface of the Wi-Fi (or Ethernet) the phone is on, which the
+     * search listens on for exits announced there; null on mobile data
+     * alone, where it asks nobody around it.
+     */
+    private fun lanInterface(): String? {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return null
+        @Suppress("DEPRECATION")
+        for (network in connectivity.allNetworks) {
+            val caps = connectivity.getNetworkCapabilities(network) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            ) {
+                connectivity.getLinkProperties(network)?.interfaceName?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun ownNpub(): String = try {

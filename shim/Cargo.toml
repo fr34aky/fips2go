@@ -72,6 +72,10 @@ qrcode = { version = "0.14", default-features = false }
 # Exit adverts (exitfind.rs) are fetched with the relay client the tree
 # already has through fips and pubdom-resolve: same version, same features.
 nostr-sdk = { version = "0.44", default-features = false }
+# Exits announced on the local network (exitfind.rs) are browsed for with
+# the mDNS library fips finds its LAN peers with: already in the tree, at
+# this version.
+mdns-sd = { version = "0.20", default-features = false }
 libc = "0.2"
 # The control socket's connect needs a deadline std does not offer. Already
 # in the tree through tokio, at this version.

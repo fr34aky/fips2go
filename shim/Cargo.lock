@@ -1586,6 +1586,7 @@ dependencies = [
  "ipstack",
  "jni 0.21.1",
  "libc",
+ "mdns-sd",
  "nostr-sdk",
  "pubdom-core",
  "pubdom-resolve",

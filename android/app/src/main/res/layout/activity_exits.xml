@@ -147,7 +147,7 @@
             <TextView
                 style="@style/Widget.Fips.Summary"
                 android:layout_marginTop="0dp"
-                android:text="Exits can announce themselves on Nostr. Searching asks the mesh relays from Settings and, while you are online, the public relays — which then know this phone looked for an exit. What an exit says about itself is its operator's word; adding one does not select it." />
+                android:text="Exits can announce themselves on Nostr, and on the Wi-Fi they are on. Searching asks the mesh relays from Settings and, while you are online, the public relays, and listens on this Wi-Fi — which all then know this phone looked for an exit. What an exit says about itself is its operator's word; adding one does not select it." />
 
             <LinearLayout
                 android:layout_width="match_parent"
