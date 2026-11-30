@@ -212,6 +212,25 @@ that needs a real TTY.
 > do: silent exit 0". **Exit 0 does not mean it published.** Always verify
 > against the relay.
 
+**A new release can come out as "nothing to do" too.** Releasing 0.16.0
+(2026-11-30), the command above exited 0 and published nothing, although
+the GitHub release `v0.16.0` existed and `/releases/latest` named it;
+`--verbose` printed only `Source type: github`. The `--overwrite-release`
+form below, which zsp describes as bypassing its cache, published it: with
+`--verbose` it names the new APK's download URL, then `software_application`,
+`software_release` and `software_asset` each `-> wss://relay.zapstore.dev:
+OK`. When step 7 shows the previous release, run that form.
+
+**Then wait, and look at the CDN before calling it a failure.** The asset
+event names a copy of the APK at `cdn.zapstore.dev/<sha256>`. For 0.16.0's
+62 MB universal APK that copy answered 404 for about two minutes after
+zsp's `OK`s, and the relay showed the release only once it answered 200;
+step 7's query showed 0.15.0 as the newest until then.
+
+```bash
+curl -sI "https://cdn.zapstore.dev/$(sha256sum dist/v<version>/fips-android-v<version>-universal.apk | cut -c1-64)" | head -1
+```
+
 **Listing text or screenshots changed, no new release?** Plain `zsp publish`
 is "nothing to do" then and exits 0 without touching the relay (seen
 2026-10-06). `--overwrite-release` makes it re-sign and re-publish the
