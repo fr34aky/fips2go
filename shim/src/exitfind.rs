@@ -25,8 +25,9 @@
 //!   What is announced counts only as a relay's event does, and such an exit
 //!   is marked `announced_here`, which is all that is known: anyone on the
 //!   network can announce a copy of any exit's current advert. Listened to
-//!   on the interfaces that are no point-to-point link (not the VPN's own
-//!   TUN): asking there says on the network that something looks for exits.
+//!   on the one interface the app names, the Wi-Fi's (or Ethernet's) it is
+//!   on, and not at all on mobile data alone: asking there says on that
+//!   network that something looks for exits.
 //!
 //! Only ever on request (the Internet route screen's button): asking a
 //! public relay for exit adverts tells it that this address is looking for
@@ -99,9 +100,10 @@ pub fn announced(get: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
 }
 
 /// What is announced on this network within `wait`: each announcement's
-/// event, read and checked as a relay's is ([`raw_of`]). Not on a
-/// point-to-point link or loopback, so not into the VPN's own TUN.
-fn lan_raws(wait: Duration) -> Vec<Raw> {
+/// event, read and checked as a relay's is ([`raw_of`]). Listened to on
+/// `interface` alone (the Wi-Fi's the app names), so neither into the VPN's
+/// own TUN nor on mobile data.
+fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
     let daemon = match mdns_sd::ServiceDaemon::new() {
         Ok(daemon) => daemon,
         Err(e) => {
@@ -109,26 +111,30 @@ fn lan_raws(wait: Duration) -> Vec<Raw> {
             return Vec::new();
         }
     };
-    let _ = daemon.disable_interface(mdns_sd::IfKind::Predicate(mdns_sd::IfPredicate::new(|i| {
-        i.is_p2p() || i.is_loopback()
-    })));
+    let _ = daemon.disable_interface(mdns_sd::IfKind::Predicate(mdns_sd::IfPredicate::new(
+        move |i| i.name != interface,
+    )));
     let Ok(browsing) = daemon.browse(MDNS_SERVICE) else {
         let _ = daemon.shutdown();
         return Vec::new();
     };
     let deadline = std::time::Instant::now() + wait;
     let mut raws = Vec::new();
+    // Each announcement once (it is resolved again per address and on
+    // updates), and no work past the cap.
+    let mut seen: HashSet<String> = HashSet::new();
     while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
         match browsing.recv_timeout(left) {
             Ok(mdns_sd::ServiceEvent::ServiceResolved(service)) => {
+                if raws.len() >= MAX_ANNOUNCEMENTS || !seen.insert(service.fullname.clone()) {
+                    continue;
+                }
                 let txt = service.get_properties();
                 let get = |key: &str| txt.get_property_val(key).flatten().map(<[u8]>::to_vec);
                 let raw = announced(&get)
                     .and_then(|json| Event::from_json(json).ok())
                     .and_then(|event| raw_of(&event));
-                if let Some(raw) = raw
-                    && raws.len() < MAX_ANNOUNCEMENTS
-                {
+                if let Some(raw) = raw {
                     raws.push(Raw { lan: true, ..raw });
                 }
             }
@@ -261,9 +267,11 @@ fn rank(access: &str) -> u8 {
 /// longer says does not list it; and before the list is cut, so that the
 /// exits of a country are not cut away by those of others.
 pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> Vec<Advert> {
+    // Exits of which an advert that holds was announced here: not merely
+    // something they once signed.
     let here: HashSet<&str> = raws
         .iter()
-        .filter(|raw| raw.lan)
+        .filter(|raw| raw.lan && advert_of(raw, now).is_some())
         .map(|raw| raw.npub.as_str())
         .collect();
     let mut newest: HashMap<&str, Advert> = HashMap::new();
@@ -313,10 +321,13 @@ pub struct Found {
     pub country: Option<String>,
 }
 
-/// Ask the relays for exit adverts. Blocking, up to about `timeout`.
-/// `mesh_relays` are `ws://<npub>.fips…` URLs; `public_relays` are asked
-/// only when `online`. With a `country`, only exits that say they are there
-/// are listed; it is not sent to any relay.
+/// Ask the relays for exit adverts, and listen on `lan_interface` (the
+/// Wi-Fi's the app names; none on mobile data) for those announced there.
+/// Blocking, up to about `timeout`. `mesh_relays` are `ws://<npub>.fips…`
+/// URLs; `public_relays` are asked only when `online`. With a `country`,
+/// only exits that say they are there are listed; it is not sent to any
+/// relay.
+#[allow(clippy::too_many_arguments)]
 pub fn find(
     link: &Arc<MeshLink>,
     mesh_relays: &[String],
@@ -324,6 +335,7 @@ pub fn find(
     online: bool,
     own_npub: &str,
     country: Option<&str>,
+    lan_interface: Option<&str>,
     timeout: Duration,
 ) -> Result<Found, String> {
     if country.is_some_and(|code| !proto::is_country(code)) {
@@ -345,10 +357,18 @@ pub fn find(
     let public: &[String] = if online { public_relays } else { &[] };
     urls.extend(public.iter().cloned());
     // The local network, listened to meanwhile: with no relay to ask too.
-    let heard = std::thread::Builder::new()
-        .name("fips-exit-lan".into())
-        .spawn(|| lan_raws(LAN_WAIT))
-        .map_err(|e| format!("thread: {e}"))?;
+    let heard = match lan_interface {
+        Some(interface) => {
+            let interface = interface.to_string();
+            Some(
+                std::thread::Builder::new()
+                    .name("fips-exit-lan".into())
+                    .spawn(move || lan_raws(LAN_WAIT, interface))
+                    .map_err(|e| format!("thread: {e}"))?,
+            )
+        }
+        None => None,
+    };
     let mut raws = if urls.is_empty() {
         Vec::new()
     } else {
@@ -358,7 +378,9 @@ pub fn find(
             .map_err(|e| format!("runtime: {e}"))?;
         rt.block_on(fetch(&urls, country.is_some(), timeout))
     };
-    let lan = heard.join().unwrap_or_default();
+    let lan = heard
+        .map(|thread| thread.join().unwrap_or_default())
+        .unwrap_or_default();
     let lan_count = lan.len();
     raws.extend(lan);
     let now = std::time::SystemTime::now()
@@ -638,6 +660,28 @@ mod tests {
         );
         // The newest advert is the one listed, wherever it came from.
         assert_eq!(list[1].created_at, NOW - 20);
+        // An exit listed from a relay, of which only an advert that no longer
+        // holds was announced here (expired): not marked.
+        let gone = (NOW - 1).to_string();
+        let expired: &[&[&str]] = &[
+            &["d", D_TAG],
+            &["v", "1"],
+            &["access", "open"],
+            &["expiration", &gone],
+        ];
+        let list = select(
+            &[
+                raw("npub1stale", NOW - 10, tags),
+                Raw {
+                    lan: true,
+                    ..raw("npub1stale", NOW - 7200, expired)
+                },
+            ],
+            ME,
+            NOW,
+            None,
+        );
+        assert_eq!((list.len(), list[0].announced_here), (1, false));
     }
 
     #[test]
@@ -646,14 +690,9 @@ mod tests {
         // And the relay on the mesh is the app's default for finding exits:
         // in DEFAULT_EXIT_MESH_RELAYS itself, not anywhere in the file.
         let app = include_str!("../../android/app/src/main/java/org/fips/android/ConfigStore.kt");
-        let declared = &app[app
-            .find("val DEFAULT_EXIT_MESH_RELAYS =")
-            .expect("the app's default")..];
+        let declared = &app[app.find("val DEFAULT_EXIT_MESH_RELAYS =").expect("the app's default")..];
         let declared = &declared[..declared.find("\n\n").unwrap_or(declared.len())];
-        assert!(
-            declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])),
-            "{declared}"
-        );
+        assert!(declared.contains(&format!("\"{}\"", proto::DEFAULT_RELAYS[0])), "{declared}");
     }
 
     const NOW: u64 = 1_800_000_000;
