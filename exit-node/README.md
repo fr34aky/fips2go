@@ -115,6 +115,14 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   if you set them, and — to the relays you publish on — the exit's address
   when it connects to them. It does not contain the exit's IP address or
   location unless you write them.
+- **Not on the local network.** An exit run with
+  [fips-exit](https://github.com/fr34aky/fips-exit) 0.7.0 or later can also
+  announce its advert on its LAN by mDNS (`ADVERT_MDNS=on`, through Avahi),
+  and the app (0.16.0 on) lists it as *Announced on this network*, with no
+  relay at all. This container does not: `advert.py` publishes to Nostr
+  only, and the container's own network namespace on a Docker bridge would
+  keep multicast off the LAN anyway. For an exit found on its Wi-Fi, run
+  fips-exit on the host.
 
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional

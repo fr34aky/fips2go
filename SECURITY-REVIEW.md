@@ -105,9 +105,14 @@ Everything crosses JNI as JSON strings.
    relay is asked for up to 2000 adverts instead of 400, still at most
    2000 read in all. **The local network** is listened to for three
    seconds of the same search, by mDNS (`mdns-sd`, as fips's own LAN
-   discovery), on the interfaces that are no point-to-point link or
-   loopback (so not the VPN's own TUN), under a Wi-Fi multicast lock held
-   for the search alone: anyone on it can announce `_fips-exit._udp`.
+   discovery), on the one interface the app names: the Wi-Fi's or
+   Ethernet's the phone is on (`ExitsActivity.lanInterface()`, from
+   `ConnectivityManager`; one with the INTERNET capability first, so not
+   the FIPS Hotspot's local-only second connection while there is
+   another), so neither the VPN's own TUN nor a mobile link, and nothing
+   on mobile data alone; if `mdns-sd` cannot be held to that interface,
+   nothing is listened to. Under a Wi-Fi multicast lock held for the
+   search alone. Anyone on that network can announce `_fips-exit._udp`.
    From an announcement only its TXT record is read, and from that only
    `v=1` and the pieces `e0`, `e1`, ... of one event (64 pieces and 8 KiB at
    most, 500 announcements); the event then goes through `raw_of` as a
