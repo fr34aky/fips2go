@@ -42,8 +42,10 @@ slot, the netmon trigger and the control socket.
   (forwarder, DNS upstreams) and the node's UDP listen sockets, which is
   also how the FIPS Hotspot socket is moved onto its network. Not covered:
   the node's TCP transport, netmon probe, STUN and hole-punch sockets (a
-  hole-punched link runs over one of those), nostr-sdk relay websockets,
-  mDNS — benign because the fips app itself is never captured by its
+  hole-punched link runs over one of those), nostr-sdk relay websockets
+  (the node's, and the exit search's to public relays), mDNS (the node's
+  LAN discovery, and the exit search's, which runs on the Wi-Fi or Ethernet
+  interface alone) — benign because the fips app itself is never captured by its
   tunnel with a default route: it is outside it when mesh apps are
   selected, and captured for `fd00::/8` only otherwise.
 - **FIPS Hotspot** (Settings toggle, on by default; API 29+, needs the fine
@@ -74,6 +76,21 @@ slot, the netmon trigger and the control socket.
   claimed so IPv6 internet traffic is refused inside the tunnel rather than
   leaking around the exit. Switching exits while connected keeps the node
   running.
+- **Finding exits** (`shim/src/exitfind.rs`, only on *Search* under *Find
+  exit nodes*): the mesh relays from Settings, each through a loopback
+  listener of its own over the node's link; the public relays exits
+  publish to (or the user's own relays alone, if they named any) only
+  while Android reports a validated Internet; and the local network for three
+  seconds by mDNS (`_fips-exit._udp`, whose TXT record carries a
+  fips-exit's signed advert in pieces). That last listens on the Wi-Fi's
+  or Ethernet's interface alone, the one `ConnectivityManager` names (one
+  with the INTERNET capability first, so not the FIPS Hotspot's local-only
+  second connection while there is another), under a Wi-Fi multicast lock
+  held for the search alone, and not at all on mobile data; if mDNS cannot
+  be held to that interface, the network is not listened to. Every advert, heard on a relay or on the network, counts
+  only if its author, the exit, signed it; one heard on the network is
+  marked *Announced on this network*, which proves nothing of where the
+  exit is.
 - **Status**: `FipsNative.status()`/`query()` are served lock-free from the
   node's `ControlReadHandle` snapshots — same data as `fipsctl show_*`.
   Diagnostics' manual connect is the one thing sent over the node's control

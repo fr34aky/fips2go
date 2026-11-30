@@ -1,4 +1,5 @@
-//! Finding exit nodes: the adverts exits publish on Nostr.
+//! Finding exit nodes: the adverts exits publish on Nostr, and announce on
+//! the local network.
 //!
 //! An exit that wants to be found publishes one event, signed with its own
 //! fips key (`exit-node/advert.py`, where the format is specified). A fips
@@ -101,8 +102,9 @@ pub fn announced(get: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
 
 /// What is announced on this network within `wait`: each announcement's
 /// event, read and checked as a relay's is ([`raw_of`]). Listened to on
-/// `interface` alone (the Wi-Fi's the app names), so neither into the VPN's
-/// own TUN nor on mobile data.
+/// `interface` alone (the Wi-Fi's or Ethernet's the app names), so neither
+/// into the VPN's own TUN nor on mobile data: if that cannot be set, nothing
+/// is listened to.
 fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
     let daemon = match mdns_sd::ServiceDaemon::new() {
         Ok(daemon) => daemon,
@@ -111,9 +113,13 @@ fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
             return Vec::new();
         }
     };
-    let _ = daemon.disable_interface(mdns_sd::IfKind::Predicate(mdns_sd::IfPredicate::new(
+    if let Err(e) = daemon.disable_interface(mdns_sd::IfKind::Predicate(mdns_sd::IfPredicate::new(
         move |i| i.name != interface,
-    )));
+    ))) {
+        tracing::warn!(error = %e, "the local network not listened to for exits");
+        let _ = daemon.shutdown();
+        return Vec::new();
+    }
     let Ok(browsing) = daemon.browse(MDNS_SERVICE) else {
         let _ = daemon.shutdown();
         return Vec::new();
@@ -322,7 +328,8 @@ pub struct Found {
 }
 
 /// Ask the relays for exit adverts, and listen on `lan_interface` (the
-/// Wi-Fi's the app names; none on mobile data) for those announced there.
+/// Wi-Fi's or Ethernet's the app names; none on mobile data) for those
+/// announced there.
 /// Blocking, up to about `timeout`. `mesh_relays` are `ws://<npub>.fips…`
 /// URLs; `public_relays` are asked only when `online`. With a `country`,
 /// only exits that say they are there are listed; it is not sent to any

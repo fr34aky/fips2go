@@ -299,6 +299,11 @@ class ExitsActivity : AppCompatActivity() {
      */
     private fun lanInterface(): String? {
         val connectivity = getSystemService(ConnectivityManager::class.java) ?: return null
+        // The phone's own Wi-Fi before a local-only one: the FIPS Hotspot's
+        // second connection (FipsVpnService's WifiNetworkSpecifier) is Wi-Fi
+        // too, without the INTERNET capability, and the order of allNetworks
+        // is not defined. That one is asked only when it is all there is.
+        var localOnly: String? = null
         @Suppress("DEPRECATION")
         for (network in connectivity.allNetworks) {
             val caps = connectivity.getNetworkCapabilities(network) ?: continue
@@ -306,10 +311,12 @@ class ExitsActivity : AppCompatActivity() {
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             ) {
-                connectivity.getLinkProperties(network)?.interfaceName?.let { return it }
+                val name = connectivity.getLinkProperties(network)?.interfaceName ?: continue
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return name
+                if (localOnly == null) localOnly = name
             }
         }
-        return null
+        return localOnly
     }
 
     private fun ownNpub(): String = try {
