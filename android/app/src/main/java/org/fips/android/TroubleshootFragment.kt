@@ -99,15 +99,20 @@ class TroubleshootFragment : Fragment() {
     }
 
     /**
-     * Manual update check against GitHub Releases; the offer/download/install
-     * UI is shared with the automatic startup check ([UpdateUi]).
+     * Manual update check ([Updater]: the publisher's release events on
+     * Nostr, else GitHub Releases); the offer/download/install UI is shared
+     * with the automatic startup check ([UpdateUi]).
      */
     private fun checkForUpdate(root: View, current: String) {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return
+        val context = requireContext().applicationContext
         Ui.snack(root, "Checking for updates…")
         thread {
-            val result = runCatching { Updater.check(current, abi) }
+            val result = runCatching { Updater.check(context, abi) }
             activity?.runOnUiThread {
+                // The check takes seconds (relays first); the tab may have
+                // been left meanwhile, and its views with it.
+                if (!isAdded || view == null) return@runOnUiThread
                 result.fold(
                     onSuccess = { update ->
                         if (update == null) {

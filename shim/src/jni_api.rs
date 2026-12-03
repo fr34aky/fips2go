@@ -474,6 +474,26 @@ pub extern "system" fn Java_org_fips_android_FipsNative_findExits(
     to_jstring(&env, &json)
 }
 
+/// `updateCheck(abi, certSha256, timeoutMs)` → JSON, see
+/// [`crate::update::check_json`]: the newest release the publisher
+/// announced on Nostr for this phone. Needs no running node. Blocking (up
+/// to about twice the timeout); call off the main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_updateCheck(
+    mut env: JNIEnv,
+    _class: JClass,
+    abi: JString,
+    cert_sha256: JString,
+    timeout_ms: jint,
+) -> jstring {
+    let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 30_000) as u64);
+    let abi = from_jstring(&mut env, &abi);
+    let cert = from_jstring(&mut env, &cert_sha256);
+    let json = std::panic::catch_unwind(|| crate::update::check_json(&abi, &cert, timeout))
+        .unwrap_or_else(|_| serde_json::json!({ "error": "panic in updateCheck" }).to_string());
+    to_jstring(&env, &json)
+}
+
 // ============================================================================
 // Bluetooth: the app's radio (see `ble.rs`)
 // ============================================================================

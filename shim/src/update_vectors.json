@@ -1,0 +1,116 @@
+{
+ "comment": "fips2go 0.16.0 as zsp published it to wss://relay.zapstore.dev on 2026-11-30: the release (kind 30063) and its one asset (kind 3063), the universal APK. Signed by the publisher npub1yptpz34agws3z95dqxgvyhwnhkulav5vueryjpzrl32p57euwteqwha52w.",
+ "release": {
+  "kind": 30063,
+  "id": "8d0c96b87030d4d1422509b54b945106b6dd0b84e77a95c36f0444cb0545f710",
+  "pubkey": "20561146bd43a111168d0190c25dd3bdb9feb28ce646490443fc541a7b3c72f2",
+  "created_at": 1796066248,
+  "tags": [
+   [
+    "i",
+    "org.fips.android"
+   ],
+   [
+    "version",
+    "0.16.0"
+   ],
+   [
+    "d",
+    "org.fips.android@0.16.0"
+   ],
+   [
+    "c",
+    "main"
+   ],
+   [
+    "f",
+    "android-arm64-v8a"
+   ],
+   [
+    "f",
+    "android-armeabi-v7a"
+   ],
+   [
+    "f",
+    "android-x86_64"
+   ],
+   [
+    "e",
+    "2ac810fb4201675aef8909e3ed62a6dc7c1d592bf6f51ec1ad8c68e65a0372c9",
+    "wss://relay.zapstore.dev"
+   ]
+  ],
+  "content": "Exit nodes on the same Wi-Fi are found without the internet and without a relay: **Find exit nodes** now also listens for exits that announce themselves on the local network ([fips-exit](https://github.com/fr34aky/fips-exit) 0.7.0, `ADVERT_MDNS=on`).\n\n## Find exit nodes on this network\n\n- **The search listens on this Wi-Fi for three seconds,** beside asking the relays, and also when there is no relay to ask. An exit there announces the same signed advert it publishes on Nostr, and the app checks it the same way: a signature that doesn't hold, or an expired advert, is not listed.\n- **Such an exit is marked *Announced on this network*,** and the status line counts them. The mark says it was announced here, not that the exit is here: anyone on the network could announce a copy of any exit's current advert, as anyone can publish one to a relay.\n- **Paid exits found this way work like any other:** *Buy* opens the exit's own terms over the mesh.\n- **Only the Wi-Fi (or Ethernet) the phone is on is asked.** Nothing is asked on mobile data, and nothing goes into the VPN. The search holds a Wi-Fi multicast lock for those three seconds only. Asking says on that network that this phone is looking for an exit; the screen says so.\n\nInstalling over 0.15.0 keeps identity and settings. No new permissions.\n\nChecked on a Pixel 9 Pro (arm64), with release-signed builds of the change installed over 0.15.0, on the same Wi-Fi as a test exit running fips-exit 0.7.0 with `ADVERT_MDNS=on` (announced on the LAN only):\n\n- *Find exit nodes* listed the exit as *Announced on this network*, beside a paid exit from the relays;\n- with the exit in paid mode (a stand-in mint, no real sats), *Buy* opened its terms over the mesh, a package was bought with a Lightning invoice, and with that exit selected the mesh apps' traffic went through it, counted against the package.\n\n## Which APK\n\nMost phones: `fips-android-v0.16.0-arm64-v8a.apk`. If you are unsure, `-universal.apk` carries all three ABIs for a first install; the in-app updater picks the per-ABI APK.\n\n## Signing\n\nRelease certificate SHA-256: `aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1`\n",
+  "sig": "35e29f6c45e132f302c45f62570ccb24d04762d2a01441df632cd7561356d5ad3e1fdf3792a7ce5d83429e1c480ee6336fda2daf85e180a124e12116e0d1d127"
+ },
+ "asset": {
+  "kind": 3063,
+  "id": "2ac810fb4201675aef8909e3ed62a6dc7c1d592bf6f51ec1ad8c68e65a0372c9",
+  "pubkey": "20561146bd43a111168d0190c25dd3bdb9feb28ce646490443fc541a7b3c72f2",
+  "created_at": 1796066248,
+  "tags": [
+   [
+    "i",
+    "org.fips.android"
+   ],
+   [
+    "x",
+    "f9b4369a327eab967787a326bcea112f7b88bdea2c2c01f72bdc70b7a95cc2eb"
+   ],
+   [
+    "version",
+    "0.16.0"
+   ],
+   [
+    "url",
+    "https://github.com/fr34aky/fips2go/releases/download/v0.16.0/fips-android-v0.16.0-universal.apk"
+   ],
+   [
+    "url",
+    "https://cdn.zapstore.dev/f9b4369a327eab967787a326bcea112f7b88bdea2c2c01f72bdc70b7a95cc2eb"
+   ],
+   [
+    "m",
+    "application/vnd.android.package-archive"
+   ],
+   [
+    "size",
+    "61888333"
+   ],
+   [
+    "f",
+    "android-arm64-v8a"
+   ],
+   [
+    "f",
+    "android-armeabi-v7a"
+   ],
+   [
+    "f",
+    "android-x86_64"
+   ],
+   [
+    "min_platform_version",
+    "26"
+   ],
+   [
+    "target_platform_version",
+    "34"
+   ],
+   [
+    "filename",
+    "fips-android-v0.16.0-universal.apk"
+   ],
+   [
+    "version_code",
+    "42"
+   ],
+   [
+    "apk_certificate_hash",
+    "aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1"
+   ]
+  ],
+  "content": "",
+  "sig": "5db8d1e2249c84b5240908b59a85db19fa5fc6adfe91146f1219c0a4f2b7aeccd10f21b58d14e814797d11c407729355fbf81f3476967e7d7aeac08aeec904ca"
+ }
+}

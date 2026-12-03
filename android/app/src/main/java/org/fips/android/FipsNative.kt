@@ -174,6 +174,18 @@ object FipsNative {
      */
     external fun findExits(timeoutMs: Int, country: String, lanInterface: String): String
 
+    /**
+     * The newest release the publisher announced on Nostr for a phone of
+     * [abi] running an app signed with the certificate whose SHA-256 (hex)
+     * is [certSha256] (`update.rs`): `{"found": true, "version",
+     * "version_code", "notes", "sha256", "size", "urls": [https…],
+     * "universal"}`, `{"found": false}` or `{"error": "..."}`. Whether it is
+     * newer than this app is the caller's to decide. Needs no running node.
+     * Blocking (usually two seconds after the first relay that answered, up
+     * to about twice [timeoutMs]) — call off the main thread.
+     */
+    external fun updateCheck(abi: String, certSha256: String, timeoutMs: Int): String
+
     /** The most recent node log lines (newline-joined). */
     external fun recentLogs(maxLines: Int): String
 

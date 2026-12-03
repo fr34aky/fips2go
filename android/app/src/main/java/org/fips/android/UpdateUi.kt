@@ -1,6 +1,7 @@
 package org.fips.android
 
 import android.content.Intent
+import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -26,7 +27,7 @@ object UpdateUi {
             .setTitle("Update available: v${update.version}")
             .setMessage(
                 update.notes.lineSequence().take(12).joinToString("\n").trim() +
-                    "\n\nThe download is verified against the release checksum. " +
+                    "\n\n" + checkedAgainst(update) + " " + size(update) +
                     "Installing keeps your identity and settings, but the VPN " +
                     "must be disconnected first."
             )
@@ -35,6 +36,21 @@ object UpdateUi {
             }
             .setNegativeButton("Later", null)
             .show()
+    }
+
+    private fun checkedAgainst(update: Updater.Update): String =
+        when (update.source) {
+            Updater.Source.NOSTR -> "The download is checked against the checksum the publisher signed on Nostr"
+            Updater.Source.GITHUB -> "The download is checked against the release checksum on GitHub"
+        } + ", and against this app's signing key."
+
+    private fun size(update: Updater.Update): String {
+        val mb = update.size?.let { (it + 500_000) / 1_000_000 } ?: return ""
+        return if (update.universal) {
+            "Download: $mb MB, the APK for every kind of phone (no smaller one is announced for this one). "
+        } else {
+            "Download: $mb MB. "
+        }
     }
 
     fun downloadAndInstall(activity: AppCompatActivity, root: View, update: Updater.Update) {
@@ -46,7 +62,8 @@ object UpdateUi {
                 result.fold(
                     onSuccess = { apk -> launchInstall(activity, update, apk) },
                     onFailure = {
-                        Ui.snack(root, "Download failed: ${it.message}", long = true)
+                        Log.i("UpdateUi", "update v${update.version} not offered to the installer: ${it.message}")
+                        Ui.snack(root, "Update failed: ${it.message}", long = true)
                     },
                 )
             }

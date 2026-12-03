@@ -64,8 +64,9 @@ description: |
     session and route; peers are re-pinned within a second, no reconnect.
   - **Diagnostics.** Resolve or ping an npub, inspect live peer sessions, and
     read the node log.
-  - **In-app updates**, verified against the release checksum. Dark theme by
-    default.
+  - **In-app updates**, announced by the publisher on Nostr, each download
+    checked against a release checksum and the app's own signing key. Dark
+    theme by default.
 
   Open source (MIT), no accounts, no telemetry. Requires Android 8.0 or later.
 

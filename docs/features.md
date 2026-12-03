@@ -122,10 +122,17 @@ usable on a device you also use for everything else.
   live peer sessions with byte counts, nearby mDNS sightings, which Nostr
   relays the node is actually connected to, and a log viewer you can expand
   and copy.
-- **In-app updates.** Checks GitHub Releases, downloads the APK matching your
-  device's ABI, verifies it against the release's sha256, and hands it to the
-  system installer — which enforces the release signing key and refuses while
-  the VPN is up. Identity and settings survive.
+- **In-app updates.** Asks Nostr relays first for the release events the
+  publisher signs (the ones Zapstore lists), which name the APK by its
+  SHA-256: a download of that APK is held to it, wherever it comes from.
+  Those events carry only the universal APK for now, so for a newer release
+  the app takes GitHub's smaller APK for your device's ABI, held to the
+  release's `.sha256` there and to the version code the publisher signed,
+  and the universal one from the event when GitHub does not answer. GitHub
+  Releases alone is asked only when no relay has the events. Before the system installer gets it, the app also
+  checks that it is fips2go, the version announced, and signed with the
+  same key as the app already installed; the installer enforces that key
+  too, and refuses while the VPN is up. Identity and settings survive.
 - **Zero-config first run.** A fresh install connects without opening
   Settings: a bootstrap peer and working defaults are seeded on first launch.
   (Android's *Always-on VPN* is deliberately not supported: the app declares
