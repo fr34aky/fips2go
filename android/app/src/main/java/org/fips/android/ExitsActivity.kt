@@ -204,8 +204,8 @@ class ExitsActivity : AppCompatActivity() {
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
             v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
                 "open" -> "Says it is open to anyone"
-                "paid" -> "Paid: anyone it has been paid for. Paying from this phone comes " +
-                    "later; a package's owner can add this phone's npub to it"
+                "paid" -> "Paid: Buy shows its packages and how to pay for one, or a " +
+                    "package's owner can add this phone's npub to theirs"
                 else -> "Allow-list: its operator has to add this phone's npub"
             }
             v.findViewById<TextView>(R.id.found_terms).apply {
