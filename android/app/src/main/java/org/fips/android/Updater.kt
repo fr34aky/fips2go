@@ -210,13 +210,52 @@ object Updater {
             fetchOne(context, fallback, said)
         }
 
+    /**
+     * Deletes the downloads kept in the cache that will not be installed:
+     * the APK an update was installed from (25 MB; the universal one, 62),
+     * which otherwise stays until the next update is fetched, and whatever
+     * a download cut short left behind. A complete APK of this app with a
+     * higher version code is kept for [KEEP_MS], for an offer put off with
+     * "Later". Local files only, for app start, off the main thread; one at
+     * a time with [fetch], so no download is under way meanwhile and a part
+     * file is always a leftover.
+     */
+    @Synchronized
+    fun forgetInstalled(context: Context) {
+        val files = File(context.cacheDir, UPDATES_DIR).listFiles() ?: return
+        val own = own(context).versionCode
+        val now = System.currentTimeMillis()
+        for (file in files) {
+            val why = when {
+                !file.name.endsWith(".apk") -> "not a finished download"
+                now - file.lastModified() > KEEP_MS -> "kept 30 days and not installed"
+                else -> {
+                    val code = context.packageManager.getPackageArchiveInfo(file.path, 0)
+                        ?.takeIf { it.packageName == context.packageName }
+                        ?.let { PackageInfoCompat.getLongVersionCode(it) }
+                    when {
+                        code == null -> "not a complete APK of this app"
+                        code <= own -> "not newer than this app"
+                        else -> null
+                    }
+                }
+            }
+            if (why != null && file.delete()) Log.i(TAG, "deleted ${file.name}: $why")
+        }
+    }
+
+    /** How long a download put off with "Later" is kept. */
+    private const val KEEP_MS = 30L * 24 * 60 * 60 * 1000
+
+    private const val UPDATES_DIR = "updates"
+
     private fun fetchOne(context: Context, update: Update, said: (String) -> Unit): File {
         // The version names the cached file; the shim allows no other
         // characters, and a GitHub tag gets no more.
         if (!update.version.matches(Regex("[0-9A-Za-z.+-]{1,64}"))) {
             throw IllegalStateException("odd version name ${update.version}")
         }
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val dir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
         // One file per version; stale versions are cleaned out.
         val apk = File(dir, "fips-android-v${update.version}.apk")
         dir.listFiles()?.filter { it != apk }?.forEach { it.delete() }
