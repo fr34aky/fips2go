@@ -96,6 +96,9 @@ class TroubleshootFragment : Fragment() {
         view.findViewById<MaterialButton>(R.id.check_update).setOnClickListener {
             checkForUpdate(view, pkg.versionName ?: "0")
         }
+        view.findViewById<MaterialButton>(R.id.share_app).setOnClickListener {
+            ShareApp.start(requireActivity() as AppCompatActivity)
+        }
     }
 
     /**

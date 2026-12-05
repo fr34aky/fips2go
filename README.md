@@ -23,6 +23,11 @@ Release signing
 certificate, SHA-256:
 `aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1`
 
+A phone that has fips2go passes it on with no internet: Diagnostics →
+*Share app* sends the installed APK through Android's share sheet (Quick
+Share, Bluetooth, LocalSend, …) and shows its SHA-256 and signing
+certificate, to compare with the release's.
+
 A fresh install connects with no setup.
 
 ## What it does

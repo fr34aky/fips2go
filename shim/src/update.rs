@@ -695,6 +695,16 @@ mod tests {
         assert_eq!(PublicKey::from_bech32(npub).unwrap(), publisher());
     }
 
+    /// The app's Share app names a release by this certificate, and the
+    /// README gives it for checking an install: one key, said three times.
+    #[test]
+    fn the_app_and_the_readme_name_the_release_cert() {
+        let app = include_str!("../../android/app/src/main/java/org/fips/android/ShareApp.kt");
+        let readme = include_str!("../../README.md");
+        assert!(app.contains(&format!("\"{RELEASE_CERT}\"")), "ShareApp.RELEASE_CERT");
+        assert!(readme.contains(RELEASE_CERT), "README.md");
+    }
+
     #[test]
     fn reads_the_release_zsp_published() {
         let (release, asset) = vector();
