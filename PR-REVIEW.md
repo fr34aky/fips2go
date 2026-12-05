@@ -84,10 +84,11 @@ Do this before reading a single diff hunk.
    this device.
 
 6. **The inbound firewall still default-denies.** `filter.rs` permits only
-   replies to outbound-initiated flows, ICMPv6, and an explicit port
-   allowlist. A change that lets an unsolicited packet reach a covered app
-   re-exposes every listening port on the phone. The flow table must stay
-   bounded and idle-expiring.
+   replies to outbound-initiated flows, an explicit port allowlist, and of
+   ICMPv6 echo requests, echo replies to a ping an app sent and errors
+   quoting a packet this phone sent on a recorded flow. A change that lets
+   an unsolicited packet reach a covered app re-exposes every listening port
+   on the phone. The flow table must stay bounded and idle-expiring.
 
 7. **The identity is not widened.** The nsec is sealed by a non-exportable
    Keystore key. Flag anything that logs it, writes it in plaintext, puts it in

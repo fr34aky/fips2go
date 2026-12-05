@@ -247,6 +247,14 @@ impl Pump {
                                 {
                                     let (proto, port, src) =
                                         crate::filter::InboundFilter::describe(&pkt);
+                                    let Some(port) = port else {
+                                        // ICMPv6 about no flow of ours,
+                                        // neighbour discovery, extension
+                                        // headers, a truncated header: no
+                                        // port a setting could allow.
+                                        tracing::trace!(proto, src = %src, "inbound firewall: dropped a mesh packet with no port to allow");
+                                        continue;
+                                    };
                                     if logged_ports.len() < 64 && logged_ports.insert(port) {
                                         tracing::info!(
                                             proto, port, src = %src,

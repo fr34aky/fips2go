@@ -153,9 +153,11 @@ Everything crosses JNI as JSON strings.
 ## Things that would be serious in this codebase
 
 - **Inbound firewall bypass.** `filter.rs` default-denies new inbound flows and
-  permits only replies to outbound-initiated flows, ICMPv6, and an explicit
-  port allowlist. Any path that lets an unsolicited packet reach a covered app
-  re-exposes every listening port on the phone to the whole mesh.
+  permits only replies to outbound-initiated flows, an explicit port
+  allowlist, and of ICMPv6 echo requests, echo replies to a ping an app sent
+  and errors quoting a packet this phone sent on a recorded flow. Any path
+  that lets an unsolicited packet reach a covered app re-exposes every
+  listening port on the phone to the whole mesh.
 - **Flow-table abuse.** The 4-tuple table is bounded and idle-expiring; look
   for unbounded growth, or a remote party being able to forge a state entry.
   The same applies to the exit's table in `exit.rs`: only outbound packets

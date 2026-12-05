@@ -75,8 +75,9 @@ usable on a device you also use for everything else.
   public address, which the exit looks up and keeps blocked as it changes.
 - **Default-deny inbound firewall.** Any authorized node on the mesh can
   otherwise reach any port your selected apps listen on, as if you had joined
-  a shared LAN. Only replies to connections the phone opened, ICMPv6, and an
-  explicit port allowlist get through; blocked ports show up in the log.
+  a shared LAN. Only replies to connections the phone opened (the network's
+  error messages about them included), pings, and an explicit port allowlist
+  get through; blocked ports show up in the log.
 - **Identity sealed by the Android Keystore, with backup and restore.** The
   node's secret key is encrypted with a non-exportable Keystore key. Overview
   can reveal it for backup (clipboard flagged sensitive) and take it back
