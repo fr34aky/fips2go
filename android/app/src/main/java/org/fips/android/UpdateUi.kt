@@ -15,9 +15,11 @@ import kotlin.concurrent.thread
  * offer dialog → verified download → hand-off to the system installer.
  *
  * Downloading is fine while connected (the app itself is not routed through
- * the tunnel), but the install is only launched with the VPN down —
- * replacing the app kills the service mid-tunnel and can leak netd routing
- * state otherwise.
+ * the tunnel), and from a mirror on the mesh it needs the connection, but
+ * the install is only launched with the VPN down — replacing the app kills
+ * the service mid-tunnel and can leak netd routing state otherwise. So a
+ * download that is ready while connected offers to disconnect, waits until
+ * the tunnel is closed, and installs then.
  */
 object UpdateUi {
 
@@ -53,10 +55,19 @@ object UpdateUi {
         }
     }
 
-    fun downloadAndInstall(activity: AppCompatActivity, root: View, update: Updater.Update) {
+    fun downloadAndInstall(activity: AppCompatActivity, given: View, update: Updater.Update) {
+        // A download from a mirror can take minutes, in which the fragment
+        // that asked may be replaced: the activity's container outlives it.
+        val root = anchor(activity, given)
         Ui.snack(root, "Downloading v${update.version}…")
         thread {
-            val result = runCatching { Updater.fetch(activity.applicationContext, update) }
+            val result = runCatching {
+                Updater.fetch(activity.applicationContext, update) { said ->
+                    activity.runOnUiThread {
+                        if (!activity.isFinishing && !activity.isDestroyed) Ui.snack(root, said, long = true)
+                    }
+                }
+            }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 result.fold(
@@ -71,15 +82,19 @@ object UpdateUi {
     }
 
     private fun launchInstall(activity: AppCompatActivity, update: Updater.Update, apk: File) {
-        if (FipsNative.isRunning()) {
+        if (connected()) {
             MaterialAlertDialogBuilder(activity)
                 .setTitle("Disconnect first")
                 .setMessage(
-                    "v${update.version} is downloaded and verified. Disconnect " +
-                        "the VPN, then check for updates again to install " +
-                        "(the download is kept)."
+                    "v${update.version} is downloaded and verified. The VPN " +
+                        "must be down while the app is replaced: disconnect " +
+                        "now and install, or later check for updates again " +
+                        "once disconnected (the download is kept)."
                 )
-                .setPositiveButton("OK", null)
+                .setPositiveButton("Disconnect and install") { _, _ ->
+                    disconnectThenInstall(activity, update, apk)
+                }
+                .setNegativeButton("Later", null)
                 .show()
             return
         }
@@ -91,5 +106,54 @@ object UpdateUi {
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         )
+    }
+
+    /** Where messages go: the activity's fragment container, else [given]. */
+    private fun anchor(activity: AppCompatActivity, given: View): View =
+        activity.findViewById(R.id.fragment_container) ?: given
+
+    /**
+     * A tunnel is up, coming up (a Connect tapped that the service has not
+     * picked up yet included), or still being torn down.
+     */
+    private fun connected(): Boolean =
+        FipsNative.isRunning() || FipsVpnService.tunnelActive || FipsVpnService.tearingDown ||
+            MainActivity.isConnecting()
+
+    /** Longest wait for a Disconnect to close the tunnel (a few seconds on a phone). */
+    private const val DISCONNECT_WAIT_MS = 30_000L
+
+    /**
+     * Disconnect, wait until the engine is stopped and the tunnel closed,
+     * then hand [apk] (already verified) to the installer. A connect made
+     * meanwhile cancels the install.
+     */
+    private fun disconnectThenInstall(activity: AppCompatActivity, update: Updater.Update, apk: File) {
+        val root = anchor(activity, activity.window.decorView)
+        // Through the activity where it is ours, so Overview stops showing a
+        // connect in progress too.
+        (activity as? MainActivity)?.disconnect() ?: activity.startService(
+            Intent(activity, FipsVpnService::class.java).setAction(FipsVpnService.ACTION_DISCONNECT)
+        )
+        Ui.snack(root, "Disconnecting to install v${update.version}…")
+        thread(name = "fips-update-install") {
+            val until = System.currentTimeMillis() + DISCONNECT_WAIT_MS
+            // The service takes the intent up asynchronously: until it has,
+            // tunnelActive is still true and the wait is simply longer.
+            while (connected() && System.currentTimeMillis() < until) Thread.sleep(250)
+            val down = !connected()
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                if (down) {
+                    launchInstall(activity, update, apk)
+                } else {
+                    Ui.snack(
+                        root,
+                        "Still connected — check for updates again once disconnected to install v${update.version}",
+                        long = true,
+                    )
+                }
+            }
+        }
     }
 }

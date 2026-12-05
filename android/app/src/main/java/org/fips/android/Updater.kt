@@ -18,9 +18,13 @@ import java.security.MessageDigest
  *
  * Which release is the newest, and which file is that release, is asked
  * first of Nostr: the publisher's signed release events (`update.rs`, via
- * [FipsNative.updateCheck]), which name the APK by its SHA-256. Any copy
- * with that hash is that file, so it is downloaded from whichever place the
- * event names answers, and none of them has to be trusted. GitHub
+ * [FipsNative.updateCheck]; while connected, of the mesh relays in Settings
+ * too), which name the APK by its SHA-256. Any copy with that hash is that
+ * file, so it is downloaded from whichever place the event names answers,
+ * and where none does, from a mirror on the mesh that holds a copy under
+ * that hash ([ConfigStore.updateMirrors]); none of them has to be trusted.
+ * Without internet, a connected phone thus finds and fetches an update
+ * over the mesh alone. GitHub
  * Releases is asked where Nostr gave nothing (no relay reached, or no
  * release for this app's signing key on them), and, for as long as Nostr
  * announces only the universal APK (`zsp` publishes one file a release),
@@ -48,6 +52,12 @@ object Updater {
     /** No APK of this app is near this (`update::MAX_APK_BYTES`). */
     private const val MAX_APK_BYTES = 200L * 1024 * 1024
 
+    /**
+     * How long a mirror on the mesh may send nothing before it is given up.
+     * In all it may take hours (`update::mirror_cap`): a mesh path can be slow.
+     */
+    private const val MIRROR_STALL_MS = 30_000
+
     /** Where the checksum the download is held to comes from. */
     enum class Source { NOSTR, GITHUB }
 
@@ -66,6 +76,12 @@ object Updater {
         val source: Source,
         /** The APK carries every ABI: Nostr announced no smaller one for this phone. */
         val universal: Boolean = false,
+        /**
+         * What to fetch if this cannot be: the universal APK Nostr announced,
+         * behind GitHub's smaller one of the same release. Its size and hash
+         * are signed, so mirrors on the mesh can serve it too.
+         */
+        val fallback: Update? = null,
     )
 
     /** What this app is: what an update must be newer than and signed as. */
@@ -114,7 +130,7 @@ object Updater {
         // of its size, and the version code the publisher signed still holds.
         val perAbi = runCatching { github(own.versionName, abi) }.getOrNull()
         if (perAbi != null && perAbi.version == announced.version) {
-            return perAbi.copy(versionCode = announced.versionCode)
+            return perAbi.copy(versionCode = announced.versionCode, fallback = announced)
         }
         return announced
     }
@@ -180,9 +196,21 @@ object Updater {
      * One at a time: the startup check's offer and Diagnostics' button can
      * both be taken, and the two would write and delete the same file. The
      * second waits, then finds the first one's verified download.
+     *
+     * [said] hears where the download goes on to, for the screen: a mirror
+     * on the mesh can take minutes.
      */
     @Synchronized
-    fun fetch(context: Context, update: Update): File {
+    fun fetch(context: Context, update: Update, said: (String) -> Unit = {}): File =
+        try {
+            fetchOne(context, update, said)
+        } catch (e: Exception) {
+            val fallback = update.fallback ?: throw e
+            Log.i(TAG, "v${update.version} for this ABI not fetched (${e.message}); the universal APK then")
+            fetchOne(context, fallback, said)
+        }
+
+    private fun fetchOne(context: Context, update: Update, said: (String) -> Unit): File {
         // The version names the cached file; the shim allows no other
         // characters, and a GitHub tag gets no more.
         if (!update.version.matches(Regex("[0-9A-Za-z.+-]{1,64}"))) {
@@ -228,6 +256,9 @@ object Updater {
                 }
             }
             if (!apk.exists()) {
+                failure = fromMirrors(context, update, expected, apk, failure, said) ?: failure
+            }
+            if (!apk.exists()) {
                 throw failure ?: IllegalStateException("release v${update.version} names no download")
             }
         }
@@ -238,6 +269,57 @@ object Updater {
             throw e
         }
         return apk
+    }
+
+    /**
+     * The file [expected] names, from the mirrors on the mesh in Settings,
+     * into [apk]: null once it is there or where no mirror was asked, else
+     * why not. Only while connected (the mirrors are reached through the
+     * node) and where the size is known, which a mirror is held to; the shim
+     * moves the file into place only once it has that size and hash, and it
+     * is checked here again. [before]: why the URLs gave nothing.
+     */
+    private fun fromMirrors(
+        context: Context, update: Update, expected: String, apk: File, before: Exception?,
+        said: (String) -> Unit,
+    ): Exception? {
+        val mirrors = ConfigStore.updateMirrors(context)
+        val size = update.size
+        if (mirrors.isEmpty() || size == null) return null
+        if (!FipsNative.isRunning()) {
+            // What went wrong stays the news; the mirrors are the way round it.
+            val why = before?.message ?: "release v${update.version} names no download"
+            return IllegalStateException("$why (connect to fetch it from a mirror on the mesh)")
+        }
+        var failure: Exception? = null
+        for (mirror in mirrors) {
+            val name = mirrorName(mirror)
+            said("Downloading v${update.version} over the mesh from $name…")
+            try {
+                val json = JSONObject(
+                    FipsNative.updateFromMirror(mirror, expected, size, apk.path, MIRROR_STALL_MS)
+                )
+                json.optString("error").takeIf { it.isNotEmpty() }?.let {
+                    throw IllegalStateException("$name: $it")
+                }
+                if (apk.length() != size || sha256(apk) != expected) {
+                    throw IllegalStateException("checksum mismatch from $name — refusing to install")
+                }
+                Log.i(TAG, "v${update.version} downloaded from $name")
+                return null
+            } catch (e: Exception) {
+                Log.i(TAG, "download from mirror $name failed: ${e.message}")
+                apk.delete()
+                failure = e
+            }
+        }
+        return failure
+    }
+
+    /** A mirror as the screen names it: its npub, shortened. */
+    private fun mirrorName(mirror: String): String {
+        val npub = mirror.removePrefix("http://").substringBefore('.')
+        return "${npub.take(9)}…${npub.takeLast(4)}"
     }
 
     /**

@@ -77,4 +77,16 @@ What was checked on a device or in tests, measured, and what is known not to wor
   SHA-256; both installed 0.16.0. A debug-signed build found nothing on
   Nostr, fell back to GitHub, and refused the release APK as signed with
   another key. Not tried: Android 8 and 9, where an archive's signers are
-  read another way.
+  read another way. Updates over the mesh were verified the same way
+  (2026-12-05), with a 0.15.99 build that asked no public relay, no GitHub,
+  and whose announced URLs could not be reached: connected, it read 0.16.0
+  from the default relay on the mesh alone, downloaded the 62 MB universal
+  APK from a mirror served on a workstation's fips address three hops away
+  in about 35 s, held it to the signed size and hash, and *Disconnect and
+  install* stopped the node before handing it to the installer, which
+  installed 0.16.0. A second build, asking the public relays and GitHub as
+  shipped but with every download URL unreachable, went from GitHub's
+  x86_64 APK to the universal one the release signed, fetched that from
+  the mirror (about 37 s) and installed it the same way; disconnected, it
+  said why the download failed and that connecting reaches the mirror.
+  Not tried: a phone, a mirror that stalls, or one behind a Bluetooth link.

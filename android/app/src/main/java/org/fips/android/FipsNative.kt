@@ -180,11 +180,27 @@ object FipsNative {
      * is [certSha256] (`update.rs`): `{"found": true, "version",
      * "version_code", "notes", "sha256", "size", "urls": [https…],
      * "universal"}`, `{"found": false}` or `{"error": "..."}`. Whether it is
-     * newer than this app is the caller's to decide. Needs no running node.
-     * Blocking (usually two seconds after the first relay that answered, up
-     * to about twice [timeoutMs]) — call off the main thread.
+     * newer than this app is the caller's to decide. Asks the public relays,
+     * and while the node runs the mesh relays from Settings too, which also
+     * answer without internet. Blocking (usually two seconds after the
+     * first relay that answered, up to about twice [timeoutMs]) — call off
+     * the main thread.
      */
     external fun updateCheck(abi: String, certSha256: String, timeoutMs: Int): String
+
+    /**
+     * The file of [size] bytes whose SHA-256 (hex) is [sha256] from [mirror]
+     * (`http://<npub>.fips[:port][/path]`, `update.rs`) over the mesh, into
+     * [dest]: written beside it first and moved there only once it is that
+     * long with that hash. `{"ok": true}` or `{"error": "...",
+     * "unreachable": <bool>, "restarted": <bool>}`. Needs the running node.
+     * Blocking for as long as the file takes — given up after [stallMs] with
+     * nothing arriving, or past a cap that grows with [size] (4 KiB/s at the
+     * slowest, `update::mirror_cap`) — call off the main thread.
+     */
+    external fun updateFromMirror(
+        mirror: String, sha256: String, size: Long, dest: String, stallMs: Int,
+    ): String
 
     /** The most recent node log lines (newline-joined). */
     external fun recentLogs(maxLines: Int): String

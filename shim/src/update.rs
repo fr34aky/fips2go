@@ -25,14 +25,26 @@
 //! room of its own, and the highest version code that any of them sends in
 //! time wins ([`GRACE`]).
 //!
+//! Without the internet, both halves come over the mesh instead. While the
+//! node runs, the relays on the mesh named in Settings (the engine's
+//! `update_check_json`) are asked beside the public ones: the same signed
+//! events, which RELEASING.md, step 7, sends there too. And a file named
+//! by its hash can come from a mirror on the mesh ([`from_mirror`]): a
+//! node that serves files under their SHA-256, as a Blossom server does.
+//!
 //! Kotlin's `Updater` asks this first and GitHub only when nothing is found
 //! here. It also checks the downloaded APK: package, version code, signer.
 
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
+use nostr_sdk::hashes::{Hash, HashEngine, sha256};
 use nostr_sdk::prelude::*;
 use serde::Serialize;
+
+use crate::meshhttp::{FetchError, MeshLink, Patience};
 
 /// The app id every release and asset carries (`i`), and the `d` of a
 /// release before its `@<version>`.
@@ -281,11 +293,11 @@ const GRACE: Duration = Duration::from_secs(2);
 /// release, or about twice `timeout`. A relay slower than that by more than
 /// [`GRACE`] is not waited for, so "the highest version any relay has" is
 /// of the relays that answered in time.
-async fn fetch(urls: &[&str], publisher: PublicKey, timeout: Duration) -> Vec<Event> {
+async fn fetch(urls: &[String], publisher: PublicKey, timeout: Duration) -> Vec<Event> {
     let client = Client::default();
     let mut added = Vec::new();
     for url in urls {
-        match client.add_relay(*url).await {
+        match client.add_relay(url.as_str()).await {
             Ok(_) => added.push(url.to_string()),
             Err(e) => tracing::debug!(error = %e, "relay not asked for updates"),
         }
@@ -410,13 +422,14 @@ async fn read(
 }
 
 /// The newest release for a phone of `abi` running an app signed with the
-/// certificate whose SHA-256 is `cert`, from [`RELAYS`]: `{"found": true,
+/// certificate whose SHA-256 is `cert`, from [`RELAYS`] and the relays at
+/// `mesh_relays` (loopback URLs of relays on the mesh, which the caller
+/// keeps listening while this runs; none without a running node): `{"found": true,
 /// ...}` with the fields of [`Found`], `{"found": false}`, or `{"error":
 /// "..."}`. Whether it is newer than what runs is the caller's to decide.
 /// Blocking, up to about twice `timeout`, usually [`GRACE`] after the
-/// first relay that answered; call off the UI thread. Needs no
-/// running node.
-pub fn check_json(abi: &str, cert: &str, timeout: Duration) -> String {
+/// first relay that answered; call off the UI thread.
+pub fn check_json(abi: &str, cert: &str, timeout: Duration, mesh_relays: &[String]) -> String {
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
     if abi.is_empty()
         || !abi
@@ -439,9 +452,12 @@ pub fn check_json(abi: &str, cert: &str, timeout: Duration) -> String {
         Ok(rt) => rt,
         Err(e) => return error(format!("runtime: {e}")),
     };
-    let events = rt.block_on(fetch(&RELAYS, publisher, timeout));
+    let mut urls: Vec<String> = RELAYS.iter().map(|url| url.to_string()).collect();
+    urls.extend(mesh_relays.iter().cloned());
+    let events = rt.block_on(fetch(&urls, publisher, timeout));
     let found = select(&events, &publisher, abi, cert);
     tracing::info!(
+        mesh_relays = mesh_relays.len(),
         events = events.len(),
         version = found.as_ref().map(|f| f.version.as_str()).unwrap_or("-"),
         "checked for updates on Nostr"
@@ -454,6 +470,153 @@ pub fn check_json(abi: &str, cert: &str, timeout: Duration) -> String {
         }
         None => serde_json::json!({ "found": false }).to_string(),
     }
+}
+
+/// How many mirrors a phone asks at most: Settings keeps no more.
+pub const MAX_MIRRORS: usize = 8;
+
+/// The slowest a mirror may send on average, in bytes a second: what sets
+/// how long a download from it may take in all ([`mirror_cap`]). A
+/// Bluetooth link or a long mesh path is slow, and a cut-off download is
+/// begun again from nothing, so this is set low; a mirror that sends
+/// nothing at all is given up much sooner, by the caller's `stall`.
+const MIRROR_MIN_RATE: u64 = 4 * 1024;
+
+/// How long a download of `size` bytes from a mirror may take in all: at
+/// [`MIRROR_MIN_RATE`], and never less than ten minutes (62 MB: 4 h 12 min).
+fn mirror_cap(size: u64) -> Duration {
+    Duration::from_secs((size / MIRROR_MIN_RATE).max(600))
+}
+
+/// A mirror on the mesh: `http://<npub>.fips[:port][/path]`, which serves a
+/// file at `<path>/<its SHA-256 in hex>` — Blossom's `GET /<sha256>`
+/// (BUD-01), or any web server over a directory of files named by their
+/// hash (`mirror/update-mirror.sh` keeps one). Its npub, port and path
+/// (empty, or beginning with `/` and not ending with one). No `https`: the
+/// mesh is already encrypted and authenticated to the npub, and the file is
+/// held to its hash anyway.
+pub fn parse_mirror(url: &str) -> Option<(pubdom_core::Npub, u16, String)> {
+    let rest = url.strip_prefix("http://")?;
+    let (hostport, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], rest[i..].trim_end_matches('/').to_string()),
+        None => (rest, String::new()),
+    };
+    if !path
+        .bytes()
+        .all(|b| b.is_ascii_graphic() && !matches!(b, b'?' | b'#'))
+    {
+        return None;
+    }
+    let (host, port) = match hostport.rsplit_once(':') {
+        Some((h, p)) => (h, p.parse::<u16>().ok().filter(|p| *p != 0)?),
+        None => (hostport, 80),
+    };
+    let npub = host.to_ascii_lowercase().strip_suffix(".fips")?.to_string();
+    Some((pubdom_core::Npub::parse(&npub).ok()?, port, path))
+}
+
+/// A writer that hashes what goes through it.
+struct Hashing<W> {
+    engine: sha256::HashEngine,
+    out: W,
+}
+
+impl<W: Write> Write for Hashing<W> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let n = self.out.write(buf)?;
+        self.engine.input(&buf[..n]);
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.out.flush()
+    }
+}
+
+/// Whether what a mirror sent, `got` with the SHA-256 `hash`, is the file
+/// of `size` bytes whose SHA-256 is `sha256`.
+fn verdict(
+    got: &crate::meshhttp::Downloaded,
+    hash: &str,
+    size: u64,
+    sha256: &str,
+) -> Result<(), FetchError> {
+    match got.status {
+        200 if got.bytes != size => Err(FetchError::other(format!(
+            "the mirror sent {} bytes, not {size}",
+            got.bytes
+        ))),
+        200 if hash != sha256 => Err(FetchError::other(
+            "the mirror sent another file (its hash differs)",
+        )),
+        200 => Ok(()),
+        404 => Err(FetchError::other("the mirror does not hold this file")),
+        status => Err(FetchError::other(format!("the mirror answered {status}"))),
+    }
+}
+
+/// Where a download from a mirror is written until it holds.
+fn part_of(dest: &Path) -> PathBuf {
+    let mut name = dest.as_os_str().to_owned();
+    name.push(".part");
+    PathBuf::from(name)
+}
+
+/// The file of `size` bytes whose SHA-256 is `sha256`, from the mirror at
+/// `mirror` over the mesh, into `dest`. It is written beside it first
+/// (`<dest>.part`) and moved there only once it is that long and has that
+/// hash, so nothing else ever lies at `dest`; a mirror cannot send more.
+/// `stall`: how long the mirror may send nothing before it is given up; in
+/// all it has [`mirror_cap`]. The mirror learns that this node fetches that
+/// file. Blocking.
+pub fn from_mirror(
+    link: &MeshLink,
+    mirror: &str,
+    sha256: &str,
+    size: u64,
+    dest: &Path,
+    stall: Duration,
+) -> Result<(), FetchError> {
+    let (npub, port, path) = parse_mirror(mirror)
+        .ok_or_else(|| FetchError::other(format!("not a mirror on the mesh: {mirror}")))?;
+    if !is_sha256(sha256) {
+        return Err(FetchError::other("not a SHA-256"));
+    }
+    let sha256 = sha256.to_ascii_lowercase();
+    if size == 0 || size > MAX_APK_BYTES {
+        return Err(FetchError::other(format!("no APK is {size} bytes")));
+    }
+    let part = part_of(dest);
+    let file = std::fs::File::create(&part)
+        .map_err(|e| FetchError::other(format!("{}: {e}", part.display())))?;
+    let mut out = Hashing {
+        engine: sha256::Hash::engine(),
+        out: std::io::BufWriter::with_capacity(256 * 1024, file),
+    };
+    let got = crate::meshhttp::download(
+        link,
+        &npub.to_string(),
+        (npub.fips_address(), port),
+        &format!("{path}/{sha256}"),
+        &[("Accept".into(), "*/*".into())],
+        &mut out,
+        size,
+        Patience {
+            cap: Instant::now() + mirror_cap(size),
+            stall: Some(stall),
+        },
+    );
+    let hash = sha256::Hash::from_engine(out.engine.clone()).to_string();
+    drop(out);
+    let held = got.and_then(|got| verdict(&got, &hash, size, &sha256));
+    let held = held.and_then(|()| {
+        std::fs::rename(&part, dest)
+            .map_err(|e| FetchError::other(format!("{}: {e}", dest.display())))
+    });
+    if held.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    held
 }
 
 #[cfg(test)]
@@ -742,11 +905,12 @@ mod tests {
             "arm64/../x",
             RELEASE_CERT,
             Duration::from_secs(1),
+            &[],
         ))
         .unwrap();
         assert!(json["error"].is_string());
         let json: serde_json::Value =
-            serde_json::from_str(&check_json("arm64-v8a", "abc", Duration::from_secs(1))).unwrap();
+            serde_json::from_str(&check_json("arm64-v8a", "abc", Duration::from_secs(1), &[])).unwrap();
         assert!(json["error"].is_string());
     }
 
@@ -755,10 +919,64 @@ mod tests {
     #[test]
     #[ignore]
     fn finds_a_release_on_the_relays() {
-        let json = check_json("arm64-v8a", RELEASE_CERT, Duration::from_secs(10));
+        let json = check_json("arm64-v8a", RELEASE_CERT, Duration::from_secs(10), &[]);
         println!("{json}");
         let json: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(json["found"], true);
         assert!(json["version_code"].as_u64().unwrap() >= 42);
+    }
+
+    /// A mirror is an npub's node over plain HTTP, on a port and under a
+    /// path of its own; nothing else is one.
+    #[test]
+    fn a_mirror_is_an_npub_over_http() {
+        let npub = "npub1yptpz34agws3z95dqxgvyhwnhkulav5vueryjpzrl32p57euwteqwha52w";
+        let read = |url: &str| parse_mirror(url).map(|(n, port, path)| (n.to_string(), port, path));
+        assert_eq!(read(&format!("http://{npub}.fips")), Some((npub.into(), 80, String::new())));
+        assert_eq!(
+            read(&format!("http://{}.FIPS:8080/apk/", npub.to_uppercase())),
+            Some((npub.into(), 8080, "/apk".into()))
+        );
+        for odd in [
+            format!("https://{npub}.fips"),
+            format!("ws://{npub}.fips"),
+            format!("http://{npub}"),
+            format!("http://{npub}.fips:0"),
+            format!("http://{npub}.fips:x"),
+            format!("http://{npub}.fips/a b"),
+            format!("http://{npub}.fips/a?b"),
+            "http://npub1nothing.fips".into(),
+            "http://example.org".into(),
+        ] {
+            assert_eq!(read(&odd), None, "{odd}");
+        }
+    }
+
+    /// The writer's hash is the file's (a known vector), and a mirror's
+    /// answer holds only as that file, whole.
+    #[test]
+    fn a_mirrors_file_holds_only_as_the_file_named() {
+        let mut out = Hashing {
+            engine: sha256::Hash::engine(),
+            out: Vec::new(),
+        };
+        out.write_all(b"ab").unwrap();
+        out.write_all(b"c").unwrap();
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(sha256::Hash::from_engine(out.engine.clone()).to_string(), abc);
+        assert_eq!(out.out, b"abc");
+
+        let got = |status, bytes| crate::meshhttp::Downloaded { status, bytes };
+        assert!(verdict(&got(200, 3), abc, 3, abc).is_ok());
+        let refused = |status, bytes, hash: &str| verdict(&got(status, bytes), hash, 3, abc).unwrap_err().message;
+        assert!(refused(200, 2, abc).contains("2 bytes, not 3"));
+        assert!(refused(200, 3, &"e".repeat(64)).contains("another file"));
+        assert!(refused(404, 0, "").contains("does not hold"));
+        assert!(refused(503, 0, "").contains("503"));
+
+        assert_eq!(part_of(Path::new("/c/u/v1.apk")), PathBuf::from("/c/u/v1.apk.part"));
+        // A slow path is given hours for a universal APK, not a cut-off.
+        assert!(mirror_cap(61_888_333) > Duration::from_secs(4 * 3600));
+        assert_eq!(mirror_cap(1), Duration::from_secs(600));
     }
 }

@@ -129,10 +129,16 @@ usable on a device you also use for everything else.
   the app takes GitHub's smaller APK for your device's ABI, held to the
   release's `.sha256` there and to the version code the publisher signed,
   and the universal one from the event when GitHub does not answer. GitHub
-  Releases alone is asked only when no relay has the events. Before the system installer gets it, the app also
+  Releases alone is asked only when no relay has the events. **Without
+  internet** a connected phone still updates: the relays on the mesh in
+  Settings are asked for the same signed events, and the APK comes from a
+  mirror on the mesh (Settings → *Update mirrors on the mesh*; a node
+  running `mirror/update-mirror.sh`) by its signed SHA-256 — 62 MB in
+  about 35 s on the emulator test. Before the system installer gets it, the app also
   checks that it is fips2go, the version announced, and signed with the
   same key as the app already installed; the installer enforces that key
-  too, and refuses while the VPN is up. Identity and settings survive.
+  too, and refuses while the VPN is up, so a download that is ready while
+  connected offers *Disconnect and install*. Identity and settings survive.
 - **Zero-config first run.** A fresh install connects without opening
   Settings: a bootstrap peer and working defaults are seeded on first launch.
   (Android's *Always-on VPN* is deliberately not supported: the app declares

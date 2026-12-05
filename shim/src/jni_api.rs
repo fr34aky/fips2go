@@ -475,9 +475,10 @@ pub extern "system" fn Java_org_fips_android_FipsNative_findExits(
 }
 
 /// `updateCheck(abi, certSha256, timeoutMs)` → JSON, see
-/// [`crate::update::check_json`]: the newest release the publisher
-/// announced on Nostr for this phone. Needs no running node. Blocking (up
-/// to about twice the timeout); call off the main thread.
+/// [`crate::engine::update_check_json`]: the newest release the publisher
+/// announced on Nostr for this phone, from the public relays and, while the
+/// node runs, the relays on the mesh. Blocking (up to about twice the
+/// timeout); call off the main thread.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_fips_android_FipsNative_updateCheck(
     mut env: JNIEnv,
@@ -489,8 +490,36 @@ pub extern "system" fn Java_org_fips_android_FipsNative_updateCheck(
     let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 30_000) as u64);
     let abi = from_jstring(&mut env, &abi);
     let cert = from_jstring(&mut env, &cert_sha256);
-    let json = std::panic::catch_unwind(|| crate::update::check_json(&abi, &cert, timeout))
+    let json = std::panic::catch_unwind(|| crate::engine::update_check_json(&abi, &cert, timeout))
         .unwrap_or_else(|_| serde_json::json!({ "error": "panic in updateCheck" }).to_string());
+    to_jstring(&env, &json)
+}
+
+/// `updateFromMirror(mirror, sha256, size, dest, stallMs)` → JSON, see
+/// [`crate::engine::update_mirror_json`]: the file of that hash and size
+/// from a mirror on the mesh, into `dest` once it holds. Needs the running
+/// node. Blocking (as long as the file takes, up to a cap that grows with
+/// its size, `update::mirror_cap`; given up after `stallMs` of silence);
+/// call off the main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_updateFromMirror(
+    mut env: JNIEnv,
+    _class: JClass,
+    mirror: JString,
+    sha256: JString,
+    size: jlong,
+    dest: JString,
+    stall_ms: jint,
+) -> jstring {
+    let stall = std::time::Duration::from_millis(stall_ms.clamp(1000, 300_000) as u64);
+    let mirror = from_jstring(&mut env, &mirror);
+    let sha256 = from_jstring(&mut env, &sha256);
+    let dest = from_jstring(&mut env, &dest);
+    let size = u64::try_from(size).unwrap_or(0);
+    let json = std::panic::catch_unwind(|| {
+        crate::engine::update_mirror_json(&mirror, &sha256, size, &dest, stall)
+    })
+    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in updateFromMirror" }).to_string());
     to_jstring(&env, &json)
 }
 

@@ -119,6 +119,15 @@ class FipsVpnService : VpnService() {
          */
         @Volatile var tunnelActive: Boolean = false
             private set
+
+        /**
+         * UI-visible: a Disconnect is still stopping the engine and closing
+         * the tunnel ([shutdown] to [finishShutdown]). What the updater waits
+         * out before it hands an APK to the installer, since replacing the
+         * app with a tunnel open can leak netd's routing rules.
+         */
+        @Volatile var tearingDown: Boolean = false
+            private set
     }
 
     private var tunFd: ParcelFileDescriptor? = null
@@ -1251,6 +1260,7 @@ class FipsVpnService : VpnService() {
         rebindAfterConnect.set(false)
         // One teardown at a time; a second request is served by the first.
         if (!stopping.compareAndSet(false, true)) return
+        tearingDown = true
         HostsSync.onDisconnected()
         stopHotspot()
         stopBle()
@@ -1275,6 +1285,7 @@ class FipsVpnService : VpnService() {
      */
     private fun finishShutdown() {
         stopping.set(false)
+        tearingDown = false
         if (connectQueued.getAndSet(false)) {
             val id = identity()
             if (id != null) {
@@ -1298,6 +1309,7 @@ class FipsVpnService : VpnService() {
         FipsNative.stop()
         tunFd?.close()
         tunFd = null
+        tearingDown = false
         super.onDestroy()
     }
 

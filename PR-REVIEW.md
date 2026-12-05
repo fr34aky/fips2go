@@ -145,7 +145,10 @@ Do this before reading a single diff hunk.
     `zapstore.yaml`'s `pubkey`, in the format `zsp` publishes, which
     `shim/src/update_vectors.json` (0.16.0's real events) holds. A new
     publisher key means installed apps find nothing on Nostr and fall back
-    to GitHub until they run a build that names the new key.
+    to GitHub until they run a build that names the new key. A mirror on
+    the mesh serves a file at `<path>/<sha256>` (`update::parse_mirror`,
+    `mirror/update-mirror.sh`): mirrors already running depend on that
+    form.
 
 15. **Versioning follows the policy.** Pre-1.0 semver: **minor** for new
     user-visible features, **patch** for fixes and polish, `versionCode` a
