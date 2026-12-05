@@ -73,9 +73,14 @@ all of them**: dropping the per-ABI assets silently breaks in-app updates for
 every already-installed user, since the updater would find no matching asset
 and just report "no update".
 
-A partial run (`./release-build.sh arm64-v8a`) skips the universal APK rather
-than building one from whatever `jniLibs/` happens to hold, which could be a
-stale `.so` from an earlier version.
+A partial run (`./release-build.sh arm64-v8a`) skips the universal APK.
+
+Release builds are reproducible: `release-build.sh` builds the committed
+`HEAD` in the container of [`repro/`](../repro/README.md), unsigned, and signs
+afterwards, so anyone can rebuild a release (`repro/rebuild.sh <version>`)
+and check that the published APK is that build plus the signature. It needs
+Docker or Podman, refuses uncommitted changes, and never overwrites an
+existing `dist/v<version>/`.
 
 Signing needs `android/keystore.properties` (gitignored):
 
