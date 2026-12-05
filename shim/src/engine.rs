@@ -948,6 +948,72 @@ pub fn exit_probe_json(timeout: Duration) -> String {
     serde_json::json!({ "exit": npub, "reachable": reachable, "full_size": full_size }).to_string()
 }
 
+/// The relays on the mesh Settings names: those for finding exits (by
+/// default the one exits publish to), then those for public names.
+fn mesh_relays(config: &ShimConfig) -> Vec<String> {
+    let mut mesh: Vec<String> = config.exit_mesh_relays.clone();
+    for url in &config.names_mesh_relays {
+        if !mesh.contains(url) {
+            mesh.push(url.clone());
+        }
+    }
+    mesh
+}
+
+/// `updateCheck`: [`crate::update::check_json`], asking besides the public
+/// relays, while the node runs, the relays on the mesh Settings names
+/// ([`mesh_relays`]), each through a loopback listener of its own for the
+/// length of the check. They hold the same signed events (RELEASING.md,
+/// step 7) and are what is left without the internet. Each learns that
+/// this node checks for updates of the app.
+pub fn update_check_json(abi: &str, cert: &str, timeout: Duration) -> String {
+    let running = lock(&ENGINE)
+        .as_ref()
+        .map(|e| (e.mesh.clone(), e.config_json.clone()));
+    let proxies: Vec<crate::meshtcp::MeshRelayProxy> = match running {
+        Some((link, config_json)) => match ShimConfig::from_json(&config_json) {
+            Ok(config) => mesh_relays(&config)
+                .iter()
+                .filter_map(|url| {
+                    match crate::meshtcp::MeshRelayProxy::start(link.clone(), url) {
+                        Ok(proxy) => Some(proxy),
+                        Err(e) => {
+                            tracing::warn!(error = %e, "mesh relay not asked for updates");
+                            None
+                        }
+                    }
+                })
+                .collect(),
+            Err(e) => {
+                tracing::warn!(error = %e, "no mesh relays asked for updates");
+                Vec::new()
+            }
+        },
+        None => Vec::new(),
+    };
+    let urls: Vec<String> = proxies.iter().map(|p| p.local_url.clone()).collect();
+    crate::update::check_json(abi, cert, timeout, &urls)
+}
+
+/// `updateFromMirror`: [`crate::update::from_mirror`] over the running
+/// node: `{"ok": true}` once `dest` holds the file, or `{"error": "...",
+/// "unreachable": <bool>, "restarted": <bool>}`.
+pub fn update_mirror_json(mirror: &str, sha256: &str, size: u64, dest: &str, stall: Duration) -> String {
+    let Some(link) = lock(&ENGINE).as_ref().map(|e| e.mesh.clone()) else {
+        return serde_json::json!({ "error": "not connected", "unreachable": true, "restarted": false })
+            .to_string();
+    };
+    match crate::update::from_mirror(&link, mirror, sha256, size, std::path::Path::new(dest), stall) {
+        Ok(()) => serde_json::json!({ "ok": true }).to_string(),
+        Err(e) => serde_json::json!({
+            "error": e.message,
+            "unreachable": e.unreachable,
+            "restarted": e.restarted,
+        })
+        .to_string(),
+    }
+}
+
 /// Look for exit adverts on the relays, and on the local network (see
 /// [`crate::exitfind`]). Blocking, up to about `timeout` — call off the UI
 /// thread, holding a Wi-Fi multicast lock for the search; the `ENGINE` lock
@@ -979,12 +1045,7 @@ pub fn find_exits_json(timeout: Duration, country: &str, lan_interface: &str) ->
     // where exits publish by default, or, where the user named relays of
     // their own, those alone — a relay asked learns that this address
     // looks for an exit, and such a user chose whom to tell.
-    let mut mesh: Vec<String> = config.exit_mesh_relays.clone();
-    for url in &config.names_mesh_relays {
-        if !mesh.contains(url) {
-            mesh.push(url.clone());
-        }
-    }
+    let mesh = mesh_relays(&config);
     let public: Vec<String> = if config.nostr_relays.is_empty() {
         crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect()
     } else {

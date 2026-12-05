@@ -16,7 +16,9 @@ or [Zapstore](https://zapstore.dev). For a first install take the
 one for your phone by themselves. Android 8 or later.
 
 The app updates itself (Diagnostics → *Check for updates*), from the
-release events the publisher signs on Nostr, with GitHub as the fallback.
+release events the publisher signs on Nostr, with GitHub as the fallback —
+and without internet over the mesh, from relays and mirrors on it
+([`mirror/`](mirror/README.md)).
 Release signing
 certificate, SHA-256:
 `aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1`

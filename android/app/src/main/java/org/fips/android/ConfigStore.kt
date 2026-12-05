@@ -50,6 +50,15 @@ object ConfigStore {
     val DEFAULT_EXIT_MESH_RELAYS =
         listOf("ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips")
     /**
+     * Mirrors on the mesh an update is downloaded from when the places its
+     * announcement names cannot be reached: one `http://<npub>.fips[:port][/path]`
+     * per line, as typed; [updateMirrors] validates on the way out. A mirror
+     * serves a file at `<path>/<its SHA-256>` (`update.rs`, `mirror/`).
+     * Blank = none. Read when an update is downloaded, so a change needs no
+     * reconnect.
+     */
+    const val UPDATE_MIRRORS = "update_mirrors"
+    /**
      * Witnesses for public names, one `npub1…` per line, as typed;
      * [witnesses] validates on the way out. Their attestations let a domain
      * never seen resolve offline when its claim carries no DNSSEC proof.
@@ -389,6 +398,42 @@ object ConfigStore {
     /** Lines of [text] that are not a valid mesh relay (for the Settings hint). */
     fun invalidMeshRelays(text: String): List<String> =
         text.lines().map { it.trim() }.filter { it.isNotEmpty() && normalizeMeshRelay(it) == null }
+
+    /** Mirrors an update asks at most (`update::MAX_MIRRORS`). */
+    const val MAX_MIRRORS = 8
+
+    /** The update mirrors on the mesh, validated; at most [MAX_MIRRORS]. */
+    fun updateMirrors(context: Context): List<String> =
+        (prefs(context).getString(UPDATE_MIRRORS, "") ?: "").lines()
+            .mapNotNull { normalizeMirror(it) }.distinct().take(MAX_MIRRORS)
+
+    /**
+     * A mirror on the mesh: `http://<npub>.fips[:port][/path]` (the scheme
+     * may be left out), as `update::parse_mirror` reads it. No `https`: the
+     * mesh is already encrypted and authenticated, and the file is held to
+     * its hash anyway. Null for anything else.
+     */
+    fun normalizeMirror(input: String): String? {
+        val raw = input.trim()
+        if (raw.isEmpty() || raw.any { it.isWhitespace() }) return null
+        val withScheme = if ("://" in raw) raw else "http://$raw"
+        val uri = runCatching { java.net.URI(withScheme) }.getOrNull() ?: return null
+        if (uri.scheme?.lowercase() != "http") return null
+        if (uri.userInfo != null || uri.fragment != null || uri.rawQuery != null) return null
+        val host = uri.host?.lowercase() ?: return null
+        val label = host.removeSuffix(".fips")
+        if (label == host || !isNpub(label)) return null
+        if (uri.port != -1 && uri.port !in 1..65535) return null
+        val port = if (uri.port == -1) "" else ":${uri.port}"
+        val path = (uri.rawPath ?: "").trimEnd('/')
+        // The shim takes printable ASCII only; URI leaves other characters as typed.
+        if (!path.all { it.code in 0x21..0x7e }) return null
+        return "http://$host$port$path"
+    }
+
+    /** Lines of [text] that are not a valid mirror (for the Settings hint). */
+    fun invalidMirrors(text: String): List<String> =
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() && normalizeMirror(it) == null }
 
     /** Witnesses a phone can usefully type; k is bounded by it too. */
     const val MAX_WITNESSES = 8

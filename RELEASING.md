@@ -363,6 +363,22 @@ done
 A relay that refuses or cannot be reached costs nothing but redundancy:
 the app takes the highest version any of the three has.
 
+**And to the relay on the mesh.** A phone without internet learns of a
+release from the relays on the mesh in its Settings, of which the app seeds
+one: the relay exits publish to (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). It
+is reached over fips, so this needs the workstation on the mesh (`fips0` up):
+
+```bash
+M=ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips
+nak event $M < $EV
+nak req -k 30063 -a $P -t i=org.fips.android --limit 1 $M </dev/null \
+  | python3 -c "import json,sys; [print([t[1] for t in json.loads(l)['tags'] if t[0]=='d']) for l in sys.stdin]"
+```
+
+The APK itself reaches such a phone from a mirror on the mesh, a node that
+runs `mirror/update-mirror.sh` (`mirror/README.md`); that script also fetches
+new releases by itself, so nothing more is needed here for the mirrors.
+
 ## 8. Sync the Nostr mirror
 
 The repository is announced on Nostr (NIP-34) by the publisher npub

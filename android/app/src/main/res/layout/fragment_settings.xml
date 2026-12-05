@@ -287,7 +287,24 @@
                     android:text="Check for updates on start" />
                 <TextView
                     style="@style/Widget.Fips.Summary"
-                    android:text="Looks for a new release on GitHub each time the app opens and offers to install it (or postpone). Downloads are verified against the release checksum, and installing keeps your identity and settings. When off, updates are still available manually via Diagnostics → Check for updates." />
+                    android:text="Looks for a new release each time the app opens and offers to install it (or postpone). Releases are read from the publisher\'s signed announcement on Nostr — while connected also from the mesh relays under Connectivity, so without internet too — and from GitHub when no relay has one. The download is checked against the checksum the announcement names and against this app\'s signing key; installing keeps your identity and settings. When off, Diagnostics → Check for updates still works." />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/update_mirrors_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="Update mirrors on the mesh">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/update_mirrors"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textUri|textMultiLine|textNoSuggestions"
+                        android:minLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Nodes that keep copies of the app, one per line: http://npub1….fips[:port][/path]. When the places an update names cannot be reached, the download is asked of these over the mesh, by its checksum, so updates work without internet. Any copy is held to the checksum the publisher signed, so a mirror needs no trust; it learns that this phone downloads the update. Blank: none." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

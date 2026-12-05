@@ -312,6 +312,87 @@ pub fn request(
     if !sound_path(path) {
         return Err(FetchError::other("bad path"));
     }
+    let request = build_request(method, addr, port, path, headers, body);
+    let mut reply = Buffered::default();
+    let sent = over_mesh(
+        link,
+        npub,
+        (addr, port),
+        &request,
+        &mut reply,
+        Patience::until(Instant::now() + timeout),
+    )?;
+    parse_response(&reply.0).map_err(|e| FetchError::other(e).with_sent(sent))
+}
+
+/// What a download got: the answer's status, and how many bytes of its body
+/// went to the writer (none unless the status is 200).
+#[derive(Debug)]
+pub struct Downloaded {
+    pub status: u16,
+    pub bytes: u64,
+}
+
+/// `GET http://[addr]:port<path>` over the mesh with the extra `headers`,
+/// its body written to `out` as it arrives — for a file too large to hold
+/// in memory. Only a `200` answer's body is written, and at most `max`
+/// bytes of it: one that says or sends more is refused. A chunked answer
+/// is refused too; a file server says how long the file is. Blocking; the
+/// caller's thread runs the TCP stack, and gives up as `patience` says.
+#[allow(clippy::too_many_arguments)]
+pub fn download<W: std::io::Write>(
+    link: &MeshLink,
+    npub: &str,
+    (addr, port): (Ipv6Addr, u16),
+    path: &str,
+    headers: &[(String, String)],
+    out: W,
+    max: u64,
+    patience: Patience,
+) -> Result<Downloaded, FetchError> {
+    if !sound_path(path) {
+        return Err(FetchError::other("bad path"));
+    }
+    let request = build_request(Method::Get, addr, port, path, headers, &[]);
+    let mut reply = Streamed::new(out, max);
+    let sent = over_mesh(link, npub, (addr, port), &request, &mut reply, patience)?;
+    reply.finish().map_err(|e| e.with_sent(sent))
+}
+
+/// When a request gives up: at `cap`, and, with a `stall`, as soon as
+/// nothing has arrived for that long — what a long download needs, whose
+/// length says nothing of how long it may take.
+#[derive(Debug, Clone, Copy)]
+pub struct Patience {
+    pub cap: Instant,
+    pub stall: Option<Duration>,
+}
+
+impl Patience {
+    pub fn until(cap: Instant) -> Self {
+        Self { cap, stall: None }
+    }
+
+    /// The deadline, for a request that last heard from the far side at
+    /// `last` (its start, before it heard anything).
+    fn deadline(&self, last: Instant) -> Instant {
+        match self.stall {
+            Some(stall) => self.cap.min(last + stall),
+            None => self.cap,
+        }
+    }
+}
+
+/// `request` to `[addr]:port` from this node's address, read into `reply`.
+/// Whether any of the request had gone, as a failure says too.
+fn over_mesh<R: Reply>(
+    link: &MeshLink,
+    npub: &str,
+    (addr, port): (Ipv6Addr, u16),
+    request: &[u8],
+    reply: &mut R,
+    patience: Patience,
+) -> Result<bool, FetchError> {
     if addr == link.our_addr {
         return Err(FetchError::other("that is this node's own address"));
     }
@@ -335,15 +416,15 @@ pub fn request(
             TunPacketAction::Drop => Ok(()),
         }
     };
-    let request = build_request(method, addr, port, path, headers, body);
-    exchange(
+    exchange_into(
         egress,
         &flow.rx,
         (link.our_addr, local_port),
         (addr, port),
-        &request,
-        Instant::now() + timeout,
+        request,
+        patience,
         &link.running,
+        reply,
     )
 }
 
@@ -392,7 +473,8 @@ pub(crate) fn aaaa_query(id: u16, name: &str) -> Vec<u8> {
 /// The request as it goes out. The host is the address and port asked
 /// unless the caller names another with a `Host` header: a service that
 /// answers to its name only (a paid exit's, `<npub>.fips:<port>`) is asked
-/// by it. A POST says how long its body is, and that it is JSON unless the
+/// by it. JSON is what is accepted unless an `Accept` header says what
+/// else. A POST says how long its body is, and that it is JSON unless the
 /// caller says what else. What frames the request is not the caller's to
 /// set: `Connection`, `Content-Length` and `Transfer-Encoding` are dropped,
 /// and so is what would have the far side answer in more than one piece
@@ -421,8 +503,9 @@ fn build_request(
             .map(|(_, value)| value.trim().to_string())
     };
     let host = said("host").unwrap_or_else(|| format!("[{addr}]:{port}"));
+    let accept = said("accept").unwrap_or_else(|| "application/json".into());
     let mut r = format!(
-        "{} {path} HTTP/1.1\r\nHost: {host}\r\nAccept: application/json\r\nConnection: close\r\n",
+        "{} {path} HTTP/1.1\r\nHost: {host}\r\nAccept: {accept}\r\nConnection: close\r\n",
         method.word()
     );
     if method == Method::Post {
@@ -432,8 +515,9 @@ fn build_request(
             body.len()
         ));
     }
-    const OURS: [&str; 9] = [
+    const OURS: [&str; 10] = [
         "host",
+        "accept",
         "connection",
         "content-length",
         "transfer-encoding",
@@ -516,9 +600,156 @@ impl<E: FnMut(Vec<u8>) -> Result<(), FetchError>> phy::Device for Device<E> {
     }
 }
 
-/// One request/response over a fresh smoltcp connection from `local` to
-/// `remote`: `rx` delivers the far side's packets, `egress` carries ours.
-/// A failure says whether any of the request had gone ([`FetchError::sent`]).
+/// What an answer is read into, as it arrives.
+trait Reply {
+    /// How much of the answer the connection holds before it is taken:
+    /// the receive window, and with it how fast a far node can send.
+    const WINDOW: usize = 64 * 1024;
+
+    /// More of the answer. True once all of it is here.
+    fn take(&mut self, bytes: &[u8]) -> Result<bool, FetchError>;
+}
+
+/// The whole answer in memory, up to [`MAX_BODY`] of body.
+#[derive(Default)]
+struct Buffered(Vec<u8>);
+
+impl Reply for Buffered {
+    fn take(&mut self, bytes: &[u8]) -> Result<bool, FetchError> {
+        self.0.extend_from_slice(bytes);
+        if self.0.len() > MAX_BODY {
+            return Err(FetchError::other("response too large"));
+        }
+        Ok(is_complete(&self.0))
+    }
+}
+
+/// The longest response head a download reads.
+const MAX_HEAD: usize = 16 * 1024;
+
+/// An answer whose body goes to a writer as it arrives ([`download`]).
+struct Streamed<W> {
+    /// The head, until all of it is here.
+    head: Vec<u8>,
+    status: Option<u16>,
+    /// What `Content-Length` said, if it said.
+    length: Option<u64>,
+    bytes: u64,
+    max: u64,
+    out: W,
+}
+
+impl<W: std::io::Write> Streamed<W> {
+    fn new(out: W, max: u64) -> Self {
+        Self {
+            head: Vec::new(),
+            status: None,
+            length: None,
+            bytes: 0,
+            max,
+            out,
+        }
+    }
+
+    fn body(&mut self, bytes: &[u8]) -> Result<bool, FetchError> {
+        if self.status != Some(200) {
+            return Ok(true); // nothing of it is wanted
+        }
+        // Past the length the head said, nothing is the body's.
+        let bytes = match self.length {
+            Some(length) => &bytes[..length.saturating_sub(self.bytes).min(bytes.len() as u64) as usize],
+            None => bytes,
+        };
+        self.bytes += bytes.len() as u64;
+        if self.bytes > self.max {
+            return Err(FetchError::other(format!(
+                "sent more than {} bytes",
+                self.max
+            )));
+        }
+        self.out
+            .write_all(bytes)
+            .map_err(|e| FetchError::other(format!("could not write the download: {e}")))?;
+        Ok(self.length.is_some_and(|length| self.bytes >= length))
+    }
+
+    /// The download as it ended: a status, and for a 200 all of the body
+    /// the head announced.
+    fn finish(mut self) -> Result<Downloaded, FetchError> {
+        let status = self.status.ok_or_else(|| {
+            FetchError::other("no HTTP response (connection closed before the headers)")
+        })?;
+        if status == 200 {
+            if self.length.is_some_and(|length| self.bytes < length) {
+                return Err(FetchError::other("response body cut short"));
+            }
+            self.out
+                .flush()
+                .map_err(|e| FetchError::other(format!("could not write the download: {e}")))?;
+        }
+        Ok(Downloaded {
+            status,
+            bytes: self.bytes,
+        })
+    }
+}
+
+impl<W: std::io::Write> Reply for Streamed<W> {
+    const WINDOW: usize = 256 * 1024;
+
+    fn take(&mut self, bytes: &[u8]) -> Result<bool, FetchError> {
+        if self.status.is_some() {
+            return self.body(bytes);
+        }
+        self.head.extend_from_slice(bytes);
+        let Some(end) = header_end(&self.head) else {
+            if self.head.len() > MAX_HEAD {
+                return Err(FetchError::other("response head too long"));
+            }
+            return Ok(false);
+        };
+        let head = String::from_utf8_lossy(&self.head[..end]).into_owned();
+        let status = status_of(&head).ok_or_else(|| FetchError::other("not an HTTP response"))?;
+        if status == 200 {
+            if header_value(&head, "transfer-encoding").is_some() {
+                return Err(FetchError::other(
+                    "the answer is chunked; a file is taken only with its length",
+                ));
+            }
+            self.length = match header_value(&head, "content-length") {
+                Some(value) => Some(
+                    value
+                        .parse::<u64>()
+                        .map_err(|_| FetchError::other("bad Content-Length"))?,
+                ),
+                None => None,
+            };
+            if let Some(length) = self.length.filter(|length| *length > self.max) {
+                return Err(FetchError::other(format!(
+                    "would send {length} bytes, more than {}",
+                    self.max
+                )));
+            }
+        }
+        self.status = Some(status);
+        let rest = self.head.split_off(end);
+        self.body(&rest)
+    }
+}
+
+/// The status of a response head.
+fn status_of(head: &str) -> Option<u16> {
+    head.lines()
+        .next()
+        .and_then(|l| l.strip_prefix("HTTP/1."))
+        .and_then(|l| l.get(2..5))
+        .and_then(|s| s.parse::<u16>().ok())
+}
+
+/// `request` from `local` to `remote`, the answer read whole into memory:
+/// `rx` delivers the far side's packets, `egress` carries ours. A failure
+/// says whether any of the request had gone ([`FetchError::sent`]).
+#[cfg(test)]
 fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
     egress: E,
     rx: &Receiver<Vec<u8>>,
@@ -528,26 +759,57 @@ fn exchange<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
     deadline: Instant,
     alive: &AtomicBool,
 ) -> Result<Response, FetchError> {
-    let mut sent = 0;
-    exchange_counting(
-        egress, rx, local, remote, request, deadline, alive, &mut sent,
-    )
-    .map_err(|e| e.with_sent(sent > 0))
+    let mut reply = Buffered::default();
+    let sent = exchange_into(
+        egress,
+        rx,
+        local,
+        remote,
+        request,
+        Patience::until(deadline),
+        alive,
+        &mut reply,
+    )?;
+    parse_response(&reply.0).map_err(|e| FetchError::other(e).with_sent(sent))
 }
 
-/// [`exchange`], counting in `sent` how much of the request was handed to
-/// the connection: from the first byte on, the far side may have it.
+/// `request` from `local` to `remote`, the answer read into `reply`.
+/// Whether any of the request had gone ([`FetchError::sent`]), as a failure
+/// says too.
 #[allow(clippy::too_many_arguments)]
-fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
+fn exchange_into<E: FnMut(Vec<u8>) -> Result<(), FetchError>, R: Reply>(
     egress: E,
     rx: &Receiver<Vec<u8>>,
     local: (Ipv6Addr, u16),
     remote: (Ipv6Addr, u16),
     request: &[u8],
-    deadline: Instant,
+    patience: Patience,
     alive: &AtomicBool,
+    reply: &mut R,
+) -> Result<bool, FetchError> {
+    let mut sent = 0;
+    exchange_counting(
+        egress, rx, local, remote, request, patience, alive, reply, &mut sent,
+    )
+    .map(|()| sent > 0)
+    .map_err(|e| e.with_sent(sent > 0))
+}
+
+/// [`exchange_into`], counting in `sent` how much of the request was
+/// handed to the connection: from the first byte on, the far side may have
+/// it.
+#[allow(clippy::too_many_arguments)]
+fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>, R: Reply>(
+    egress: E,
+    rx: &Receiver<Vec<u8>>,
+    local: (Ipv6Addr, u16),
+    remote: (Ipv6Addr, u16),
+    request: &[u8],
+    patience: Patience,
+    alive: &AtomicBool,
+    reply: &mut R,
     sent: &mut usize,
-) -> Result<Response, FetchError> {
+) -> Result<(), FetchError> {
     let start = Instant::now();
     let now = || smoltcp::time::Instant::from_millis(start.elapsed().as_millis() as i64);
     let mut device = Device {
@@ -563,7 +825,7 @@ fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
         let _ = addrs.push(IpCidr::new(IpAddress::Ipv6(local.0), 8));
     });
     let socket = tcp::Socket::new(
-        tcp::SocketBuffer::new(vec![0; 64 * 1024]),
+        tcp::SocketBuffer::new(vec![0; R::WINDOW]),
         tcp::SocketBuffer::new(vec![0; 8 * 1024]),
     );
     let mut sockets = SocketSet::new(Vec::new());
@@ -580,10 +842,10 @@ fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
     let where_ = format!("[{}]:{}", remote.0, remote.1);
     let mut established = false;
     let mut unreachable = 0;
-    let mut data = Vec::new();
+    let mut complete = false;
+    let mut heard = Instant::now();
     let mut buf = vec![0u8; 16 * 1024];
 
-    let finish = |data: &[u8]| parse_response(data).map_err(FetchError::other);
     loop {
         if !alive.load(Ordering::Relaxed) {
             return Err(FetchError::restarted());
@@ -599,23 +861,26 @@ fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
         if *sent < request.len() && socket.can_send() {
             *sent += socket.send_slice(&request[*sent..]).unwrap_or(0);
         }
-        while socket.can_recv() {
+        while !complete && socket.can_recv() {
             let n = socket.recv_slice(&mut buf).unwrap_or(0);
             if n == 0 {
                 break;
             }
-            data.extend_from_slice(&buf[..n]);
-            if data.len() > MAX_BODY {
-                socket.abort();
-                return Err(FetchError::other("response too large"));
+            heard = Instant::now();
+            match reply.take(&buf[..n]) {
+                Ok(done) => complete = done,
+                Err(e) => {
+                    socket.abort();
+                    return Err(e);
+                }
             }
         }
         // Done: the server closed (Connection: close), or said how long its
         // body is and all of it is here.
-        if established && (!socket.may_recv() || is_complete(&data)) {
+        if established && (!socket.may_recv() || complete) {
             socket.close();
             iface.poll(now(), &mut device, &mut sockets); // our FIN, best effort
-            return finish(&data);
+            return Ok(());
         }
         if !socket.is_open() {
             return Err(if established {
@@ -627,7 +892,9 @@ fn exchange_counting<E: FnMut(Vec<u8>) -> Result<(), FetchError>>(
             });
         }
 
-        let left = deadline.saturating_duration_since(Instant::now());
+        let left = patience
+            .deadline(heard)
+            .saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err(FetchError::unreachable(if established {
                 format!("{where_} did not finish answering in time")
@@ -696,13 +963,7 @@ fn is_complete(data: &[u8]) -> bool {
 fn parse_response(data: &[u8]) -> Result<Response, String> {
     let end = header_end(data).ok_or("no HTTP response (connection closed before the headers)")?;
     let head = String::from_utf8_lossy(&data[..end]);
-    let status = head
-        .lines()
-        .next()
-        .and_then(|l| l.strip_prefix("HTTP/1."))
-        .and_then(|l| l.get(2..5))
-        .and_then(|s| s.parse::<u16>().ok())
-        .ok_or("not an HTTP response")?;
+    let status = status_of(&head).ok_or("not an HTTP response")?;
     let raw = &data[end..];
     let chunked = header_value(&head, "transfer-encoding")
         .is_some_and(|v| v.to_ascii_lowercase().contains("chunked"));
@@ -1259,6 +1520,143 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.restarted && !err.unreachable, "{err:?}");
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    /// A download's body goes to its writer piece by piece, its head may
+    /// come in any number of pieces, and it is whole once it is as long as
+    /// the head said.
+    #[test]
+    fn a_streamed_answer_is_read_in_pieces() {
+        let answer = b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nServer: x\r\n\r\n0123456789";
+        for split in [1, 7, 30, 47, 52, answer.len() - 1] {
+            let mut reply = Streamed::new(Vec::new(), 10);
+            assert!(!reply.take(&answer[..split]).unwrap(), "split at {split}");
+            assert!(reply.take(&answer[split..]).unwrap(), "split at {split}");
+            let out = reply.out.clone();
+            let got = reply.finish().unwrap();
+            assert_eq!((got.status, got.bytes), (200, 10));
+            assert_eq!(out, b"0123456789");
+        }
+    }
+
+    /// Anything but a 200 is the end of it: nothing is written.
+    #[test]
+    fn a_streamed_answer_other_than_200_writes_nothing() {
+        let mut reply = Streamed::new(Vec::new(), 10);
+        assert!(reply
+            .take(b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\n\r\nnot here.")
+            .unwrap());
+        assert!(reply.out.is_empty());
+        let got = reply.finish().unwrap();
+        assert_eq!((got.status, got.bytes), (404, 0));
+    }
+
+    /// More than the caller takes, said or sent, a chunked answer, one cut
+    /// short and none at all are each refused.
+    #[test]
+    fn a_streamed_answer_is_refused_where_it_does_not_hold() {
+        let refused = |answer: &[u8], max: u64| {
+            let mut reply = Streamed::new(Vec::new(), max);
+            match reply.take(answer) {
+                Err(e) => e.message,
+                Ok(_) => reply.finish().unwrap_err().message,
+            }
+        };
+        assert!(refused(b"HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\n", 10).contains("more than 10"));
+        assert!(refused(b"HTTP/1.1 200 OK\r\n\r\n0123456789A", 10).contains("more than 10"));
+        assert!(refused(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n\r\n",
+            10
+        )
+        .contains("chunked"));
+        assert!(refused(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n01234", 10).contains("cut short"));
+        assert!(refused(b"HTTP/1.1 200 OK\r\nContent-Length: x\r\n\r\n", 10).contains("Content-Length"));
+        assert!(refused(b"", 10).contains("no HTTP response"));
+        // More than the head said: the rest is not the body's.
+        let mut reply = Streamed::new(Vec::new(), 20);
+        assert!(reply.take(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabcdef").unwrap());
+        assert_eq!(reply.out, b"abc");
+        assert_eq!(reply.finish().unwrap().bytes, 3);
+        assert!(refused(b"SSH-2.0-OpenSSH\r\n\r\n", 10).contains("not an HTTP"));
+        // No length said: the body ends with the connection, as long as it is.
+        let mut reply = Streamed::new(Vec::new(), 10);
+        assert!(!reply.take(b"HTTP/1.1 200 OK\r\n\r\n01234").unwrap());
+        assert_eq!(reply.finish().unwrap().bytes, 5);
+    }
+
+    /// A file longer than the receive window, over the whole client loop.
+    #[test]
+    fn a_download_longer_than_the_window_arrives_whole() {
+        let client_addr: Ipv6Addr = "fd00::1".parse().unwrap();
+        let server_addr: Ipv6Addr = "fd00::2".parse().unwrap();
+        let (to_server, server_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let (to_client, client_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let file: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+        let served = file.clone();
+        let server = far_server(server_addr, server_rx, to_client, move |_| {
+            let mut answer =
+                format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", served.len()).into_bytes();
+            answer.extend_from_slice(&served);
+            Some(answer)
+        });
+        let request = build_request(
+            Method::Get,
+            server_addr,
+            5170,
+            "/abc",
+            &[("Accept".into(), "application/octet-stream".into())],
+            &[],
+        );
+        let mut reply = Streamed::new(Vec::new(), file.len() as u64);
+        let sent = exchange_into(
+            move |p| {
+                let _ = to_server.send(p);
+                Ok(())
+            },
+            &client_rx,
+            (client_addr, 61234),
+            (server_addr, 5170),
+            &request,
+            Patience {
+                cap: Instant::now() + Duration::from_secs(10),
+                stall: Some(Duration::from_secs(5)),
+            },
+            &AtomicBool::new(true),
+            &mut reply,
+        )
+        .unwrap();
+        assert!(sent);
+        let out = std::mem::take(&mut reply.out);
+        assert_eq!(reply.finish().unwrap().bytes, file.len() as u64);
+        assert!(out == file);
+        let asked = String::from_utf8(server.join().unwrap()).unwrap();
+        assert!(asked.starts_with("GET /abc HTTP/1.1\r\n"), "{asked}");
+        assert!(asked.contains("\r\nAccept: application/octet-stream\r\n"), "{asked}");
+        assert!(!asked.contains("application/json"), "{asked}");
+    }
+
+    /// A download that stops arriving gives up when it stalls, long before
+    /// its cap.
+    #[test]
+    fn a_stalled_download_gives_up_before_its_cap() {
+        let (_tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let started = Instant::now();
+        let err = exchange_into(
+            |_| Ok(()),
+            &rx,
+            ("fd00::1".parse().unwrap(), 61000),
+            ("fd00::2".parse().unwrap(), 8321),
+            b"GET / HTTP/1.1\r\n\r\n",
+            Patience {
+                cap: Instant::now() + Duration::from_secs(30),
+                stall: Some(Duration::from_millis(300)),
+            },
+            &AtomicBool::new(true),
+            &mut Streamed::new(Vec::new(), 10),
+        )
+        .unwrap_err();
+        assert!(err.unreachable, "{err:?}");
         assert!(started.elapsed() < Duration::from_secs(2));
     }
 }
