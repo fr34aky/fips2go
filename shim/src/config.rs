@@ -96,7 +96,9 @@ pub struct ShimConfig {
     /// Stateful inbound firewall on the mesh→app TUN path (see
     /// `filter.rs`). Default ON: new inbound flows are denied unless their
     /// destination port is in [`Self::inbound_ports`]; replies to
-    /// outbound-initiated flows and ICMPv6 always pass. fips itself needs no
+    /// outbound-initiated flows always pass, and of ICMPv6 only echo
+    /// requests, echo replies to an app's ping and errors about a recorded
+    /// flow pass (the rest is dropped). fips itself needs no
     /// inbound TUN ports (the mesh protocol rides the UDP underlay), so the
     /// default allowlist is empty.
     #[serde(default = "default_true")]
