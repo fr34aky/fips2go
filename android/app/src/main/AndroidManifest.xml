@@ -100,6 +100,14 @@
             android:label="Mesh names"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- The installed APK, read-only, for the app it is shared with (ShareApp):
+             not exported, so only an app holding the share's grant reads it. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="org.fips.android.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Exposes the downloaded update APK to the package installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"

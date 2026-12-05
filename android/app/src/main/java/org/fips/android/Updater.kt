@@ -361,6 +361,9 @@ object Updater {
             PackageManager.GET_SIGNATURES
         }
 
+    /** SHA-256 of the certificate this app is signed with; null where not exactly one. */
+    fun certificate(context: Context): String? = own(context).signers.single
+
     private fun own(context: Context): Own {
         val info = context.packageManager.getPackageInfo(context.packageName, SIGNER_FLAGS)
         return Own(
@@ -435,7 +438,7 @@ object Updater {
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
-    private fun sha256(file: File): String {
+    fun sha256(file: File): String {
         val md = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buf = ByteArray(64 * 1024)

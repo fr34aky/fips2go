@@ -62,6 +62,15 @@ What was checked on a device or in tests, measured, and what is known not to wor
   (first-visit discovery and pinning), offline from a pin, offline from the
   claim's DNSSEC proof through a mesh relay, and offline through witnesses'
   attestations (fips-pub-domains' `docs/testing.md`, levels 5, 5b and 5c).
+- *Share app* (Diagnostics) was checked on a Pixel 9 Pro (2026-12-05) with
+  a release-signed test build: the dialog showed the APK's SHA-256 and the
+  release certificate, the share sheet listed the file by its release name,
+  and LocalSend sent it over Wi-Fi to a workstation, where it arrived byte
+  for byte (25 MB). Quick Share delivered it to a second phone, a managed
+  work phone that installs nothing, so the file was not hashed or
+  installed there. Not tried: Bluetooth, installing a shared APK on a
+  phone without fips2go, a phone where Google's developer verification
+  applies.
 - Signed per-ABI releases are published on GitHub Releases and on
   [Zapstore](https://zapstore.dev), and the app can update itself: *Check for updates* (Diagnostics) downloads the ABI-matching
   APK, verifies it against the release's sha256, and hands it to the system
