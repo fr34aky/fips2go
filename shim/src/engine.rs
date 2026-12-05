@@ -222,7 +222,7 @@ fn start_inner(
     crate::init_logging(shim_config.log_level.as_deref());
     apply_worker_thread_caps(shim_config.worker_threads);
     #[allow(unused_mut)]
-    let mut fips_config = shim_config.to_fips_config()?;
+    let (mut fips_config, pinned_servers) = shim_config.to_fips_config_and_servers()?;
     // The app's radio exists on Android only. Anywhere else (host tests)
     // fips would open the machine's own Bluetooth adapter instead.
     #[cfg(not(target_os = "android"))]
@@ -244,6 +244,10 @@ fn start_inner(
     fips_config.node.control.enabled = true;
     fips_config.node.control.socket_path = control.path().to_string_lossy().into_owned();
 
+    // The servers of pinned public domains have no address of their own:
+    // that fips found none for one is said once in this run, not at every
+    // retry.
+    crate::logbuf::set_addressless_peers(pinned_servers);
     let mut node = fips::Node::new(fips_config).map_err(|e| format!("node init: {e}"))?;
     // The Bluetooth seam, before start(): the transport is built over this
     // slot, and runs with or without a radio in it (`ble.rs`).
