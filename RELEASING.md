@@ -38,15 +38,17 @@ The updater compares dotted numerics, so differing segment counts (`0.2` vs
 
 | Need | Where |
 |---|---|
-| Signing keystore | `~/.android-keys/fips-android-release.keystore`, referenced by gitignored `android/keystore.properties` |
-| Toolchain | Rust 1.94.1, NDK r27c, JDK 17, Gradle 8.7, SDK platform-34 |
+| Signing keystore | `~/.config/.android/fips-android-release.keystore` on the publisher's workstation, referenced by gitignored `android/keystore.properties` |
+| Container engine | Docker, or Podman with `CONTAINER=podman`: the release is built in `repro/`'s container, which brings its own toolchain |
+| Signing tools | JDK 17 (`~/.local/jdk-17`), the SDK's build-tools (`apksigner`, `zipalign`) and the NDK's `llvm-readelf`, for signing and checking on the workstation |
 | GitHub CLI | `gh auth status` — needs `repo` scope |
 | Zapstore CLI | `zsp` (`~/go/bin/zsp`; on PATH via `~/.profile`). Prebuilt: `gh release download -R zapstore/zsp -p 'zsp-*-linux-amd64' -O ~/go/bin/zsp` |
 | Nostr signer | The publisher nsec in `~/.zsp-nsec` (mode 600) — see step 5. `nak` (`~/go/bin/nak`, prebuilt from `fiatjaf/nak`) for the identity link and relay checks |
 | ngit | `ngit` + `git-remote-nostr` (`cargo install ngit --locked`, run outside this repo so the pinned toolchain does not apply), for the Nostr mirror — see step 8 |
 
-Without `keystore.properties` the APKs come out **unsigned**, which the script
-does not treat as fatal. Check the signature output in step 2.
+Without `keystore.properties`, or with a key it cannot sign with,
+`release-build.sh` stops before it builds anything: it signs a probe file
+with the key first.
 
 ## 2. Bump the version and build
 
@@ -55,24 +57,38 @@ does not treat as fatal. Check the signature output in step 2.
 #   versionCode = <n+1>
 #   versionName = "<x.y.z>"
 
+git switch main && git pull --ff-only
 ./release-build.sh          # all ABIs + the universal APK
 ```
 
 Land the bump through a PR like any other change; CI cross-compiles all three
-ABIs, which is the check that matters.
+ABIs, which is the check that matters. Then build from `main` with the bump
+merged: the release is tagged at the commit that was built (step 3), and a
+squash merge gives the PR's commit another id.
+
+The build is reproducible ([`repro/README.md`](repro/README.md)):
+`release-build.sh` builds the committed `HEAD` in the build container
+(`repro/Dockerfile`; Docker, or `CONTAINER=podman`), unsigned, and signs the
+APKs here afterwards. It refuses uncommitted changes and an existing
+`dist/v<version>/`, so a published release is never overwritten. The first
+run on a machine builds the image (about 6.5 GB, mostly downloads); a build
+of all three ABIs takes about 15 minutes. The last lines name the commit
+built: that is what gets tagged.
 
 `release-build.sh` produces, into `dist/v<versionName>/`:
 
 - one signed APK per ABI + `.sha256`
 - one signed **universal** APK (all three ABIs) + `.sha256`
 - an unstripped `.so` per ABI, for symbolicating native crashes
+- `UNSIGNED-SHA256SUMS`, the container's output, for comparing with a rebuild
 
 and verifies, per APK: exactly the expected ABI(s) present, 16 KB LOAD
-alignment on 64-bit (4 KB on `armeabi-v7a`), and the signing certificate.
+alignment on 64-bit (4 KB on `armeabi-v7a`), zip alignment, the signing
+certificate, and that the signature is all the signing added (`apksigcopier
+compare`, the check a rebuild makes).
 
-> The universal APK is built **only when one run produces every ABI**.
-> `./release-build.sh arm64-v8a` skips it, deliberately: `jniLibs/` persists
-> between runs and may hold a stale `.so` from an earlier version.
+> The universal APK is built **only when one run produces every ABI**:
+> `./release-build.sh arm64-v8a` skips it.
 
 Confirm before going further:
 
@@ -99,21 +115,25 @@ notices) or version bump changes what is linked. The table comes from
 itself, keep the git dependencies (fips, fips-pub-domains, fips-exit) in
 their own sections with their pinned rev rather than in the crates.io
 table. That is the tree of the default features, which is what a release
-builds; a release built with `SHIM_FEATURES` (the wallet, channels) links
-more, and its table is made with the same `--features`.
+builds: `release-build.sh` refuses `SHIM_FEATURES` (the wallet, channels),
+since a rebuild could not tell which features a release had.
 Otherwise attach the existing one.
 
 ## 3. Publish the GitHub release
 
 ```bash
-gh release create v<version> --target main --title "v<version>" \
+C=<the commit release-build.sh named>    # = git rev-parse HEAD on main
+gh release create v<version> --target $C --title "v<version>" \
   --notes "$(cat notes.md)" \
   dist/v<version>/fips-android-v<version>-arm64-v8a.apk{,.sha256} \
   dist/v<version>/fips-android-v<version>-armeabi-v7a.apk{,.sha256} \
   dist/v<version>/fips-android-v<version>-x86_64.apk{,.sha256} \
   dist/v<version>/fips-android-v<version>-universal.apk{,.sha256} \
-  THIRD-PARTY-NOTICES.md
+  dist/v<version>/UNSIGNED-SHA256SUMS THIRD-PARTY-NOTICES.md
 ```
+
+The tag is what a rebuild builds (`repro/rebuild.sh` takes the commit from
+it), so it names the commit that was built, not whatever `main` is by now.
 
 **Asset names are load-bearing.** `Updater.kt` selects assets by the suffixes
 `-<abi>.apk` and `-<abi>.apk.sha256`. Renaming or omitting either silently
@@ -124,8 +144,8 @@ update", and no later release repairs it because the same mismatch recurs.
   the universal one is a first-install convenience for the release page.
 - `-universal.apk` deliberately matches no ABI suffix, so the updater never
   selects it. `release-build.sh` asserts that non-collision.
-- Never re-upload per-ABI assets over an existing release: an APK rebuild is
-  **not** byte-reproducible, so the published `.sha256` would stop matching.
+- Never re-upload per-ABI assets over an existing release: the published
+  hashes are signed on Nostr (step 6) and copied to mirrors.
 
 Verify the updater contract:
 
@@ -136,6 +156,13 @@ curl -s https://api.github.com/repos/fr34aky/fips2go/releases/latest \
 
 `/releases/latest` must resolve to the new tag, and each ABI must have both its
 `.apk` and `.apk.sha256`.
+
+Then rebuild the release as anyone would, from a fresh clone of GitHub and
+the published APKs:
+
+```bash
+repro/rebuild.sh <version>      # about 15 minutes; every APK must say REPRODUCED
+```
 
 ## 4. Release notes
 

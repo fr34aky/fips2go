@@ -73,9 +73,14 @@ all of them**: dropping the per-ABI assets silently breaks in-app updates for
 every already-installed user, since the updater would find no matching asset
 and just report "no update".
 
-A partial run (`./release-build.sh arm64-v8a`) skips the universal APK rather
-than building one from whatever `jniLibs/` happens to hold, which could be a
-stale `.so` from an earlier version.
+A partial run (`./release-build.sh arm64-v8a`) skips the universal APK.
+
+Release builds are reproducible: `release-build.sh` builds the committed
+`HEAD` in the container of [`repro/`](../repro/README.md), unsigned, and signs
+afterwards, so anyone can rebuild a release (`repro/rebuild.sh <version>`)
+and check that the published APK is that build plus the signature. It needs
+Docker or Podman, refuses uncommitted changes, and never overwrites an
+existing `dist/v<version>/`.
 
 Signing needs `android/keystore.properties` (gitignored):
 
@@ -86,7 +91,9 @@ keyAlias=fips-android
 keyPassword=...
 ```
 
-Without it the release APK comes out unsigned. The script archives an
+Without it, or with a key that does not sign, `release-build.sh` stops
+before it builds anything; a relative `storeFile` is read from
+`android/app/`, as Gradle read it. The script archives an
 unstripped copy of the shim next to the APK for symbolizing native crash
 dumps — keep it (and the keystore!) with the release, not in the repo.
 `THIRD-PARTY-NOTICES.md` lists everything statically linked into the
