@@ -327,6 +327,13 @@ impl ShimConfig {
     /// `[::1]:5354`, app-owned TUN, no key files. The control socket is
     /// off here; the engine turns it on at a path of its choosing.
     pub fn to_fips_config(&self) -> Result<fips::Config, String> {
+        self.to_fips_config_and_servers().map(|(config, _)| config)
+    }
+
+    /// [`Self::to_fips_config`], and the servers of pinned public domains
+    /// it made peers of: they have no address of their own, and fips dials
+    /// them from their Nostr adverts (the engine tells the log, `logbuf`).
+    pub fn to_fips_config_and_servers(&self) -> Result<(fips::Config, Vec<String>), String> {
         let identity = derive_identity(&self.nsec)?;
 
         // Advanced mode: a full fips.yaml is the base; only force the Android
@@ -369,7 +376,7 @@ impl ShimConfig {
             config
                 .validate()
                 .map_err(|e| format!("config validate: {e}"))?;
-            return Ok(config);
+            return Ok((config, Vec::new()));
         }
 
         let mut config = fips::Config::new();
@@ -511,19 +518,20 @@ impl ShimConfig {
             peer_config.via_nostr = self.enable_nostr;
             config.peers.push(peer_config);
         }
+        let mut servers = Vec::new();
         if self.enable_nostr
             && let Some(pins) = self.names_pins_path.as_deref()
         {
             let configured: Vec<&str> = config.peers.iter().map(|p| p.npub.as_str()).collect();
-            let servers = pinned_servers(pins, self.names_server_peers, &identity.npub, &configured);
+            servers = pinned_servers(pins, self.names_server_peers, &identity.npub, &configured);
             if !servers.is_empty() {
                 tracing::info!(servers = ?servers, "peering directly with the servers of pinned public domains");
             }
-            for npub in servers {
+            for npub in &servers {
                 // No address: fips dials the server from its Nostr advert
                 // (allowed with `via_nostr`), as it re-finds a bootstrap.
                 config.peers.push(fips::config::PeerConfig {
-                    npub,
+                    npub: npub.clone(),
                     via_nostr: true,
                     ..Default::default()
                 });
@@ -532,7 +540,7 @@ impl ShimConfig {
         config
             .validate()
             .map_err(|e| format!("config validate: {e}"))?;
-        Ok(config)
+        Ok((config, servers))
     }
 
     /// Parsed upstream resolver addresses (invalid entries dropped with a log).
@@ -703,18 +711,22 @@ mod tests {
                 me.nsec,
                 path.display()
             );
-            ShimConfig::from_json(&json).unwrap().to_fips_config().unwrap()
+            ShimConfig::from_json(&json).unwrap().to_fips_config_and_servers().unwrap()
         };
 
-        let config = build(true, "");
+        let (config, servers) = build(true, "");
         let npubs: Vec<&str> = config.peers.iter().map(|p| p.npub.as_str()).collect();
         assert_eq!(npubs, [boot.as_str(), a.as_str(), b.as_str()], "newest two, deduplicated");
         for server in &config.peers[1..] {
             assert!(server.addresses.is_empty() && server.via_nostr, "{server:?}");
         }
-        assert_eq!(build(true, r#", "names_server_peers": 0"#).peers.len(), 1, "off");
-        assert_eq!(build(true, r#", "names_server_peers": 9"#).peers.len(), 4, "all three");
-        assert_eq!(build(false, "").peers.len(), 1, "no Nostr, no advert to dial from");
+        // What the engine tells the log: those servers, not the bootstrap.
+        assert_eq!(servers, [a.clone(), b.clone()]);
+        assert_eq!(build(true, r#", "names_server_peers": 0"#).0.peers.len(), 1, "off");
+        assert!(build(true, r#", "names_server_peers": 0"#).1.is_empty());
+        assert_eq!(build(true, r#", "names_server_peers": 9"#).0.peers.len(), 4, "all three");
+        assert_eq!(build(false, "").0.peers.len(), 1, "no Nostr, no advert to dial from");
+        assert!(build(false, "").1.is_empty());
         // A configured peer given in hex is the same key as its pin.
         let a_hex = Npub::parse(&a).unwrap().to_hex();
         let picked = pinned_servers(path.to_str().unwrap(), 9, &me.npub, &[a_hex.as_str()]);

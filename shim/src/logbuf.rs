@@ -39,26 +39,77 @@ const REPEAT_WINDOW: Duration = Duration::from_secs(2);
 /// How many recent messages are remembered for that.
 const REPEAT_DEPTH: usize = 16;
 
+/// How fips says that it has nowhere to dial a peer, before the npub.
+const NO_ADDRESS: &str = "no addresses known for ";
+
 /// What keeps the log readable on a phone. Android aborts every relay
 /// connection when the Wi-Fi roams, and nostr-sdk reports each one two to
 /// four times: a Pixel 9 Pro hopping between two bands of one access point
 /// filled the viewer with "os error 103" and "Broken pipe" pairs, twenty
 /// lines for three events.
+///
+/// And the server of a public domain is made a peer with no address of its
+/// own (`config.rs`), to be dialed from its Nostr advert. One that publishes
+/// none is retried by fips for as long as the node runs, each time with the
+/// same warning: about seventy lines in two days on a Pixel 9 Pro, for a
+/// server reached over the mesh all along (2026-12-05). That is said once
+/// per node start instead. fips gives the same warning when the advert
+/// could not be looked up (the relays not connected yet, at a start or
+/// offline), so the line says only that no address was found.
 struct Quiet {
     recent: VecDeque<(Instant, String)>,
+    /// The node's peers without an address, and whether it has been said
+    /// in this run that none was found for one ([`set_addressless_peers`]).
+    addressless: Vec<(String, bool)>,
+}
+
+/// The servers of public domains the starting node was given as peers with
+/// no address of their own: a "no addresses known" for one of them is
+/// explained once, then left out until the next start.
+pub fn set_addressless_peers(npubs: Vec<String>) {
+    FILTER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .addressless = npubs.into_iter().map(|npub| (npub, false)).collect();
 }
 
 impl Quiet {
     const fn new() -> Self {
         Self {
             recent: VecDeque::new(),
+            addressless: Vec::new(),
         }
     }
 
-    /// Whether `line` is worth showing at `now`.
-    fn admit(&mut self, line: &str, now: Instant) -> bool {
+    /// `line` as it is worth showing at `now`, or nothing.
+    fn admit<'a>(&mut self, line: &'a str, now: Instant) -> Option<std::borrow::Cow<'a, str>> {
         if REDUNDANT.iter().any(|phrase| line.contains(phrase)) {
-            return false;
+            return None;
+        }
+        if let Some(at) = line.find(NO_ADDRESS) {
+            let npub = line[at + NO_ADDRESS.len()..]
+                .split_whitespace()
+                .next()
+                .unwrap_or("");
+            if let Some((_, said)) = self.addressless.iter_mut().find(|(n, _)| n == npub) {
+                if *said {
+                    return None;
+                }
+                *said = true;
+                let stamp = line.split_once(' ').map_or("", |(stamp, _)| stamp);
+                return Some(
+                    format!(
+                        "{stamp}  WARN fips_android: no direct link to {npub} yet: no address \
+                         for it was found on the relays this node reads (no fips advert of it \
+                         there, or the relays not reached). It is the server of a public domain \
+                         you use (Settings → Link directly to the servers of domains you use); \
+                         the link is a shortcut, and the server is still reached through other \
+                         nodes of the mesh when it is online. fips keeps trying in the \
+                         background, and this is not repeated until the node restarts."
+                    )
+                    .into(),
+                );
+            }
         }
         // Two reports of one event differ in their timestamp only.
         let message = line.split_once(' ').map_or(line, |(_, rest)| rest);
@@ -70,13 +121,13 @@ impl Quiet {
             self.recent.pop_front();
         }
         if self.recent.iter().any(|(_, seen)| seen == message) {
-            return false;
+            return None;
         }
         if self.recent.len() >= REPEAT_DEPTH {
             self.recent.pop_front();
         }
         self.recent.push_back((now, message.to_string()));
-        true
+        Some(line.into())
     }
 }
 
@@ -167,16 +218,20 @@ impl io::Write for FanoutWriter {
         for line in buf.split(|&b| b == b'\n').filter(|l| !l.is_empty()) {
             let s = String::from_utf8_lossy(line);
             let s = mask_tokens(&s);
-            if QUIET.load(Ordering::Relaxed)
-                && !FILTER
+            let shown = if QUIET.load(Ordering::Relaxed) {
+                match FILTER
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .admit(&s, Instant::now())
-            {
-                continue;
-            }
-            push_line(&s);
-            platform_write(&s);
+                {
+                    Some(shown) => shown,
+                    None => continue,
+                }
+            } else {
+                std::borrow::Cow::Borrowed(&*s)
+            };
+            push_line(&shown);
+            platform_write(&shown);
         }
         Ok(buf.len())
     }
@@ -206,20 +261,36 @@ mod tests {
     fn a_repeated_report_is_shown_once() {
         let mut quiet = Quiet::new();
         let start = Instant::now();
-        assert!(quiet.admit(&format!("2026-11-15T09:15:35.007275Z {ABORT}"), start));
-        assert!(!quiet.admit(
-            &format!("2026-11-15T09:15:35.010380Z {ABORT}"),
-            start + Duration::from_millis(3)
-        ));
+        assert!(
+            quiet
+                .admit(&format!("2026-11-15T09:15:35.007275Z {ABORT}"), start)
+                .is_some()
+        );
+        assert!(
+            quiet
+                .admit(
+                    &format!("2026-11-15T09:15:35.010380Z {ABORT}"),
+                    start + Duration::from_millis(3)
+                )
+                .is_none()
+        );
         let other = ABORT.replace("wss://a", "wss://b");
-        assert!(quiet.admit(
-            &format!("2026-11-15T09:15:35.010400Z {other}"),
-            start + Duration::from_millis(3)
-        ));
-        assert!(quiet.admit(
-            &format!("2026-11-15T09:15:54.427677Z {ABORT}"),
-            start + Duration::from_secs(19)
-        ));
+        assert!(
+            quiet
+                .admit(
+                    &format!("2026-11-15T09:15:35.010400Z {other}"),
+                    start + Duration::from_millis(3)
+                )
+                .is_some()
+        );
+        assert!(
+            quiet
+                .admit(
+                    &format!("2026-11-15T09:15:54.427677Z {ABORT}"),
+                    start + Duration::from_secs(19)
+                )
+                .is_some()
+        );
     }
 
     #[test]
@@ -251,11 +322,63 @@ mod tests {
             "2026-11-15T09:15:35.007443Z ERROR nostr_relay_pool::relay::inner: Can't close WebSocket connection. error=IO error: Broken pipe (os error 32)",
             "2026-11-15T08:43:24.723450Z ERROR nostr_relay_pool::pool: Failed to stream events. url=wss://a error=relay is initialized but not ready",
         ] {
-            assert!(!quiet.admit(line, now), "{line}");
+            assert!(quiet.admit(line, now).is_none(), "{line}");
         }
         assert!(quiet.admit(
             "2026-11-15T08:43:24.956323Z ERROR nostr_relay_pool::relay::inner: Connection failed. url=wss://a error=failed to lookup address information",
             now
+        ).is_some());
+    }
+
+    /// A domain's server the node was given no address for, which publishes
+    /// no advert: fips's warning at every retry becomes one line per node
+    /// start that says what it means. Any other peer's is shown as it is.
+    #[test]
+    fn a_peer_with_no_address_is_explained_once_per_start() {
+        let home = "npub1k3aerhf3f4ed9mrlu2zcusx3yruvzqyeut0kz5we5xd023jfgl0s8wcl6n";
+        let warning = |at: &str, npub: &str| {
+            format!(
+                "{at}  WARN fips::node::peering::driver: Retry connection initiation failed \
+                 peer=npub1k3ae...cl6n error=no transport available for type: no addresses \
+                 known for {npub}"
+            )
+        };
+        let mut quiet = Quiet::new();
+        quiet.addressless = vec![(home.to_string(), false)];
+        let start = Instant::now();
+        let first = quiet
+            .admit(&warning("2026-12-03T04:27:00.689194Z", home), start)
+            .unwrap()
+            .into_owned();
+        assert!(first.starts_with(
+            "2026-12-03T04:27:00.689194Z  WARN fips_android: no direct link to npub1k3ae"
         ));
+        assert!(first.contains("no address for it was found"), "{first}");
+        assert!(
+            first.ends_with("not repeated until the node restarts."),
+            "{first}"
+        );
+        for minutes in [5, 10, 600] {
+            let later = start + Duration::from_secs(60 * minutes);
+            assert!(
+                quiet
+                    .admit(&warning("2026-12-03T04:32:05.644096Z", home), later)
+                    .is_none()
+            );
+        }
+        // Another peer's is fips's own line.
+        let other = "npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz";
+        let line = warning("2026-12-03T04:32:06.000000Z", other);
+        assert_eq!(quiet.admit(&line, start).as_deref(), Some(line.as_str()));
+        // The next start says it once again.
+        quiet.addressless = vec![(home.to_string(), false)];
+        assert!(
+            quiet
+                .admit(
+                    &warning("2026-12-03T05:00:00.000000Z", home),
+                    start + Duration::from_secs(3600)
+                )
+                .is_some()
+        );
     }
 }
