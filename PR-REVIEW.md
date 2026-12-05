@@ -78,7 +78,7 @@ Do this before reading a single diff hunk.
 
 5. **Untrusted input is treated as hostile.** Anything parsing packets off the
    mesh (`filter.rs`, `packet.rs`, `pump.rs`), DNS responses (`dns.rs`), or
-   GitHub release metadata (`Updater.kt`) is handling attacker-controlled
+   release metadata (`update.rs` from relays, `Updater.kt` from GitHub) is handling attacker-controlled
    bytes. Check bounds, length arithmetic, and what happens on a truncated or
    malformed input. Any authorized node on a ~1000-node public mesh can reach
    this device.
@@ -140,7 +140,12 @@ Do this before reading a single diff hunk.
     the suffixes `-<abi>.apk` and `-<abi>.apk.sha256`. Renaming an artifact
     breaks in-app updates for every installed user *silently* — the updater
     just reports "no update". Any change to `release-build.sh` naming needs
-    checking against that.
+    checking against that. The Nostr side has its own contract: `update.rs`
+    reads only events by `update::PUBLISHER`, which a test holds equal to
+    `zapstore.yaml`'s `pubkey`, in the format `zsp` publishes, which
+    `shim/src/update_vectors.json` (0.16.0's real events) holds. A new
+    publisher key means installed apps find nothing on Nostr and fall back
+    to GitHub until they run a build that names the new key.
 
 15. **Versioning follows the policy.** Pre-1.0 semver: **minor** for new
     user-visible features, **patch** for fixes and polish, `versionCode` a

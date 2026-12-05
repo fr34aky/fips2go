@@ -26,6 +26,7 @@ pub mod names;
 pub mod packet;
 pub mod pump;
 pub mod shop;
+pub mod update;
 #[cfg(feature = "wallet")]
 pub mod wallet;
 #[cfg(feature = "channels")]

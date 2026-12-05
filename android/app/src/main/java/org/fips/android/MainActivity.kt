@@ -78,10 +78,9 @@ class MainActivity : AppCompatActivity() {
      */
     private fun autoUpdateCheck() {
         if (!ConfigStore.prefs(this).getBoolean(ConfigStore.AUTO_UPDATE, ConfigStore.DEF_AUTO_UPDATE)) return
-        val current = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return
         thread(name = "fips-update-check") {
-            val result = runCatching { Updater.check(current, abi) }
+            val result = runCatching { Updater.check(applicationContext, abi) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.fold(

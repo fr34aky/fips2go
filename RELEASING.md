@@ -175,7 +175,11 @@ relay's ownership rule below is what made that a dead end): generate a new
 one, commit its npub as `pubkey:` in `zapstore.yaml` — the relay fetches that file from the
 repo to allowlist the key, so until it is on `main` every publish fails with
 `event pubkey is not allowed` — then redo the one-time certificate link at the
-bottom of this document. Earlier releases stay under the old pubkey; Zapstore
+bottom of this document. The app pins the publisher key too
+(`update::PUBLISHER` in `shim/src/update.rs`, held equal to `zapstore.yaml`
+by a test): with a new key, installed apps find nothing on Nostr and fall
+back to GitHub's `/releases/latest` until they run a build that names it, so
+change both in the same release. Earlier releases stay under the old pubkey; Zapstore
 users see the app as a new publisher.
 
 The allowlist is only the first gate. The relay also enforces **one publisher
@@ -199,6 +203,13 @@ nak key public "$hex" | nak encode npub        # → the pubkey: line
 credentials there.
 
 ## 6. Publish to Zapstore
+
+The in-app updater reads these events before anything else (shim
+`update.rs`): until the release is on Zapstore's relay, no installed app is
+offered it, whatever GitHub has. GitHub's `/releases/latest` is asked when
+no relay has any release of the app, and for the per-ABI APK of a newer
+release Nostr announced, since `zsp` announces only the universal one; the
+asset names and `.sha256` files of step 2 therefore still matter.
 
 ```bash
 cd ~/fips2go
@@ -321,6 +332,36 @@ asyncio.run(main())
 
 Check the newest `d` tag is `org.fips.android@<version>` and that the file
 event's `x` (sha256) and `size` match `dist/v<version>/` exactly.
+
+**Then send the same events to the app's other relays.** The updater asks
+`wss://relay.zapstore.dev`, `wss://nos.lol` and `wss://relay.primal.net`
+(`update::RELAYS`), so that Zapstore's relay alone does not decide whether an
+update is seen. `zsp` publishes only to Zapstore's. The events are already
+signed: this copies them as they are and needs no key.
+
+```bash
+P=20561146bd43a111168d0190c25dd3bdb9feb28ce646490443fc541a7b3c72f2   # the publisher npub, hex
+EV=dist/v<version>/nostr-events.jsonl
+nak req -k 30063 -a $P -t i=org.fips.android --limit 1 wss://relay.zapstore.dev </dev/null > $EV
+for id in $(python3 -c "import json,sys; [print(t[1]) for t in json.loads(open(sys.argv[1]).readline())['tags'] if t[0]=='e']" $EV); do
+  nak req --id $id wss://relay.zapstore.dev </dev/null
+done >> $EV
+grep -c . $EV                                    # the release and its asset(s): 2 today
+nak event wss://nos.lol wss://relay.primal.net < $EV
+```
+
+Check that the first line of `$EV` is the new release (`d` =
+`org.fips.android@<version>`) before sending, then that both relays have it:
+
+```bash
+for r in wss://nos.lol wss://relay.primal.net; do
+  nak req -k 30063 -a $P -t i=org.fips.android --limit 1 $r </dev/null \
+    | python3 -c "import json,sys; [print([t[1] for t in json.loads(l)['tags'] if t[0]=='d']) for l in sys.stdin]"
+done
+```
+
+A relay that refuses or cannot be reached costs nothing but redundancy:
+the app takes the highest version any of the three has.
 
 ## 8. Sync the Nostr mirror
 

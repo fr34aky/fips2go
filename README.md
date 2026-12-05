@@ -15,7 +15,9 @@ or [Zapstore](https://zapstore.dev). For a first install take the
 `universal` APK, which installs on any phone; updates then fetch the smaller
 one for your phone by themselves. Android 8 or later.
 
-The app updates itself (Diagnostics → *Check for updates*). Release signing
+The app updates itself (Diagnostics → *Check for updates*), from the
+release events the publisher signs on Nostr, with GitHub as the fallback.
+Release signing
 certificate, SHA-256:
 `aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1`
 

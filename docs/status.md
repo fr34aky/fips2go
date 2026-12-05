@@ -68,4 +68,13 @@ What was checked on a device or in tests, measured, and what is known not to wor
   installer — which only proceeds with the VPN disconnected and enforces the
   release signing key (identity and settings survive; verified live by
   updating v0.1.2 → v0.1.3 from within the app). Only `arm64-v8a` has been
-  exercised on real hardware.
+  exercised on real hardware. The check on Nostr (`update.rs`) was verified
+  on an x86_64 emulator (Android 14) with release-signed test builds named
+  0.15.99 against the live 0.16.0 events: announced on Nostr with only the
+  universal APK, the app took GitHub's x86_64 APK of that release and held
+  it to the signed version code; with the GitHub step patched out, it
+  downloaded the universal APK by the asset's URLs against the signed
+  SHA-256; both installed 0.16.0. A debug-signed build found nothing on
+  Nostr, fell back to GitHub, and refused the release APK as signed with
+  another key. Not tried: Android 8 and 9, where an archive's signers are
+  read another way.

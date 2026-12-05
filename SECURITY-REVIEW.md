@@ -25,8 +25,10 @@ Everything crosses JNI as JSON strings.
 3. **DNS responses** from configured upstreams, parsed in `shim/src/dns.rs`.
    (`answer_as_asked` there also parses a reply, but only the in-process
    responder's on `[::1]`, for a name out of the user's own hosts file.)
-4. **GitHub release metadata and the downloaded APK** in
-   `android/.../Updater.kt`.
+4. **Release metadata and the downloaded APK**: the publisher's release
+   events from public Nostr relays, read and verified in
+   `shim/src/update.rs`; GitHub release metadata (the fallback) and the
+   downloaded APK in `android/.../Updater.kt`.
 5. **Nostr relay traffic**, handled inside the fips dependency rather than here.
 6. **The Mesh names sync answer** (opt-in, off by default): the upstream
    node's `/api/hosts` JSON, fetched over the mesh by the in-process TCP client
@@ -192,8 +194,14 @@ Everything crosses JNI as JSON strings.
   from outside the app choose the command sent (the shim sends only
   `connect`, with an npub and address from the node's own mDNS sightings).
 - **Updater integrity.** `Updater.kt` must verify the downloaded APK against
-  the release `.sha256` before handing it to the package installer, and must
-  not fall back to installing an unverified file.
+  its checksum — the SHA-256 the publisher signed in the Nostr asset event,
+  or the release `.sha256` on the GitHub fallback — and then the archive
+  itself (this package, the version code announced, newer than the running
+  app, signed with the running app's key) before handing it to the package
+  installer, and must not fall back to installing an unverified file.
+  `update.rs` must read only events by `update::PUBLISHER`, verify each
+  signature itself rather than trust the relay pool, and never offer an
+  asset whose `apk_certificate_hash` is not the running app's certificate.
 - **JNI boundary.** `shim/src/jni_api.rs` must not let a panic unwind across
   the boundary, and must handle malformed JSON and non-UTF-8 strings.
 
