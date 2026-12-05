@@ -375,9 +375,38 @@ nak req -k 30063 -a $P -t i=org.fips.android --limit 1 $M </dev/null \
   | python3 -c "import json,sys; [print([t[1] for t in json.loads(l)['tags'] if t[0]=='d']) for l in sys.stdin]"
 ```
 
-The APK itself reaches such a phone from a mirror on the mesh, a node that
-runs `mirror/update-mirror.sh` (`mirror/README.md`); that script also fetches
-new releases by itself, so nothing more is needed here for the mirrors.
+The APK itself reaches such a phone from a mirror on the mesh
+(`mirror/README.md`). A phone asks one only after every URL of the asset has
+failed, GitHub's and then Zapstore's CDN, and only while connected. A node
+that runs `mirror/update-mirror.sh` fetches new releases by itself.
+
+**Then copy the APK to the Blossom mirror on the mesh.** The Blossom server on
+fips-exit-vps holds nothing until it is asked to. It takes files only on a
+request signed with the publisher key (its one storage rule names that key),
+and fetches each one itself from Zapstore's CDN. Like the relay above, it is
+reached over fips. Phones ask it only if their user added it under Settings →
+Power & updates → *Update mirrors on the mesh*, since the app names no
+mirror by default; `mirror/README.md` lists it for them.
+
+```bash
+EV=dist/v<version>/nostr-events.jsonl          # the events saved above
+B=http://npub1tqyv8849h645keyctnvx39jdqpdtal4w8gleph2s8q34efw3ft6sndtf7r.fips:3000
+for X in $(python3 -c "import json,sys; [print(t[1]) for l in open(sys.argv[1]) for t in json.loads(l)['tags'] if t[0]=='x']" $EV); do
+  NOSTR_SECRET_KEY=$(cat ~/.zsp-nsec) nak blossom -s $B mirror https://cdn.zapstore.dev/$X </dev/null
+  curl -sI $B/$X | grep -iE '^HTTP|content-length'
+done
+```
+
+Each asset gets a JSON line with its `sha256` and `size`. The `curl` that
+follows should show `200` and the asset event's `size` exactly. A phone
+takes from the mirror only the file the signed asset event names, with that
+hash and size, so a copy that is cut short or wrong is never installed. It
+just leaves offline phones without the update. The server keeps a file for
+a year after its last download.
+
+The server fetches the file from Zapstore's CDN, which step 6 waited for. If
+the request fails anyway, check the CDN as step 6 does and run the loop again
+once it answers 200.
 
 ## 8. Sync the Nostr mirror
 

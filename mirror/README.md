@@ -24,6 +24,15 @@ one per line, `http://<npub>.fips[:port][/path]`. The phone asks a mirror
 only when the places the release names (GitHub, Zapstore's CDN) cannot be
 reached, and only while connected.
 
+The publisher keeps one, a Blossom server on a public exit node, which gets
+every release (RELEASING.md, step 7):
+
+```
+http://npub1tqyv8849h645keyctnvx39jdqpdtal4w8gleph2s8q34efw3ft6sndtf7r.fips:3000
+```
+
+The app names no mirror by default; add it, or your own, in Settings.
+
 ## Running one
 
 Needs `nak`, `jq`, `curl` and `sha256sum`.
