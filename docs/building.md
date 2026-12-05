@@ -91,7 +91,9 @@ keyAlias=fips-android
 keyPassword=...
 ```
 
-Without it the release APK comes out unsigned. The script archives an
+Without it, or with a key that does not sign, `release-build.sh` stops
+before it builds anything; a relative `storeFile` is read from
+`android/app/`, as Gradle read it. The script archives an
 unstripped copy of the shim next to the APK for symbolizing native crash
 dumps — keep it (and the keystore!) with the release, not in the repo.
 `THIRD-PARTY-NOTICES.md` lists everything statically linked into the

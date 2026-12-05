@@ -9,9 +9,13 @@
 #      SOURCE  a URL to clone instead.
 #      ABIS    a space-separated subset of arm64-v8a armeabi-v7a x86_64;
 #              all three, and then the universal APK too, when unset.
-#      OWNER   uid:gid to give the output files (the caller's).
 # Out: /out    fips-android-v<version>-<abi|universal>-unsigned.apk, the
-#              unstripped .so of each ABI (for symbolication), SHA256SUMS.
+#              unstripped .so of each ABI (for symbolication), SHA256SUMS;
+#              owned by whoever owns /out itself.
+#
+# Each APK is packaged from a clean Gradle build, so it depends on its own
+# ABIs only, not on what else was built before it here: a release of one
+# ABI and a rebuild of all three give the same APK for it.
 set -euo pipefail
 
 : "${COMMIT:?COMMIT: the full commit to build}"
@@ -36,9 +40,16 @@ for abi in "${ABIS[@]}"; do
     # Unstripped first, so the archive keeps a .so to symbolicate with;
     # the APK gets it stripped by the NDK's own llvm-strip.
     CARGO_PROFILE_RELEASE_STRIP=false ./build-native.sh "$abi" > /dev/null
+    # cargo resolves what the lockfile does not settle and writes it back;
+    # what it resolves today a rebuild may resolve differently.
+    if ! git diff --quiet -- shim/Cargo.lock; then
+        echo "shim/Cargo.lock does not match shim/Cargo.toml at $COMMIT" >&2
+        exit 1
+    fi
     SO=android/app/src/main/jniLibs/$abi/libfips_android.so
     cp "$SO" "/out/libfips_android-v$VERSION-$abi-unstripped.so"
     "$NDK_BIN/llvm-strip" "$SO"
+    rm -rf android/app/build
     (cd android && gradle --no-daemon -q assembleRelease "-PreleaseAbi=$abi")
     cp android/app/build/outputs/apk/release/app-release-unsigned.apk \
        "/out/fips-android-v$VERSION-$abi-unsigned.apk"
@@ -46,6 +57,7 @@ done
 
 if [ "$(printf '%s\n' "${ABIS[@]}" | sort -u)" = "$(printf '%s\n' "${ALL_ABIS[@]}" | sort -u)" ]; then
     echo "=== universal"
+    rm -rf android/app/build
     (cd android && gradle --no-daemon -q assembleRelease "-PreleaseAbi=$(IFS=,; echo "${ALL_ABIS[*]}")")
     cp android/app/build/outputs/apk/release/app-release-unsigned.apk \
        "/out/fips-android-v$VERSION-universal-unsigned.apk"
@@ -54,4 +66,6 @@ fi
 cd /out
 sha256sum -- *-unsigned.apk > SHA256SUMS
 cat SHA256SUMS
-chown -R "${OWNER:-0:0}" /out
+# To the caller: under a rootful engine /out belongs to the caller's uid and
+# what root wrote here to root; under a rootless one root is the caller.
+chown -R --reference=/out /out

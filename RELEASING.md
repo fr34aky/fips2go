@@ -38,15 +38,17 @@ The updater compares dotted numerics, so differing segment counts (`0.2` vs
 
 | Need | Where |
 |---|---|
-| Signing keystore | `~/.android-keys/fips-android-release.keystore`, referenced by gitignored `android/keystore.properties` |
-| Toolchain | Rust 1.94.1, NDK r27c, JDK 17, Gradle 8.7, SDK platform-34 |
+| Signing keystore | `~/.config/.android/fips-android-release.keystore` on the publisher's workstation, referenced by gitignored `android/keystore.properties` |
+| Container engine | Docker, or Podman with `CONTAINER=podman`: the release is built in `repro/`'s container, which brings its own toolchain |
+| Signing tools | JDK 17 (`~/.local/jdk-17`), the SDK's build-tools (`apksigner`, `zipalign`) and the NDK's `llvm-readelf`, for signing and checking on the workstation |
 | GitHub CLI | `gh auth status` — needs `repo` scope |
 | Zapstore CLI | `zsp` (`~/go/bin/zsp`; on PATH via `~/.profile`). Prebuilt: `gh release download -R zapstore/zsp -p 'zsp-*-linux-amd64' -O ~/go/bin/zsp` |
 | Nostr signer | The publisher nsec in `~/.zsp-nsec` (mode 600) — see step 5. `nak` (`~/go/bin/nak`, prebuilt from `fiatjaf/nak`) for the identity link and relay checks |
 | ngit | `ngit` + `git-remote-nostr` (`cargo install ngit --locked`, run outside this repo so the pinned toolchain does not apply), for the Nostr mirror — see step 8 |
 
-Without `keystore.properties` the APKs come out **unsigned**, which the script
-does not treat as fatal. Check the signature output in step 2.
+Without `keystore.properties`, or with a key it cannot sign with,
+`release-build.sh` stops before it builds anything: it signs a probe file
+with the key first.
 
 ## 2. Bump the version and build
 
@@ -113,8 +115,8 @@ notices) or version bump changes what is linked. The table comes from
 itself, keep the git dependencies (fips, fips-pub-domains, fips-exit) in
 their own sections with their pinned rev rather than in the crates.io
 table. That is the tree of the default features, which is what a release
-builds; a release built with `SHIM_FEATURES` (the wallet, channels) links
-more, and its table is made with the same `--features`.
+builds: `release-build.sh` refuses `SHIM_FEATURES` (the wallet, channels),
+since a rebuild could not tell which features a release had.
 Otherwise attach the existing one.
 
 ## 3. Publish the GitHub release

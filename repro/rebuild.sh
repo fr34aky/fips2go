@@ -39,8 +39,7 @@ IMAGE=fips2go-build:$(cat "$WORK/repro/Dockerfile" "$WORK/repro/build.sh" | sha2
 echo "=== build container $IMAGE"
 "$CONTAINER" build -q -t "$IMAGE" "$WORK/repro" > /dev/null
 mkdir "$WORK/out"
-"$CONTAINER" run --rm -v "$WORK/src:/repo:ro" -v "$WORK/out:/out" \
-    -e COMMIT="$COMMIT" -e OWNER="$(id -u):$(id -g)" "$IMAGE"
+"$CONTAINER" run --rm -v "$WORK/src:/repo:ro" -v "$WORK/out:/out" -e COMMIT="$COMMIT" "$IMAGE"
 
 mkdir "$WORK/published"
 for kind in "${KINDS[@]}"; do
@@ -48,9 +47,16 @@ for kind in "${KINDS[@]}"; do
     if [ -n "$FROM" ]; then
         [ -f "$FROM/$name" ] && cp "$FROM/$name" "$WORK/published/"
     else
-        curl -fsSL -o "$WORK/published/$name" \
-            "https://github.com/fr34aky/fips2go/releases/download/v$VERSION/$name" \
-            || rm -f "$WORK/published/$name"
+        # Not published (404) is reported below; any other failure stops
+        # here, so that an APK that could not be fetched is not taken for
+        # one the release does not have.
+        code=$(curl -sSL -o "$WORK/published/$name" -w '%{http_code}' \
+            "https://github.com/fr34aky/fips2go/releases/download/v$VERSION/$name") || code=failed
+        case $code in
+            200) ;;
+            404) rm -f "$WORK/published/$name" ;;
+            *) echo "$name: download failed ($code)" >&2; exit 1 ;;
+        esac
     fi
 done
 
