@@ -66,6 +66,10 @@ class MainActivity : AppCompatActivity() {
         }
         if (savedInstanceState == null) {
             nav.selectedItemId = R.id.nav_overview
+            thread(name = "fips-update-cache") {
+                runCatching { Updater.forgetInstalled(applicationContext) }
+                    .onFailure { Log.i("MainActivity", "update cache not cleaned: ${it.message}") }
+            }
             autoUpdateCheck()
         }
     }

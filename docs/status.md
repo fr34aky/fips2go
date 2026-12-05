@@ -89,4 +89,14 @@ What was checked on a device or in tests, measured, and what is known not to wor
   x86_64 APK to the universal one the release signed, fetched that from
   the mirror (about 37 s) and installed it the same way; disconnected, it
   said why the download failed and that connecting reaches the mirror.
-  Not tried: a phone, a mirror that stalls, or one behind a Bluetooth link.
+  On a phone (2026-12-05, Pixel 9 Pro, connected over Wi-Fi with 3 links)
+  with a release-signed test build that took itself for build 42 and
+  failed every direct download at once: it read 0.17.0 on Nostr, failed
+  GitHub's arm64 APK and the universal one from GitHub and from Zapstore's
+  CDN, fetched the universal APK from a Blossom server on a fips node
+  (62 MB in 22 s), held it to the signed size and hash, and *Disconnect and
+  install* put the VPN down before the installer, which installed 0.17.0
+  byte for byte, the identity kept. The first run reused the cached APK of
+  the real update instead (same version, same hash) and asked no mirror;
+  the cache is cleaned at app start since. Not tried: a mirror that
+  stalls, or one behind a Bluetooth link.
