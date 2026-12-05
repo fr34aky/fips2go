@@ -34,8 +34,8 @@ Whose signature it is, is the next question: `apksigner verify
 --print-certs` on the APK, against the certificate in the
 [README](../README.md#install).
 
-Releases from the first one built this way on are reproducible; earlier
-ones were built outside the container and do not reproduce.
+Releases after 0.17.0 are reproducible; 0.17.0 and earlier were built
+outside the container and do not reproduce.
 
 ## What is pinned
 

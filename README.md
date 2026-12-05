@@ -23,6 +23,10 @@ Release signing
 certificate, SHA-256:
 `aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1`
 
+Releases after 0.17.0 are reproducible: `repro/rebuild.sh <version>`
+builds one from its source and checks that the published APKs are exactly
+that build plus the signature ([`repro/`](repro/README.md)).
+
 A phone that has fips2go passes it on with no internet: Diagnostics →
 *Share app* sends the installed APK through Android's share sheet (Quick
 Share, Bluetooth, LocalSend, …) and shows its SHA-256 and signing
