@@ -72,7 +72,7 @@ What was checked on a device or in tests, measured, and what is known not to wor
   phone without fips2go, a phone where Google's developer verification
   applies.
 - Signed per-ABI releases are published on GitHub Releases and on
-  [Zapstore](https://zapstore.dev), and the app can update itself: *Check for updates* (Diagnostics) downloads the ABI-matching
+  [Zapstore](https://zapstore.dev/apps/org.fips.android), and the app can update itself: *Check for updates* (Diagnostics) downloads the ABI-matching
   APK, verifies it against the release's sha256, and hands it to the system
   installer — which only proceeds with the VPN disconnected and enforces the
   release signing key (identity and settings survive; verified live by
