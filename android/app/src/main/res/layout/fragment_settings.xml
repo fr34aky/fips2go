@@ -325,7 +325,7 @@
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
                     style="@style/Widget.Fips.Summary.Info"
-                    android:text="Nodes that keep copies of the app, one per line: http://npub1….fips[:port][/path]. When the places an update names cannot be reached, the download is asked of these over the mesh, by its checksum, so updates work without internet. Any copy is held to the checksum the publisher signed, so a mirror needs no trust; it learns that this phone downloads the update. Blank: none." />
+                    android:text="Nodes that keep copies of the app, one per line: http://npub1….fips[:port][/path]. When the places an update names cannot be reached, the download is asked of these over the mesh, by its checksum, so updates work without internet. Any copy is held to the checksum the publisher signed, so a mirror needs no trust; it learns that this phone downloads the update. The publisher\'s own, listed by default, is npub1tqyv…dtf7r.fips:3000. Blank: none." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

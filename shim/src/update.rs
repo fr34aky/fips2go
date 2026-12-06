@@ -705,6 +705,23 @@ mod tests {
         assert!(readme.contains(RELEASE_CERT), "README.md");
     }
 
+    /// The publisher's mirror on the mesh: every phone lists it by default
+    /// (`ConfigStore.DEFAULT_UPDATE_MIRRORS`), RELEASING.md step 7 copies each
+    /// release into it, and mirror/README.md names it. Moved in one place
+    /// only, releases would go where no phone asks.
+    #[test]
+    fn the_default_mirror_is_the_one_releases_are_copied_to() {
+        const MIRROR: &str =
+            "http://npub1tqyv8849h645keyctnvx39jdqpdtal4w8gleph2s8q34efw3ft6sndtf7r.fips:3000";
+        let app = include_str!("../../android/app/src/main/java/org/fips/android/ConfigStore.kt");
+        let releasing = include_str!("../../RELEASING.md");
+        let readme = include_str!("../../mirror/README.md");
+        assert!(app.contains(&format!("listOf(\"{MIRROR}\")")), "ConfigStore.DEFAULT_UPDATE_MIRRORS");
+        assert!(releasing.contains(&format!("B={MIRROR}\n")), "RELEASING.md, step 7");
+        assert!(readme.contains(MIRROR), "mirror/README.md");
+        assert!(parse_mirror(MIRROR).is_some(), "the shim takes it");
+    }
+
     #[test]
     fn reads_the_release_zsp_published() {
         let (release, asset) = vector();

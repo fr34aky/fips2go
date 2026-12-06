@@ -31,7 +31,8 @@ every release (RELEASING.md, step 7):
 http://npub1tqyv8849h645keyctnvx39jdqpdtal4w8gleph2s8q34efw3ft6sndtf7r.fips:3000
 ```
 
-The app names no mirror by default; add it, or your own, in Settings.
+The app lists it by default (`ConfigStore.DEFAULT_UPDATE_MIRRORS`), where it
+can be removed and others added; mirrors are asked in the order listed.
 
 ## Running one
 

@@ -133,8 +133,9 @@ usable on a device you also use for everything else.
   Releases alone is asked only when no relay has the events. **Without
   internet** a connected phone still updates: the relays on the mesh in
   Settings are asked for the same signed events, and the APK comes from a
-  mirror on the mesh (Settings → *Update mirrors on the mesh*; a node
-  running `mirror/update-mirror.sh`) by its signed SHA-256 — 62 MB in
+  mirror on the mesh (Settings → *Update mirrors on the mesh*, which lists
+  the publisher's own by default; or a node running
+  `mirror/update-mirror.sh`) by its signed SHA-256 — 62 MB in
   about 35 s on the emulator test. Before the system installer gets it, the app also
   checks that it is fips2go, the version announced, and signed with the
   same key as the app already installed; the installer enforces that key
