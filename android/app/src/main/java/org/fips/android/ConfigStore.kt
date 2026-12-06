@@ -55,9 +55,31 @@ object ConfigStore {
      * per line, as typed; [updateMirrors] validates on the way out. A mirror
      * serves a file at `<path>/<its SHA-256>` (`update.rs`, `mirror/`).
      * Blank = none. Read when an update is downloaded, so a change needs no
-     * reconnect.
+     * reconnect. Seeded with [DEFAULT_UPDATE_MIRRORS].
+     *
+     * Not `update_mirrors`, the key 0.17 and 0.18 kept the list under with no
+     * default: Settings saves every key, so most installs hold that one, blank,
+     * and seeding it would have reached only those that never saved. It is in
+     * [RETIRED_KEYS], and [applyDefaults] carries what it held over.
      */
-    const val UPDATE_MIRRORS = "update_mirrors"
+    const val UPDATE_MIRRORS = "update_mirror_list"
+    /**
+     * Read once, when [UPDATE_MIRRORS] is first written: what a downgraded
+     * build saves under it afterwards is not carried over again, and this
+     * build deletes it at its next start.
+     */
+    private const val UPDATE_MIRRORS_0_18 = "update_mirrors"
+
+    /**
+     * The publisher's own mirror: a Blossom server on a public exit node,
+     * reached over fips, that gets every release (RELEASING.md, step 7;
+     * `mirror/README.md`). Like any mirror it needs no trust, since a file
+     * is held to the hash the publisher signed; it learns that this phone
+     * downloads the update, and is asked only once every place the release
+     * names has failed.
+     */
+    val DEFAULT_UPDATE_MIRRORS =
+        listOf("http://npub1tqyv8849h645keyctnvx39jdqpdtal4w8gleph2s8q34efw3ft6sndtf7r.fips:3000")
     /**
      * Witnesses for public names, one `npub1…` per line, as typed;
      * [witnesses] validates on the way out. Their attestations let a domain
@@ -210,12 +232,15 @@ object ConfigStore {
      * deleted on first run because a stale value would otherwise keep taking
      * effect with no UI left to change it — `fips_yaml` most of all, since a
      * non-empty one supersedes the entire structured config.
+     * And keys a setting has moved away from: [applyDefaults] has read them
+     * by the time they are deleted.
      */
     private val RETIRED_KEYS = listOf(
         "nostr", "nostr_relays", "stun_servers",
         "udp_bind", "tcp_bind",
         "dns_upstreams", "enable_fips_dns",
         "fips_yaml",
+        UPDATE_MIRRORS_0_18,
     )
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -595,6 +620,20 @@ object ConfigStore {
             val staying = listed.filter { asMesh[it] == null }
             e.putString(EXIT_MESH_RELAYS, (DEFAULT_EXIT_MESH_RELAYS + moved).distinct().joinToString("\n"))
             if (moved.isNotEmpty() && staying.isNotEmpty()) e.putString(NOSTR_RELAYS, staying.joinToString("\n"))
+        }
+        if (!p.contains(UPDATE_MIRRORS)) {
+            // New, so no choice of the user's to overwrite. A fresh install,
+            // or one whose old list was blank, gets the default. Mirrors the
+            // user listed stay first, as typed, since mirrors are asked in
+            // order and one of their own may be there to keep the download
+            // to themselves; the default goes after them, unless one of
+            // them already is it, in any spelling, or the list is full.
+            val old = (p.getString(UPDATE_MIRRORS_0_18, "") ?: "").lines()
+                .map { it.trim() }.filter { it.isNotEmpty() }
+            val valid = old.mapNotNull { normalizeMirror(it) }.distinct()
+            val default = DEFAULT_UPDATE_MIRRORS.filter { normalizeMirror(it) !in valid }
+            val list = if (valid.size >= MAX_MIRRORS) old else old + default
+            e.putString(UPDATE_MIRRORS, list.joinToString("\n"))
         }
         RETIRED_KEYS.filter { p.contains(it) }.forEach { e.remove(it) }
         e.apply()

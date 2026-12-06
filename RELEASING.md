@@ -411,9 +411,9 @@ that runs `mirror/update-mirror.sh` fetches new releases by itself.
 fips-exit-vps holds nothing until it is asked to. It takes files only on a
 request signed with the publisher key (its one storage rule names that key),
 and fetches each one itself from Zapstore's CDN. Like the relay above, it is
-reached over fips. Phones ask it only if their user added it under Settings →
-Power & updates → *Update mirrors on the mesh*, since the app names no
-mirror by default; `mirror/README.md` lists it for them.
+reached over fips. Every phone lists it by default under Settings → Power &
+updates → *Update mirrors on the mesh* (`ConfigStore.DEFAULT_UPDATE_MIRRORS`),
+so a release not copied in is one no phone without internet can get.
 
 ```bash
 EV=dist/v<version>/nostr-events.jsonl          # the events saved above
