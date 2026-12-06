@@ -11,9 +11,9 @@ and keep their normal internet; every other app is left alone.
 ## Install
 
 From [GitHub Releases](https://github.com/fr34aky/fips2go/releases/latest)
-or [Zapstore](https://zapstore.dev). For a first install take the
-`universal` APK, which installs on any phone; updates then fetch the smaller
-one for your phone by themselves. Android 8 or later.
+or [Zapstore](https://zapstore.dev/apps/org.fips.android). For a first
+install take the `universal` APK, which installs on any phone; updates then
+fetch the smaller one for your phone by themselves. Android 8 or later.
 
 The app updates itself (Diagnostics → *Check for updates*), from the
 release events the publisher signs on Nostr, with GitHub as the fallback —
