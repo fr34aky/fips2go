@@ -37,6 +37,42 @@
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
+    <!-- A setting's explanation, right after its switch, field or button:
+         hidden, and shown in a balloon from an (i) InfoTips puts on that
+         widget. What switching costs (battery, who sees what) also gets a
+         short visible Widget.Fips.Summary line after it. -->
+    <style name="Widget.Fips.Summary.Info">
+        <item name="android:tag">info</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- InfoTips' balloon (layout/info_balloon.xml): the inverse surface, so
+         it stands apart from the cards in both themes. -->
+    <style name="Widget.Fips.Balloon" parent="">
+        <item name="android:background">@drawable/bg_balloon</item>
+        <item name="android:elevation">6dp</item>
+        <item name="android:outlineProvider">background</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:scrollbarStyle">insideOverlay</item>
+    </style>
+
+    <style name="Widget.Fips.Balloon.Text" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:textColor">?attr/colorOnSurfaceInverse</item>
+    </style>
+
+    <style name="Widget.Fips.BalloonArrow" parent="">
+        <item name="android:layout_width">16dp</item>
+        <item name="android:layout_height">8dp</item>
+        <item name="android:elevation">6dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
     <!-- Small caption over a value ("PUBLIC KEY", a stat's unit). -->
     <style name="Widget.Fips.Label" parent="">
         <item name="android:layout_width">wrap_content</item>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InfoTips' balloon. The popup's height is capped at the room beside the
+     (i) when the text is taller; the text then scrolls (the weight shrinks
+     the ScrollView, as the arrows keep their size). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingHorizontal="4dp"
+    android:paddingBottom="6dp">
+    <ImageView
+        android:id="@+id/balloon_arrow_up"
+        style="@style/Widget.Fips.BalloonArrow"
+        android:src="@drawable/balloon_arrow_up" />
+    <ScrollView
+        android:id="@+id/balloon_body"
+        style="@style/Widget.Fips.Balloon"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+        <TextView
+            android:id="@+id/balloon_text"
+            style="@style/Widget.Fips.Balloon.Text" />
+    </ScrollView>
+    <ImageView
+        android:id="@+id/balloon_arrow_down"
+        style="@style/Widget.Fips.BalloonArrow"
+        android:src="@drawable/balloon_arrow_down"
+        android:visibility="gone" />
+</LinearLayout>

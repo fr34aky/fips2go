@@ -89,6 +89,8 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false
         load(view)
+        // After load: a switch it disabled keeps its explanation showing.
+        InfoTips.attach(view)
         setupBootstrapDropdown(view)
         setupAdvancedToggle(view)
         sw(view, R.id.hotspot).setOnCheckedChangeListener { _, checked ->
