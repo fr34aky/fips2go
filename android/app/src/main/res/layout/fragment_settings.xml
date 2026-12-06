@@ -38,7 +38,7 @@
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="The public server your phone peers with to join the mesh. Any of them works — pick one near you. Choose “custom” to enter your own." />
 
                 <!-- Shown only while the dropdown reads "custom": the peer
@@ -95,7 +95,7 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Fallback bootstrap peers" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Also peer with two other public servers, so the mesh stays reachable when your bootstrap server is down. Each extra link costs a short heartbeat every 20 seconds (10 with Battery saver off)." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -112,8 +112,11 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Block unsolicited inbound mesh traffic" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Other mesh nodes can otherwise reach any port your selected apps listen on, like on a shared LAN. With this on, only replies to connections this phone opened, pings, and the ports allowed under Advanced get through — everything else is dropped (blocked ports show up in the Diagnostics log). fips itself needs no inbound ports." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Off: other mesh nodes can reach any port your selected apps listen on." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -129,8 +132,11 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="LAN discovery (mDNS)" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Finds nearby fips peers on your Wi-Fi for instant local connections. While on, your Wi-Fi chip stops filtering broadcast chatter from other devices (TVs, speakers, printers), and each message briefly wakes the phone — on a busy home network this costs noticeably more battery. No effect when off or on mobile data." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Costs noticeably more battery on a busy Wi-Fi." />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/nostr_discovery"
@@ -140,7 +146,7 @@
                      ConfigStore.DEF_NOSTR_DISCOVERY_MAX_PEERS. -->
                 <TextView
                     android:id="@+id/nostr_discovery_summary"
-                    style="@style/Widget.Fips.Summary" />
+                    style="@style/Widget.Fips.Summary.Info" />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/exit_mesh_relays_layout"
@@ -156,7 +162,7 @@
                         android:minLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Nostr relays running on fips nodes, one per line: ws://npub1….fips[:port]. Internet route → Find exit nodes asks them over the mesh, so exits are found even without internet. Reached only once this phone is connected, so they cannot help it find peers. The first is the relay exits publish to by default. Blank: none." />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -164,7 +170,7 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Public domain names over fips" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="A website like www.example.ch can point its name at a fips node with a DNS record and a signed Nostr claim. With this on, such names reach the node over the mesh — even without internet once verified once — and every other name works exactly as before. Names are verified before use; nothing resolves on a claim alone." />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/names_direct_servers"
@@ -172,8 +178,11 @@
                     android:layout_marginTop="8dp"
                     android:text="Link directly to the servers of domains you use" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Keeps a direct link to the servers of the two public domains you verified most recently, so their names resolve right after you connect instead of after the mesh finds the server — which can take half a minute. Each server\'s operator can then see this phone\'s public IP address and when it comes online, and the public Nostr relays which servers it links to. Applies at the next connect." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Each server\'s operator sees this phone\'s IP address and when it is online." />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/names_mesh_relays_layout"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -189,7 +198,7 @@
                         android:minLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. They reach this phone over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none." />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/names_witnesses_layout"
@@ -205,6 +214,9 @@
                         android:inputType="textMultiLine|textNoSuggestions"
                         android:minLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="Nodes you trust to have checked a domain online, one npub1… per line — your own other nodes, or a friend\'s. Without internet, a domain never seen whose claim carries no DNSSEC proof is used once enough of them vouch for its server (the number below), through the mesh relays above. Only these keys are asked for; blank: attestations are not used." />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/names_attestation_k_layout"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -219,15 +231,15 @@
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
-                    android:text="Nodes you trust to have checked a domain online, one npub1… per line — your own other nodes, or a friend\'s. Without internet, a domain never seen whose claim carries no DNSSEC proof is used once this many of them vouch for its server, through the mesh relays above. Only these keys are asked for; blank: attestations are not used. 0 witnesses that must agree also turns them off." />
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="How many of the witnesses above must vouch for a domain\'s server before it is used without internet. 0 turns attestations off." />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/names_witnesses_from_hosts"
                     style="@style/Widget.Fips.SettingSwitch"
                     android:layout_marginTop="8dp"
                     android:text="Trust my Mesh names as witnesses" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Also count the nodes in Mesh names — the node the names sync from and every name\'s node — as witnesses, on top of the ones typed above. Off by default: a node you trust to serve a name is not automatically one you trust to vouch for other domains. A node never counts as a witness for its own domain. Applies at the next connect, so names synced later count from then on." />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/names_dnssec"
@@ -235,8 +247,11 @@
                     android:layout_marginTop="8dp"
                     android:text="DNSSEC for public names" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses above vouch — useful to test them." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Leave this on." />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/names_forget_pins"
                     style="?attr/materialButtonOutlinedStyle"
@@ -245,7 +260,7 @@
                     android:layout_marginTop="4dp"
                     android:text="Forget verified domains" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Drops every domain verified so far; each is verified again at its next lookup — from its DNS record, its claim\'s proof, or the witnesses. Reconnect to apply." />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -253,16 +268,22 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="FIPS Hotspot (!FIPS)" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="While connected, automatically joins nearby open hotspots named “!FIPS” — anywhere — and looks for fips peers there. Internet stays on your normal network. Needs the location permission (asked when enabling): Android hides Wi-Fi names without it. When you are already on another Wi-Fi, dual-Wi-Fi phones additionally join “!FIPS” as a second, local-only connection (one-time approval per hotspot). Requires Android 10+, full auto-join Android 12+." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Joins open “!FIPS” Wi-Fi networks by itself, anywhere." />
             <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ble"
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Bluetooth" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Links to fips nodes in Bluetooth range, with no network at all. Slow: enough for messages and names, not for browsing. To save battery it only looks for neighbours while the mesh has no link, or while this app is open. While connected, anyone in range who runs fips can see that this phone does too, link to it and learn its npub. Needs the Nearby devices permission (asked when enabling) and Bluetooth switched on. Requires Android 10+. Reconnect to apply." />
+                <TextView
+                    style="@style/Widget.Fips.Summary"
+                    android:text="Anyone in range who runs fips can see that this phone does too." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -278,7 +299,7 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Battery saver (relaxed timers)" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Slows the mesh's background timers and heartbeats, cutting idle CPU and radio wakeups. Peers notice a dropped link a little later. Recommended on phones." />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -286,7 +307,7 @@
                     style="@style/Widget.Fips.SettingSwitch"
                     android:text="Check for updates on start" />
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Looks for a new release each time the app opens and offers to install it (or postpone). Releases are read from the publisher\'s signed announcement on Nostr — while connected also from the mesh relays under Connectivity, so without internet too — and from GitHub when no relay has one. The download is checked against the checksum the announcement names and against this app\'s signing key; installing keeps your identity and settings. When off, Diagnostics → Check for updates still works." />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/update_mirrors_layout"
@@ -303,7 +324,7 @@
                         android:minLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Nodes that keep copies of the app, one per line: http://npub1….fips[:port][/path]. When the places an update names cannot be reached, the download is asked of these over the mesh, by its checksum, so updates work without internet. Any copy is held to the checksum the publisher signed, so a mirror needs no trust; it learns that this phone downloads the update. Blank: none." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -327,7 +348,7 @@
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
-                    style="@style/Widget.Fips.Summary"
+                    style="@style/Widget.Fips.Summary.Info"
                     android:text="Dark is the default. System follows the phone's dark-mode setting. Applies when saved." />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -414,8 +435,11 @@
                         style="@style/Widget.Fips.SettingSwitch"
                         android:text="Forward non-mesh traffic (split tunnel)" />
                     <TextView
-                        style="@style/Widget.Fips.Summary"
+                        style="@style/Widget.Fips.Summary.Info"
                         android:text="Keeps normal internet working in the apps you selected. Turning this off leaves them with mesh access only." />
+                    <TextView
+                        style="@style/Widget.Fips.Summary"
+                        android:text="Off: the selected apps lose normal internet." />
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
