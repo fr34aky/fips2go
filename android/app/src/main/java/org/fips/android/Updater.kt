@@ -116,7 +116,7 @@ object Updater {
         }
         if (announced == null) {
             Log.i(TAG, "nothing announced on Nostr for this app; asking GitHub")
-            return github(own.versionName, abi)
+            return github(context, own.versionName, abi)
         }
         Log.i(
             TAG,
@@ -128,7 +128,7 @@ object Updater {
         // Only the universal APK is announced (zsp publishes one file per
         // release): GitHub's APK for this ABI of the same release is a third
         // of its size, and the version code the publisher signed still holds.
-        val perAbi = runCatching { github(own.versionName, abi) }.getOrNull()
+        val perAbi = runCatching { github(context, own.versionName, abi) }.getOrNull()
         if (perAbi != null && perAbi.version == announced.version) {
             return perAbi.copy(versionCode = announced.versionCode, fallback = announced)
         }
@@ -158,8 +158,8 @@ object Updater {
     }
 
     /** Latest GitHub release if strictly newer than [currentVersion], else null. */
-    private fun github(currentVersion: String, abi: String): Update? {
-        val json = JSONObject(get(LATEST_URL, github = true))
+    private fun github(context: Context, currentVersion: String, abi: String): Update? {
+        val json = JSONObject(get(context, LATEST_URL, github = true))
         val version = json.getString("tag_name").removePrefix("v")
         if (!isNewer(version, currentVersion)) return null
 
@@ -253,7 +253,7 @@ object Updater {
         // The version names the cached file; the shim allows no other
         // characters, and a GitHub tag gets no more.
         if (!update.version.matches(Regex("[0-9A-Za-z.+-]{1,64}"))) {
-            throw IllegalStateException("odd version name ${update.version}")
+            throw IllegalStateException(context.getString(R.string.update_error_odd_version, update.version))
         }
         val dir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
         // One file per version; stale versions are cleaned out.
@@ -266,25 +266,31 @@ object Updater {
         val expected = update.sha256 ?: run {
             val shaUrl = update.sha256Url
                 ?: throw IllegalStateException(
-                    "release v${update.version} has no .sha256 for this device — " +
-                        "refusing to install an unverified APK"
+                    context.getString(R.string.update_error_no_sha256, update.version)
                 )
-            get(shaUrl).trim().split(Regex("\\s+")).first().lowercase()
+            get(context, shaUrl).trim().split(Regex("\\s+")).first().lowercase()
         }
         if (expected.length != 64 || !expected.all { it.isDigit() || it in 'a'..'f' }) {
-            throw IllegalStateException("release v${update.version} has a malformed checksum")
+            throw IllegalStateException(context.getString(R.string.update_error_malformed_checksum, update.version))
         }
         if (!(apk.exists() && sha256(apk) == expected)) {
             apk.delete()
             var failure: Exception? = null
             for (url in update.apkUrls) {
                 try {
-                    download(url, apk, update.size ?: MAX_APK_BYTES)
+                    download(context, url, apk, update.size ?: MAX_APK_BYTES)
                     if (update.size != null && apk.length() != update.size) {
-                        throw IllegalStateException("${host(url)} sent ${apk.length()} bytes, not ${update.size}")
+                        throw IllegalStateException(
+                            context.resources.getQuantityString(
+                                R.plurals.update_error_wrong_size, quantity(apk.length()),
+                                host(url), apk.length(), update.size,
+                            )
+                        )
                     }
                     if (sha256(apk) != expected) {
-                        throw IllegalStateException("checksum mismatch from ${host(url)} — refusing to install")
+                        throw IllegalStateException(
+                            context.getString(R.string.update_error_checksum_mismatch, host(url))
+                        )
                     }
                     failure = null
                     break
@@ -298,7 +304,8 @@ object Updater {
                 failure = fromMirrors(context, update, expected, apk, failure, said) ?: failure
             }
             if (!apk.exists()) {
-                throw failure ?: IllegalStateException("release v${update.version} names no download")
+                throw failure
+                    ?: IllegalStateException(context.getString(R.string.update_error_no_download, update.version))
             }
         }
         try {
@@ -327,22 +334,23 @@ object Updater {
         if (mirrors.isEmpty() || size == null) return null
         if (!FipsNative.isRunning()) {
             // What went wrong stays the news; the mirrors are the way round it.
-            val why = before?.message ?: "release v${update.version} names no download"
-            return IllegalStateException("$why (connect to fetch it from a mirror on the mesh)")
+            val why = before?.message
+                ?: context.getString(R.string.update_error_no_download, update.version)
+            return IllegalStateException(context.getString(R.string.update_error_connect_for_mirror, why))
         }
         var failure: Exception? = null
         for (mirror in mirrors) {
             val name = mirrorName(mirror)
-            said("Downloading v${update.version} over the mesh from $name…")
+            said(context.getString(R.string.update_downloading_mirror, update.version, name))
             try {
                 val json = JSONObject(
                     FipsNative.updateFromMirror(mirror, expected, size, apk.path, MIRROR_STALL_MS)
                 )
                 json.optString("error").takeIf { it.isNotEmpty() }?.let {
-                    throw IllegalStateException("$name: $it")
+                    throw IllegalStateException(context.getString(R.string.update_error_mirror, name, it))
                 }
                 if (apk.length() != size || sha256(apk) != expected) {
-                    throw IllegalStateException("checksum mismatch from $name — refusing to install")
+                    throw IllegalStateException(context.getString(R.string.update_error_checksum_mismatch, name))
                 }
                 Log.i(TAG, "v${update.version} downloaded from $name")
                 return null
@@ -369,24 +377,23 @@ object Updater {
     private fun checkApk(context: Context, apk: File, update: Update) {
         val own = own(context)
         val info = context.packageManager.getPackageArchiveInfo(apk.path, SIGNER_FLAGS)
-            ?: throw IllegalStateException("the download is not an APK")
+            ?: throw IllegalStateException(context.getString(R.string.update_error_not_apk))
         if (info.packageName != context.packageName) {
-            throw IllegalStateException("the download is another app (${info.packageName})")
+            throw IllegalStateException(context.getString(R.string.update_error_other_app, info.packageName))
         }
         val code = PackageInfoCompat.getLongVersionCode(info)
         if (update.versionCode != null && code != update.versionCode) {
             throw IllegalStateException(
-                "the download is version code $code, announced as ${update.versionCode}"
+                context.getString(
+                    R.string.update_error_version_code, code.toString(), update.versionCode.toString(),
+                )
             )
         }
         if (code <= own.versionCode) {
-            throw IllegalStateException("the download is not newer than this app")
+            throw IllegalStateException(context.getString(R.string.update_error_not_newer))
         }
         if (!signers(info).sameAs(own.signers)) {
-            throw IllegalStateException(
-                "the download is signed with another key than this app, " +
-                    "so it would not install over it"
-            )
+            throw IllegalStateException(context.getString(R.string.update_error_other_key))
         }
     }
 
@@ -436,6 +443,9 @@ object Updater {
 
     private fun host(url: String): String = runCatching { URL(url).host }.getOrDefault(url)
 
+    /** A byte count as a plural quantity (which form of "bytes"). */
+    private fun quantity(n: Long): Int = n.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
     private fun connect(url: String, github: Boolean = false): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             setRequestProperty("User-Agent", "fips-android-updater")
@@ -444,9 +454,11 @@ object Updater {
             readTimeout = 30_000
         }
 
-    private fun get(url: String, github: Boolean = false): String = connect(url, github).run {
+    private fun get(context: Context, url: String, github: Boolean = false): String = connect(url, github).run {
         try {
-            if (responseCode !in 200..299) throw IllegalStateException("HTTP $responseCode from $url")
+            if (responseCode !in 200..299) {
+                throw IllegalStateException(context.getString(R.string.update_error_http, responseCode.toString(), url))
+            }
             inputStream.bufferedReader().readText()
         } finally {
             disconnect()
@@ -454,9 +466,13 @@ object Updater {
     }
 
     /** [url] into [dest], refusing more than [limit] bytes. */
-    private fun download(url: String, dest: File, limit: Long) = connect(url).run {
+    private fun download(context: Context, url: String, dest: File, limit: Long) = connect(url).run {
         try {
-            if (responseCode !in 200..299) throw IllegalStateException("HTTP $responseCode from ${host(url)}")
+            if (responseCode !in 200..299) {
+                throw IllegalStateException(
+                    context.getString(R.string.update_error_http, responseCode.toString(), host(url))
+                )
+            }
             dest.outputStream().use { out ->
                 val buf = ByteArray(64 * 1024)
                 var total = 0L
@@ -464,7 +480,13 @@ object Updater {
                     val n = inputStream.read(buf)
                     if (n < 0) break
                     total += n
-                    if (total > limit) throw IllegalStateException("${host(url)} sent more than $limit bytes")
+                    if (total > limit) {
+                        throw IllegalStateException(
+                            context.resources.getQuantityString(
+                                R.plurals.update_error_too_large, quantity(limit), host(url), limit,
+                            )
+                        )
+                    }
                     out.write(buf, 0, n)
                 }
             }

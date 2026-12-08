@@ -69,14 +69,11 @@ class ShopActivity : AppCompatActivity() {
         order = savedInstanceState?.getString(STATE_ORDER)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
-        intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() }?.let { toolbar.title = "Buy at $it" }
+        intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() }?.let { toolbar.title = getString(R.string.shop_title_buy_at, it) }
         findViewById<MaterialButton>(R.id.shop_join).setOnClickListener { act("join") }
         findViewById<MaterialButton>(R.id.shop_show_key).setOnClickListener { showKey() }
         if (WalletStore.built) {
-            findViewById<TextView>(R.id.shop_packages_about).text =
-                "What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it " +
-                    "takes (from this app's wallet, or pasted from another), or with Lightning or bitcoin from a " +
-                    "wallet of yours. What is bought is the exit's to give; there are no refunds."
+            findViewById<TextView>(R.id.shop_packages_about).text = getString(R.string.shop_packages_about_wallet)
         }
         loadTerms()
     }
@@ -128,13 +125,13 @@ class ShopActivity : AppCompatActivity() {
 
     private fun loadTerms() {
         if (!FipsNative.isRunning()) {
-            status("Connect to the mesh first: the exit is asked over it.")
+            status(getString(R.string.shop_connect_first))
             return
         }
-        status("Asking the exit…")
+        status(getString(R.string.shop_asking_exit))
         call("terms") { answer ->
             if (answer.has("error")) {
-                status("The exit could not be asked: ${answer.optString("error")}")
+                status(getString(R.string.shop_exit_not_asked, answer.optString("error")))
                 return@call
             }
             status(null)
@@ -148,29 +145,32 @@ class ShopActivity : AppCompatActivity() {
         val exit = t.optJSONObject("exit") ?: JSONObject()
         val lines = mutableListOf<String>()
         val name = exit.optString("name")
-        lines += (name.ifEmpty { npub.take(16) + "…" }) +
-            (exit.optString("country").takeIf { it.length == 2 }?.let { ", says it is in ${countryName(it)}" } ?: "")
+        val shown = name.ifEmpty { npub.take(16) + "…" }
+        lines += exit.optString("country").takeIf { it.length == 2 }
+            ?.let { getString(R.string.shop_exit_says_country, shown, countryName(it)) } ?: shown
         exit.optString("about").takeIf { it.isNotEmpty() }?.let { lines += it }
-        lines += "${sat(t.optLong("price_msat_per_gb"))} per GB, as it says itself."
+        lines += getString(R.string.shop_price_per_gb, sat(t.optLong("price_msat_per_gb")))
         val you = t.optJSONObject("you")
         val mine = you?.optJSONObject("package")
         lines += if (mine == null) {
-            "This phone is in no package here."
+            getString(R.string.shop_phone_in_no_package)
         } else {
-            "This phone is in package ${mine.optString("id")}: ${mine.optString("standing")}, " +
-                "${bytes(mine.optLong("bytes_left"))} left${until(mine)}" +
-                (if (mine.optBoolean("ipv4", true)) "" else ". Carried over IPv6 only: another client has this phone's inner address")
+            val id = mine.optString("id")
+            val standing = mine.optString("standing")
+            val left = bytes(mine.optLong("bytes_left"))
+            val inIt = until(mine)?.let { getString(R.string.shop_phone_in_package_until, id, standing, left, it) }
+                ?: getString(R.string.shop_phone_in_package, id, standing, left)
+            if (mine.optBoolean("ipv4", true)) inIt else getString(R.string.shop_phone_ipv6_only, inIt)
         }
         // The exit's count beside this phone's, since the first time this
         // package was seen here in this run (`shop.rs`, `meter`).
         t.optJSONObject("meter")?.let { m ->
             val since = Ui.since(m.optLong("since"))
             val others = (mine?.optInt("members") ?: 1) > 1
-            lines += "Since $since the exit counted ${bytes(m.optLong("exit_used"))} used of it, " +
-                "this phone ${bytes(m.optLong("phone_counted"))} sent and received through it" +
-                (if (others) " (the package's other members count too)." else ".") +
-                " The exit's figure can be a few seconds behind; packets lost on the way, and what " +
-                "the exit refuses once the package is used up, make the two differ a little."
+            lines += getString(
+                if (others) R.string.shop_meter_shared else R.string.shop_meter,
+                since, bytes(m.optLong("exit_used")), bytes(m.optLong("phone_counted")),
+            ) + " " + getString(R.string.shop_meter_note)
         }
         findViewById<TextView>(R.id.shop_exit).text = lines.joinToString("\n")
 
@@ -186,7 +186,7 @@ class ShopActivity : AppCompatActivity() {
         if (packages == null || packages.length() == 0 || ways.isEmpty()) {
             list.addView(TextView(this).apply {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
-                text = if (ways.isEmpty()) "It sells no package just now (its mint may be away)." else "It sells no package."
+                text = getString(if (ways.isEmpty()) R.string.shop_sells_nothing_now else R.string.shop_sells_nothing)
             })
             if (channels) list.addView(channelRow())
             return
@@ -199,26 +199,31 @@ class ShopActivity : AppCompatActivity() {
             val id = p.optString("id")
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(10), dp(8), dp(6))
+                setPaddingRelative(dp(16), dp(10), dp(8), dp(6))
             }
             row.addView(TextView(this).apply {
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-                text = "$id — ${bytes(p.optLong("bytes"))} for ${p.optLong("sat")} sat, ${days(p.optInt("days"))}"
+                val days = p.optInt("days")
+                text = resources.getQuantityString(
+                    R.plurals.shop_package_offer, days, id, bytes(p.optLong("bytes")), p.optLong("sat"), days,
+                )
             })
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             if (fromWallet) {
                 buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = "Wallet"
+                    text = getString(R.string.shop_pay_wallet)
                     setOnClickListener { buy(id, "wallet", hasKey) }
                 })
             }
             for (way in ways) {
                 buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = when (way) {
-                        "cashu" -> "Token"
-                        "bolt11" -> "Lightning"
-                        else -> "On-chain"
-                    }
+                    text = getString(
+                        when (way) {
+                            "cashu" -> R.string.shop_pay_token
+                            "bolt11" -> R.string.shop_pay_lightning
+                            else -> R.string.shop_pay_onchain
+                        },
+                    )
                     setOnClickListener { buy(id, way, hasKey) }
                 })
             }
@@ -235,10 +240,10 @@ class ShopActivity : AppCompatActivity() {
     private fun channelRow(): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(8), dp(6))
+            setPaddingRelative(dp(16), dp(14), dp(8), dp(6))
         }
         channelBox = box
-        box.addView(TextView(this).apply { text = "Pay as you go: asking the exit…" })
+        box.addView(TextView(this).apply { text = getString(R.string.shop_channel_asking) })
         call("channel") { renderChannel(it) }
         return box
     }
@@ -259,7 +264,7 @@ class ShopActivity : AppCompatActivity() {
         val box = channelBox ?: return
         box.removeAllViews()
         if (a.has("error")) {
-            box.addView(line("Pay as you go: ${a.optString("error")}"))
+            box.addView(line(getString(R.string.shop_channel_error, a.optString("error"))))
             return
         }
         bringHome(a.optJSONArray("over"))
@@ -267,52 +272,49 @@ class ShopActivity : AppCompatActivity() {
         val ch = a.optJSONObject("channel")
         if (ch == null) {
             if (offer == null) {
-                box.addView(line("Pay as you go: this exit takes no payment channel just now."))
+                box.addView(line(getString(R.string.shop_channel_none)))
                 return
             }
             val hours = offer.optJSONArray("hours")
             box.addView(line(
-                "Pay as you go: lock up to ${offer.optLong("capacity_most")} sat of this app's wallet in a channel to " +
-                    "this exit, for ${hours?.optLong(0)} to ${hours?.optLong(1)} hours. It pays for bytes as they are " +
-                    "used, a little ahead; what it did not pay comes back into the wallet when it is closed, or all " +
-                    "of it once it expires, whatever the exit does.",
+                getString(R.string.shop_channel_offer, offer.optLong("capacity_most"), hours?.optLong(0), hours?.optLong(1)),
             ))
-            box.addView(flat("Open a channel") { askChannel(offer) })
+            box.addView(flat(getString(R.string.shop_channel_open_action)) { askChannel(offer) })
             return
         }
         val view = a.optJSONObject("view")
         val state = ch.optString("state")
         val expires = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ch.optLong("expiry") * 1000))
-        val lines = mutableListOf("A channel at ${ch.optString("mint")}: " + when (state) {
-            "open" -> "open"
-            "locked" -> "locked at the mint, and not taken by the exit yet"
-            else -> "being locked at the mint"
-        } + ". It expires $expires.")
+        val lines = mutableListOf(getString(when (state) {
+            "open" -> R.string.shop_channel_state_open
+            "locked" -> R.string.shop_channel_state_locked
+            else -> R.string.shop_channel_state_locking
+        }, ch.optString("mint"), expires))
         if (view != null) {
-            lines += "Paid ${view.optLong("balance")} of ${ch.optLong("capacity")} sat, which bought ${bytes(view.optLong("bytes"))}." +
+            lines += getString(R.string.shop_channel_paid_bought, view.optLong("balance"), ch.optLong("capacity"), bytes(view.optLong("bytes"))) +
                 (view.optString("package").takeIf { it.isNotEmpty() && it != "null" }?.let {
-                    " Package $it: ${bytes(view.optLong("left"))} left (${view.optString("standing")})."
+                    " " + getString(R.string.shop_channel_package_left, it, bytes(view.optLong("left")), view.optString("standing"))
                 } ?: "")
         } else {
-            lines += "Paid ${ch.optLong("balance")} of ${ch.optLong("capacity")} sat."
-            a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += "The exit was not heard: $it" }
+            lines += getString(R.string.shop_channel_paid, ch.optLong("balance"), ch.optLong("capacity"))
+            a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += getString(R.string.shop_channel_not_heard, it) }
         }
-        if (a.optBoolean("keeping")) lines += "Paying as it is used: a look every half minute, while the app runs."
+        if (a.optBoolean("keeping")) lines += getString(R.string.shop_channel_keeping)
         box.addView(line(lines.joinToString("\n")))
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         if (state == "open") {
-            buttons.addView(flat("Pay more") { askChannelPay(ch) })
+            buttons.addView(flat(getString(R.string.shop_channel_pay_more)) { askChannelPay(ch) })
             val keeping = a.optBoolean("keeping")
-            buttons.addView(flat(if (keeping) "Stop paying as used" else "Pay as it is used") {
+            buttons.addView(flat(getString(if (keeping) R.string.shop_channel_keep_stop else R.string.shop_channel_keep_start)) {
                 call("channel_keep", JSONObject().put("on", !keeping)) { k ->
                     if (k.has("error")) status(k.optString("error"))
                     loadChannel()
                 }
             })
         } else {
-            buttons.addView(flat("Go on with it") { goOn() })
+            buttons.addView(flat(getString(R.string.shop_channel_go_on)) { goOn() })
         }
-        buttons.addView(flat("Close") { closeChannel() })
+        buttons.addView(flat(getString(R.string.shop_close)) { closeChannel() })
         box.addView(buttons)
     }
 
@@ -336,7 +338,7 @@ class ShopActivity : AppCompatActivity() {
     private fun askChannel(offer: JSONObject) {
         val most = offer.optLong("capacity_most")
         val field = EditText(this).apply {
-            hint = "sat"
+            hint = getString(R.string.shop_hint_sat)
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(minOf(most, 1000L).toString())
         }
@@ -345,13 +347,13 @@ class ShopActivity : AppCompatActivity() {
             addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         AlertDialog.Builder(this)
-            .setTitle("Open a channel")
-            .setMessage("How much of the wallet to lock in it, at most $most sat. The mint's fees for locking it and ending it come out of it.")
+            .setTitle(R.string.shop_channel_open_action)
+            .setMessage(getString(R.string.shop_channel_open_message, most))
             .setView(box)
-            .setPositiveButton("Open") { _, _ ->
+            .setPositiveButton(R.string.shop_open) { _, _ ->
                 val sat = field.text.toString().toLongOrNull()?.takeIf { it in 1..most } ?: return@setPositiveButton
                 busy = true
-                status("Making a token in this app's wallet…")
+                status(getString(R.string.shop_making_token))
                 val params = JSONObject().put("mints", offer.optJSONArray("mints") ?: org.json.JSONArray())
                     .put("sat", sat).put("npub", npub).put("package", WalletStore.FOR_CHANNEL)
                 thread(name = "fips-wallet") {
@@ -366,7 +368,7 @@ class ShopActivity : AppCompatActivity() {
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
@@ -378,14 +380,14 @@ class ShopActivity : AppCompatActivity() {
      */
     private fun channelOpen(params: JSONObject, tokenId: String?) {
         busy = true
-        status("Locking it at the mint, and offering it to the exit…")
+        status(getString(R.string.shop_channel_locking_offering))
         call("channel_open", params) { answer ->
             if (answer.has("error") && !answer.optBoolean("waiting") && tokenId != null) {
                 thread(name = "fips-wallet") {
                     val back = WalletStore.call(this, "take_back", JSONObject().put("id", tokenId))
                     runOnUiThread {
                         busy = false
-                        status(answer.optString("error") + if (back.has("error")) "" else " The token is back in the wallet.")
+                        status(if (back.has("error")) answer.optString("error") else getString(R.string.shop_token_back, answer.optString("error")))
                         loadChannel()
                     }
                 }
@@ -395,7 +397,7 @@ class ShopActivity : AppCompatActivity() {
             if (answer.has("error")) {
                 status(answer.optString("error"))
             } else {
-                status("The channel is open: it can pay for bytes now.")
+                status(getString(R.string.shop_channel_opened))
                 tokenId?.let { id -> thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) } }
             }
             loadTermsQuietly()
@@ -404,48 +406,52 @@ class ShopActivity : AppCompatActivity() {
 
     private fun askChannelPay(ch: JSONObject) {
         val left = ch.optLong("capacity") - ch.optLong("balance")
-        val field = EditText(this).apply { hint = "sat"; inputType = InputType.TYPE_CLASS_NUMBER }
+        val field = EditText(this).apply { hint = getString(R.string.shop_hint_sat); inputType = InputType.TYPE_CLASS_NUMBER }
         val box = LinearLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         AlertDialog.Builder(this)
-            .setTitle("Pay more through the channel")
-            .setMessage("It has $left sat left to pay. What is paid buys bytes at the exit's price.")
+            .setTitle(R.string.shop_channel_pay_title)
+            .setMessage(getString(R.string.shop_channel_pay_message, left))
             .setView(box)
-            .setPositiveButton("Pay") { _, _ ->
+            .setPositiveButton(R.string.shop_pay) { _, _ ->
                 val sat = field.text.toString().toLongOrNull() ?: return@setPositiveButton
                 busy = true
                 call("channel_pay", JSONObject().put("sat", sat)) { a ->
                     busy = false
-                    status(if (a.has("error")) a.optString("error") else "Paid $sat sat more.")
+                    status(if (a.has("error")) a.optString("error") else getString(R.string.shop_channel_paid_more, sat))
                     loadTermsQuietly()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
     private fun closeChannel() {
         AlertDialog.Builder(this)
-            .setTitle("Close the channel?")
-            .setMessage("The exit takes what was paid to the mint, and what was not comes back into the wallet. Another can be opened after.")
-            .setPositiveButton("Close") { _, _ ->
+            .setTitle(R.string.shop_channel_close_title)
+            .setMessage(R.string.shop_channel_close_message)
+            .setPositiveButton(R.string.shop_close) { _, _ ->
                 busy = true
-                status("Asking the exit to close it…")
+                status(getString(R.string.shop_channel_closing))
                 call("channel_close") { a ->
                     busy = false
                     if (a.has("error")) {
                         status(a.optString("error"))
                         if (!a.optBoolean("waiting")) offerForget(a.optString("error"))
                     } else {
-                        status("The channel is over: ${a.optLong("home_sat")} sat came home." +
-                            if (a.isNull("token")) "" else " Bringing them into the wallet…")
+                        status(
+                            getString(
+                                if (a.isNull("token")) R.string.shop_channel_over else R.string.shop_channel_over_bringing,
+                                a.optLong("home_sat"),
+                            ),
+                        )
                     }
                     loadTermsQuietly()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
@@ -455,19 +461,15 @@ class ShopActivity : AppCompatActivity() {
      */
     private fun offerForget(why: String) {
         AlertDialog.Builder(this)
-            .setTitle("Set the channel aside?")
-            .setMessage(
-                "It could not be ended: $why\n\nSet aside, nothing asks about it any more, and another can be opened. " +
-                    "Its key and what it locked stay kept on this phone, with whatever of it is not spent; it is not " +
-                    "brought home by itself.",
-            )
-            .setPositiveButton("Set it aside") { _, _ ->
+            .setTitle(R.string.shop_channel_aside_title)
+            .setMessage(getString(R.string.shop_channel_aside_message, why))
+            .setPositiveButton(R.string.shop_channel_aside_confirm) { _, _ ->
                 call("channel_forget") { f ->
-                    status(if (f.has("error")) f.optString("error") else "The channel is set aside.")
+                    status(if (f.has("error")) f.optString("error") else getString(R.string.shop_channel_aside_done))
                     loadTermsQuietly()
                 }
             }
-            .setNegativeButton("Leave it", null)
+            .setNegativeButton(R.string.shop_leave_it, null)
             .show()
     }
 
@@ -493,8 +495,8 @@ class ShopActivity : AppCompatActivity() {
                     prefs.edit().putStringSet(KEY_HOME, now).apply()
                 }
                 runOnUiThread {
-                    if (!got.has("error")) status("${got.optLong("sat")} sat of a channel came back into the wallet.")
-                    else if (!taken) status("What came home of a channel did not go into the wallet: ${got.optString("error")}")
+                    if (!got.has("error")) status(getString(R.string.shop_channel_home, got.optLong("sat")))
+                    else if (!taken) status(getString(R.string.shop_channel_home_failed, got.optString("error")))
                 }
             }
         }
@@ -512,10 +514,10 @@ class ShopActivity : AppCompatActivity() {
         }
         if (!hasKey) return go(false)
         AlertDialog.Builder(this)
-            .setTitle("Add to your package?")
-            .setMessage("Its bytes can go into the package whose key this phone keeps, or make a package of its own.")
-            .setPositiveButton("Add to it") { _, _ -> go(true) }
-            .setNegativeButton("A new one") { _, _ -> go(false) }
+            .setTitle(R.string.shop_add_title)
+            .setMessage(R.string.shop_add_message)
+            .setPositiveButton(R.string.shop_add_to_it) { _, _ -> go(true) }
+            .setNegativeButton(R.string.shop_add_new) { _, _ -> go(false) }
             .show()
     }
 
@@ -531,14 +533,14 @@ class ShopActivity : AppCompatActivity() {
             addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         AlertDialog.Builder(this)
-            .setTitle("Pay with a Cashu token")
-            .setMessage("Paste a token from your wallet, of a mint the exit takes, worth the package's price. The same token again is the same purchase.")
+            .setTitle(R.string.shop_token_title)
+            .setMessage(R.string.shop_token_message)
             .setView(box)
-            .setPositiveButton("Pay") { _, _ ->
+            .setPositiveButton(R.string.shop_pay) { _, _ ->
                 val token = field.text.toString().trim()
                 if (token.isEmpty()) return@setPositiveButton
                 busy = true
-                status("Paying with the token…")
+                status(getString(R.string.shop_paying_token))
                 val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
                 call("buy", params) { answer ->
                     busy = false
@@ -546,17 +548,11 @@ class ShopActivity : AppCompatActivity() {
                         status(answer.optString("error"))
                         return@call
                     }
-                    val fee = answer.optLong("fee_sat")
-                    status(
-                        "Paid: ${answer.optLong("paid_sat")} sat arrived" + (if (fee > 0) " after the mint's fee of $fee sat" else "") +
-                            (if (answer.optBoolean("again")) " (this token bought it before)" else "") +
-                            ". " + (if (answer.optBoolean("added")) "Added to package " else "Package ") +
-                            answer.optString("package") + "." + keyNote(answer),
-                    )
+                    status(paidNote(answer, fromWallet = false))
                     loadTermsQuietly()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
@@ -567,17 +563,17 @@ class ShopActivity : AppCompatActivity() {
     private fun walletRow(t: JSONObject): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(8), dp(6))
+            setPaddingRelative(dp(16), dp(10), dp(8), dp(6))
         }
-        val line = TextView(this).apply { text = "This app's wallet…" }
+        val line = TextView(this).apply { text = getString(R.string.shop_wallet_loading) }
         box.addView(line)
         val mints = t.optJSONArray("mints")
         box.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-            text = "Open the wallet"
+            text = getString(R.string.shop_wallet_open)
             setOnClickListener { startActivity(WalletActivity.intent(this@ShopActivity, mints?.optString(0)?.ifEmpty { null })) }
         })
         if (WalletStore.state(this) !is WalletStore.State.Ready) {
-            line.text = "This app's wallet: none yet. Made in the wallet's screen, it pays here with a token of a mint this exit takes."
+            line.text = getString(R.string.shop_wallet_none)
             return box
         }
         thread(name = "fips-wallet") {
@@ -585,10 +581,10 @@ class ShopActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (b.has("error")) {
-                    line.text = "This app's wallet could not be read: ${b.optString("error")}"
+                    line.text = getString(R.string.shop_wallet_unreadable, b.optString("error"))
                     return@runOnUiThread
                 }
-                line.text = "This app's wallet holds ${b.optLong("total")} sat, ${b.optLong("at_these")} of it at mints this exit takes."
+                line.text = getString(R.string.shop_wallet_holds, b.optLong("total"), b.optLong("at_these"))
                 val out = b.optJSONArray("out")
                 for (i in 0 until (out?.length() ?: 0)) {
                     val o = out!!.optJSONObject(i) ?: continue
@@ -596,11 +592,10 @@ class ShopActivity : AppCompatActivity() {
                     // again as a purchase.
                     if (o.optString("npub") != npub || o.optString("package") == WalletStore.FOR_CHANNEL) continue
                     box.addView(TextView(this).apply {
-                        text = "A token of ${o.optLong("sat")} sat for package ${o.optString("package")} is not known to have " +
-                            "arrived. The same token again is the same purchase; or take it back in the wallet's screen."
+                        text = getString(R.string.shop_wallet_token_unknown, o.optLong("sat"), o.optString("package"))
                     })
                     box.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                        text = "Send it again"
+                        text = getString(R.string.shop_wallet_send_again)
                         setOnClickListener { resend(o) }
                     })
                 }
@@ -616,17 +611,17 @@ class ShopActivity : AppCompatActivity() {
         val price = (0 until (packages?.length() ?: 0)).mapNotNull { packages!!.optJSONObject(it) }
             .firstOrNull { it.optString("id") == pkg }?.optLong("sat") ?: return
         AlertDialog.Builder(this)
-            .setTitle("Pay from this app's wallet?")
-            .setMessage("$price sat for $pkg, as a token of a mint this exit takes, with the mint's fee to redeem it on top. There are no refunds.")
-            .setPositiveButton("Pay") { _, _ -> payFromWallet(pkg, price, add) }
-            .setNegativeButton("Cancel", null)
+            .setTitle(R.string.shop_wallet_pay_title)
+            .setMessage(getString(R.string.shop_wallet_pay_message, price, pkg))
+            .setPositiveButton(R.string.shop_pay) { _, _ -> payFromWallet(pkg, price, add) }
+            .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
     private fun payFromWallet(pkg: String, price: Long, add: Boolean) {
         val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
         busy = true
-        status("Making a token in this app's wallet…")
+        status(getString(R.string.shop_making_token))
         thread(name = "fips-wallet") {
             val params = JSONObject().put("mints", mints).put("sat", price).put("npub", npub).put("package", pkg)
             val made = WalletStore.call(this, "send", params)
@@ -648,7 +643,7 @@ class ShopActivity : AppCompatActivity() {
         val id = o.optString("id")
         val go = { add: Boolean ->
             busy = true
-            status("Sending the token again…")
+            status(getString(R.string.shop_sending_again))
             thread(name = "fips-wallet") {
                 val token = WalletStore.call(this, "token", JSONObject().put("id", id))
                 runOnUiThread {
@@ -664,10 +659,10 @@ class ShopActivity : AppCompatActivity() {
         }
         if (terms?.isNull("kept") != false) return go(false)
         AlertDialog.Builder(this)
-            .setTitle("Add to your package?")
-            .setMessage("If the token did not arrive the first time, its bytes can go into the package whose key this phone keeps, or make a package of its own. If it did, it bought what it bought then.")
-            .setPositiveButton("Add to it") { _, _ -> go(true) }
-            .setNegativeButton("A new one") { _, _ -> go(false) }
+            .setTitle(R.string.shop_add_title)
+            .setMessage(R.string.shop_resend_add_message)
+            .setPositiveButton(R.string.shop_add_to_it) { _, _ -> go(true) }
+            .setNegativeButton(R.string.shop_add_new) { _, _ -> go(false) }
             .show()
     }
 
@@ -677,13 +672,13 @@ class ShopActivity : AppCompatActivity() {
      * back into the wallet. Not known: left as it is, to be sent again.
      */
     private fun sendToken(pkg: String, add: Boolean, id: String, token: String) {
-        status("Paying with the wallet's token…")
+        status(getString(R.string.shop_paying_wallet_token))
         val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
         call("buy", params) { answer ->
             if (answer.has("error")) {
                 if (answer.optBoolean("waiting")) {
                     busy = false
-                    status(answer.optString("error") + " It is kept in the wallet: send it again from here.")
+                    status(getString(R.string.shop_token_kept, answer.optString("error")))
                     loadTermsQuietly()
                     return@call
                 }
@@ -692,10 +687,10 @@ class ShopActivity : AppCompatActivity() {
                     runOnUiThread {
                         busy = false
                         status(
-                            "Refused: ${answer.optString("error")}. " + if (back.has("error")) {
-                                "The token was not taken back (${back.optString("error")}): see the wallet's screen."
+                            if (back.has("error")) {
+                                getString(R.string.shop_refused_not_taken_back, answer.optString("error"), back.optString("error"))
                             } else {
-                                "The token was taken back into the wallet: ${back.optLong("sat")} sat."
+                                getString(R.string.shop_refused_taken_back, answer.optString("error"), back.optLong("sat"))
                             },
                         )
                         loadTermsQuietly()
@@ -704,30 +699,48 @@ class ShopActivity : AppCompatActivity() {
                 return@call
             }
             busy = false
-            val fee = answer.optLong("fee_sat")
-            status(
-                "Paid from this app's wallet: ${answer.optLong("paid_sat")} sat arrived" +
-                    (if (fee > 0) " after the mint's fee of $fee sat" else "") +
-                    (if (answer.optBoolean("again")) " (this token bought it before)" else "") +
-                    ". " + (if (answer.optBoolean("added")) "Added to package " else "Package ") +
-                    answer.optString("package") + "." + keyNote(answer),
-            )
+            status(paidNote(answer, fromWallet = true))
             thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) }
             loadTermsQuietly()
         }
     }
 
+    /**
+     * What a purchase paid with a token came to: what arrived, the package
+     * it went into, and what became of its key.
+     */
+    private fun paidNote(answer: JSONObject, fromWallet: Boolean): String {
+        val paid = answer.optLong("paid_sat")
+        val fee = answer.optLong("fee_sat")
+        val again = answer.optBoolean("again")
+        val arrived = when {
+            fee > 0 && again -> getString(
+                if (fromWallet) R.string.shop_wallet_paid_fee_again else R.string.shop_paid_fee_again, paid, fee,
+            )
+            fee > 0 -> getString(if (fromWallet) R.string.shop_wallet_paid_fee else R.string.shop_paid_fee, paid, fee)
+            again -> getString(if (fromWallet) R.string.shop_wallet_paid_again else R.string.shop_paid_again, paid)
+            else -> getString(if (fromWallet) R.string.shop_wallet_paid else R.string.shop_paid, paid)
+        }
+        return arrived + " " + packageNote(answer) + keyNote(answer)
+    }
+
+    /** The package a purchase went into: added to, or new. */
+    private fun packageNote(answer: JSONObject): String = getString(
+        if (answer.optBoolean("added")) R.string.shop_added_to_package else R.string.shop_new_package,
+        answer.optString("package"),
+    )
+
     /** What became of a package's key: kept, or not. */
     private fun keyNote(answer: JSONObject): String = when {
         answer.has("not_kept") && !answer.isNull("not_kept") ->
-            " ITS KEY IS NOT KEPT (${answer.optString("not_kept")}): ${answer.optString("key")} — write it down."
-        answer.optBoolean("kept") -> " Its key is kept on this phone."
+            " " + getString(R.string.shop_key_not_kept, answer.optString("not_kept"), answer.optString("key"))
+        answer.optBoolean("kept") -> " " + getString(R.string.shop_key_kept)
         else -> ""
     }
 
     private fun order(pkg: String, way: String, add: Boolean) {
         busy = true
-        status(if (way == "bolt11") "Asking for an invoice…" else "Asking for an address…")
+        status(getString(if (way == "bolt11") R.string.shop_asking_invoice else R.string.shop_asking_address))
         call("buy", JSONObject().put("package", pkg).put("method", way).put("add", add)) { answer ->
             busy = false
             if (answer.has("error")) {
@@ -772,8 +785,10 @@ class ShopActivity : AppCompatActivity() {
         card.visibility = View.VISIBLE
         val onchain = o.optString("method") == "onchain"
         val sat = o.optLong("sat")
-        findViewById<TextView>(R.id.shop_pay_title).text =
-            "${o.optString("offer")}: ${bytes(o.optLong("bytes"))}, ${days(o.optInt("days"))}, for $sat sat"
+        val days = o.optInt("days")
+        findViewById<TextView>(R.id.shop_pay_title).text = resources.getQuantityString(
+            R.plurals.shop_order_title, days, o.optString("offer"), bytes(o.optLong("bytes")), days, sat,
+        )
         val qr = findViewById<ImageView>(R.id.shop_qr)
         val request = findViewById<TextView>(R.id.shop_request)
         val open = findViewById<MaterialButton>(R.id.shop_open_wallet)
@@ -783,23 +798,24 @@ class ShopActivity : AppCompatActivity() {
         listOf(qr, request, open, copy).forEach { it.visibility = if (payable) View.VISIBLE else View.GONE }
         val ends = o.optLong("expires").takeIf { it > 0 }?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it * 1000)) }
         state.text = when (o.optString("state")) {
-            "waiting" -> (if (onchain) {
-                "Send $sat sat to this address. What is confirmed buys at that rate, whatever part of it arrives"
-            } else {
-                "Pay this invoice of $sat sat from a Lightning wallet"
-            }) + (ends?.let { ", by $it" } ?: "") + "." +
-                (if (o.optBoolean("late")) " By this phone's clock it has ended already: one of the two clocks is wrong." else "") +
-                " Waiting for the payment…"
-            "checking" -> "It can be paid no more. What was paid in time is still looked for…"
-            "paid" -> "Paid: ${o.optLong("paid_sat")} sat arrived. " +
-                (if (o.optBoolean("added")) "Added to package " else "Package ") + o.optString("package") + "." +
+            "waiting" -> listOfNotNull(
+                if (onchain) {
+                    ends?.let { getString(R.string.shop_order_onchain_by, sat, it) } ?: getString(R.string.shop_order_onchain, sat)
+                } else {
+                    ends?.let { getString(R.string.shop_order_invoice_by, sat, it) } ?: getString(R.string.shop_order_invoice, sat)
+                },
+                if (o.optBoolean("late")) getString(R.string.shop_order_late) else null,
+                getString(R.string.shop_order_waiting),
+            ).joinToString(" ")
+            "checking" -> getString(R.string.shop_order_checking)
+            "paid" -> getString(R.string.shop_paid, o.optLong("paid_sat")) + " " + packageNote(o) +
                 when {
-                    o.has("key") && !o.isNull("key") -> " Its key is kept on this phone."
-                    o.has("key_not_had") -> " Its key was not had (${o.optString("key_not_had")})."
-                    o.optBoolean("key_not_kept") -> " No key of it is kept on this phone."
+                    o.has("key") && !o.isNull("key") -> " " + getString(R.string.shop_key_kept)
+                    o.has("key_not_had") -> " " + getString(R.string.shop_key_not_had, o.optString("key_not_had"))
+                    o.optBoolean("key_not_kept") -> " " + getString(R.string.shop_key_none_kept)
                     else -> ""
                 }
-            "expired" -> "The order ended, and nothing was paid for it."
+            "expired" -> getString(R.string.shop_order_expired)
             else -> o.optString("state")
         }
         if (!payable) return
@@ -810,10 +826,15 @@ class ShopActivity : AppCompatActivity() {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
             } catch (e: ActivityNotFoundException) {
-                Ui.snack(it, "No wallet on this phone opens it: copy it instead")
+                Ui.snack(it, getString(R.string.shop_no_wallet_app))
             }
         }
-        copy.setOnClickListener { Ui.copy(it, if (onchain) "address" else "invoice", o.optString("request"), "Copied") }
+        copy.setOnClickListener {
+            Ui.copy(
+                it, getString(if (onchain) R.string.shop_clip_address else R.string.shop_clip_invoice),
+                o.optString("request"), getString(R.string.shop_copied),
+            )
+        }
     }
 
     private fun loadTermsQuietly() {
@@ -839,14 +860,17 @@ class ShopActivity : AppCompatActivity() {
     private fun renderPackage(p: JSONObject) {
         findViewById<View>(R.id.shop_package_header).visibility = View.VISIBLE
         findViewById<View>(R.id.shop_package_card).visibility = View.VISIBLE
+        val id = p.optString("id")
+        val standing = p.optString("standing")
+        val left = bytes(p.optLong("bytes_left"))
         findViewById<TextView>(R.id.shop_package).text =
-            "Package ${p.optString("id")}: ${p.optString("standing")}, ${bytes(p.optLong("bytes_left"))} left${until(p)}. " +
-            "Whoever has its key sees who is in it, takes members out and adds to it."
+            until(p)?.let { getString(R.string.shop_package_status_until, id, standing, left, it) }
+                ?: getString(R.string.shop_package_status, id, standing, left)
         val members = findViewById<LinearLayout>(R.id.shop_members)
         members.removeAllViews()
         val list = p.optJSONArray("members")
         if (list == null || list.length() == 0) {
-            members.addView(TextView(this).apply { text = "Nobody is in it." })
+            members.addView(TextView(this).apply { text = getString(R.string.shop_package_empty) })
         }
         for (i in 0 until (list?.length() ?: 0)) {
             val m = list!!.optJSONObject(i) ?: continue
@@ -857,7 +881,7 @@ class ShopActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                text = "Remove"
+                text = getString(R.string.shop_remove)
                 setOnClickListener {
                     call("members", JSONObject().put("remove", org.json.JSONArray().put(m.optString("address")))) { a ->
                         if (a.has("error")) status(a.optString("error")) else loadTermsQuietly()
@@ -868,7 +892,7 @@ class ShopActivity : AppCompatActivity() {
         }
         val join = findViewById<MaterialButton>(R.id.shop_join)
         val inIt = p.optBoolean("you")
-        join.text = if (inIt) "Take this phone out" else "Use it on this phone"
+        join.text = getString(if (inIt) R.string.shop_take_phone_out else R.string.shop_use_on_this_phone)
         join.setOnClickListener { act(if (inIt) "leave" else "join") }
     }
 
@@ -877,15 +901,15 @@ class ShopActivity : AppCompatActivity() {
             val key = answer.optString("key")
             if (key.isEmpty() || answer.isNull("key")) return@call
             AlertDialog.Builder(this)
-                .setTitle("Package ${answer.optString("package")}")
-                .setMessage(
-                    "Its key:\n\n$key\n\nWhoever has it sees who is in the package, takes members out of it and " +
-                        "adds to it. Give it to another device of yours to put it in the package too.",
-                )
-                .setPositiveButton("Copy") { _, _ ->
-                    Ui.copy(findViewById(R.id.shop_package), "package key", key, "Key copied")
+                .setTitle(getString(R.string.shop_key_title, answer.optString("package")))
+                .setMessage(getString(R.string.shop_key_message, key))
+                .setPositiveButton(R.string.shop_copy) { _, _ ->
+                    Ui.copy(
+                        findViewById(R.id.shop_package), getString(R.string.shop_clip_package_key), key,
+                        getString(R.string.shop_key_copied),
+                    )
                 }
-                .setNegativeButton("Close", null)
+                .setNegativeButton(R.string.shop_close, null)
                 .show()
         }
     }
@@ -905,23 +929,23 @@ class ShopActivity : AppCompatActivity() {
         return Bitmap.createScaledBitmap(bitmap, size * 8, size * 8, false)
     }
 
-    private fun until(p: JSONObject): String =
-        if (p.isNull("until") || !p.has("until")) "" else ", until " +
+    /** When a package ends, or null if it names no end. */
+    private fun until(p: JSONObject): String? =
+        if (p.isNull("until") || !p.has("until")) null else
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(p.optLong("until") * 1000))
-
-    private fun days(n: Int) = if (n == 1) "1 day" else "$n days"
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
     private fun countryName(code: String): String {
         val name = Locale("", code).getDisplayCountry(Locale.getDefault())
-        return if (name.isEmpty() || name == code) code else "$name ($code)"
+        return if (name.isEmpty() || name == code) code else getString(R.string.shop_country_name_code, name, code)
     }
 
+    /** An amount in msat as sat, with no more decimals than it has. */
     private fun sat(msat: Long): String =
-        "${java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()} sat"
+        java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()
 
-    private fun bytes(n: Long) = Ui.bytes(n)
+    private fun bytes(n: Long) = Ui.bytes(this, n)
 
     companion object {
         const val EXTRA_NPUB = "npub"

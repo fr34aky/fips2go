@@ -51,16 +51,28 @@ object Ui {
         return format.format(java.util.Date(unix * 1000))
     }
 
-    /** Bytes in the decimal units an exit's price counts in (1 GB = 10^9). */
-    fun bytes(n: Long): String {
-        val units = listOf(1_000_000_000_000L to "TB", 1_000_000_000L to "GB", 1_000_000L to "MB", 1_000L to "kB")
+    /**
+     * Bytes in the decimal units an exit's price counts in (1 GB = 10^9), cut
+     * to a tenth, with the number written as the user's locale writes it and
+     * the unit from the resources.
+     */
+    fun bytes(ctx: Context, n: Long): String {
+        val units = listOf(
+            1_000_000_000_000L to R.string.ui_bytes_tb, 1_000_000_000L to R.string.ui_bytes_gb,
+            1_000_000L to R.string.ui_bytes_mb, 1_000L to R.string.ui_bytes_kb,
+        )
         for ((size, unit) in units) {
             if (n >= size) {
-                val whole = n / size
-                val tenth = n % size * 10 / size
-                return if (tenth == 0L) "$whole $unit" else "$whole.$tenth $unit"
+                // Exact tenths, cut rather than rounded: nothing left to round.
+                val tenths = java.math.BigDecimal.valueOf(n / size * 10 + n % size * 10 / size, 1)
+                val number = java.text.NumberFormat.getInstance(ctx.resources.configuration.locales[0]).apply {
+                    isGroupingUsed = false
+                    minimumFractionDigits = 0
+                    maximumFractionDigits = 1
+                }.format(tenths)
+                return ctx.getString(unit, number)
             }
         }
-        return "$n bytes"
+        return ctx.resources.getQuantityString(R.plurals.ui_bytes, n.toInt(), n)
     }
 }

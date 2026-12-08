@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buying access at a paid exit node (the "Buy access" screen, ShopActivity).
+     An exit node carries this phone's internet traffic; a paid one sells
+     packages of data (bytes, valid for some days). It is paid with a Cashu
+     token (ecash), a Lightning invoice or bitcoin on the chain ("on-chain").
+     "sat" is the unit (a satoshi, a hundred-millionth of a bitcoin): keep it
+     as "sat". Keep Cashu, Lightning, IPv6 as they are. "The mesh" is the FIPS
+     network the app connects to. A "mint" is the Cashu service a token is
+     issued by. A "channel" is a payment channel: money locked at the mint,
+     paid to the exit a little at a time as data is used. -->
+<resources>
+
+    <!-- Layout: content description of the toolbar's back arrow. -->
+    <string name="shop_back">Back</string>
+    <!-- Title of the screen when the exit has no name. -->
+    <string name="shop_title">Buy access</string>
+    <!-- Title of the screen. %1$s: the exit node's name, as its operator wrote it. -->
+    <string name="shop_title_buy_at">Buy at %1$s</string>
+    <!-- Content description of the QR code of a Lightning invoice or a bitcoin address. -->
+    <string name="shop_qr_description">QR code of what is to be paid</string>
+    <!-- Button: opens the invoice or address in a wallet app. -->
+    <string name="shop_open_in_wallet">Open in a wallet</string>
+    <!-- Button: copies the invoice, the address or a package's key. -->
+    <string name="shop_copy">Copy</string>
+    <!-- Section header: what the exit sells. -->
+    <string name="shop_packages_header">Packages</string>
+    <!-- Text under the "Packages" header. -->
+    <string name="shop_packages_about">What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes, or with Lightning or bitcoin from a wallet of yours: this app holds no money. What is bought is the exit\'s to give; there are no refunds.</string>
+    <!-- Text under the "Packages" header, in a build that has its own wallet. -->
+    <string name="shop_packages_about_wallet">What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes (from this app\'s wallet, or pasted from another), or with Lightning or bitcoin from a wallet of yours. What is bought is the exit\'s to give; there are no refunds.</string>
+    <!-- Section header: the package whose key this phone keeps. -->
+    <string name="shop_your_package_header">Your package</string>
+    <!-- Button: puts this phone into the package. -->
+    <string name="shop_use_on_this_phone">Use it on this phone</string>
+    <!-- Button: takes this phone out of the package. -->
+    <string name="shop_take_phone_out">Take this phone out</string>
+    <!-- Button: shows the package's key. -->
+    <string name="shop_show_key">Show its key</string>
+
+    <!-- Status line. -->
+    <string name="shop_connect_first">Connect to the mesh first: the exit is asked over it.</string>
+    <!-- Status line while waiting for the exit's terms. -->
+    <string name="shop_asking_exit">Asking the exit…</string>
+    <!-- Status line. %1$s: the reason, in English (from the app's network code). -->
+    <string name="shop_exit_not_asked">The exit could not be asked: %1$s</string>
+
+    <!-- First line about the exit. %1$s: the exit's name (or the start of its key);
+         %2$s: the country it names, e.g. "Germany (DE)". -->
+    <string name="shop_exit_says_country">%1$s, says it is in %2$s</string>
+    <!-- A country. %1$s: its name; %2$s: its two-letter code, e.g. "DE". -->
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <!-- The exit's price. %1$s: an amount in sat, possibly with decimals, e.g. "2" or "0.5". -->
+    <string name="shop_price_per_gb">%1$s sat per GB, as it says itself.</string>
+    <string name="shop_phone_in_no_package">This phone is in no package here.</string>
+    <!-- No final full stop: the line may continue with shop_phone_ipv6_only.
+         %1$s: the package's name; %2$s: its standing, a word from the exit
+         such as "live" (not translated); %3$s: an amount of data, e.g. "1.2 GB". -->
+    <string name="shop_phone_in_package">This phone is in package %1$s: %2$s, %3$s left</string>
+    <!-- As shop_phone_in_package, plus %4$s: the date and time the package ends. -->
+    <string name="shop_phone_in_package_until">This phone is in package %1$s: %2$s, %3$s left, until %4$s</string>
+    <!-- %1$s: the sentence shop_phone_in_package or shop_phone_in_package_until.
+         The "inner address" is the IPv4 address this phone uses through the exit. -->
+    <string name="shop_phone_ipv6_only">%1$s. Carried over IPv6 only: another client has this phone\'s inner address</string>
+    <!-- The exit's count of data used beside this phone's own count. %1$s: a time
+         or date and time; %2$s, %3$s: amounts of data, e.g. "1.2 GB". -->
+    <string name="shop_meter">Since %1$s the exit counted %2$s used of it, this phone %3$s sent and received through it.</string>
+    <!-- As shop_meter, when other devices are in the same package. -->
+    <string name="shop_meter_shared">Since %1$s the exit counted %2$s used of it, this phone %3$s sent and received through it (the package\'s other members count too).</string>
+    <!-- Follows shop_meter. -->
+    <string name="shop_meter_note">The exit\'s figure can be a few seconds behind; packets lost on the way, and what the exit refuses once the package is used up, make the two differ a little.</string>
+    <string name="shop_sells_nothing_now">It sells no package just now (its mint may be away).</string>
+    <string name="shop_sells_nothing">It sells no package.</string>
+    <!-- A package for sale. %1$s: its name; %2$s: its amount of data, e.g. "10 GB";
+         %3$d: its price in sat; %4$d: how many days it lasts. -->
+    <plurals name="shop_package_offer">
+        <item quantity="one">%1$s — %2$s for %3$d sat, %4$d day</item>
+        <item quantity="other">%1$s — %2$s for %3$d sat, %4$d days</item>
+    </plurals>
+    <!-- Buttons under a package: how to pay for it. From this app's own wallet. -->
+    <string name="shop_pay_wallet">Wallet</string>
+    <!-- Button: pay with a pasted Cashu token. -->
+    <string name="shop_pay_token">Token</string>
+    <!-- Button: pay with a Lightning invoice. -->
+    <string name="shop_pay_lightning">Lightning</string>
+    <!-- Button: pay with bitcoin sent to an address on the chain. -->
+    <string name="shop_pay_onchain">On-chain</string>
+
+    <!-- Paying as you go, through a payment channel. -->
+    <string name="shop_channel_asking">Pay as you go: asking the exit…</string>
+    <!-- %1$s: the reason, in English (from the app's network code). -->
+    <string name="shop_channel_error">Pay as you go: %1$s</string>
+    <string name="shop_channel_none">Pay as you go: this exit takes no payment channel just now.</string>
+    <!-- %1$d: the most sat that can be locked; %2$d, %3$d: the shortest and the
+         longest life of a channel, in hours. -->
+    <string name="shop_channel_offer">Pay as you go: lock up to %1$d sat of this app\'s wallet in a channel to this exit, for %2$d to %3$d hours. It pays for bytes as they are used, a little ahead; what it did not pay comes back into the wallet when it is closed, or all of it once it expires, whatever the exit does.</string>
+    <!-- Button, and the title of the dialog it opens. -->
+    <string name="shop_channel_open_action">Open a channel</string>
+    <!-- %1$s: the mint's web address; %2$s: the date and time the channel expires. -->
+    <string name="shop_channel_state_open">A channel at %1$s: open. It expires %2$s.</string>
+    <!-- %1$s: the mint's web address; %2$s: the date and time the channel expires. -->
+    <string name="shop_channel_state_locked">A channel at %1$s: locked at the mint, and not taken by the exit yet. It expires %2$s.</string>
+    <!-- %1$s: the mint's web address; %2$s: the date and time the channel expires. -->
+    <string name="shop_channel_state_locking">A channel at %1$s: being locked at the mint. It expires %2$s.</string>
+    <!-- %1$d: sat paid so far; %2$d: the channel's capacity in sat; %3$s: the data
+         that bought, e.g. "1.2 GB". -->
+    <string name="shop_channel_paid_bought">Paid %1$d of %2$d sat, which bought %3$s.</string>
+    <!-- Follows shop_channel_paid_bought. %1$s: the package's name; %2$s: data
+         left, e.g. "1.2 GB"; %3$s: its standing, a word from the exit such as
+         "live" (not translated). -->
+    <string name="shop_channel_package_left">Package %1$s: %2$s left (%3$s).</string>
+    <!-- %1$d: sat paid so far; %2$d: the channel's capacity in sat. -->
+    <string name="shop_channel_paid">Paid %1$d of %2$d sat.</string>
+    <!-- %1$s: the reason, in English (from the app's network code). -->
+    <string name="shop_channel_not_heard">The exit was not heard: %1$s</string>
+    <string name="shop_channel_keeping">Paying as it is used: a look every half minute, while the app runs.</string>
+    <!-- Button. -->
+    <string name="shop_channel_pay_more">Pay more</string>
+    <!-- Button: stops paying automatically as data is used. -->
+    <string name="shop_channel_keep_stop">Stop paying as used</string>
+    <!-- Button: starts paying automatically as data is used. -->
+    <string name="shop_channel_keep_start">Pay as it is used</string>
+    <!-- Button: carries on opening a channel that is not open at the exit yet. -->
+    <string name="shop_channel_go_on">Go on with it</string>
+    <!-- Button: closes a channel, or a dialog. -->
+    <string name="shop_close">Close</string>
+    <!-- Hint of a field for an amount in sat. -->
+    <string name="shop_hint_sat">sat</string>
+    <!-- Dialog text. %1$d: the most sat that can be locked. -->
+    <string name="shop_channel_open_message">How much of the wallet to lock in it, at most %1$d sat. The mint\'s fees for locking it and ending it come out of it.</string>
+    <!-- Dialog button: opens the channel. -->
+    <string name="shop_open">Open</string>
+    <!-- Dialog button. -->
+    <string name="shop_cancel">Cancel</string>
+    <!-- Status line. -->
+    <string name="shop_making_token">Making a token in this app\'s wallet…</string>
+    <!-- Status line. -->
+    <string name="shop_channel_locking_offering">Locking it at the mint, and offering it to the exit…</string>
+    <!-- %1$s: why the channel was refused, in English (from the app's network code). -->
+    <string name="shop_token_back">%1$s The token is back in the wallet.</string>
+    <string name="shop_channel_opened">The channel is open: it can pay for bytes now.</string>
+    <!-- Dialog title. -->
+    <string name="shop_channel_pay_title">Pay more through the channel</string>
+    <!-- Dialog text. %1$d: sat still to pay into the channel. -->
+    <string name="shop_channel_pay_message">It has %1$d sat left to pay. What is paid buys bytes at the exit\'s price.</string>
+    <!-- Dialog button. -->
+    <string name="shop_pay">Pay</string>
+    <!-- %1$d: an amount in sat. -->
+    <string name="shop_channel_paid_more">Paid %1$d sat more.</string>
+    <!-- Dialog title. -->
+    <string name="shop_channel_close_title">Close the channel?</string>
+    <string name="shop_channel_close_message">The exit takes what was paid to the mint, and what was not comes back into the wallet. Another can be opened after.</string>
+    <!-- Status line. -->
+    <string name="shop_channel_closing">Asking the exit to close it…</string>
+    <!-- %1$d: sat that came back from the channel. -->
+    <string name="shop_channel_over">The channel is over: %1$d sat came home.</string>
+    <!-- %1$d: sat that came back from the channel. -->
+    <string name="shop_channel_over_bringing">The channel is over: %1$d sat came home. Bringing them into the wallet…</string>
+    <!-- Dialog title. -->
+    <string name="shop_channel_aside_title">Set the channel aside?</string>
+    <!-- Dialog text. %1$s: why it could not be ended, in English (from the app's network code). -->
+    <string name="shop_channel_aside_message">It could not be ended: %1$s\n\nSet aside, nothing asks about it any more, and another can be opened. Its key and what it locked stay kept on this phone, with whatever of it is not spent; it is not brought home by itself.</string>
+    <!-- Dialog button. -->
+    <string name="shop_channel_aside_confirm">Set it aside</string>
+    <string name="shop_channel_aside_done">The channel is set aside.</string>
+    <!-- Dialog button: leaves the channel as it is. -->
+    <string name="shop_leave_it">Leave it</string>
+    <!-- %1$d: an amount in sat. -->
+    <string name="shop_channel_home">%1$d sat of a channel came back into the wallet.</string>
+    <!-- %1$s: the reason, in English (from the wallet's code). -->
+    <string name="shop_channel_home_failed">What came home of a channel did not go into the wallet: %1$s</string>
+
+    <!-- Buying a package. Dialog title. -->
+    <string name="shop_add_title">Add to your package?</string>
+    <string name="shop_add_message">Its bytes can go into the package whose key this phone keeps, or make a package of its own.</string>
+    <!-- Dialog button: adds the bytes to the package this phone keeps. -->
+    <string name="shop_add_to_it">Add to it</string>
+    <!-- Dialog button: makes a new package. -->
+    <string name="shop_add_new">A new one</string>
+    <!-- Dialog title. -->
+    <string name="shop_token_title">Pay with a Cashu token</string>
+    <string name="shop_token_message">Paste a token from your wallet, of a mint the exit takes, worth the package\'s price. The same token again is the same purchase.</string>
+    <!-- Status line. -->
+    <string name="shop_paying_token">Paying with the token…</string>
+    <!-- After a payment. %1$d: sat that arrived at the exit. -->
+    <string name="shop_paid">Paid: %1$d sat arrived.</string>
+    <!-- %1$d: sat that arrived at the exit; %2$d: the mint's fee in sat. -->
+    <string name="shop_paid_fee">Paid: %1$d sat arrived after the mint\'s fee of %2$d sat.</string>
+    <!-- %1$d: sat that arrived at the exit. The same token was used before. -->
+    <string name="shop_paid_again">Paid: %1$d sat arrived (this token bought it before).</string>
+    <!-- %1$d: sat that arrived at the exit; %2$d: the mint's fee in sat. -->
+    <string name="shop_paid_fee_again">Paid: %1$d sat arrived after the mint\'s fee of %2$d sat (this token bought it before).</string>
+    <!-- Paid with this app's own wallet. %1$d: sat that arrived at the exit. -->
+    <string name="shop_wallet_paid">Paid from this app\'s wallet: %1$d sat arrived.</string>
+    <!-- %1$d: sat that arrived at the exit; %2$d: the mint's fee in sat. -->
+    <string name="shop_wallet_paid_fee">Paid from this app\'s wallet: %1$d sat arrived after the mint\'s fee of %2$d sat.</string>
+    <!-- %1$d: sat that arrived at the exit. -->
+    <string name="shop_wallet_paid_again">Paid from this app\'s wallet: %1$d sat arrived (this token bought it before).</string>
+    <!-- %1$d: sat that arrived at the exit; %2$d: the mint's fee in sat. -->
+    <string name="shop_wallet_paid_fee_again">Paid from this app\'s wallet: %1$d sat arrived after the mint\'s fee of %2$d sat (this token bought it before).</string>
+    <!-- Follows a "Paid" sentence. %1$s: the package's name. -->
+    <string name="shop_added_to_package">Added to package %1$s.</string>
+    <!-- Follows a "Paid" sentence: a new package was made. %1$s: the package's name. -->
+    <string name="shop_new_package">Package %1$s.</string>
+    <!-- Follows a "Paid" sentence. %1$s: why the key was not stored, in English;
+         %2$s: the key itself. Written in capitals on purpose. -->
+    <string name="shop_key_not_kept">ITS KEY IS NOT KEPT (%1$s): %2$s — write it down.</string>
+    <!-- Follows a "Paid" sentence. -->
+    <string name="shop_key_kept">Its key is kept on this phone.</string>
+    <!-- Follows a "Paid" sentence. %1$s: the reason, in English (from the app's network code). -->
+    <string name="shop_key_not_had">Its key was not had (%1$s).</string>
+    <!-- Follows a "Paid" sentence. -->
+    <string name="shop_key_none_kept">No key of it is kept on this phone.</string>
+
+    <!-- This app's own wallet. Shown while it is read. -->
+    <string name="shop_wallet_loading">This app\'s wallet…</string>
+    <!-- Button. -->
+    <string name="shop_wallet_open">Open the wallet</string>
+    <string name="shop_wallet_none">This app\'s wallet: none yet. Made in the wallet\'s screen, it pays here with a token of a mint this exit takes.</string>
+    <!-- %1$s: the reason, in English (from the wallet's code). -->
+    <string name="shop_wallet_unreadable">This app\'s wallet could not be read: %1$s</string>
+    <!-- %1$d: all the sat in the wallet; %2$d: the part of it at mints this exit takes. -->
+    <string name="shop_wallet_holds">This app\'s wallet holds %1$d sat, %2$d of it at mints this exit takes.</string>
+    <!-- %1$d: the token's amount in sat; %2$s: the package's name. -->
+    <string name="shop_wallet_token_unknown">A token of %1$d sat for package %2$s is not known to have arrived. The same token again is the same purchase; or take it back in the wallet\'s screen.</string>
+    <!-- Button: sends the token again. -->
+    <string name="shop_wallet_send_again">Send it again</string>
+    <!-- Dialog title. -->
+    <string name="shop_wallet_pay_title">Pay from this app\'s wallet?</string>
+    <!-- Dialog text. %1$d: the price in sat; %2$s: the package's name. -->
+    <string name="shop_wallet_pay_message">%1$d sat for %2$s, as a token of a mint this exit takes, with the mint\'s fee to redeem it on top. There are no refunds.</string>
+    <!-- Status line. -->
+    <string name="shop_sending_again">Sending the token again…</string>
+    <!-- Dialog text, under shop_add_title, when a token is sent again. -->
+    <string name="shop_resend_add_message">If the token did not arrive the first time, its bytes can go into the package whose key this phone keeps, or make a package of its own. If it did, it bought what it bought then.</string>
+    <!-- Status line. -->
+    <string name="shop_paying_wallet_token">Paying with the wallet\'s token…</string>
+    <!-- %1$s: what went wrong, in English (from the app's network code). -->
+    <string name="shop_token_kept">%1$s It is kept in the wallet: send it again from here.</string>
+    <!-- %1$s: why the exit refused, in English; %2$s: why the token could not be
+         taken back, in English. -->
+    <string name="shop_refused_not_taken_back">Refused: %1$s. The token was not taken back (%2$s): see the wallet\'s screen.</string>
+    <!-- %1$s: why the exit refused, in English; %2$d: the token's amount in sat. -->
+    <string name="shop_refused_taken_back">Refused: %1$s. The token was taken back into the wallet: %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address. Status line. -->
+    <string name="shop_asking_invoice">Asking for an invoice…</string>
+    <!-- Status line. -->
+    <string name="shop_asking_address">Asking for an address…</string>
+    <!-- Title of the payment card. %1$s: the package's name; %2$s: its amount of
+         data, e.g. "10 GB"; %3$d: how many days it lasts; %4$d: its price in sat. -->
+    <plurals name="shop_order_title">
+        <item quantity="one">%1$s: %2$s, %3$d day, for %4$d sat</item>
+        <item quantity="other">%1$s: %2$s, %3$d days, for %4$d sat</item>
+    </plurals>
+    <!-- %1$d: the price in sat. -->
+    <string name="shop_order_onchain">Send %1$d sat to this address. What is confirmed buys at that rate, whatever part of it arrives.</string>
+    <!-- %1$d: the price in sat; %2$s: the time the order ends. -->
+    <string name="shop_order_onchain_by">Send %1$d sat to this address. What is confirmed buys at that rate, whatever part of it arrives, by %2$s.</string>
+    <!-- %1$d: the price in sat. -->
+    <string name="shop_order_invoice">Pay this invoice of %1$d sat from a Lightning wallet.</string>
+    <!-- %1$d: the price in sat; %2$s: the time the order ends. -->
+    <string name="shop_order_invoice_by">Pay this invoice of %1$d sat from a Lightning wallet, by %2$s.</string>
+    <!-- The order's end has passed by this phone's clock, though the exit still waits. -->
+    <string name="shop_order_late">By this phone\'s clock it has ended already: one of the two clocks is wrong.</string>
+    <string name="shop_order_waiting">Waiting for the payment…</string>
+    <string name="shop_order_checking">It can be paid no more. What was paid in time is still looked for…</string>
+    <string name="shop_order_expired">The order ended, and nothing was paid for it.</string>
+    <!-- Message when no app on the phone opens a lightning: or bitcoin: link. -->
+    <string name="shop_no_wallet_app">No wallet on this phone opens it: copy it instead</string>
+    <!-- Label of a copied bitcoin address on the clipboard. -->
+    <string name="shop_clip_address">address</string>
+    <!-- Label of a copied Lightning invoice on the clipboard. -->
+    <string name="shop_clip_invoice">invoice</string>
+    <!-- Confirmation after copying. -->
+    <string name="shop_copied">Copied</string>
+
+    <!-- The package whose key this phone keeps. %1$s: its name; %2$s: its standing,
+         a word from the exit such as "live" (not translated); %3$s: data left,
+         e.g. "1.2 GB". -->
+    <string name="shop_package_status">Package %1$s: %2$s, %3$s left. Whoever has its key sees who is in it, takes members out and adds to it.</string>
+    <!-- As shop_package_status, plus %4$s: the date and time the package ends. -->
+    <string name="shop_package_status_until">Package %1$s: %2$s, %3$s left, until %4$s. Whoever has its key sees who is in it, takes members out and adds to it.</string>
+    <!-- The package has no members. -->
+    <string name="shop_package_empty">Nobody is in it.</string>
+    <!-- Button: takes a member out of the package. -->
+    <string name="shop_remove">Remove</string>
+    <!-- Dialog title. %1$s: the package's name. -->
+    <string name="shop_key_title">Package %1$s</string>
+    <!-- Dialog text. %1$s: the package's key. -->
+    <string name="shop_key_message">Its key:\n\n%1$s\n\nWhoever has it sees who is in the package, takes members out of it and adds to it. Give it to another device of yours to put it in the package too.</string>
+    <!-- Label of a copied package key on the clipboard. -->
+    <string name="shop_clip_package_key">package key</string>
+    <!-- Confirmation after copying the key. -->
+    <string name="shop_key_copied">Key copied</string>
+</resources>

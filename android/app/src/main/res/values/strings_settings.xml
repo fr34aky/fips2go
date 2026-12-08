@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The Settings tab, the Nostr relay editor and the FIPS Hotspot location
+    prompt.
+
+    Settings is a list of switches and fields. Most of them have an
+    explanation ("…_info") that is hidden behind an (i) beside the setting and
+    shown in a balloon when tapped; some also have a short line always shown
+    under the setting ("…_summary") for a consequence the user must see before
+    switching it.
+
+    Keep as they are: fips, fips2go, FIPS, !FIPS (the name of a Wi-Fi
+    network), Nostr, npub, mDNS, DNSSEC, Wi-Fi, ws://, wss://, http://, .fips
+    and every address or example in them.
+-->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <!-- Section header -->
+    <string name="settings_bootstrap_header">Bootstrap peer</string>
+    <!-- Label of the dropdown that picks a public server -->
+    <string name="settings_bootstrap_server_hint">Bootstrap server</string>
+    <!-- Explanation of the Bootstrap server dropdown. “custom” is its last
+         entry (settings_bootstrap_custom): use the same word. -->
+    <string name="settings_bootstrap_server_info">The public server your phone peers with to join the mesh. Any of them works — pick one near you. Choose “custom” to enter your own.</string>
+    <!-- Last entry of the Bootstrap server dropdown, after the server names:
+         a server the user enters by hand. Lower case, like the server names. -->
+    <string name="settings_bootstrap_custom">custom</string>
+    <!-- Label of a text field: the public key (npub) of a hand-entered server -->
+    <string name="settings_peer_npub_hint">Peer npub</string>
+    <!-- Label of a text field: the address of a hand-entered server -->
+    <string name="settings_peer_endpoint_hint">Peer endpoint (host:port)</string>
+    <!-- Label of a dropdown: udp or tcp -->
+    <string name="settings_peer_transport_hint">Transport</string>
+    <!-- Switch -->
+    <string name="settings_bootstrap_fallbacks">Fallback bootstrap peers</string>
+    <!-- Explanation of the Fallback bootstrap peers switch. “Battery saver”
+         is the switch settings_battery_saver. -->
+    <string name="settings_bootstrap_fallbacks_info">Also peer with two other public servers, so the mesh stays reachable when your bootstrap server is down. Each extra link costs a short heartbeat every 20 seconds (10 with Battery saver off).</string>
+
+    <!-- Settings: Security -->
+
+    <!-- Section header -->
+    <string name="settings_security_header">Security</string>
+    <!-- Switch -->
+    <string name="settings_inbound_filter">Block unsolicited inbound mesh traffic</string>
+    <!-- Explanation of the Block unsolicited inbound mesh traffic switch.
+         “Advanced” is the section settings_advanced_title, “Diagnostics” the
+         app's tab of that name. -->
+    <string name="settings_inbound_filter_info">Other mesh nodes can otherwise reach any port your selected apps listen on, like on a shared LAN. With this on, only replies to connections this phone opened, pings, and the ports allowed under Advanced get through — everything else is dropped (blocked ports show up in the Diagnostics log). fips itself needs no inbound ports.</string>
+    <!-- Always shown under the Block unsolicited inbound mesh traffic switch -->
+    <string name="settings_inbound_filter_summary">Off: other mesh nodes can reach any port your selected apps listen on.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <!-- Section header -->
+    <string name="settings_connectivity_header">Connectivity</string>
+    <!-- Switch -->
+    <string name="settings_lan_mdns">LAN discovery (mDNS)</string>
+    <!-- Explanation of the LAN discovery switch -->
+    <string name="settings_lan_mdns_info">Finds nearby fips peers on your Wi-Fi for instant local connections. While on, your Wi-Fi chip stops filtering broadcast chatter from other devices (TVs, speakers, printers), and each message briefly wakes the phone — on a busy home network this costs noticeably more battery. No effect when off or on mobile data.</string>
+    <!-- Always shown under the LAN discovery switch -->
+    <string name="settings_lan_mdns_summary">Costs noticeably more battery on a busy Wi-Fi.</string>
+    <!-- Switch -->
+    <string name="settings_nostr_discovery">Discover peers via Nostr</string>
+    <!-- Explanation of the Discover peers via Nostr switch. %1$d: the most
+         links it makes (3). “Battery saver” is the switch
+         settings_battery_saver. -->
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Also try to link to nodes that announce themselves on the Nostr relays, not only the bootstrap servers, so the mesh can stay reachable with every bootstrap server down. At most %1$d such link, a short heartbeat every 20 seconds (10 with Battery saver off) — and often none: many announcements are from nodes that no longer answer.</item>
+        <item quantity="other">Also try to link to nodes that announce themselves on the Nostr relays, not only the bootstrap servers, so the mesh can stay reachable with every bootstrap server down. At most %1$d such links, each a short heartbeat every 20 seconds (10 with Battery saver off) — and often fewer: many announcements are from nodes that no longer answer.</item>
+    </plurals>
+    <!-- Label of a text field holding one relay address per line -->
+    <string name="settings_exit_mesh_relays_hint">Mesh relays for finding exits</string>
+    <!-- Explanation of the Mesh relays for finding exits field.
+         “Internet route → Find exit nodes” names a card on the Overview tab
+         and its button: use the same words as there. -->
+    <string name="settings_exit_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips[:port]. Internet route → Find exit nodes asks them over the mesh, so exits are found even without internet. Reached only once this phone is connected, so they cannot help it find peers. The first is the relay exits publish to by default. Blank: none.</string>
+    <!-- Error under a relay field. %1$s: the lines that are not a relay,
+         separated by commas. -->
+    <string name="settings_mesh_relays_invalid">Not a ws://npub1….fips relay, ignored: %1$s</string>
+    <!-- Switch: web sites whose domain name points at a fips node -->
+    <string name="settings_public_names">Public domain names over fips</string>
+    <!-- Explanation of the Public domain names over fips switch.
+         www.example.ch is an example domain. -->
+    <string name="settings_public_names_info">A website like www.example.ch can point its name at a fips node with a DNS record and a signed Nostr claim. With this on, such names reach the node over the mesh — even without internet once verified once — and every other name works exactly as before. Names are verified before use; nothing resolves on a claim alone.</string>
+    <!-- Switch -->
+    <string name="settings_names_direct_servers">Link directly to the servers of domains you use</string>
+    <!-- Explanation of the Link directly to the servers switch -->
+    <string name="settings_names_direct_servers_info">Keeps a direct link to the servers of the two public domains you verified most recently, so their names resolve right after you connect instead of after the mesh finds the server — which can take half a minute. Each server\'s operator can then see this phone\'s public IP address and when it comes online, and the public Nostr relays which servers it links to. Applies at the next connect.</string>
+    <!-- Always shown under the Link directly to the servers switch -->
+    <string name="settings_names_direct_servers_summary">Each server\'s operator sees this phone\'s IP address and when it is online.</string>
+    <!-- Label of a text field holding one relay address per line -->
+    <string name="settings_names_mesh_relays_hint">Mesh relays for public names</string>
+    <!-- Explanation of the Mesh relays for public names field -->
+    <string name="settings_names_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. They reach this phone over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none.</string>
+    <!-- Label of a text field holding one public key per line: nodes that
+         vouch for a domain -->
+    <string name="settings_names_witnesses_hint">Witnesses for public names</string>
+    <!-- Explanation of the Witnesses for public names field -->
+    <string name="settings_names_witnesses_info">Nodes you trust to have checked a domain online, one npub1… per line — your own other nodes, or a friend\'s. Without internet, a domain never seen whose claim carries no DNSSEC proof is used once enough of them vouch for its server (the number below), through the mesh relays above. Only these keys are asked for; blank: attestations are not used.</string>
+    <!-- Error under the Witnesses field. %1$s: the lines that are not a key,
+         separated by commas. -->
+    <string name="settings_names_witnesses_invalid">Not an npub1… key, ignored: %1$s</string>
+    <!-- Error under the Witnesses field when no mesh relay for public names
+         is set -->
+    <string name="settings_names_witnesses_no_relay">Attestations are read from the mesh relays above; add one</string>
+    <!-- Label of a number field -->
+    <string name="settings_names_attestation_k_hint">Witnesses that must agree</string>
+    <!-- Explanation of the Witnesses that must agree field -->
+    <string name="settings_names_attestation_k_info">How many of the witnesses above must vouch for a domain\'s server before it is used without internet. 0 turns attestations off.</string>
+    <!-- Error under the Witnesses that must agree field: the number is
+         larger than the witnesses there are. %1$d: how many witnesses there
+         are. -->
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">More than the %1$d witness listed: attestations can never count</item>
+        <item quantity="other">More than the %1$d witnesses listed: attestations can never count</item>
+    </plurals>
+    <!-- Error under the Witnesses that must agree field -->
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC is off: without witnesses nothing verifies a new domain offline</string>
+    <!-- Switch. “Mesh names” is the name of a card on the Overview tab and
+         its screen (a list of names of mesh nodes): use the same words as
+         there. -->
+    <string name="settings_names_witnesses_from_hosts">Trust my Mesh names as witnesses</string>
+    <!-- The same switch while it adds witnesses. %1$d: how many it adds. -->
+    <string name="settings_names_witnesses_from_hosts_adds">Trust my Mesh names as witnesses (adds %1$d)</string>
+    <!-- Explanation of the Trust my Mesh names as witnesses switch -->
+    <string name="settings_names_witnesses_from_hosts_info">Also count the nodes in Mesh names — the node the names sync from and every name\'s node — as witnesses, on top of the ones typed above. Off by default: a node you trust to serve a name is not automatically one you trust to vouch for other domains. A node never counts as a witness for its own domain. Applies at the next connect, so names synced later count from then on.</string>
+    <!-- Switch -->
+    <string name="settings_names_dnssec">DNSSEC for public names</string>
+    <!-- Explanation of the DNSSEC for public names switch -->
+    <string name="settings_names_dnssec_info">Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses above vouch — useful to test them.</string>
+    <!-- Always shown under the DNSSEC for public names switch -->
+    <string name="settings_names_dnssec_summary">Leave this on.</string>
+    <!-- Button -->
+    <string name="settings_names_forget_pins">Forget verified domains</string>
+    <!-- Explanation of the Forget verified domains button -->
+    <string name="settings_names_forget_pins_info">Drops every domain verified so far; each is verified again at its next lookup — from its DNS record, its claim\'s proof, or the witnesses. Reconnect to apply.</string>
+    <!-- Message after Forget verified domains -->
+    <string name="settings_names_pins_forgotten">Verified domains forgotten; reconnect to apply</string>
+    <!-- Message after Forget verified domains when there were none -->
+    <string name="settings_names_no_pins">No verified domains stored</string>
+    <!-- Switch. “!FIPS” is the name of the Wi-Fi networks it joins: keep it. -->
+    <string name="settings_hotspot">FIPS Hotspot (!FIPS)</string>
+    <!-- Explanation of the FIPS Hotspot switch -->
+    <string name="settings_hotspot_info">While connected, automatically joins nearby open hotspots named “!FIPS” — anywhere — and looks for fips peers there. Internet stays on your normal network. Needs the location permission (asked when enabling): Android hides Wi-Fi names without it. When you are already on another Wi-Fi, dual-Wi-Fi phones additionally join “!FIPS” as a second, local-only connection (one-time approval per hotspot). Requires Android 10+, full auto-join Android 12+.</string>
+    <!-- Always shown under the FIPS Hotspot switch -->
+    <string name="settings_hotspot_summary">Joins open “!FIPS” Wi-Fi networks by itself, anywhere.</string>
+    <!-- Message when the location permission was refused -->
+    <string name="settings_hotspot_location_denied">Without location, !FIPS hotspots are only joined once per connect</string>
+    <!-- Switch -->
+    <string name="settings_ble">Bluetooth</string>
+    <!-- Explanation of the Bluetooth switch. “Nearby devices” is Android's
+         name of the permission: use the name Android shows in the language. -->
+    <string name="settings_ble_info">Links to fips nodes in Bluetooth range, with no network at all. Slow: enough for messages and names, not for browsing. To save battery it only looks for neighbours while the mesh has no link, or while this app is open. While connected, anyone in range who runs fips can see that this phone does too, link to it and learn its npub. Needs the Nearby devices permission (asked when enabling) and Bluetooth switched on. Requires Android 10+. Reconnect to apply.</string>
+    <!-- Always shown under the Bluetooth switch -->
+    <string name="settings_ble_summary">Anyone in range who runs fips can see that this phone does too.</string>
+    <!-- Message when a Bluetooth permission was refused -->
+    <string name="settings_ble_permission_denied">Without that permission, Bluetooth stays off</string>
+
+    <!-- Settings: Power & updates -->
+
+    <!-- Section header -->
+    <string name="settings_power_header">Power &amp; updates</string>
+    <!-- Switch -->
+    <string name="settings_battery_saver">Battery saver (relaxed timers)</string>
+    <!-- Explanation of the Battery saver switch -->
+    <string name="settings_battery_saver_info">Slows the mesh\'s background timers and heartbeats, cutting idle CPU and radio wakeups. Peers notice a dropped link a little later. Recommended on phones.</string>
+    <!-- Switch -->
+    <string name="settings_auto_update">Check for updates on start</string>
+    <!-- Explanation of the Check for updates on start switch.
+         “Connectivity” is the section settings_connectivity_header;
+         “Diagnostics → Check for updates” is the Diagnostics tab and its
+         button: use the same words as there. -->
+    <string name="settings_auto_update_info">Looks for a new release each time the app opens and offers to install it (or postpone). Releases are read from the publisher\'s signed announcement on Nostr — while connected also from the mesh relays under Connectivity, so without internet too — and from GitHub when no relay has one. The download is checked against the checksum the announcement names and against this app\'s signing key; installing keeps your identity and settings. When off, Diagnostics → Check for updates still works.</string>
+    <!-- Label of a text field holding one mirror address per line -->
+    <string name="settings_update_mirrors_hint">Update mirrors on the mesh</string>
+    <!-- Explanation of the Update mirrors on the mesh field. Keep the
+         addresses as they are. -->
+    <string name="settings_update_mirrors_info">Nodes that keep copies of the app, one per line: http://npub1….fips[:port][/path]. When the places an update names cannot be reached, the download is asked of these over the mesh, by its checksum, so updates work without internet. Any copy is held to the checksum the publisher signed, so a mirror needs no trust; it learns that this phone downloads the update. The publisher\'s own, listed by default, is npub1tqyv…dtf7r.fips:3000. Blank: none.</string>
+    <!-- Error under the Update mirrors field. %1$s: the lines that are not a
+         mirror, separated by commas. -->
+    <string name="settings_update_mirrors_invalid">Not an http://npub1….fips mirror, ignored: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <!-- Section header -->
+    <string name="settings_appearance_header">Appearance</string>
+    <!-- Label of the colour scheme dropdown -->
+    <string name="settings_theme_hint">Theme</string>
+    <!-- Explanation of the Theme dropdown. Its entries are shown as the
+         English words “dark”, “light” and “system” (not translated yet). -->
+    <string name="settings_theme_info">Dark is the default. System follows the phone\'s dark-mode setting. Applies when saved.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <!-- Title of the collapsed group of expert settings -->
+    <string name="settings_advanced_title">Advanced</string>
+    <!-- Shown under Advanced -->
+    <string name="settings_advanced_summary">Defaults are fine for normal use. Change these only if you know why.</string>
+    <!-- For screen readers: the arrow that opens the Advanced group -->
+    <string name="settings_advanced_expand">Expand advanced settings</string>
+    <!-- For screen readers: the arrow that closes the Advanced group -->
+    <string name="settings_advanced_collapse">Collapse advanced settings</string>
+    <!-- Sub-header in Advanced -->
+    <string name="settings_inbound_firewall_subheader">Inbound firewall</string>
+    <!-- Label of a text field: port numbers -->
+    <string name="settings_inbound_ports_hint">Allowed inbound ports</string>
+    <!-- Shown under the Allowed inbound ports field -->
+    <string name="settings_inbound_ports_summary">Comma-separated, e.g. 22, 8080. Blank allows none.</string>
+    <!-- Sub-header in Advanced -->
+    <string name="settings_performance_subheader">Performance</string>
+    <!-- Switch -->
+    <string name="settings_forward_clearnet">Forward non-mesh traffic (split tunnel)</string>
+    <!-- Explanation of the Forward non-mesh traffic switch -->
+    <string name="settings_forward_clearnet_info">Keeps normal internet working in the apps you selected. Turning this off leaves them with mesh access only.</string>
+    <!-- Always shown under the Forward non-mesh traffic switch -->
+    <string name="settings_forward_clearnet_summary">Off: the selected apps lose normal internet.</string>
+    <!-- Label of a number field -->
+    <string name="settings_worker_threads_hint">Worker threads (encrypt/decrypt)</string>
+    <!-- Sub-header in Advanced -->
+    <string name="settings_logging_subheader">Logging</string>
+    <!-- Label of a dropdown whose entries (error, warn, info, debug, trace)
+         are not translated -->
+    <string name="settings_log_level_hint">Log level</string>
+
+    <!-- Settings: saving -->
+
+    <!-- Button shown while there are unsaved edits -->
+    <string name="settings_save_changes">Save changes</string>
+    <!-- Message after saving, while not connected -->
+    <string name="settings_saved">Saved</string>
+    <!-- Message after saving, while connected -->
+    <string name="settings_saved_reconnect">Saved — reconnect to apply</string>
+    <!-- Dialog title, when leaving Settings with unsaved edits -->
+    <string name="settings_unsaved_title">Unsaved settings</string>
+    <!-- Dialog message, when leaving Settings with unsaved edits -->
+    <string name="settings_unsaved_message">Edits only take effect once saved (and applied on the next connect).</string>
+    <!-- Dialog button -->
+    <string name="settings_unsaved_save">Save</string>
+    <!-- Dialog button: throw the edits away -->
+    <string name="settings_unsaved_discard">Discard</string>
+    <!-- Dialog button: stay in Settings -->
+    <string name="settings_unsaved_cancel">Cancel</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <!-- Dialog title -->
+    <string name="hotspot_location_title">Find nearby FIPS hotspots?</string>
+    <!-- Dialog message. “!FIPS” is the name of the Wi-Fi networks: keep it. -->
+    <string name="hotspot_location_message">FIPS can auto-join open “!FIPS” Wi-Fi hotspots to reach nearby peers. Android requires the location permission to see Wi-Fi names.\n\nYour internet stays on your normal network, and your location is never stored or sent anywhere. You can turn this off in Settings.</string>
+    <!-- Dialog button: go on to Android's permission prompt -->
+    <string name="hotspot_location_continue">Continue</string>
+    <!-- Dialog button -->
+    <string name="hotspot_location_not_now">Not now</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <!-- Title of the screen -->
+    <string name="relays_title">Nostr relays</string>
+    <!-- For screen readers: the back arrow -->
+    <string name="relays_back">Back</string>
+    <!-- Introduction at the top of the screen -->
+    <string name="relays_intro">Relays are where this node publishes its current address and where it looks other nodes up. Two nodes can only find each other through a relay they both use — most nodes use the defaults, so think twice before removing all of them.</string>
+    <!-- Button: add the relay typed in the field -->
+    <string name="relays_add">Add</string>
+    <!-- Shown while connected -->
+    <string name="relays_reconnect_hint">Connected — the mesh reconnects for a moment when you leave this screen, to apply your changes.</string>
+    <!-- Header of the list, while it is fips's built-in list -->
+    <string name="relays_default_list">Default relays</string>
+    <!-- Header of the list, once the user changed it -->
+    <string name="relays_your_list">Your relays</string>
+    <!-- Button: go back to the built-in list -->
+    <string name="relays_reset">Reset to defaults</string>
+    <!-- For screen readers: the button that removes a relay. %1$s: the
+         relay's address. -->
+    <string name="relays_remove">Remove %1$s</string>
+    <!-- Error under the field: Add with nothing typed -->
+    <string name="relays_error_empty">Enter a relay address</string>
+    <!-- Error under the field: an address on the mesh was typed.
+         “Settings → Mesh relays for finding exits” is the Settings tab and
+         its field settings_exit_mesh_relays_hint: use the same words. -->
+    <string name="relays_error_mesh_relay">A relay on the mesh: fips reaches it only once it is connected, so it cannot help find peers. It goes in Settings → Mesh relays for finding exits, as ws://npub1….fips.</string>
+    <!-- Error under the field -->
+    <string name="relays_error_invalid">Not a relay address — expected wss://host or ws://host</string>
+    <!-- Error under the field -->
+    <string name="relays_error_duplicate">Already in the list</string>
+    <!-- Error under the field: the list is full. %1$d: the most relays
+         allowed (8). -->
+    <plurals name="relays_error_too_many">
+        <item quantity="one">At most %1$d relay — each one is a standing connection</item>
+        <item quantity="other">At most %1$d relays — each one is a standing connection</item>
+    </plurals>
+</resources>

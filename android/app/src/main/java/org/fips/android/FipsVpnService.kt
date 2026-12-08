@@ -745,7 +745,7 @@ class FipsVpnService : VpnService() {
         hotspotNetwork = network
         hotspotAddr = addr
         hotspotPrefixLen = la.prefixLength
-        hotspotStatus = "$addr on $HOTSPOT_SSID"
+        hotspotStatus = getString(R.string.service_hotspot_joined, addr, HOTSPOT_SSID)
         Log.i(TAG, "FIPS hotspot joined: $addr/${la.prefixLength}; rebinding node")
         stopScanKick()
         updateMulticastLock(currentUnderlying)
@@ -1322,7 +1322,7 @@ class FipsVpnService : VpnService() {
     private fun startForegroundWithNotification(address: String) {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "FIPS VPN", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL_ID, getString(R.string.service_channel_name), NotificationManager.IMPORTANCE_LOW)
         )
         val contentIntent = PendingIntent.getActivity(
             this, 0,
@@ -1330,7 +1330,7 @@ class FipsVpnService : VpnService() {
             PendingIntent.FLAG_IMMUTABLE
         )
         val notification: Notification = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("FIPS mesh connected")
+            .setContentTitle(getString(R.string.service_notification_title))
             .setContentText(address)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentIntent(contentIntent)

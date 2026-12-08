@@ -9,9 +9,9 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/hosts_back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="Mesh names" />
+        app:title="@string/hosts_title" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -29,7 +29,7 @@
             <TextView
                 style="@style/Widget.Fips.Summary"
                 android:layout_marginTop="0dp"
-                android:text="Give a node a name and your mesh apps can use home.fips instead of its npub1….fips address. Names live on this device only — they are your address book, not something other nodes see. They can also be pulled from a node you run with fips-ui (below)." />
+                android:text="@string/hosts_intro" />
 
             <!-- Add / re-point -->
             <com.google.android.material.textfield.TextInputLayout
@@ -38,7 +38,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Name"
+                android:hint="@string/hosts_name_hint"
                 app:suffixText=".fips">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -75,17 +75,17 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginTop="4dp"
-                android:text="Add" />
+                android:text="@string/hosts_add" />
 
             <TextView
                 style="@style/SettingsHeader"
                 android:layout_marginTop="8dp"
-                android:text="Your names" />
+                android:text="@string/hosts_your_names" />
 
             <TextView
                 android:id="@+id/host_empty"
                 style="@style/Widget.Fips.Summary"
-                android:text="No names yet." />
+                android:text="@string/hosts_empty" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/host_list_card"
@@ -102,7 +102,7 @@
             <!-- Names pulled from a node running fips-ui (HostsSync). -->
             <TextView
                 style="@style/SettingsHeader"
-                android:text="Sync from another node" />
+                android:text="@string/sync_header" />
 
             <com.google.android.material.card.MaterialCardView style="@style/Widget.Fips.Card">
 
@@ -115,11 +115,11 @@
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/sync_enabled"
                         style="@style/Widget.Fips.SettingSwitch"
-                        android:text="Sync names from a fips-ui node" />
+                        android:text="@string/sync_enabled" />
 
                     <TextView
                         style="@style/Widget.Fips.Summary"
-                        android:text="Optional. Needs a node you run with fips-ui: on it, enable Access → Web UI over the mesh and add this device's npub as a viewer. Its names are then pulled over the mesh every hour (and on Sync now) while fips2go is connected. Your own names stay; a synced name wins over one of yours with the same name." />
+                        android:text="@string/sync_intro" />
 
                     <LinearLayout
                         android:id="@+id/sync_fields"
@@ -133,7 +133,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:hint="Sync from (npub1… or one of your names)">
+                            android:hint="@string/sync_from_hint">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/sync_from"
@@ -158,7 +158,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:hint="UI port">
+                                android:hint="@string/sync_port_hint">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/sync_port"
@@ -175,7 +175,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:hint="Every (minutes)">
+                                android:hint="@string/sync_interval_hint">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/sync_interval"
@@ -207,14 +207,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
-                            android:text="Sync now" />
+                            android:text="@string/sync_now" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/sync_save"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Save" />
+                            android:text="@string/sync_save" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -222,7 +222,7 @@
             <TextView
                 android:id="@+id/synced_header"
                 style="@style/SettingsHeader"
-                android:text="Synced names" />
+                android:text="@string/hosts_synced_header" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/synced_list_card"

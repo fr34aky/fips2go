@@ -97,28 +97,25 @@ class WalletActivity : AppCompatActivity() {
         body.removeAllViews()
         when (WalletStore.state(this)) {
             WalletStore.State.None -> {
-                body.addView(text(
-                    "This app can hold a little money in a Cashu wallet of its own, to pay paid exits with: at most " +
-                        "${CAP_SAT} sat. It is filled from another wallet, by Lightning, and what it holds goes back " +
-                        "out as a token. Its money is twelve words, which you write down: they are not this phone's " +
-                        "fips identity, and any Cashu wallet that restores from words finds the money again with them.",
+                body.addView(text(getString(R.string.wallet_intro, CAP_SAT)))
+                body.addView(row(
+                    button(getString(R.string.wallet_make)) { make() },
+                    button(getString(R.string.wallet_restore_from_words)) { askWords() },
                 ))
-                body.addView(row(button("Make a wallet") { make() }, button("Restore from words") { askWords() }))
             }
             WalletStore.State.Unreadable -> {
-                body.addView(text(
-                    "This phone has a wallet, but its words cannot be read here any more (the key that sealed them " +
-                        "is gone). Its money is not lost while you have the words: enter them, then restore at the " +
-                        "mints it was at.",
+                body.addView(text(getString(R.string.wallet_unreadable)))
+                body.addView(row(
+                    button(getString(R.string.wallet_enter_words)) { askWords() },
+                    button(getString(R.string.wallet_start_new)) { startOver() },
                 ))
-                body.addView(row(button("Enter its words") { askWords() }, button("Start a new wallet") { startOver() }))
             }
             is WalletStore.State.Failed -> {
-                body.addView(text("The wallet's words could not be read just now (${(WalletStore.state(this) as? WalletStore.State.Failed)?.why ?: ""}). They are not lost: try again."))
-                body.addView(row(button("Try again") { refresh() }))
+                body.addView(text(getString(R.string.wallet_failed, (WalletStore.state(this) as? WalletStore.State.Failed)?.why ?: "")))
+                body.addView(row(button(getString(R.string.wallet_try_again)) { refresh() }))
             }
             is WalletStore.State.Ready -> {
-                body.addView(text("Asking the wallet and its mints…"))
+                body.addView(text(getString(R.string.wallet_asking)))
                 call("balance") { render(it) }
             }
         }
@@ -128,90 +125,94 @@ class WalletActivity : AppCompatActivity() {
         val body = body()
         body.removeAllViews()
         if (b.has("error")) {
-            body.addView(text("The wallet could not be read: ${b.optString("error")}"))
+            body.addView(text(getString(R.string.wallet_read_error, b.optString("error"))))
             return
         }
         val mints = b.optJSONArray("mints") ?: JSONArray()
-        val lines = mutableListOf("${b.optLong("total")} sat, of at most ${b.optLong("cap")}.")
+        val lines = mutableListOf(getString(R.string.wallet_total, b.optLong("total"), b.optLong("cap")))
         for (i in 0 until mints.length()) {
             val m = mints.optJSONObject(i) ?: continue
-            lines += "${m.optLong("sat")} sat at ${m.optString("mint")}"
+            lines += getString(R.string.wallet_at_mint, m.optLong("sat"), m.optString("mint"))
         }
-        if (mints.length() == 0) lines += "It has been at no mint yet: a top-up names one."
-        b.optLong("minted").takeIf { it > 0 }?.let { lines += "$it sat of a top-up paid before were minted just now." }
+        if (mints.length() == 0) lines += getString(R.string.wallet_no_mint_yet)
+        b.optLong("minted").takeIf { it > 0 }?.let { lines += getString(R.string.wallet_minted, it) }
         b.optLong("unlisted").takeIf { it > 0 }?.let {
-            lines += "$it sat are of keysets their mint no longer lists: they are no use there, and are kept aside, not spent."
+            lines += getString(R.string.wallet_unlisted, it)
         }
         val unheard = b.optJSONArray("unheard")
-        for (i in 0 until (unheard?.length() ?: 0)) lines += "Not heard just now: ${unheard!!.optString(i)}."
-        body.addView(header("Holds"))
+        for (i in 0 until (unheard?.length() ?: 0)) lines += getString(R.string.wallet_unheard, unheard!!.optString(i))
+        body.addView(header(getString(R.string.wallet_holds)))
         body.addView(text(lines.joinToString("\n")))
-        body.addView(row(button("Top up") { askTopUpAmount(b) }, button("Receive a token") { askReceive() }))
-        body.addView(row(button("Send as a token") { askSend(b) }, button("Restore at a mint") { askRestore(b) }))
+        body.addView(row(
+            button(getString(R.string.wallet_top_up)) { askTopUpAmount(b) },
+            button(getString(R.string.wallet_receive_token)) { askReceive() },
+        ))
+        body.addView(row(
+            button(getString(R.string.wallet_send_token)) { askSend(b) },
+            button(getString(R.string.wallet_restore_at_mint)) { askRestore(b) },
+        ))
 
-        pendingTopUp()?.let { body.addView(header("Top-up under way")); body.addView(topUpCard(it)); schedule(0) }
+        pendingTopUp()?.let { body.addView(header(getString(R.string.wallet_top_up_under_way))); body.addView(topUpCard(it)); schedule(0) }
 
         val out = b.optJSONArray("out") ?: JSONArray()
         if (out.length() > 0) {
-            body.addView(header("Given out, not known to be redeemed"))
-            body.addView(text(
-                "A token is the wallet's money until whoever it is for redeems it. One whose purchase was not known " +
-                    "to arrive can be sent again from the exit's screen (the same token is the same purchase), or " +
-                    "taken back here while nobody redeemed it.",
-            ))
+            body.addView(header(getString(R.string.wallet_given_out)))
+            body.addView(text(getString(R.string.wallet_given_out_explained)))
             for (i in out.length() - 1 downTo 0) body.addView(outRow(out.optJSONObject(i) ?: continue))
         }
 
-        body.addView(header("Its words"))
-        body.addView(text("Twelve words are this wallet's money: whoever has them has it. Write them down, away from this phone."))
-        body.addView(row(button("Show its words") { showWords() }))
+        body.addView(header(getString(R.string.wallet_its_words)))
+        body.addView(text(getString(R.string.wallet_words_explained)))
+        body.addView(row(button(getString(R.string.wallet_show_words)) { showWords() }))
     }
 
     private fun outRow(o: JSONObject): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
-        val forWhom = when {
-            o.isNull("npub") -> "for you to take elsewhere"
-            o.optString("package") == WalletStore.FOR_CHANNEL -> "for a channel at ${o.optString("npub").take(16)}…"
-            else -> "for package ${o.optString("package")} at ${o.optString("npub").take(16)}…"
-        }
         val at = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(o.optLong("at") * 1000))
-        box.addView(text("${o.optLong("sat")} sat at ${o.optString("mint")}, $forWhom, since $at"))
+        val sat = o.optLong("sat")
+        val mint = o.optString("mint")
+        val exit = "${o.optString("npub").take(16)}…"
+        box.addView(text(when {
+            o.isNull("npub") -> getString(R.string.wallet_out_elsewhere, sat, mint, at)
+            o.optString("package") == WalletStore.FOR_CHANNEL -> getString(R.string.wallet_out_channel, sat, mint, exit, at)
+            else -> getString(R.string.wallet_out_package, sat, mint, o.optString("package"), exit, at)
+        }))
         val id = o.optString("id")
         box.addView(row(
-            button("Copy it") {
+            button(getString(R.string.wallet_copy_it)) {
                 call("token", JSONObject().put("id", id)) { a ->
-                    if (a.has("error")) status(a.optString("error")) else copySecret("Cashu token", a.optString("token"))
+                    if (a.has("error")) status(a.optString("error")) else copySecret(getString(R.string.wallet_clip_token), a.optString("token"))
                 }
             },
-            button("Redeemed?") {
+            button(getString(R.string.wallet_redeemed_q)) {
                 call("settled", JSONObject().put("id", id)) { a ->
                     status(when {
                         a.has("error") -> a.optString("error")
-                        a.optString("state") == "redeemed" -> "It was redeemed: it is struck off."
-                        a.optString("state") == "gone" -> "Nothing of it is out any more (redeemed, or taken back): struck off."
-                        a.optString("state") == "under-way" -> "The wallet is still at work on it: ask again in a moment."
-                        else -> "Not redeemed yet."
+                        a.optString("state") == "redeemed" -> getString(R.string.wallet_redeemed)
+                        a.optString("state") == "gone" -> getString(R.string.wallet_gone)
+                        a.optString("state") == "under-way" -> getString(R.string.wallet_under_way)
+                        else -> getString(R.string.wallet_not_redeemed)
                     })
                     refresh()
                 }
             },
-            button("Take back") { takeBack(id) },
+            button(getString(R.string.wallet_take_back)) { takeBack(id) },
         ))
         return box
     }
 
     private fun takeBack(id: String) {
         AlertDialog.Builder(this)
-            .setTitle("Take the token back?")
-            .setMessage("Whoever has it can redeem it no more, once it is back. If it bought a package that was not known to have arrived, that package is not paid then.")
-            .setPositiveButton("Take back") { _, _ ->
-                status("Taking it back…")
+            .setTitle(R.string.wallet_take_back_title)
+            .setMessage(R.string.wallet_take_back_message)
+            .setPositiveButton(R.string.wallet_take_back) { _, _ ->
+                status(getString(R.string.wallet_taking_back))
                 call("take_back", JSONObject().put("id", id)) { a ->
-                    status(if (a.has("error")) a.optString("error") else "${a.optLong("sat")} sat back in the wallet, after the mint's fee.")
+                    status(if (a.has("error")) a.optString("error") else getString(R.string.wallet_taken_back, a.optLong("sat")))
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
@@ -233,46 +234,42 @@ class WalletActivity : AppCompatActivity() {
         val words = given ?: WalletStore.words(this) ?: return
         val numbered = words.split(" ").mapIndexed { i, w -> "${i + 1}. $w" }.joinToString("\n")
         AlertDialog.Builder(this)
-            .setTitle(if (made) "Write these words down" else "The wallet's words")
-            .setMessage(
-                (if (made) "The wallet is made. These twelve words are its money: with them, it can be restored on " +
-                    "another phone, or in another Cashu wallet. Without them, a lost phone is lost money.\n\n" else "") +
-                    numbered,
-            )
-            .setPositiveButton("I wrote them down") { _, _ -> refresh() }
+            .setTitle(if (made) R.string.wallet_write_down_title else R.string.wallet_words_title)
+            .setMessage(if (made) getString(R.string.wallet_made_message, numbered) else numbered)
+            .setPositiveButton(R.string.wallet_wrote_them_down) { _, _ -> refresh() }
             .setCancelable(false)
             .show()
     }
 
     private fun askWords() {
         val field = EditText(this).apply {
-            hint = "twelve words"
+            hint = getString(R.string.wallet_words_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
                 InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             maxLines = 4
         }
         AlertDialog.Builder(this)
-            .setTitle("The wallet's words")
-            .setMessage("Then restore at each mint the wallet was at: the words find what it had there.")
+            .setTitle(R.string.wallet_words_title)
+            .setMessage(R.string.wallet_words_message)
             .setView(boxed(field))
-            .setPositiveButton("Use them") { _, _ ->
+            .setPositiveButton(R.string.wallet_use_them) { _, _ ->
                 call("check_words", JSONObject().put("words", field.text.toString())) { a ->
                     if (a.has("error")) return@call status(a.optString("error"))
                     WalletStore.store(this, a.optString("words"))
-                    status("The words are kept. Restore at a mint to find its money.")
+                    status(getString(R.string.wallet_words_kept))
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
     private fun startOver() {
         AlertDialog.Builder(this)
-            .setTitle("Start a new wallet?")
-            .setMessage("The old wallet's money can then be had only with its words, in another wallet or here. Without them, it is lost.")
-            .setPositiveButton("Start a new one") { _, _ -> make() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(R.string.wallet_start_over_title)
+            .setMessage(R.string.wallet_start_over_message)
+            .setPositiveButton(R.string.wallet_start_new_one) { _, _ -> make() }
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
@@ -285,20 +282,20 @@ class WalletActivity : AppCompatActivity() {
     }
 
     private fun askTopUpAmount(b: JSONObject) {
-        val sat = numberField("sat")
+        val sat = numberField(getString(R.string.wallet_sat_hint))
         val mint = EditText(this).apply {
             hint = "https://mint…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setText(knownMints(b).firstOrNull().orEmpty())
         }
         AlertDialog.Builder(this)
-            .setTitle("Top up")
-            .setMessage("An invoice from the mint, to pay from another Lightning wallet. Take a mint the exits you use take.")
+            .setTitle(R.string.wallet_top_up_title)
+            .setMessage(R.string.wallet_top_up_message)
             .setView(boxed(sat, mint))
-            .setPositiveButton("Ask for an invoice") { _, _ ->
+            .setPositiveButton(R.string.wallet_ask_invoice) { _, _ ->
                 val n = sat.text.toString().toLongOrNull() ?: return@setPositiveButton
                 busy = true
-                status("Asking the mint for an invoice…")
+                status(getString(R.string.wallet_asking_invoice))
                 call("top_up", JSONObject().put("mint", mint.text.toString().trim()).put("sat", n)) { a ->
                     busy = false
                     if (a.has("error")) return@call status(a.optString("error"))
@@ -307,20 +304,24 @@ class WalletActivity : AppCompatActivity() {
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
     private fun topUpCard(t: JSONObject): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val ends = t.optLong("expires").takeIf { it > 0 }?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it * 1000)) }
-        box.addView(text("Pay this invoice of ${t.optLong("sat")} sat from a Lightning wallet" + (ends?.let { ", by $it" } ?: "") +
-            ". The mint ${t.optString("mint")} makes it into money here. Waiting for the payment…").also { topUpState = it })
+        val pay = if (ends != null) {
+            getString(R.string.wallet_pay_invoice_by, t.optLong("sat"), ends, t.optString("mint"))
+        } else {
+            getString(R.string.wallet_pay_invoice, t.optLong("sat"), t.optString("mint"))
+        }
+        box.addView(text(pay).also { topUpState = it })
         t.optJSONObject("qr")?.let { qr ->
             box.addView(ImageView(this).apply {
                 adjustViewBounds = true
                 maxWidth = dp(320)
-                contentDescription = "QR code of the invoice"
+                contentDescription = getString(R.string.wallet_qr_description)
                 setImageBitmap(qrBitmap(qr))
             })
         }
@@ -332,30 +333,32 @@ class WalletActivity : AppCompatActivity() {
             setTextIsSelectable(true)
         })
         box.addView(row(
-            button("Open in a wallet") {
+            button(getString(R.string.wallet_open_in_wallet)) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.optString("link"))))
                 } catch (e: ActivityNotFoundException) {
-                    Ui.snack(it, "No wallet on this phone opens it: copy it instead")
+                    Ui.snack(it, getString(R.string.wallet_no_wallet_app))
                 }
             },
-            button("Copy") { Ui.copy(it, "invoice", t.optString("request"), "Copied") },
-            button("Forget it") {
+            button(getString(R.string.wallet_copy)) {
+                Ui.copy(it, getString(R.string.wallet_clip_invoice), t.optString("request"), getString(R.string.wallet_copied))
+            },
+            button(getString(R.string.wallet_forget_it)) {
                 AlertDialog.Builder(this)
-                    .setTitle("Stop waiting for it?")
-                    .setMessage("It counts under the wallet's cap no more. Paid even so, it is not lost: the wallet mints what was paid whenever it is opened, up to a day after the invoice ends.")
-                    .setPositiveButton("Stop waiting") { _, _ ->
+                    .setTitle(R.string.wallet_forget_title)
+                    .setMessage(R.string.wallet_forget_message)
+                    .setPositiveButton(R.string.wallet_stop_waiting) { _, _ ->
                         val params = JSONObject().put("mint", t.optString("mint")).put("quote", t.optString("quote"))
                         call("forget_top_up", params) { a ->
                             when {
-                                a.has("error") -> status("The mint was not heard (${a.optString("error")}): it is still waited for.")
-                                !a.optBoolean("forgotten") -> status("It was paid already: it is made into money here.")
+                                a.has("error") -> status(getString(R.string.wallet_forget_not_heard, a.optString("error")))
+                                !a.optBoolean("forgotten") -> status(getString(R.string.wallet_forget_paid_already))
                                 else -> forgetTopUp()
                             }
                             refresh()
                         }
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(R.string.wallet_cancel, null)
                     .show()
             },
         ))
@@ -376,17 +379,17 @@ class WalletActivity : AppCompatActivity() {
             val state = topUpState
             when {
                 a.has("error") -> {
-                    state?.text = "The mint was not heard (${a.optString("error")}); asked again."
+                    state?.text = getString(R.string.wallet_mint_not_heard_retry, a.optString("error"))
                     schedule(POLL_MS)
                 }
                 a.optString("state") == "minted" -> {
                     forgetTopUp()
-                    status("Topped up: ${a.optLong("sat")} sat.")
+                    status(getString(R.string.wallet_topped_up, a.optLong("sat")))
                     refresh()
                 }
                 a.optString("state") == "issued" -> {
                     forgetTopUp()
-                    status("The mint says it was paid and made into money here before: ${a.optLong("sat")} sat. If the wallet does not show it, restore at the mint.")
+                    status(getString(R.string.wallet_issued_before, a.optLong("sat")))
                     refresh()
                 }
                 else -> {
@@ -396,7 +399,7 @@ class WalletActivity : AppCompatActivity() {
                     val ended = t.optLong("expires").let { it > 0 && it + ENDED_GRACE_S < System.currentTimeMillis() / 1000 }
                     if (ended) {
                         forgetTopUp()
-                        status("The invoice ended unpaid, by this phone's clock. Paid even so, it is minted when the wallet is next opened.")
+                        status(getString(R.string.wallet_invoice_ended))
                         refresh()
                     } else {
                         schedule(POLL_MS)
@@ -413,37 +416,37 @@ class WalletActivity : AppCompatActivity() {
             maxLines = 4
         }
         AlertDialog.Builder(this)
-            .setTitle("Receive a token")
-            .setMessage("Paste a token from another wallet. Its mint becomes one of this wallet's.")
+            .setTitle(R.string.wallet_receive_title)
+            .setMessage(R.string.wallet_receive_message)
             .setView(boxed(field))
-            .setPositiveButton("Receive") { _, _ ->
-                status("Receiving…")
+            .setPositiveButton(R.string.wallet_receive) { _, _ ->
+                status(getString(R.string.wallet_receiving))
                 call("receive", JSONObject().put("token", field.text.toString().trim())) { a ->
-                    status(if (a.has("error")) a.optString("error") else "${a.optLong("sat")} sat received at ${a.optString("mint")}.")
+                    status(if (a.has("error")) a.optString("error") else getString(R.string.wallet_received, a.optLong("sat"), a.optString("mint")))
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
     private fun askSend(b: JSONObject) {
-        val sat = numberField("sat")
+        val sat = numberField(getString(R.string.wallet_sat_hint))
         AlertDialog.Builder(this)
-            .setTitle("Send as a token")
-            .setMessage("A token to paste into another wallet: it is money, until that wallet redeems it. Until then it can be taken back here.")
+            .setTitle(R.string.wallet_send_title)
+            .setMessage(R.string.wallet_send_message)
             .setView(boxed(sat))
-            .setPositiveButton("Make it") { _, _ ->
+            .setPositiveButton(R.string.wallet_make_it) { _, _ ->
                 val n = sat.text.toString().toLongOrNull() ?: return@setPositiveButton
                 val mints = JSONArray(knownMints(b))
                 call("send", JSONObject().put("mints", mints).put("sat", n)) { a ->
                     if (a.has("error")) return@call status(a.optString("error"))
-                    copySecret("Cashu token", a.optString("token"))
-                    status("A token of ${a.optLong("sat")} sat is copied: paste it into the other wallet.")
+                    copySecret(getString(R.string.wallet_clip_token), a.optString("token"))
+                    status(getString(R.string.wallet_sent_copied, a.optLong("sat")))
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 
@@ -454,18 +457,18 @@ class WalletActivity : AppCompatActivity() {
             setText(knownMints(b).firstOrNull().orEmpty())
         }
         AlertDialog.Builder(this)
-            .setTitle("Restore at a mint")
-            .setMessage("Find, from the words, what this wallet has at a mint: after the words were entered on a new phone.")
+            .setTitle(R.string.wallet_restore_title)
+            .setMessage(R.string.wallet_restore_message)
             .setView(boxed(mint))
-            .setPositiveButton("Restore") { _, _ ->
-                status("Asking the mint; this can take a while…")
+            .setPositiveButton(R.string.wallet_restore) { _, _ ->
+                status(getString(R.string.wallet_restoring))
                 call("restore", JSONObject().put("mint", mint.text.toString().trim())) { a ->
                     status(if (a.has("error")) a.optString("error") else
-                        "Found ${a.optLong("unspent")} sat at the mint; ${a.optLong("spent")} spent before, ${a.optLong("pending")} under way.")
+                        getString(R.string.wallet_restored, a.optLong("unspent"), a.optLong("spent"), a.optLong("pending")))
                     refresh()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.wallet_cancel, null)
             .show()
     }
 

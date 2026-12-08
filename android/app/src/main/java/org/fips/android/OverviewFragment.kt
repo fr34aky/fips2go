@@ -5,6 +5,7 @@ import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.Context
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -96,11 +97,14 @@ class OverviewFragment : Fragment() {
         }
         view.findViewById<MaterialButton>(R.id.copy_npub).setOnClickListener {
             val npub = view.findViewById<TextView>(R.id.identity_npub).text
-            Ui.copy(view, "npub", npub, "Public key copied")
+            Ui.copy(view, "npub", npub, getString(R.string.identity_public_key_copied))
         }
         view.findViewById<MaterialButton>(R.id.copy_address).setOnClickListener {
             val address = view.findViewById<TextView>(R.id.identity_address).text
-            Ui.copy(view, "fips address", address, "Mesh address copied")
+            Ui.copy(
+                view, getString(R.string.identity_clip_address), address,
+                getString(R.string.identity_mesh_address_copied),
+            )
         }
         view.findViewById<MaterialButton>(R.id.backup_identity).setOnClickListener {
             showBackup()
@@ -159,7 +163,7 @@ class OverviewFragment : Fragment() {
                     .setData(Uri.parse("package:${requireContext().packageName}"))
             )
         } catch (e: Exception) {
-            toast("Could not open battery settings: ${e.message}")
+            toast(getString(R.string.overview_battery_settings_failed, e.message))
         }
     }
 
@@ -196,12 +200,12 @@ class OverviewFragment : Fragment() {
         val npub = info.optString("npub")
         val body = layoutInflater.inflate(R.layout.dialog_identity_backup, null)
         body.findViewById<TextView>(R.id.backup_nsec).text = nsec
-        body.findViewById<TextView>(R.id.backup_npub).text = "Identity: $npub"
+        body.findViewById<TextView>(R.id.backup_npub).text = getString(R.string.identity_backup_npub, npub)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Back up identity")
+            .setTitle(R.string.identity_backup_title)
             .setView(body)
-            .setPositiveButton("Copy") { _, _ -> copySecret(nsec) }
-            .setNegativeButton("Done", null)
+            .setPositiveButton(R.string.identity_backup_copy) { _, _ -> copySecret(nsec) }
+            .setNegativeButton(R.string.identity_backup_done, null)
             .show()
     }
 
@@ -217,7 +221,7 @@ class OverviewFragment : Fragment() {
             }
         }
         requireContext().getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
-        toast("Secret key copied — paste it somewhere safe, then clear the clipboard")
+        toast(getString(R.string.identity_secret_copied))
     }
 
     /** Prompt for a pasted nsec. */
@@ -225,17 +229,17 @@ class OverviewFragment : Fragment() {
         val body = layoutInflater.inflate(R.layout.dialog_identity_restore, null)
         val input = body.findViewById<EditText>(R.id.restore_nsec)
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Restore identity")
+            .setTitle(R.string.identity_restore_title)
             .setView(body)
-            .setPositiveButton("Restore", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.identity_restore, null)
+            .setNegativeButton(R.string.ui_cancel, null)
             .create()
         dialog.show()
         // Overridden after show() so a bad key leaves the dialog open.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val key = input.text.toString().trim()
             if (key.isEmpty()) {
-                input.error = "Enter a secret key"
+                input.error = getString(R.string.identity_enter_secret_key)
             } else {
                 dialog.dismiss()
                 confirmRestore(key)
@@ -253,38 +257,38 @@ class OverviewFragment : Fragment() {
         // a new identity" and would return a freshly generated one, which we
         // would then present as the restored key.
         if (key.isBlank()) {
-            toast("No key found")
+            toast(getString(R.string.identity_no_key))
             return
         }
         val info = runCatching { JSONObject(FipsNative.deriveIdentity(key)) }.getOrNull()
         if (info == null || info.has("error")) {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Not a valid key")
+                .setTitle(R.string.identity_invalid_title)
                 .setMessage(
                     info?.optString("error")?.takeIf { it.isNotEmpty() }
-                        ?: "That does not look like a valid nsec."
+                        ?: getString(R.string.identity_invalid_text)
                 )
-                .setPositiveButton("OK", null)
+                .setPositiveButton(R.string.ui_ok, null)
                 .show()
             return
         }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Restore this identity?")
+            .setTitle(R.string.identity_restore_confirm_title)
             .setMessage(
-                "This device will become:\n\n${info.optString("npub")}\n" +
-                    "${info.optString("address")}\n\n" +
-                    "The identity currently on this device is permanently replaced. " +
-                    "Back it up first if you still need it."
+                getString(
+                    R.string.identity_restore_confirm_text,
+                    info.optString("npub"), info.optString("address"),
+                )
             )
-            .setPositiveButton("Restore") { _, _ ->
+            .setPositiveButton(R.string.identity_restore) { _, _ ->
                 // Persist the normalized nsec deriveIdentity echoed back, not
                 // the raw input — the shim also accepts a hex secret, and this
                 // keeps what is stored identical in form to a generated one.
                 IdentityStore.store(requireContext(), info.optString("nsec").ifEmpty { key })
                 showIdentity()
-                toast("Identity restored — connect to use it")
+                toast(getString(R.string.identity_restored))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.ui_cancel, null)
             .show()
     }
 
@@ -300,9 +304,9 @@ class OverviewFragment : Fragment() {
             runCatching { FipsNative.isRunning() }.getOrDefault(false)
         if (!live) return true
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Disconnect first")
-            .setMessage("Disconnect from the mesh before changing this device's identity.")
-            .setPositiveButton("OK", null)
+            .setTitle(R.string.identity_disconnect_first_title)
+            .setMessage(R.string.identity_disconnect_first_text)
+            .setPositiveButton(R.string.ui_ok, null)
             .show()
         return false
     }
@@ -313,17 +317,13 @@ class OverviewFragment : Fragment() {
 
     private fun confirmRegenerate() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Regenerate identity?")
-            .setMessage(
-                "This creates a new node identity (npub and .fips address). The " +
-                    "current identity is permanently replaced — back it up first if " +
-                    "you still need it."
-            )
-            .setPositiveButton("Regenerate") { _, _ ->
+            .setTitle(R.string.identity_regenerate_title)
+            .setMessage(R.string.identity_regenerate_text)
+            .setPositiveButton(R.string.identity_regenerate) { _, _ ->
                 IdentityStore.regenerate(requireContext())
                 showIdentity()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.ui_cancel, null)
             .show()
     }
 
@@ -404,40 +404,37 @@ class OverviewFragment : Fragment() {
         }
         val noApps = AppPickerActivity.storedMeshApps(ctx).isEmpty()
         view?.findViewById<TextView>(R.id.internet_route_summary)?.text = when {
-            !running && stored == null -> "Mesh apps use this phone's connection."
+            !running && stored == null -> ctx.getString(R.string.overview_route_phone)
             // Starting, or a rebind restarting the node: the tunnel is up and
             // nothing leaves it until the node is.
             !running && FipsVpnService.tunnelActive ->
-                "Exit node ${ConfigStore.exitLabel(stored!!)} — waiting for the node to start."
+                ctx.getString(R.string.overview_route_exit_starting, ConfigStore.exitLabel(stored!!))
             !running ->
-                "Exit node ${ConfigStore.exitLabel(stored!!)} — used while connected. " +
-                    "Until then, apps use this phone's connection."
+                ctx.getString(R.string.overview_route_exit_offline, ConfigStore.exitLabel(stored!!))
             live != null && stored?.npub != live ->
-                "Through exit node ${label(live)} — switching to " +
-                    (stored?.let { ConfigStore.exitLabel(it) } ?: "this phone's connection") + "…"
+                stored?.let {
+                    ctx.getString(
+                        R.string.overview_route_switching_to_exit, label(live), ConfigStore.exitLabel(it),
+                    )
+                } ?: ctx.getString(R.string.overview_route_switching_to_phone, label(live))
             live != null && noApps ->
-                "Exit node ${label(live)} — no mesh apps are selected, so no app uses it."
+                ctx.getString(R.string.overview_route_exit_no_apps, label(live))
             live != null -> {
                 probeExit(live)
                 val probe = exitProbe?.takeIf { it.npub == live }
                 when {
                     probe != null && !probe.reachable ->
-                        "Through exit node ${label(live)} — it does not answer right now, " +
-                            "so internet traffic is blocked."
+                        ctx.getString(R.string.overview_route_exit_unreachable, label(live))
                     // Names resolve and nothing loads: say why, since nothing
                     // else on the phone does.
                     probe != null && !probe.fullSize ->
-                        "Through exit node ${label(live)} — it answers, but large packets " +
-                            "are lost on the way, so pages will not load. The exit, or a " +
-                            "node between it and this phone, needs a newer fips."
-                    else -> "Through exit node ${label(live)} — blocked if it cannot be reached." +
-                        counted(status.optJSONObject("exit"))
+                        ctx.getString(R.string.overview_route_exit_large_packets_lost, label(live))
+                    else -> counted(ctx, label(live), status.optJSONObject("exit"))
                 }
             }
             stored != null ->
-                "Mesh apps use this phone's connection — switching to exit node " +
-                    "${ConfigStore.exitLabel(stored)}…"
-            else -> "Mesh apps use this phone's connection."
+                ctx.getString(R.string.overview_route_switching_from_phone, ConfigStore.exitLabel(stored))
+            else -> ctx.getString(R.string.overview_route_phone)
         }
     }
 
@@ -446,19 +443,23 @@ class OverviewFragment : Fragment() {
      * the exit counts it (`ExitSwitch::counted` in the shim): beside a paid
      * exit's own figure on its purchase screen, a difference shows.
      */
-    private fun counted(exit: JSONObject?): String {
-        exit ?: return ""
+    private fun counted(ctx: Context, label: String, exit: JSONObject?): String {
+        val plain = ctx.getString(R.string.overview_route_exit_in_use, label)
+        exit ?: return plain
         val sent = exit.optLong("sent")
         val received = exit.optLong("received")
-        if (sent + received == 0L) return ""
+        if (sent + received == 0L) return plain
         val since = Ui.since(exit.optLong("since"))
-        return "\nSince $since: ${Ui.bytes(sent)} sent through it, ${Ui.bytes(received)} received."
+        return ctx.getString(
+            R.string.overview_route_exit_in_use_counted,
+            label, since, Ui.bytes(ctx, sent), Ui.bytes(ctx, received),
+        )
     }
 
     private fun updateMeshNames() {
         val names = HostsStore.effective(requireContext()).map { "${it.name}.fips" }
         view?.findViewById<TextView>(R.id.mesh_names_summary)?.text = when {
-            names.isEmpty() -> "Name a node — use home.fips instead of its npub1….fips address."
+            names.isEmpty() -> getString(R.string.overview_names_empty)
             names.size <= MAX_MESH_NAMES_SHOWN -> names.joinToString(", ")
             else -> names.take(MAX_MESH_NAMES_SHOWN).joinToString(", ") +
                 " +${names.size - MAX_MESH_NAMES_SHOWN}"
@@ -470,12 +471,12 @@ class OverviewFragment : Fragment() {
         val selected = AppPickerActivity.storedMeshApps(requireContext())
         val n = selected.size
         root.findViewById<TextView>(R.id.mesh_apps_summary).text = when (n) {
-            0 -> "No apps selected — no app can reach the mesh yet."
-            1 -> "1 app routes through the mesh."
-            else -> "$n apps route through the mesh."
+            0 -> getString(R.string.overview_mesh_apps_none)
+            else -> resources.getQuantityString(R.plurals.overview_mesh_apps_count, n, n)
         }
-        root.findViewById<MaterialButton>(R.id.pick_apps).text =
-            if (n == 0) "Select mesh apps" else "Change"
+        root.findViewById<MaterialButton>(R.id.pick_apps).text = getString(
+            if (n == 0) R.string.overview_select_mesh_apps else R.string.overview_change_mesh_apps
+        )
 
         // Icons of the first few selected apps, then "+N". A package that was
         // uninstalled since it was picked has no icon and is skipped here; it
@@ -541,7 +542,10 @@ class OverviewFragment : Fragment() {
                     root.findViewById<TextView>(R.id.stat_links).text =
                         if (links >= 0) links.toString() else "–"
                     root.findViewById<TextView>(R.id.stat_role).text =
-                        if (s.optBoolean("is_leaf_only", false)) "Leaf" else "Interior"
+                        getString(
+                            if (s.optBoolean("is_leaf_only", false)) R.string.overview_role_leaf
+                            else R.string.overview_role_interior
+                        )
                 }
                 // Not (fully) up, but the service holds a tunnel: a first
                 // start, or a rebind restarting the node on the same tun fd.
@@ -551,7 +555,7 @@ class OverviewFragment : Fragment() {
                 else -> showLink(Link.OFF)
             }
         } catch (e: Exception) {
-            detail.text = "status error: ${e.message}"
+            detail.text = getString(R.string.overview_status_error, e.message)
         }
     }
 
@@ -563,26 +567,34 @@ class OverviewFragment : Fragment() {
      */
     private fun showLink(state: Link) {
         if (state != link) reconnecting = state == Link.STARTING && link == Link.UP
-        headline.text = when (state) {
-            Link.OFF -> "Disconnected"
-            Link.STARTING -> if (reconnecting) "Reconnecting…" else "Connecting…"
-            Link.UP -> "Connected"
-        }
-        detail.text = when (state) {
-            Link.OFF -> "Tap to connect to the mesh"
-            Link.STARTING ->
-                if (reconnecting) "Applying changes — restarting the node"
-                else "Starting the mesh node — tap to cancel"
-            Link.UP -> "Tap to disconnect"
-        }
+        headline.text = getString(
+            when (state) {
+                Link.OFF -> R.string.overview_status_disconnected
+                Link.STARTING ->
+                    if (reconnecting) R.string.overview_status_reconnecting
+                    else R.string.overview_status_connecting
+                Link.UP -> R.string.overview_status_connected
+            }
+        )
+        detail.text = getString(
+            when (state) {
+                Link.OFF -> R.string.overview_tap_to_connect
+                Link.STARTING ->
+                    if (reconnecting) R.string.overview_applying_changes
+                    else R.string.overview_starting_tap_to_cancel
+                Link.UP -> R.string.overview_tap_to_disconnect
+            }
+        )
         statsRow.visibility = if (state == Link.UP) View.VISIBLE else View.GONE
         if (state == link) return
         link = state
 
         toggle.isActivated = state == Link.UP
         toggle.isSelected = state == Link.STARTING
-        toggle.contentDescription =
-            if (state == Link.OFF) "Connect to the mesh" else "Disconnect from the mesh"
+        toggle.contentDescription = getString(
+            if (state == Link.OFF) R.string.overview_connect_description
+            else R.string.overview_disconnect_description
+        )
         statusDot.backgroundTintList = ColorStateList.valueOf(
             requireContext().getColor(
                 when (state) {
@@ -644,12 +656,14 @@ class OverviewFragment : Fragment() {
         relaysList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         relaysCount.visibility = if (running && rows.isNotEmpty()) View.VISIBLE else View.GONE
         relaysCount.text = "$connected/${rows.size}"
-        relaysSummary.text = when {
-            !running -> "Relays connect when the node is running."
-            rows.isEmpty() -> "Connecting to relays…"
-            connected == 0 -> "No relay connected yet — peers cannot find this node by npub."
-            else -> "Where peers look up this node's current address."
-        }
+        relaysSummary.text = getString(
+            when {
+                !running -> R.string.overview_relays_not_running
+                rows.isEmpty() -> R.string.overview_relays_connecting
+                connected == 0 -> R.string.overview_relays_none_connected
+                else -> R.string.overview_relays_purpose
+            }
+        )
 
         // Rebuild only on change: this runs every 2 s.
         val key = rows.joinToString("|")

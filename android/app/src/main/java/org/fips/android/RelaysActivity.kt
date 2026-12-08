@@ -67,17 +67,18 @@ class RelaysActivity : AppCompatActivity() {
 
     /** Returns the error to show under the field, or null when added. */
     private fun addRelay(typed: String): String? {
-        if (typed.isBlank()) return "Enter a relay address"
+        if (typed.isBlank()) return getString(R.string.relays_error_empty)
         if (CS.looksLikeMeshRelay(typed)) {
-            return "A relay on the mesh: fips reaches it only once it is connected, so it cannot help " +
-                "find peers. It goes in Settings → Mesh relays for finding exits, as ws://npub1….fips."
+            return getString(R.string.relays_error_mesh_relay)
         }
         val relay = CS.normalizeRelay(typed)
-            ?: return "Not a relay address — expected wss://host or ws://host"
+            ?: return getString(R.string.relays_error_invalid)
         val current = CS.effectiveRelays(this)
-        if (relay in current) return "Already in the list"
+        if (relay in current) return getString(R.string.relays_error_duplicate)
         if (current.size >= CS.MAX_RELAYS) {
-            return "At most ${CS.MAX_RELAYS} relays — each one is a standing connection"
+            return resources.getQuantityString(
+                R.plurals.relays_error_too_many, CS.MAX_RELAYS, CS.MAX_RELAYS
+            )
         }
         CS.setCustomRelays(this, current + relay)
         render()
@@ -88,7 +89,7 @@ class RelaysActivity : AppCompatActivity() {
         val custom = CS.customRelays(this)
         val relays = custom ?: CS.DEFAULT_RELAYS
         findViewById<TextView>(R.id.relay_list_label).text =
-            if (custom == null) "Default relays" else "Your relays"
+            getString(if (custom == null) R.string.relays_default_list else R.string.relays_your_list)
         findViewById<View>(R.id.relay_reset).visibility =
             if (custom == null) View.GONE else View.VISIBLE
 
@@ -98,7 +99,7 @@ class RelaysActivity : AppCompatActivity() {
             val row = layoutInflater.inflate(R.layout.item_relay_edit, list, false)
             row.findViewById<TextView>(R.id.relay_url).text = relay
             val remove = row.findViewById<MaterialButton>(R.id.relay_remove)
-            remove.contentDescription = "Remove $relay"
+            remove.contentDescription = getString(R.string.relays_remove, relay)
             // See the class doc: an empty list would silently mean "defaults".
             remove.isEnabled = relays.size > 1
             remove.setOnClickListener {

@@ -1,5 +1,6 @@
 package org.fips.android
 
+import android.content.Context
 import android.content.Intent
 import android.util.Log
 import android.view.View
@@ -26,32 +27,35 @@ object UpdateUi {
     /** Offer [update] with install / postpone choices. */
     fun offer(activity: AppCompatActivity, root: View, update: Updater.Update) {
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Update available: v${update.version}")
+            .setTitle(activity.getString(R.string.update_available_title, update.version))
             .setMessage(
                 update.notes.lineSequence().take(12).joinToString("\n").trim() +
-                    "\n\n" + checkedAgainst(update) + " " + size(update) +
-                    "Installing keeps your identity and settings, but the VPN " +
-                    "must be disconnected first."
+                    "\n\n" + listOfNotNull(
+                        checkedAgainst(activity, update),
+                        size(activity, update),
+                        activity.getString(R.string.update_install_note),
+                    ).joinToString(" ")
             )
-            .setPositiveButton("Download & install") { _, _ ->
+            .setPositiveButton(R.string.update_download_install) { _, _ ->
                 downloadAndInstall(activity, root, update)
             }
-            .setNegativeButton("Later", null)
+            .setNegativeButton(R.string.update_later, null)
             .show()
     }
 
-    private fun checkedAgainst(update: Updater.Update): String =
+    private fun checkedAgainst(context: Context, update: Updater.Update): String =
         when (update.source) {
-            Updater.Source.NOSTR -> "The download is checked against the checksum the publisher signed on Nostr"
-            Updater.Source.GITHUB -> "The download is checked against the release checksum on GitHub"
-        } + ", and against this app's signing key."
+            Updater.Source.NOSTR -> context.getString(R.string.update_checked_nostr)
+            Updater.Source.GITHUB -> context.getString(R.string.update_checked_github)
+        }
 
-    private fun size(update: Updater.Update): String {
-        val mb = update.size?.let { (it + 500_000) / 1_000_000 } ?: return ""
+    /** The download's size, as a sentence; null where it is not known. */
+    private fun size(context: Context, update: Updater.Update): String? {
+        val mb = update.size?.let { (it + 500_000) / 1_000_000 } ?: return null
         return if (update.universal) {
-            "Download: $mb MB, the APK for every kind of phone (no smaller one is announced for this one). "
+            context.getString(R.string.update_size_universal, mb)
         } else {
-            "Download: $mb MB. "
+            context.getString(R.string.update_size, mb)
         }
     }
 
@@ -59,7 +63,7 @@ object UpdateUi {
         // A download from a mirror can take minutes, in which the fragment
         // that asked may be replaced: the activity's container outlives it.
         val root = anchor(activity, given)
-        Ui.snack(root, "Downloading v${update.version}…")
+        Ui.snack(root, activity.getString(R.string.update_downloading, update.version))
         thread {
             val result = runCatching {
                 Updater.fetch(activity.applicationContext, update) { said ->
@@ -74,7 +78,7 @@ object UpdateUi {
                     onSuccess = { apk -> launchInstall(activity, update, apk) },
                     onFailure = {
                         Log.i("UpdateUi", "update v${update.version} not offered to the installer: ${it.message}")
-                        Ui.snack(root, "Update failed: ${it.message}", long = true)
+                        Ui.snack(root, activity.getString(R.string.update_failed, it.message), long = true)
                     },
                 )
             }
@@ -84,17 +88,12 @@ object UpdateUi {
     private fun launchInstall(activity: AppCompatActivity, update: Updater.Update, apk: File) {
         if (connected()) {
             MaterialAlertDialogBuilder(activity)
-                .setTitle("Disconnect first")
-                .setMessage(
-                    "v${update.version} is downloaded and verified. The VPN " +
-                        "must be down while the app is replaced: disconnect " +
-                        "now and install, or later check for updates again " +
-                        "once disconnected (the download is kept)."
-                )
-                .setPositiveButton("Disconnect and install") { _, _ ->
+                .setTitle(R.string.update_disconnect_first_title)
+                .setMessage(activity.getString(R.string.update_disconnect_first_message, update.version))
+                .setPositiveButton(R.string.update_disconnect_install) { _, _ ->
                     disconnectThenInstall(activity, update, apk)
                 }
-                .setNegativeButton("Later", null)
+                .setNegativeButton(R.string.update_later, null)
                 .show()
             return
         }
@@ -135,7 +134,7 @@ object UpdateUi {
         (activity as? MainActivity)?.disconnect() ?: activity.startService(
             Intent(activity, FipsVpnService::class.java).setAction(FipsVpnService.ACTION_DISCONNECT)
         )
-        Ui.snack(root, "Disconnecting to install v${update.version}…")
+        Ui.snack(root, activity.getString(R.string.update_disconnecting, update.version))
         thread(name = "fips-update-install") {
             val until = System.currentTimeMillis() + DISCONNECT_WAIT_MS
             // The service takes the intent up asynchronously: until it has,
@@ -149,7 +148,7 @@ object UpdateUi {
                 } else {
                     Ui.snack(
                         root,
-                        "Still connected — check for updates again once disconnected to install v${update.version}",
+                        activity.getString(R.string.update_still_connected, update.version),
                         long = true,
                     )
                 }

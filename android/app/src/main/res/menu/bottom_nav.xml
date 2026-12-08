@@ -3,13 +3,13 @@
     <item
         android:id="@+id/nav_overview"
         android:icon="@drawable/ic_nav_overview"
-        android:title="Overview" />
+        android:title="@string/nav_overview" />
     <item
         android:id="@+id/nav_settings"
         android:icon="@drawable/ic_nav_settings"
-        android:title="Settings" />
+        android:title="@string/nav_settings" />
     <item
         android:id="@+id/nav_troubleshoot"
         android:icon="@drawable/ic_nav_diagnostics"
-        android:title="Diagnostics" />
+        android:title="@string/nav_diagnostics" />
 </menu>

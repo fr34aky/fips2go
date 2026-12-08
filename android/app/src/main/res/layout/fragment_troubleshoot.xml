@@ -31,18 +31,18 @@
 
             <TextView
                 style="@style/Widget.Fips.CardTitle"
-                android:text="Resolve / ping an npub" />
+                android:text="@string/diag_probe_title" />
 
             <TextView
                 style="@style/Widget.Fips.Summary"
-                android:text="Turn an npub into its mesh address, or ask the running node whether it has a link or a route to it." />
+                android:text="@string/diag_probe_summary" />
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="npub1… or a mesh name">
+                android:hint="@string/diag_probe_hint">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/probe_npub"
                     android:layout_width="match_parent"
@@ -62,7 +62,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:text="Resolve" />
+                    android:text="@string/diag_resolve" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/reachability"
@@ -71,7 +71,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
-                    android:text="Check reachability" />
+                    android:text="@string/diag_check_reachability" />
             </LinearLayout>
 
             <!-- Hidden until there is a result to show. -->
@@ -100,11 +100,11 @@
 
             <TextView
                 style="@style/Widget.Fips.CardTitle"
-                android:text="Sessions" />
+                android:text="@string/diag_sessions_title" />
 
             <TextView
                 style="@style/Widget.Fips.Summary"
-                android:text="Direct links to peers (FMP) and end-to-end encrypted sessions (FSP). ▲ parent · ▼ child." />
+                android:text="@string/diag_sessions_summary" />
 
             <TextView
                 android:id="@+id/sessions_view"
@@ -131,7 +131,7 @@
 
             <TextView
                 style="@style/Widget.Fips.CardTitle"
-                android:text="Nearby (mDNS)" />
+                android:text="@string/diag_nearby_title" />
 
             <TextView
                 android:id="@+id/hotspot_status"
@@ -180,28 +180,28 @@
             style="@style/Widget.Fips.CardTitle"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:text="Logs" />
+            android:text="@string/diag_logs_title" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/expand_logs"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Expand" />
+            android:text="@string/diag_logs_expand" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/copy_logs"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Copy" />
+            android:text="@string/diag_copy" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/refresh_logs"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Refresh" />
+            android:text="@string/diag_logs_refresh" />
     </LinearLayout>
 
     <ScrollView
@@ -247,7 +247,7 @@
             android:layout_height="wrap_content"
             android:minHeight="0dp"
             android:paddingVertical="4dp"
-            android:text="Check for updates"
+            android:text="@string/diag_check_for_updates"
             android:textSize="11sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -257,7 +257,7 @@
             android:layout_height="wrap_content"
             android:minHeight="0dp"
             android:paddingVertical="4dp"
-            android:text="Share app"
+            android:text="@string/diag_share_app"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

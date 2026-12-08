@@ -15,7 +15,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="This is your node's secret key. Anyone who has it can impersonate your node on the mesh. Store it in a password manager — not in plain cloud storage or a chat."
+            android:text="@string/identity_backup_warning"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <TextView
