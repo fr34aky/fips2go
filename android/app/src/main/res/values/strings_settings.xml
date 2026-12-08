@@ -189,8 +189,12 @@
     <string name="settings_appearance_header">Appearance</string>
     <!-- Label of the colour scheme dropdown -->
     <string name="settings_theme_hint">Theme</string>
-    <!-- Explanation of the Theme dropdown. Its entries are shown as the
-         English words “dark”, “light” and “system” (not translated yet). -->
+    <!-- Entries of the Theme dropdown (written in lower case in English) -->
+    <string name="settings_theme_dark">dark</string>
+    <string name="settings_theme_light">light</string>
+    <!-- Follows the phone's own dark-mode setting -->
+    <string name="settings_theme_system">system</string>
+    <!-- Explanation of the Theme dropdown; it names the entries above -->
     <string name="settings_theme_info">Dark is the default. System follows the phone\'s dark-mode setting. Applies when saved.</string>
 
     <!-- Settings: Advanced (a collapsed group) -->

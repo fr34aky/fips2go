@@ -30,11 +30,14 @@ object UpdateUi {
             .setTitle(activity.getString(R.string.update_available_title, update.version))
             .setMessage(
                 update.notes.lineSequence().take(12).joinToString("\n").trim() +
-                    "\n\n" + listOfNotNull(
-                        checkedAgainst(activity, update),
-                        size(activity, update),
-                        activity.getString(R.string.update_install_note),
-                    ).joinToString(" ")
+                    "\n\n" + Ui.sentences(
+                        activity,
+                        listOf(
+                            checkedAgainst(activity, update),
+                            size(activity, update),
+                            activity.getString(R.string.update_install_note),
+                        ),
+                    )
             )
             .setPositiveButton(R.string.update_download_install) { _, _ ->
                 downloadAndInstall(activity, root, update)

@@ -42,6 +42,11 @@
     <string name="ui_bytes_gb">%1$s GB</string>
     <!-- %1$s: the number of terabytes, already formatted, e.g. 1.5 -->
     <string name="ui_bytes_tb">%1$s TB</string>
+    <!-- Put between the sentences of one message, where the app joins
+         sentences that are only sometimes there. English uses one space; a
+         language that writes no space between sentences (Chinese, Japanese)
+         makes it empty: "". Keep the quotes. -->
+    <string name="ui_sentence_space">" "</string>
     <!-- An amount of data below 1 kB. %1$d: the number of bytes -->
     <plurals name="ui_bytes">
         <item quantity="one">%1$d byte</item>

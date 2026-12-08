@@ -167,10 +167,16 @@ class ShopActivity : AppCompatActivity() {
         t.optJSONObject("meter")?.let { m ->
             val since = Ui.since(m.optLong("since"))
             val others = (mine?.optInt("members") ?: 1) > 1
-            lines += getString(
-                if (others) R.string.shop_meter_shared else R.string.shop_meter,
-                since, bytes(m.optLong("exit_used")), bytes(m.optLong("phone_counted")),
-            ) + " " + getString(R.string.shop_meter_note)
+            lines += Ui.sentences(
+                this,
+                listOf(
+                    getString(
+                        if (others) R.string.shop_meter_shared else R.string.shop_meter,
+                        since, bytes(m.optLong("exit_used")), bytes(m.optLong("phone_counted")),
+                    ),
+                    getString(R.string.shop_meter_note),
+                ),
+            )
         }
         findViewById<TextView>(R.id.shop_exit).text = lines.joinToString("\n")
 
@@ -291,10 +297,15 @@ class ShopActivity : AppCompatActivity() {
             else -> R.string.shop_channel_state_locking
         }, ch.optString("mint"), expires))
         if (view != null) {
-            lines += getString(R.string.shop_channel_paid_bought, view.optLong("balance"), ch.optLong("capacity"), bytes(view.optLong("bytes"))) +
-                (view.optString("package").takeIf { it.isNotEmpty() && it != "null" }?.let {
-                    " " + getString(R.string.shop_channel_package_left, it, bytes(view.optLong("left")), view.optString("standing"))
-                } ?: "")
+            lines += Ui.sentences(
+                this,
+                listOf(
+                    getString(R.string.shop_channel_paid_bought, view.optLong("balance"), ch.optLong("capacity"), bytes(view.optLong("bytes"))),
+                    view.optString("package").takeIf { it.isNotEmpty() && it != "null" }?.let {
+                        getString(R.string.shop_channel_package_left, it, bytes(view.optLong("left")), view.optString("standing"))
+                    },
+                ),
+            )
         } else {
             lines += getString(R.string.shop_channel_paid, ch.optLong("balance"), ch.optLong("capacity"))
             a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += getString(R.string.shop_channel_not_heard, it) }
@@ -721,7 +732,7 @@ class ShopActivity : AppCompatActivity() {
             again -> getString(if (fromWallet) R.string.shop_wallet_paid_again else R.string.shop_paid_again, paid)
             else -> getString(if (fromWallet) R.string.shop_wallet_paid else R.string.shop_paid, paid)
         }
-        return arrived + " " + packageNote(answer) + keyNote(answer)
+        return Ui.sentences(this, listOf(arrived, packageNote(answer), keyNote(answer)))
     }
 
     /** The package a purchase went into: added to, or new. */
@@ -731,11 +742,11 @@ class ShopActivity : AppCompatActivity() {
     )
 
     /** What became of a package's key: kept, or not. */
-    private fun keyNote(answer: JSONObject): String = when {
+    private fun keyNote(answer: JSONObject): String? = when {
         answer.has("not_kept") && !answer.isNull("not_kept") ->
-            " " + getString(R.string.shop_key_not_kept, answer.optString("not_kept"), answer.optString("key"))
-        answer.optBoolean("kept") -> " " + getString(R.string.shop_key_kept)
-        else -> ""
+            getString(R.string.shop_key_not_kept, answer.optString("not_kept"), answer.optString("key"))
+        answer.optBoolean("kept") -> getString(R.string.shop_key_kept)
+        else -> null
     }
 
     private fun order(pkg: String, way: String, add: Boolean) {
@@ -798,7 +809,7 @@ class ShopActivity : AppCompatActivity() {
         listOf(qr, request, open, copy).forEach { it.visibility = if (payable) View.VISIBLE else View.GONE }
         val ends = o.optLong("expires").takeIf { it > 0 }?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it * 1000)) }
         state.text = when (o.optString("state")) {
-            "waiting" -> listOfNotNull(
+            "waiting" -> Ui.sentences(this, listOf(
                 if (onchain) {
                     ends?.let { getString(R.string.shop_order_onchain_by, sat, it) } ?: getString(R.string.shop_order_onchain, sat)
                 } else {
@@ -806,15 +817,18 @@ class ShopActivity : AppCompatActivity() {
                 },
                 if (o.optBoolean("late")) getString(R.string.shop_order_late) else null,
                 getString(R.string.shop_order_waiting),
-            ).joinToString(" ")
+            ))
             "checking" -> getString(R.string.shop_order_checking)
-            "paid" -> getString(R.string.shop_paid, o.optLong("paid_sat")) + " " + packageNote(o) +
+            "paid" -> Ui.sentences(this, listOf(
+                getString(R.string.shop_paid, o.optLong("paid_sat")),
+                packageNote(o),
                 when {
-                    o.has("key") && !o.isNull("key") -> " " + getString(R.string.shop_key_kept)
-                    o.has("key_not_had") -> " " + getString(R.string.shop_key_not_had, o.optString("key_not_had"))
-                    o.optBoolean("key_not_kept") -> " " + getString(R.string.shop_key_none_kept)
-                    else -> ""
-                }
+                    o.has("key") && !o.isNull("key") -> getString(R.string.shop_key_kept)
+                    o.has("key_not_had") -> getString(R.string.shop_key_not_had, o.optString("key_not_had"))
+                    o.optBoolean("key_not_kept") -> getString(R.string.shop_key_none_kept)
+                    else -> null
+                },
+            ))
             "expired" -> getString(R.string.shop_order_expired)
             else -> o.optString("state")
         }
@@ -943,7 +957,7 @@ class ShopActivity : AppCompatActivity() {
 
     /** An amount in msat as sat, with no more decimals than it has. */
     private fun sat(msat: Long): String =
-        java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()
+        Ui.decimal(this, java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros())
 
     private fun bytes(n: Long) = Ui.bytes(this, n)
 

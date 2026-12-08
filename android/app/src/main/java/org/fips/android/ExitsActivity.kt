@@ -294,7 +294,7 @@ class ExitsActivity : AppCompatActivity() {
 
     /** Millisatoshi as sat (the number alone), with a fraction only where there is one. */
     private fun sat(msat: Long): String =
-        java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()
+        Ui.decimal(this, java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros())
 
     private fun bytes(n: Long) = Ui.bytes(this, n)
 

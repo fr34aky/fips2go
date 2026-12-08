@@ -52,6 +52,26 @@ object Ui {
     }
 
     /**
+     * The sentences of one message, those that are there, joined as the
+     * user's language joins sentences (`ui_sentence_space`: a space in
+     * English, nothing in Chinese).
+     */
+    fun sentences(ctx: Context, parts: List<String?>): String =
+        parts.filter { !it.isNullOrEmpty() }.joinToString(ctx.getString(R.string.ui_sentence_space))
+
+    /**
+     * A decimal amount for display, as the user's locale writes numbers:
+     * the digits a `%d` in the same message gets, without grouping, as `%d`
+     * has none.
+     */
+    fun decimal(ctx: Context, n: java.math.BigDecimal): String =
+        java.text.NumberFormat.getInstance(ctx.resources.configuration.locales[0]).apply {
+            isGroupingUsed = false
+            minimumFractionDigits = 0
+            maximumFractionDigits = maxOf(n.scale(), 0)
+        }.format(n)
+
+    /**
      * Bytes in the decimal units an exit's price counts in (1 GB = 10^9), cut
      * to a tenth, with the number written as the user's locale writes it and
      * the unit from the resources.

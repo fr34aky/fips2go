@@ -358,8 +358,24 @@ class SettingsFragment : Fragment() {
             p.getInt(CS.WORKER_THREADS, CS.DEF_WORKER_THREADS) ||
             e(R.id.log_level).ifEmpty { CS.DEF_LOG_LEVEL } !=
             p.getString(CS.LOG_LEVEL, CS.DEF_LOG_LEVEL) ||
-            e(R.id.theme).ifEmpty { CS.DEF_THEME } != CS.theme(requireContext())
+            themeValue(view) != CS.theme(requireContext())
     }
+
+    /** The Theme dropdown's entries, in [CS.THEMES]' order, in the user's language. */
+    private fun themeLabels(): List<String> = CS.THEMES.map {
+        getString(
+            when (it) {
+                "light" -> R.string.settings_theme_light
+                "system" -> R.string.settings_theme_system
+                else -> R.string.settings_theme_dark
+            }
+        )
+    }
+
+    /** The stored value ([CS.THEMES]) of the entry the Theme dropdown shows. */
+    private fun themeValue(view: View): String =
+        CS.THEMES.getOrNull(themeLabels().indexOf(edit(view, R.id.theme).text.toString().trim()))
+            ?: CS.DEF_THEME
 
     private fun edit(view: View, id: Int) = view.findViewById<EditText>(id)
     private fun sw(view: View, id: Int) = view.findViewById<MaterialSwitch>(id)
@@ -487,8 +503,9 @@ class SettingsFragment : Fragment() {
         edit(view, R.id.worker_threads)
             .setText(p.getInt(CS.WORKER_THREADS, CS.DEF_WORKER_THREADS).toString())
         drop(view, R.id.log_level).setText(p.getString(CS.LOG_LEVEL, CS.DEF_LOG_LEVEL), false)
-        drop(view, R.id.theme).setSimpleItems(CS.THEMES.toTypedArray())
-        drop(view, R.id.theme).setText(CS.theme(requireContext()), false)
+        val themes = themeLabels()
+        drop(view, R.id.theme).setSimpleItems(themes.toTypedArray())
+        drop(view, R.id.theme).setText(themes[CS.THEMES.indexOf(CS.theme(requireContext()))], false)
     }
 
     /** Persists every field; `true` when the theme changed, which the caller applies. */
@@ -534,10 +551,7 @@ class SettingsFragment : Fragment() {
                 CS.LOG_LEVEL,
                 edit(view, R.id.log_level).text.toString().trim().ifEmpty { CS.DEF_LOG_LEVEL }
             )
-            .putString(
-                CS.THEME,
-                edit(view, R.id.theme).text.toString().trim().ifEmpty { CS.DEF_THEME }
-            )
+            .putString(CS.THEME, themeValue(view))
             .apply()
         return theme != CS.theme(requireContext())
     }
