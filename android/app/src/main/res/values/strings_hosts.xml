@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Mesh names screen (an address book: a short name for a node's npub,
+     so mesh apps can open name.fips) with its optional sync from a node
+     running fips-ui, and the Mesh apps screen (which apps go through the
+     mesh). Keep these as they are: npub, npub1…, .fips, fips-ui, fips2go. -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <!-- Title of the Mesh names screen -->
+    <string name="hosts_title">Mesh names</string>
+    <!-- Accessibility label of the toolbar's back arrow -->
+    <string name="hosts_back">Back</string>
+    <!-- Introduction at the top of the screen. "home.fips" is an example name;
+         "npub1….fips" stands for a node's full address. -->
+    <string name="hosts_intro">Give a node a name and your mesh apps can use home.fips instead of its npub1….fips address. Names live on this device only — they are your address book, not something other nodes see. They can also be pulled from a node you run with fips-ui (below).</string>
+    <!-- Hint of the field for a new name (".fips" is shown after it) -->
+    <string name="hosts_name_hint">Name</string>
+    <!-- Button: add the name (or re-point an existing one) -->
+    <string name="hosts_add">Add</string>
+    <!-- Section header above the user's own names -->
+    <string name="hosts_your_names">Your names</string>
+    <!-- Shown instead of the list when the user has no names -->
+    <string name="hosts_empty">No names yet.</string>
+    <!-- Section header above the names pulled from another node -->
+    <string name="hosts_synced_header">Synced names</string>
+
+    <!-- Error under the npub field -->
+    <string name="hosts_error_npub">Not an npub — expected npub1…</string>
+    <!-- Error under the name field when the list is full. %1$d: the most names allowed -->
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">At most %1$d name</item>
+        <item quantity="other">At most %1$d names</item>
+    </plurals>
+    <!-- Snackbar after an existing name was pointed at another node.
+         %1$s: the name (shown with .fips after it); %2$s: the node's npub, shortened -->
+    <string name="hosts_repointed">%1$s.fips now points to %2$s</string>
+    <!-- Snackbar when the names file could not be written. %1$s: the reason, from the system (often English) -->
+    <string name="hosts_error_save">Could not save: %1$s</string>
+    <!-- Reason shown after "Could not save: " (or alone in the sync status), so it starts lowercase.
+         %1$s: the file's name (hosts) -->
+    <string name="hosts_error_replace">could not replace %1$s</string>
+    <!-- A name in the user's list that a synced name of the same name replaces.
+         %1$s: the name, e.g. home.fips -->
+    <string name="hosts_overridden_by_sync">%1$s · overridden by sync</string>
+    <!-- Accessibility label of a row's copy button. %1$s: the name, e.g. home.fips -->
+    <string name="hosts_copy_name">Copy %1$s</string>
+    <!-- Accessibility label of a row's remove button. %1$s: the name, e.g. home.fips -->
+    <string name="hosts_remove_name">Remove %1$s</string>
+    <!-- Label of the clipboard entry when a name is copied -->
+    <string name="hosts_clip_label">fips name</string>
+    <!-- Confirmation after copying a name. %1$s: the name, e.g. home.fips -->
+    <string name="hosts_copied">%1$s copied</string>
+    <!-- Button under a shortened list of synced names. %1$d: how many there are -->
+    <string name="hosts_show_all">Show all %1$d</string>
+
+    <!-- Why a typed name cannot be used (error under the name field) -->
+    <string name="hosts_name_error_empty">Enter a name</string>
+    <!-- 63 is a fixed limit -->
+    <string name="hosts_name_error_too_long">At most 63 characters</string>
+    <string name="hosts_name_error_npub">A name cannot start with npub1</string>
+    <string name="hosts_name_error_hyphen">Cannot start or end with a hyphen</string>
+    <string name="hosts_name_error_chars">Letters, digits and hyphens only — no dots or spaces</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <!-- Section header -->
+    <string name="sync_header">Sync from another node</string>
+    <!-- Switch -->
+    <string name="sync_enabled">Sync names from a fips-ui node</string>
+    <!-- Explanation under the switch. "Access → Web UI over the mesh" is the place in
+         fips-ui's settings (keep it as fips-ui shows it, in English); "Sync now" is
+         the button below (sync_now). -->
+    <string name="sync_intro">Optional. Needs a node you run with fips-ui: on it, enable Access → Web UI over the mesh and add this device\'s npub as a viewer. Its names are then pulled over the mesh every hour (and on Sync now) while fips2go is connected. Your own names stay; a synced name wins over one of yours with the same name.</string>
+    <!-- Hint of the field naming the node to sync from -->
+    <string name="sync_from_hint">Sync from (npub1… or one of your names)</string>
+    <!-- Hint of the field for fips-ui's port on that node -->
+    <string name="sync_port_hint">UI port</string>
+    <!-- Hint of the field for how often to sync, in minutes -->
+    <string name="sync_interval_hint">Every (minutes)</string>
+    <!-- Button -->
+    <string name="sync_now">Sync now</string>
+    <!-- Button: save the sync settings -->
+    <string name="sync_save">Save</string>
+
+    <!-- Snackbar after Sync now while fips2go is not connected -->
+    <string name="sync_connect_first">Connect first — names sync while fips2go is connected</string>
+    <!-- Errors under the "Sync from" field -->
+    <string name="sync_from_error_missing">Enter the node\'s npub, or a name from your list</string>
+    <string name="sync_from_error_self">That is this device</string>
+    <!-- Snackbars after Save -->
+    <string name="sync_saved_syncing">Saved — syncing</string>
+    <string name="sync_saved_when_connected">Saved — syncs once fips2go is connected</string>
+    <string name="sync_off_removed">Sync off — synced names removed</string>
+    <string name="sync_off">Sync off</string>
+
+    <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
+    <!-- A time less than a minute away, used inside sync_status_last and sync_status_next
+         where the system's "5 minutes ago" / "in 59 minutes" goes otherwise -->
+    <string name="sync_just_now">just now</string>
+    <string name="sync_status_running">Syncing…</string>
+    <!-- %1$s: when, e.g. "just now" (sync_just_now) or the system's "5 minutes ago", starting
+         lowercase; %2$s: how many names came (sync_status_names) -->
+    <string name="sync_status_last">Last synced %1$s: %2$s.</string>
+    <!-- As sync_status_last, with %3$s: how many invalid entries were left out (sync_status_skipped) -->
+    <string name="sync_status_last_skipped">Last synced %1$s: %2$s (%3$s).</string>
+    <!-- Used inside sync_status_last. %1$d: number of names received -->
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d name</item>
+        <item quantity="other">%1$d names</item>
+    </plurals>
+    <!-- Used inside sync_status_last_skipped. %1$d: number of invalid entries left out -->
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d invalid left out</item>
+        <item quantity="other">%1$d invalid left out</item>
+    </plurals>
+    <string name="sync_status_never">Not synced yet.</string>
+    <!-- %1$s: the chain of nodes the names pass through, e.g. "hub (master node) › relay › this device" -->
+    <string name="sync_status_chain">Names come from: %1$s</string>
+    <!-- %1$s: when, e.g. "in 59 minutes" (from the system, starting lowercase) or "just now" (sync_just_now) -->
+    <string name="sync_status_next">Next sync %1$s.</string>
+    <!-- A node in the chain (sync_status_chain): the node all names come from. %1$s: its name or npub -->
+    <string name="sync_chain_master">%1$s (master node)</string>
+    <!-- The last node in the chain (sync_status_chain): this phone -->
+    <string name="sync_chain_this_device">this device</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync).
+         "Access → Web UI over the mesh" is the place in fips-ui's settings (keep it
+         as fips-ui shows it, in English); "Sync now" is the button (sync_now). -->
+    <!-- The upstream node could not be reached. %1$s: the reason, in English (from the
+         network code); %2$s: fips-ui's port on that node -->
+    <string name="sync_error_unreachable">%1$s. On that node, is fips-ui\'s \"Web UI over the mesh\" on port %2$s, with this device\'s npub as a viewer? Retrying once a day, or use Sync now</string>
+    <!-- %1$s: this device's npub -->
+    <string name="sync_error_refused">The upstream node refused this device: on it, add %1$s as a viewer under Access → Web UI over the mesh, then use Sync now</string>
+    <!-- %1$s: the reason the upstream node gave, in English; %2$s: this device's npub -->
+    <string name="sync_error_refused_reason">The upstream node refused this device (%1$s): on it, add %2$s as a viewer under Access → Web UI over the mesh, then use Sync now</string>
+    <!-- When this device's npub is not known -->
+    <string name="sync_error_refused_no_npub">The upstream node refused this device: on it, add this device\'s npub as a viewer under Access → Web UI over the mesh, then use Sync now</string>
+    <!-- When this device's npub is not known. %1$s: the reason the upstream node gave, in English -->
+    <string name="sync_error_refused_reason_no_npub">The upstream node refused this device (%1$s): on it, add this device\'s npub as a viewer under Access → Web UI over the mesh, then use Sync now</string>
+    <!-- %1$s: the HTTP status code, e.g. 404 -->
+    <string name="sync_error_answered">The upstream node answered %1$s</string>
+    <!-- %1$s: the HTTP status code, e.g. 500; %2$s: the error the upstream node gave, in English -->
+    <string name="sync_error_answered_reason">The upstream node answered %1$s: %2$s</string>
+    <!-- %1$s: the error the upstream node gave, in English -->
+    <string name="sync_error_hosts_file">The upstream node cannot read its hosts file (%1$s); keeping the names synced last</string>
+    <string name="sync_error_loop">Sync loop: the upstream node syncs its names from this device; keeping the current names</string>
+    <!-- %1$d: the most nodes allowed in the chain -->
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">The chain of upstream nodes is longer than %1$d node; keeping the current names</item>
+        <item quantity="other">The chain of upstream nodes is longer than %1$d nodes; keeping the current names</item>
+    </plurals>
+    <!-- %1$s: the reason, from the system (often English) -->
+    <string name="sync_error_remove">Could not remove the synced names: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <!-- Title of the Mesh apps screen -->
+    <string name="apps_title">Mesh apps</string>
+    <!-- Accessibility label of the toolbar's back arrow -->
+    <string name="apps_back">Back</string>
+    <!-- Introduction at the top of the screen -->
+    <string name="apps_intro">Selected apps reach the mesh and keep their normal internet. Every other app is left untouched.</string>
+    <!-- Hint of the search field -->
+    <string name="apps_search_hint">Search apps</string>
+    <!-- Note shown while the VPN is connected -->
+    <string name="apps_reconnect_hint">Connected — your changes apply when you leave this screen. The mesh stays up; apps you added or removed reconnect.</string>
+    <!-- Shown instead of the list when the search matches nothing -->
+    <string name="apps_no_match">No app matches that search.</string>
+    <!-- Toolbar subtitle when no app is selected -->
+    <string name="apps_none_selected">None selected</string>
+    <!-- Toolbar subtitle. %1$d: how many apps are selected -->
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+</resources>

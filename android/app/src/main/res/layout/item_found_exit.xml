@@ -68,7 +68,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add" />
+            android:text="@string/exits_found_add" />
 
         <!-- A paid exit: its purchase screen (ShopActivity). -->
         <com.google.android.material.button.MaterialButton
@@ -76,7 +76,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Buy"
+            android:text="@string/exits_found_buy"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

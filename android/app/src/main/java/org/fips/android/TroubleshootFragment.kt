@@ -64,7 +64,7 @@ class TroubleshootFragment : Fragment() {
                 if (info.has("error")) {
                     "✗ ${info.getString("error")}"
                 } else {
-                    "npub:  ${info.getString("npub")}\naddr:  ${info.getString("address")}"
+                    getString(R.string.diag_probe_resolved, info.getString("npub"), info.getString("address"))
                 }
             )
         }
@@ -77,7 +77,7 @@ class TroubleshootFragment : Fragment() {
             refreshLogs(force = true)
         }
         view.findViewById<MaterialButton>(R.id.copy_logs).setOnClickListener {
-            Ui.copy(view, "fips logs", logView.text, "Logs copied")
+            Ui.copy(view, getString(R.string.diag_logs_clip_label), logView.text, getString(R.string.diag_logs_copied))
         }
         view.findViewById<MaterialButton>(R.id.expand_logs).setOnClickListener {
             showLogDialog()
@@ -91,8 +91,9 @@ class TroubleshootFragment : Fragment() {
         } else {
             pkg.versionCode.toLong()
         }
-        view.findViewById<TextView>(R.id.app_version).text =
-            "fips2go ${pkg.versionName} (build $code, ${Build.SUPPORTED_ABIS.firstOrNull()})"
+        view.findViewById<TextView>(R.id.app_version).text = getString(
+            R.string.diag_app_version, pkg.versionName, code.toString(), Build.SUPPORTED_ABIS.firstOrNull(),
+        )
         view.findViewById<MaterialButton>(R.id.check_update).setOnClickListener {
             checkForUpdate(view, pkg.versionName ?: "0")
         }
@@ -109,7 +110,7 @@ class TroubleshootFragment : Fragment() {
     private fun checkForUpdate(root: View, current: String) {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return
         val context = requireContext().applicationContext
-        Ui.snack(root, "Checking for updates…")
+        Ui.snack(root, getString(R.string.update_checking))
         thread {
             val result = runCatching { Updater.check(context, abi) }
             activity?.runOnUiThread {
@@ -119,13 +120,13 @@ class TroubleshootFragment : Fragment() {
                 result.fold(
                     onSuccess = { update ->
                         if (update == null) {
-                            Ui.snack(root, "Up to date (v$current)")
+                            Ui.snack(root, getString(R.string.update_up_to_date, current))
                         } else {
                             offerUpdate(root, update)
                         }
                     },
                     onFailure = {
-                        Ui.snack(root, "Update check failed: ${it.message}", long = true)
+                        Ui.snack(root, getString(R.string.update_check_failed, it.message), long = true)
                     },
                 )
             }
@@ -152,7 +153,7 @@ class TroubleshootFragment : Fragment() {
         val info = JSONObject(FipsNative.resolveNpub(npub))
         if (info.has("error")) return "✗ ${info.getString("error")}"
         val address = info.getString("address")
-        if (!FipsNative.isRunning()) return "addr:  $address\n(node not running — connect first)"
+        if (!FipsNative.isRunning()) return getString(R.string.diag_probe_not_running, address)
 
         val hay = buildString {
             append(FipsNative.query("show_peers", ""))
@@ -160,9 +161,7 @@ class TroubleshootFragment : Fragment() {
             append(FipsNative.query("show_cache", ""))
         }
         val known = hay.contains(address) || hay.contains(info.getString("npub"))
-        return "addr:  $address\n" +
-            if (known) "✓ known to the node (active link or cached route)"
-            else "• not currently known (no active link / cached route)"
+        return getString(if (known) R.string.diag_probe_known else R.string.diag_probe_unknown, address)
     }
 
     override fun onResume() {
@@ -231,19 +230,17 @@ class TroubleshootFragment : Fragment() {
         hotspotStatus.visibility =
             if (running && (hotspotJoined != null || hotspotArmed)) View.VISIBLE else View.GONE
         hotspotStatus.text = when {
-            hotspotJoined != null -> "FIPS Hotspot: connected ($hotspotJoined)"
-            else -> "FIPS Hotspot: waiting for \"!FIPS\" to come in range"
+            hotspotJoined != null -> getString(R.string.diag_hotspot_connected, hotspotJoined)
+            else -> getString(R.string.diag_hotspot_waiting)
         }
 
         lanEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         if (rows.isEmpty()) {
             lanEmpty.text = when {
-                !running -> "(node not running)"
+                !running -> getString(R.string.diag_node_not_running)
                 !CS.lanMdns(requireContext()) && hotspotJoined == null ->
-                    "LAN discovery is off — enable \"LAN discovery (mDNS)\" in Settings " +
-                        "and reconnect."
-                else -> "Nothing discovered yet — fips peers on this Wi-Fi appear here " +
-                    "(can take a minute or two)."
+                    getString(R.string.diag_lan_off)
+                else -> getString(R.string.diag_lan_nothing_yet)
             }
         }
 
@@ -263,7 +260,7 @@ class TroubleshootFragment : Fragment() {
                 // (resolve / reachability) and the clipboard.
                 row.setOnClickListener {
                     view?.findViewById<EditText>(R.id.probe_npub)?.setText(peer.npub)
-                    Ui.copy(requireView(), "npub", peer.npub, "npub copied")
+                    Ui.copy(requireView(), "npub", peer.npub, getString(R.string.diag_npub_copied))
                 }
                 lanList.addView(row)
             }
@@ -271,8 +268,12 @@ class TroubleshootFragment : Fragment() {
         }
         for (i in 0 until lanList.childCount) {
             val peer = rows.getOrNull(i) ?: break
-            lanList.getChildAt(i).findViewById<TextView>(R.id.lan_detail).text =
-                "${peer.addr} · seen ${age(peer.lastSeenMs).trim().ifEmpty { "just now" }}"
+            val seen = ageMs(peer.lastSeenMs)
+            lanList.getChildAt(i).findViewById<TextView>(R.id.lan_detail).text = when {
+                seen == null -> getString(R.string.diag_lan_seen_just_now, peer.addr)
+                seen < 60_000 -> getString(R.string.diag_lan_seen_seconds, peer.addr, seen / 1000)
+                else -> getString(R.string.diag_lan_seen_minutes, peer.addr, seen / 60_000)
+            }
         }
     }
 
@@ -298,16 +299,20 @@ class TroubleshootFragment : Fragment() {
 
     private fun connectLanPeer(peer: LanPeer) {
         val root = requireView()
-        Ui.snack(root, "Connecting to ${shortNpub(peer.npub)}…")
+        Ui.snack(root, getString(R.string.diag_connecting_to, shortNpub(peer.npub)))
         thread {
             val resp = runCatching { JSONObject(FipsNative.connectPeer(peer.npub, peer.addr)) }
                 .getOrNull()
             activity?.runOnUiThread {
+                val res = root.context
                 val msg = when {
-                    resp == null -> "Connect failed (engine not responding)"
+                    resp == null -> res.getString(R.string.diag_connect_no_engine)
                     resp.optString("status") == "ok" ->
-                        "Handshake initiated — watch Sessions above"
-                    else -> "Connect failed: ${resp.optString("message", "unknown error")}"
+                        res.getString(R.string.diag_handshake_initiated)
+                    else -> res.getString(
+                        R.string.diag_connect_failed,
+                        resp.optString("message", res.getString(R.string.diag_unknown_error)),
+                    )
                 }
                 Ui.snack(root, msg, long = true)
             }
@@ -324,12 +329,12 @@ class TroubleshootFragment : Fragment() {
      */
     private fun refreshSessions() {
         val text = if (!FipsNative.isRunning()) {
-            "(node not running)"
+            getString(R.string.diag_node_not_running)
         } else {
             try {
                 renderSessions()
             } catch (e: Exception) {
-                "(sessions unavailable: ${e.message})"
+                getString(R.string.diag_sessions_unavailable, e.message)
             }
         }
         // Only touch the view on change — keeps text selection alive.
@@ -356,8 +361,8 @@ class TroubleshootFragment : Fragment() {
         }
 
         val out = StringBuilder()
-        out.append("FMP peers (${peers.length()}) — routing layer\n")
-        if (peers.length() == 0) out.append("  (none)\n")
+        out.append(getString(R.string.diag_fmp_peers_heading, peers.length())).append("\n")
+        if (peers.length() == 0) out.append("  ").append(getString(R.string.diag_none)).append("\n")
         for (i in 0 until peers.length()) {
             val p = peers.getJSONObject(i)
             val role = when {
@@ -379,16 +384,19 @@ class TroubleshootFragment : Fragment() {
             )
         }
 
-        out.append("\nFSP sessions (${sessions.length()}) — end-to-end\n")
-        if (sessions.length() == 0) out.append("  (none)\n")
+        out.append("\n").append(getString(R.string.diag_fsp_sessions_heading, sessions.length())).append("\n")
+        if (sessions.length() == 0) out.append("  ").append(getString(R.string.diag_none)).append("\n")
         for (i in 0 until sessions.length()) {
             val s = sessions.getJSONObject(i)
             val state = s.optString("state")
             val mark = if (state == "established") "●" else "◐"
             val st = s.optJSONObject("stats")
             val traffic = st?.let {
-                "↑${fmtBytes(it.optLong("bytes_sent"))}/${it.optLong("packets_sent")}p" +
-                    " ↓${fmtBytes(it.optLong("bytes_recv"))}/${it.optLong("packets_recv")}p"
+                getString(
+                    R.string.diag_session_traffic,
+                    fmtBytes(it.optLong("bytes_sent")), it.optLong("packets_sent"),
+                    fmtBytes(it.optLong("bytes_recv")), it.optLong("packets_recv"),
+                )
             } ?: ""
             out.append(
                 "$mark ${peerName(s)}  $state" +
@@ -407,16 +415,26 @@ class TroubleshootFragment : Fragment() {
     }
 
     private fun fmtBytes(b: Long): String = when {
-        b >= 1_048_576 -> "%.1fMB".format(b / 1_048_576.0)
-        b >= 1024 -> "%.1fKB".format(b / 1024.0)
-        else -> "${b}B"
+        b >= 1_048_576 -> getString(R.string.diag_size_mb, b / 1_048_576.0)
+        b >= 1024 -> getString(R.string.diag_size_kb, b / 1024.0)
+        else -> getString(R.string.diag_size_b, b)
     }
 
     /** "  Ns ago" when the timestamp is plausibly epoch-ms and recent. */
     private fun age(ms: Long): String {
+        val d = ageMs(ms) ?: return ""
+        return "  " + if (d < 60_000) {
+            getString(R.string.diag_age_seconds, d / 1000)
+        } else {
+            getString(R.string.diag_age_minutes, d / 60_000)
+        }
+    }
+
+    /** Milliseconds since [ms] when it is plausibly epoch-ms and recent, else null. */
+    private fun ageMs(ms: Long): Long? {
         val d = System.currentTimeMillis() - ms
-        if (ms <= 0 || d < 0 || d > 7 * 24 * 3600_000L) return ""
-        return "  ${if (d < 60_000) "${d / 1000}s" else "${d / 60_000}m"} ago"
+        if (ms <= 0 || d < 0 || d > 7 * 24 * 3600_000L) return null
+        return d
     }
 
     /**
@@ -443,12 +461,12 @@ class TroubleshootFragment : Fragment() {
         }
         val scroll = ScrollView(ctx).apply { addView(text) }
         val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
-            .setTitle("Node log")
+            .setTitle(R.string.diag_log_dialog_title)
             .setView(scroll)
-            .setPositiveButton("Close", null)
-            .setNeutralButton("Copy") { _, _ ->
+            .setPositiveButton(R.string.diag_close, null)
+            .setNeutralButton(R.string.diag_copy) { _, _ ->
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("fips logs", text.text))
+                cm.setPrimaryClip(ClipData.newPlainText(ctx.getString(R.string.diag_logs_clip_label), text.text))
             }
             .create()
         val updater = object : Runnable {

@@ -11,9 +11,9 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/shop_back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="Buy access" />
+        app:title="@string/shop_title" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -71,7 +71,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:adjustViewBounds="true"
-                        android:contentDescription="QR code of what is to be paid"
+                        android:contentDescription="@string/shop_qr_description"
                         android:maxWidth="320dp"
                         android:scaleType="fitCenter" />
 
@@ -96,7 +96,7 @@
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Open in a wallet" />
+                            android:text="@string/shop_open_in_wallet" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/shop_copy_request"
@@ -104,20 +104,20 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Copy" />
+                            android:text="@string/shop_copy" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 style="@style/SettingsHeader"
-                android:text="Packages" />
+                android:text="@string/shop_packages_header" />
 
             <TextView
                 android:id="@+id/shop_packages_about"
                 style="@style/Widget.Fips.Summary"
                 android:layout_marginTop="0dp"
-                android:text="What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes, or with Lightning or bitcoin from a wallet of yours: this app holds no money. What is bought is the exit's to give; there are no refunds." />
+                android:text="@string/shop_packages_about" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Fips.Card">
@@ -134,7 +134,7 @@
             <TextView
                 android:id="@+id/shop_package_header"
                 style="@style/SettingsHeader"
-                android:text="Your package"
+                android:text="@string/shop_your_package_header"
                 android:visibility="gone" />
 
             <com.google.android.material.card.MaterialCardView
@@ -172,7 +172,7 @@
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Use it on this phone" />
+                            android:text="@string/shop_use_on_this_phone" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/shop_show_key"
@@ -180,7 +180,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Show its key" />
+                            android:text="@string/shop_show_key" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

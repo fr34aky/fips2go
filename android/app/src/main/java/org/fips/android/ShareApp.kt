@@ -58,7 +58,9 @@ object ShareApp {
                 val root = activity.findViewById<View>(R.id.fragment_container) ?: return@runOnUiThread
                 result.fold(
                     onSuccess = { offer(activity, root, it) },
-                    onFailure = { Ui.snack(root, "Cannot share the app: ${it.message}", long = true) },
+                    onFailure = {
+                        Ui.snack(root, activity.getString(R.string.share_cannot, it.message), long = true)
+                    },
                 )
             }
         }
@@ -67,7 +69,7 @@ object ShareApp {
     private fun read(context: Context): Apk {
         val info = context.applicationInfo
         if (!info.splitSourceDirs.isNullOrEmpty()) {
-            throw IllegalStateException("it is installed as several files")
+            throw IllegalStateException(context.getString(R.string.share_error_split_apk))
         }
         val file = File(info.sourceDir)
         val abis = ZipFile(file).use { zip ->
@@ -90,36 +92,32 @@ object ShareApp {
     private fun offer(activity: AppCompatActivity, root: View, apk: Apk) {
         val mb = (apk.size + 500_000) / 1_000_000
         val runsOn = when {
-            apk.abis.size != 1 -> "It runs on every kind of phone."
-            apk.abis.first() == "arm64-v8a" ->
-                "It is the build for arm64-v8a phones, which nearly every phone of recent years is, " +
-                    "and will not install on others."
-            else -> "It is the build for ${apk.abis.first()} phones only and will not install on others."
+            apk.abis.size != 1 -> activity.getString(R.string.share_runs_everywhere)
+            apk.abis.first() == "arm64-v8a" -> activity.getString(R.string.share_runs_arm64)
+            else -> activity.getString(R.string.share_runs_on_abi, apk.abis.first())
         }
         val message = SpannableStringBuilder()
-            .append(
-                "Sends this app to another phone as the file ${apk.name} ($mb MB). " +
-                    "Quick Share and Bluetooth need no internet. $runsOn\n\nSHA-256 of the file:\n"
-            )
+            .append(activity.getString(R.string.share_message_intro, apk.name, mb, runsOn))
+            .append("\n\n")
+            .append(activity.getString(R.string.share_sha256_label))
+            .append("\n")
             .mono(apk.sha256)
             .append("\n\n")
         when (apk.cert) {
-            null -> message.append("The key it is signed with could not be read.")
-            RELEASE_CERT -> message.append("Signed with the fips2go release key, certificate SHA-256:\n").mono(apk.cert)
-            else -> message.append("Not a release build: signed with another key, certificate SHA-256:\n").mono(apk.cert)
+            null -> message.append(activity.getString(R.string.share_cert_unreadable))
+            RELEASE_CERT ->
+                message.append(activity.getString(R.string.share_cert_release)).append("\n").mono(apk.cert)
+            else -> message.append(activity.getString(R.string.share_cert_other)).append("\n").mono(apk.cert)
         }
-        message.append(
-            "\n\nThe other phone has to allow installs from the app that received the file, and " +
-                "Play Protect may warn about an app it does not know. To check the copy, compare its " +
-                "SHA-256 with the one published for the release; once installed, Share app there " +
-                "shows the key it is signed with."
-        )
+        message.append("\n\n").append(activity.getString(R.string.share_install_note))
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Share fips2go")
+            .setTitle(R.string.share_title)
             .setMessage(message)
-            .setPositiveButton("Share") { _, _ -> send(activity, apk) }
-            .setNeutralButton("Copy SHA-256") { _, _ -> Ui.copy(root, "SHA-256", apk.sha256, "SHA-256 copied") }
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.share_button) { _, _ -> send(activity, apk) }
+            .setNeutralButton(R.string.share_copy_sha256) { _, _ ->
+                Ui.copy(root, "SHA-256", apk.sha256, activity.getString(R.string.share_sha256_copied))
+            }
+            .setNegativeButton(R.string.share_cancel, null)
             .show()
     }
 
@@ -140,6 +138,6 @@ object ShareApp {
             clipData = ClipData.newRawUri(apk.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        activity.startActivity(Intent.createChooser(intent, "Share fips2go"))
+        activity.startActivity(Intent.createChooser(intent, activity.getString(R.string.share_title)))
     }
 }

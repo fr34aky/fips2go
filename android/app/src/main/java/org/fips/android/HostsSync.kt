@@ -254,9 +254,9 @@ object HostsSync {
             throw SyncError(
                 // fips-ui's guard drops TCP from npubs not on its list in the
                 // kernel, so a missing viewer entry looks exactly like this.
-                if (unreachable) "${res.getString("error")}. On that node, is fips-ui's \"Web UI " +
-                    "over the mesh\" on port ${cfg.port}, with this device's npub as a viewer? " +
-                    "Retrying once a day, or use Sync now"
+                if (unreachable) app.getString(
+                    R.string.sync_error_unreachable, res.getString("error"), cfg.port.toString(),
+                )
                 else res.getString("error"),
                 offline = unreachable,
             )
@@ -266,19 +266,27 @@ object HostsSync {
         val bodyError = body?.optString("error")?.takeIf { it.isNotEmpty() }
         if (code == 403) {
             val own = runCatching { JSONObject(FipsNative.status()).optString("npub") }.getOrNull()
-                ?.takeIf { it.isNotEmpty() } ?: "this device's npub"
+                ?.takeIf { it.isNotEmpty() }
             throw SyncError(
-                "The upstream node refused this device${bodyError?.let { " ($it)" } ?: ""}: on it, " +
-                    "add $own as a viewer under Access → Web UI over the mesh, then use Sync now",
+                when {
+                    own != null && bodyError != null ->
+                        app.getString(R.string.sync_error_refused_reason, bodyError, own)
+                    own != null -> app.getString(R.string.sync_error_refused, own)
+                    bodyError != null -> app.getString(R.string.sync_error_refused_reason_no_npub, bodyError)
+                    else -> app.getString(R.string.sync_error_refused_no_npub)
+                },
                 offline = true,
             )
         }
         val entries = body?.optJSONArray("entries")
         if (code != 200 || entries == null) {
-            throw SyncError("The upstream node answered $code${bodyError?.let { ": $it" } ?: ""}")
+            throw SyncError(
+                if (bodyError != null) app.getString(R.string.sync_error_answered_reason, code.toString(), bodyError)
+                else app.getString(R.string.sync_error_answered, code.toString())
+            )
         }
         if (bodyError != null) {
-            throw SyncError("The upstream node cannot read its hosts file ($bodyError); keeping the names synced last")
+            throw SyncError(app.getString(R.string.sync_error_hosts_file, bodyError))
         }
 
         // Only well-formed entries are taken; the last one wins on a duplicate name.
@@ -304,10 +312,12 @@ object HostsSync {
         } ?: listOf(cfg.from)
         val own = runCatching { JSONObject(FipsNative.status()).optString("npub") }.getOrNull()
         if (!own.isNullOrEmpty() && own in chain) {
-            throw SyncError("Sync loop: the upstream node syncs its names from this device; keeping the current names")
+            throw SyncError(app.getString(R.string.sync_error_loop))
         }
         if (chain.size > MAX_CHAIN) {
-            throw SyncError("The chain of upstream nodes is longer than $MAX_CHAIN nodes; keeping the current names")
+            throw SyncError(
+                app.resources.getQuantityString(R.plurals.sync_error_chain_too_long, MAX_CHAIN, MAX_CHAIN)
+            )
         }
         return Fetched(
             byName.map { (name, npub) -> HostsStore.Host(name, npub) },
@@ -321,7 +331,7 @@ object HostsSync {
             HostsStore.saveSynced(app, synced.master, null, null)
             setStatus(app, Status(lastChange = System.currentTimeMillis()))
         } catch (e: Exception) {
-            setStatus(app, status(app).copy(error = "Could not remove the synced names: ${e.message}"))
+            setStatus(app, status(app).copy(error = app.getString(R.string.sync_error_remove, e.message)))
         }
     }
 

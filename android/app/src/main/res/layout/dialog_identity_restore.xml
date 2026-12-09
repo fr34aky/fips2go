@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Paste the secret key (nsec) you backed up. This replaces the identity currently on this device."
+            android:text="@string/identity_restore_text"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="nsec…">
+            android:hint="@string/identity_restore_hint">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/restore_nsec"
                 android:layout_width="match_parent"

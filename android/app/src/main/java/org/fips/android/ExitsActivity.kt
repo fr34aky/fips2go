@@ -56,7 +56,7 @@ class ExitsActivity : AppCompatActivity() {
         val ownNpub = ownNpub()
         findViewById<TextView>(R.id.exit_own_npub).text = ownNpub
         findViewById<MaterialButton>(R.id.exit_copy_npub).setOnClickListener {
-            Ui.copy(it, "npub", ownNpub, "Public key copied")
+            Ui.copy(it, "npub", ownNpub, getString(R.string.exits_npub_copied))
         }
 
         val name = findViewById<EditText>(R.id.exit_name)
@@ -99,18 +99,18 @@ class ExitsActivity : AppCompatActivity() {
         val countryLayout = findViewById<TextInputLayout>(R.id.exit_country_layout)
         val country = findViewById<EditText>(R.id.exit_country).text.toString().trim().uppercase(Locale.ROOT)
         if (country.isNotEmpty() && !country.matches(Regex("[A-Z]{2}"))) {
-            countryLayout.error = "Two letters, e.g. DE"
+            countryLayout.error = getString(R.string.exits_country_two_letters)
             return
         }
         countryLayout.error = null
         if (!FipsNative.isRunning()) {
-            status.text = "Connect to the mesh first: the search runs through the node."
+            status.text = getString(R.string.exits_connect_first)
             status.visibility = View.VISIBLE
             return
         }
         searching = true
         findViewById<MaterialButton>(R.id.exit_find).isEnabled = false
-        status.text = "Searching…"
+        status.text = getString(R.string.exits_searching)
         status.visibility = View.VISIBLE
         val lan = lanInterface()
         thread(name = "fips-find-exits") {
@@ -143,7 +143,7 @@ class ExitsActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     false
                 }
-                if (refused) countryLayout.error = "No country has that code (the UK is GB)"
+                if (refused) countryLayout.error = getString(R.string.exits_country_unknown)
                 if (!isFinishing && !isDestroyed) {
                     findViewById<MaterialButton>(R.id.exit_find).isEnabled = true
                     renderFound()
@@ -169,25 +169,39 @@ class ExitsActivity : AppCompatActivity() {
             return
         }
         val exits = found.optJSONArray("exits")
-        val inCountry = found.optString("country").takeIf { it.length == 2 && !found.isNull("country") }
-            ?.let { " in ${countryName(it)}" } ?: ""
+        val country = found.optString("country").takeIf { it.length == 2 && !found.isNull("country") }
+            ?.let { countryName(it) }
         val meshRelays = found.optInt("mesh_relays")
         val publicRelays = found.optInt("public_relays")
         val here = found.optInt("announced_here")
         val none = exits == null || exits.length() == 0
         status.visibility = View.VISIBLE
         status.text = when {
-            found.has("error") -> "Search failed: ${found.optString("error")}"
-            meshRelays + publicRelays == 0 && none ->
-                "No relay to ask, and no exit announced on this network. This phone has no " +
-                    "internet right now and no mesh relay is set: add one under Settings → " +
-                    "Mesh relays for finding exits."
-            none ->
-                "No exit is advertising$inCountry on the ${relayCount(meshRelays, publicRelays)} " +
-                    "asked, or on this network."
-            else -> "${exits!!.length()} found$inCountry" +
-                (if (meshRelays + publicRelays > 0) " on the ${relayCount(meshRelays, publicRelays)} asked" else "") +
-                (if (here > 0) ", $here announced on this network" else "") + "."
+            found.has("error") -> getString(R.string.exits_search_failed, found.optString("error"))
+            meshRelays + publicRelays == 0 && none -> getString(R.string.exits_no_relay)
+            none -> if (country == null) {
+                getString(R.string.exits_found_none, relayCount(meshRelays, publicRelays))
+            } else {
+                getString(R.string.exits_found_none_in, country, relayCount(meshRelays, publicRelays))
+            }
+            else -> {
+                val n = exits!!.length()
+                val relays = if (meshRelays + publicRelays > 0) relayCount(meshRelays, publicRelays) else null
+                // One whole sentence for each set of the parts that may be
+                // left out, its arguments in the order the sentences take them.
+                val id = when {
+                    country == null && relays == null ->
+                        if (here > 0) R.plurals.exits_found_here else R.plurals.exits_found
+                    country == null ->
+                        if (here > 0) R.plurals.exits_found_relays_here else R.plurals.exits_found_relays
+                    relays == null ->
+                        if (here > 0) R.plurals.exits_found_in_here else R.plurals.exits_found_in
+                    else ->
+                        if (here > 0) R.plurals.exits_found_in_relays_here else R.plurals.exits_found_in_relays
+                }
+                val args = listOfNotNull<Any>(n, country, relays, here.takeIf { it > 0 })
+                resources.getQuantityString(id, n, *args.toTypedArray())
+            }
         }
         if (exits == null || exits.length() == 0) {
             card.visibility = View.GONE
@@ -203,10 +217,9 @@ class ExitsActivity : AppCompatActivity() {
             v.findViewById<TextView>(R.id.found_title).text =
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
             v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
-                "open" -> "Says it is open to anyone"
-                "paid" -> "Paid: Buy shows its packages and how to pay for one, or a " +
-                    "package's owner can add this phone's npub to theirs"
-                else -> "Allow-list: its operator has to add this phone's npub"
+                "open" -> getString(R.string.exits_access_open)
+                "paid" -> getString(R.string.exits_access_paid)
+                else -> getString(R.string.exits_access_allow_list)
             }
             v.findViewById<TextView>(R.id.found_terms).apply {
                 text = termsLine(exit)
@@ -220,7 +233,7 @@ class ExitsActivity : AppCompatActivity() {
             exit.optJSONObject("terms")?.let { terms ->
                 v.findViewById<MaterialButton>(R.id.found_buy).apply {
                     visibility = View.VISIBLE
-                    contentDescription = "Buy access at ${name.ifEmpty { npub }}"
+                    contentDescription = getString(R.string.exits_buy_at, name.ifEmpty { npub })
                     setOnClickListener {
                         startActivity(ShopActivity.intent(this@ExitsActivity, npub, terms.optInt("port", ShopActivity.DEFAULT_PORT), name))
                     }
@@ -229,8 +242,8 @@ class ExitsActivity : AppCompatActivity() {
             val add = v.findViewById<MaterialButton>(R.id.found_add)
             val known = CS.exitNodes(this).any { it.npub == npub }
             add.isEnabled = !known
-            add.text = if (known) "Added" else "Add"
-            add.contentDescription = "Add ${name.ifEmpty { npub }}"
+            add.text = getString(if (known) R.string.exits_found_added else R.string.exits_found_add)
+            add.contentDescription = getString(R.string.exits_add_named, name.ifEmpty { npub })
             add.setOnClickListener {
                 // Adds to the list above; choosing it stays a separate tap.
                 val error = addExit(name, npub, ownNpub)
@@ -250,13 +263,13 @@ class ExitsActivity : AppCompatActivity() {
         val parts = mutableListOf<String>()
         // Announced here: which is all that is known, not that the exit is
         // here (anyone on the network can announce a copy of an advert).
-        if (exit.optBoolean("announced_here")) parts += "Announced on this network"
+        if (exit.optBoolean("announced_here")) parts += getString(R.string.exits_announced_here)
         exit.optString("country").takeIf { it.length == 2 && !exit.isNull("country") }?.let {
-            parts += "Says it is in ${countryName(it)}"
+            parts += getString(R.string.exits_says_in_country, countryName(it))
         }
         val terms = exit.optJSONObject("terms")
         if (terms != null) {
-            parts += "${sat(terms.optLong("price_msat_per_gb"))} per GB"
+            parts += getString(R.string.exits_price_per_gb, sat(terms.optLong("price_msat_per_gb")))
             val packages = terms.optJSONArray("packages")
             var cheapest: JSONObject? = null
             for (i in 0 until (packages?.length() ?: 0)) {
@@ -265,8 +278,9 @@ class ExitsActivity : AppCompatActivity() {
             }
             cheapest?.let {
                 val days = it.optInt("days")
-                parts += "packages from ${it.optLong("sat")} sat " +
-                    "(${bytes(it.optLong("bytes"))}, $days ${if (days == 1) "day" else "days"})"
+                parts += resources.getQuantityString(
+                    R.plurals.exits_packages_from, days, it.optLong("sat"), bytes(it.optLong("bytes")), days,
+                )
             }
         }
         return parts.joinToString(" · ")
@@ -275,21 +289,21 @@ class ExitsActivity : AppCompatActivity() {
     /** A country's name in this phone's language, with its code. */
     private fun countryName(code: String): String {
         val name = Locale("", code).getDisplayCountry(Locale.getDefault())
-        return if (name.isEmpty() || name == code) code else "$name ($code)"
+        return if (name.isEmpty() || name == code) code else getString(R.string.exits_country_with_code, name, code)
     }
 
-    /** Millisatoshi as sat, with a fraction only where there is one. */
+    /** Millisatoshi as sat (the number alone), with a fraction only where there is one. */
     private fun sat(msat: Long): String =
-        "${java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros().toPlainString()} sat"
+        Ui.decimal(this, java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros())
 
-    private fun bytes(n: Long) = Ui.bytes(n)
+    private fun bytes(n: Long) = Ui.bytes(this, n)
 
     private fun relayCount(mesh: Int, public: Int): String {
         val parts = listOfNotNull(
-            mesh.takeIf { it > 0 }?.let { "$it mesh relay${if (it == 1) "" else "s"}" },
-            public.takeIf { it > 0 }?.let { "$it public relay${if (it == 1) "" else "s"}" },
+            mesh.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.exits_mesh_relays, it, it) },
+            public.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.exits_public_relays, it, it) },
         )
-        return parts.joinToString(" and ")
+        return if (parts.size == 2) getString(R.string.exits_relays_and, parts[0], parts[1]) else parts.joinToString("")
     }
 
     /**
@@ -327,14 +341,14 @@ class ExitsActivity : AppCompatActivity() {
 
     /** Returns the error to show under the npub field, or null when added. */
     private fun addExit(typedName: String, typedNpub: String, ownNpub: String): String? {
-        if (typedNpub.isBlank()) return "Enter the exit node's npub"
+        if (typedNpub.isBlank()) return getString(R.string.exits_error_empty)
         val info = JSONObject(FipsNative.resolveNpub(typedNpub.trim()))
-        if (info.has("error")) return "Not an npub"
+        if (info.has("error")) return getString(R.string.exits_error_not_npub)
         val npub = info.getString("npub")
-        if (npub == ownNpub) return "That is this phone"
+        if (npub == ownNpub) return getString(R.string.exits_error_own)
         val current = CS.exitNodes(this)
-        if (current.any { it.npub == npub }) return "Already in the list"
-        if (current.size >= CS.MAX_EXITS) return "At most ${CS.MAX_EXITS} exit nodes"
+        if (current.any { it.npub == npub }) return getString(R.string.exits_error_known)
+        if (current.size >= CS.MAX_EXITS) return resources.getQuantityString(R.plurals.exits_error_full, CS.MAX_EXITS, CS.MAX_EXITS)
         CS.setExitNodes(this, current + CS.ExitNode(typedName.trim(), npub))
         render()
         return null
@@ -354,14 +368,14 @@ class ExitsActivity : AppCompatActivity() {
             if (onRemove == null) {
                 remove.visibility = View.INVISIBLE
             } else {
-                remove.contentDescription = "Remove $title"
+                remove.contentDescription = getString(R.string.exits_remove_named, title)
                 remove.setOnClickListener { onRemove() }
             }
             v.setOnClickListener { onPick() }
             list.addView(v)
         }
 
-        row("This phone's connection", "Mesh apps go online like any other app", selected == null, null) {
+        row(getString(R.string.exits_route_phone), getString(R.string.exits_route_phone_detail), selected == null, null) {
             CS.selectExit(this, null)
             render()
         }

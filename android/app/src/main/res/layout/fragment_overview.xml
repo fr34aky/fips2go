@@ -51,7 +51,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="Disconnected"
+                        android:text="@string/overview_status_disconnected"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
                         android:textColor="?attr/colorOnSurface" />
                 </LinearLayout>
@@ -74,7 +74,7 @@
                         android:layout_width="108dp"
                         android:layout_height="108dp"
                         android:layout_gravity="center"
-                        android:contentDescription="Connect to the mesh"
+                        android:contentDescription="@string/overview_connect_description"
                         android:insetLeft="0dp"
                         android:insetTop="0dp"
                         android:insetRight="0dp"
@@ -116,7 +116,7 @@
                             style="@style/Widget.Fips.StatValue" />
                         <TextView
                             style="@style/Widget.Fips.Label"
-                            android:text="Mesh nodes" />
+                            android:text="@string/overview_stat_mesh_nodes" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -127,7 +127,7 @@
                             style="@style/Widget.Fips.StatValue" />
                         <TextView
                             style="@style/Widget.Fips.Label"
-                            android:text="Links" />
+                            android:text="@string/overview_stat_links" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/Widget.Fips.StatTile">
@@ -136,7 +136,7 @@
                             style="@style/Widget.Fips.StatValue" />
                         <TextView
                             style="@style/Widget.Fips.Label"
-                            android:text="Role" />
+                            android:text="@string/overview_stat_role" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -161,13 +161,13 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Keep the mesh alive in the background"
+                    android:text="@string/overview_battery_title"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textColor="?attr/colorOnTertiaryContainer" />
 
                 <TextView
                     style="@style/Widget.Fips.Summary"
-                    android:text="Android's battery optimisation freezes this app when the screen is off, which drops the mesh until you open it again. Exempting FIPS keeps the node connected."
+                    android:text="@string/overview_battery_text"
                     android:textColor="?attr/colorOnTertiaryContainer" />
 
                 <LinearLayout
@@ -182,7 +182,7 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Not now"
+                        android:text="@string/overview_battery_not_now"
                         android:textColor="?attr/colorOnTertiaryContainer" />
 
                     <com.google.android.material.button.MaterialButton
@@ -190,7 +190,7 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Allow"
+                        android:text="@string/overview_battery_allow"
                         android:textColor="?attr/colorOnTertiaryContainer" />
                 </LinearLayout>
             </LinearLayout>
@@ -225,7 +225,7 @@
 
                         <TextView
                             style="@style/Widget.Fips.CardTitle"
-                            android:text="Mesh apps" />
+                            android:text="@string/title_mesh_apps" />
 
                         <TextView
                             android:id="@+id/mesh_apps_summary"
@@ -257,7 +257,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Select mesh apps" />
+                    android:text="@string/overview_select_mesh_apps" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -283,7 +283,7 @@
 
                     <TextView
                         style="@style/Widget.Fips.CardTitle"
-                        android:text="Internet route" />
+                        android:text="@string/title_internet_route" />
 
                     <TextView
                         android:id="@+id/internet_route_summary"
@@ -322,7 +322,7 @@
 
                     <TextView
                         style="@style/Widget.Fips.CardTitle"
-                        android:text="Mesh names" />
+                        android:text="@string/title_mesh_names" />
 
                     <TextView
                         android:id="@+id/mesh_names_summary"
@@ -359,7 +359,7 @@
                         style="@style/Widget.Fips.CardTitle"
                         android:layout_width="0dp"
                         android:layout_weight="1"
-                        android:text="Nostr relays" />
+                        android:text="@string/title_nostr_relays" />
 
                     <TextView
                         android:id="@+id/relays_count"
@@ -391,7 +391,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Manage relays" />
+                    android:text="@string/overview_manage_relays" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -407,17 +407,17 @@
 
                 <TextView
                     style="@style/Widget.Fips.CardTitle"
-                    android:text="Node identity" />
+                    android:text="@string/identity_title" />
 
                 <TextView
                     style="@style/Widget.Fips.Summary"
-                    android:text="How other nodes find this device. The secret key behind it never leaves the phone unless you back it up." />
+                    android:text="@string/identity_summary" />
 
                 <TextView
                     style="@style/Widget.Fips.Label"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Public key" />
+                    android:text="@string/identity_public_key" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -442,7 +442,7 @@
                         style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:contentDescription="Copy public key"
+                        android:contentDescription="@string/identity_copy_public_key"
                         app:icon="@drawable/ic_copy"
                         app:iconSize="20dp" />
                 </LinearLayout>
@@ -451,7 +451,7 @@
                     style="@style/Widget.Fips.Label"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Mesh address" />
+                    android:text="@string/identity_mesh_address" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -476,7 +476,7 @@
                         style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:contentDescription="Copy mesh address"
+                        android:contentDescription="@string/identity_copy_mesh_address"
                         app:icon="@drawable/ic_copy"
                         app:iconSize="20dp" />
                 </LinearLayout>
@@ -494,7 +494,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:text="Back up" />
+                        android:text="@string/identity_back_up" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/restore_identity"
@@ -503,7 +503,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Restore" />
+                        android:text="@string/identity_restore" />
                 </LinearLayout>
 
                 <!-- Destructive and rare: visually demoted, coloured as such. -->
@@ -513,7 +513,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:text="Regenerate identity"
+                    android:text="@string/identity_regenerate_button"
                     android:textColor="?attr/colorError" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

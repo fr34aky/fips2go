@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Internet route screen (exit nodes, Find exit nodes) and the in-app
+     wallet. An exit node is a node of the mesh that carries the mesh apps'
+     internet traffic out to the internet, like a VPN server. Keep npub,
+     .fips, Nostr, Wi-Fi, IPv4, Cashu, Lightning and sat (satoshi, the unit
+     of bitcoin amounts) as they are. -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <!-- Description of the toolbar's back arrow, read by screen readers -->
+    <string name="exits_back">Back</string>
+    <!-- Title of the Internet route screen -->
+    <string name="exits_title">Internet route</string>
+    <!-- Explanation at the top of the Internet route screen -->
+    <string name="exits_summary">Where your mesh apps\' internet traffic leaves. Through an exit node it is carried over the mesh to that node, which sends it on like a VPN would. Mesh addresses and .fips names always stay on the mesh.</string>
+    <!-- Warning box below the explanation. "Public domain names over fips" is the name of a setting: fips is the mesh network's name. -->
+    <string name="exits_warning">An exit\'s operator can see all internet traffic you send through it, and websites see the exit\'s address instead of yours. Only use exits you trust. If the exit cannot be reached, internet traffic is blocked — it never falls back to the phone. Only IPv4 goes through an exit. Public domain names over fips that this phone has already verified keep working; new ones are not looked up while an exit is selected.</string>
+    <!-- Section header above the list of choices: this phone's connection, or one of the exit nodes -->
+    <string name="exits_header_route">Route internet traffic through</string>
+    <!-- First choice in the list: the phone's own internet connection (title) -->
+    <string name="exits_route_phone">This phone\'s connection</string>
+    <!-- Line under "This phone's connection" in the list -->
+    <string name="exits_route_phone_detail">Mesh apps go online like any other app</string>
+    <!-- Description of the remove (X) button of an exit in the list, read by screen readers. %1$s: the exit's name -->
+    <string name="exits_remove_named">Remove %1$s</string>
+    <!-- Button: opens the purchase screen of the exit node that is selected -->
+    <string name="exits_buy_selected">Buy access at the selected exit</string>
+    <!-- Button: opens this app's own wallet -->
+    <string name="exits_wallet">This app\'s wallet</string>
+    <!-- Shown while the VPN is connected and the choice of route was changed -->
+    <string name="exits_apply_hint">Connected — the change applies when you leave this screen, without dropping the mesh.</string>
+
+    <!-- Section header: a form to add an exit node by its npub (its public key) -->
+    <string name="exits_header_add">Add an exit node</string>
+    <!-- Hint of the field for the exit's name -->
+    <string name="exits_name_hint">Name (optional)</string>
+    <!-- Button beside the npub field: adds the exit node to the list -->
+    <string name="exits_add">Add</string>
+    <!-- Error under the npub field: it is empty -->
+    <string name="exits_error_empty">Enter the exit node\'s npub</string>
+    <!-- Error under the npub field: what was typed is not a public key -->
+    <string name="exits_error_not_npub">Not an npub</string>
+    <!-- Error under the npub field: the npub typed is this phone's own -->
+    <string name="exits_error_own">That is this phone</string>
+    <!-- Error under the npub field: that exit is in the list already -->
+    <string name="exits_error_known">Already in the list</string>
+    <!-- Error under the npub field: the list is full. %d: the most exit nodes the list can hold -->
+    <plurals name="exits_error_full">
+        <item quantity="one">At most %d exit node</item>
+        <item quantity="other">At most %d exit nodes</item>
+    </plurals>
+
+    <!-- Section header: searching for exit nodes that announce themselves -->
+    <string name="exits_header_find">Find exit nodes</string>
+    <!-- Explanation under "Find exit nodes". Relays are Nostr servers. -->
+    <string name="exits_find_summary">Exits can announce themselves on Nostr, and on the Wi-Fi they are on. Searching asks the mesh relays from Settings and, while you are online, the public relays, and listens on this Wi-Fi — which all then know this phone looked for an exit. What an exit says about itself is its operator\'s word; adding one does not select it.</string>
+    <!-- Hint of the field that limits the search to one country: a two-letter country code (ISO 3166-1), here Germany's -->
+    <string name="exits_country_hint">Country, e.g. DE (optional)</string>
+    <!-- Button: starts the search -->
+    <string name="exits_search">Search</string>
+    <!-- Error under the country field: it takes a two-letter code -->
+    <string name="exits_country_two_letters">Two letters, e.g. DE</string>
+    <!-- Error under the country field: two letters that are not a country's code. The United Kingdom's code is GB, not UK. -->
+    <string name="exits_country_unknown">No country has that code (the UK is GB)</string>
+    <!-- Shown when Search is tapped while the VPN is not connected -->
+    <string name="exits_connect_first">Connect to the mesh first: the search runs through the node.</string>
+    <!-- Shown while the search runs -->
+    <string name="exits_searching">Searching…</string>
+    <!-- %1$s: why the search failed, in English -->
+    <string name="exits_search_failed">Search failed: %1$s</string>
+    <!-- Result of a search that could ask nobody. "Settings → Mesh relays for finding exits" names a setting: use its translation from the Settings screen. -->
+    <string name="exits_no_relay">No relay to ask, and no exit announced on this network. This phone has no internet right now and no mesh relay is set: add one under Settings → Mesh relays for finding exits.</string>
+    <!-- Result of a search that found nothing. %1$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
+    <string name="exits_found_none">No exit is advertising on the %1$s asked, or on this network.</string>
+    <!-- Result of a search in one country that found nothing. %1$s: the country, e.g. "Germany (DE)"; %2$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
+    <string name="exits_found_none_in">No exit is advertising in %1$s on the %2$s asked, or on this network.</string>
+    <!-- Result of a search. %1$d: the number of exit nodes found -->
+    <plurals name="exits_found">
+        <item quantity="one">%1$d found.</item>
+        <item quantity="other">%1$d found.</item>
+    </plurals>
+    <!-- Result of a search. %1$d: the number of exit nodes found; %2$d: how many of them were announced on the Wi-Fi the phone is on -->
+    <plurals name="exits_found_here">
+        <item quantity="one">%1$d found, %2$d announced on this network.</item>
+        <item quantity="other">%1$d found, %2$d announced on this network.</item>
+    </plurals>
+    <!-- Result of a search. %1$d: the number of exit nodes found; %2$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
+    <plurals name="exits_found_relays">
+        <item quantity="one">%1$d found on the %2$s asked.</item>
+        <item quantity="other">%1$d found on the %2$s asked.</item>
+    </plurals>
+    <!-- Result of a search. %1$d: the number of exit nodes found; %2$s: the relays asked, e.g. "2 mesh relays and 3 public relays"; %3$d: how many of the exits were announced on the Wi-Fi the phone is on -->
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">%1$d found on the %2$s asked, %3$d announced on this network.</item>
+        <item quantity="other">%1$d found on the %2$s asked, %3$d announced on this network.</item>
+    </plurals>
+    <!-- Result of a search in one country. %1$d: the number of exit nodes found; %2$s: the country, e.g. "Germany (DE)" -->
+    <plurals name="exits_found_in">
+        <item quantity="one">%1$d found in %2$s.</item>
+        <item quantity="other">%1$d found in %2$s.</item>
+    </plurals>
+    <!-- Result of a search in one country. %1$d: the number of exit nodes found; %2$s: the country, e.g. "Germany (DE)"; %3$d: how many of the exits were announced on the Wi-Fi the phone is on -->
+    <plurals name="exits_found_in_here">
+        <item quantity="one">%1$d found in %2$s, %3$d announced on this network.</item>
+        <item quantity="other">%1$d found in %2$s, %3$d announced on this network.</item>
+    </plurals>
+    <!-- Result of a search in one country. %1$d: the number of exit nodes found; %2$s: the country, e.g. "Germany (DE)"; %3$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">%1$d found in %2$s on the %3$s asked.</item>
+        <item quantity="other">%1$d found in %2$s on the %3$s asked.</item>
+    </plurals>
+    <!-- Result of a search in one country. %1$d: the number of exit nodes found; %2$s: the country, e.g. "Germany (DE)"; %3$s: the relays asked, e.g. "2 mesh relays and 3 public relays"; %4$d: how many of the exits were announced on the Wi-Fi the phone is on -->
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">%1$d found in %2$s on the %3$s asked, %4$d announced on this network.</item>
+        <item quantity="other">%1$d found in %2$s on the %3$s asked, %4$d announced on this network.</item>
+    </plurals>
+    <!-- Part of a search result: relays (Nostr servers) reached over the mesh. %d: how many -->
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d mesh relay</item>
+        <item quantity="other">%d mesh relays</item>
+    </plurals>
+    <!-- Part of a search result: relays (Nostr servers) on the internet. %d: how many -->
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d public relay</item>
+        <item quantity="other">%d public relays</item>
+    </plurals>
+    <!-- Part of a search result: both kinds of relay asked. %1$s: e.g. "2 mesh relays"; %2$s: e.g. "3 public relays" -->
+    <string name="exits_relays_and">%1$s and %2$s</string>
+    <!-- A country in a search result. %1$s: the country's name; %2$s: its two-letter code, e.g. "Germany (DE)" -->
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <!-- A found exit that says anyone may use it -->
+    <string name="exits_access_open">Says it is open to anyone</string>
+    <!-- A found exit that sells access. "Buy" is the button beside it. -->
+    <string name="exits_access_paid">Paid: Buy shows its packages and how to pay for one, or a package\'s owner can add this phone\'s npub to theirs</string>
+    <!-- A found exit that serves only the npubs its operator listed -->
+    <string name="exits_access_allow_list">Allow-list: its operator has to add this phone\'s npub</string>
+    <!-- One item of the line about a found exit (items are joined with " · "): the exit was announced on the Wi-Fi the phone is on -->
+    <string name="exits_announced_here">Announced on this network</string>
+    <!-- One item of the line about a found exit: where it says it is. %1$s: the country, e.g. "Germany (DE)" -->
+    <string name="exits_says_in_country">Says it is in %1$s</string>
+    <!-- One item of the line about a paid exit: its price per gigabyte. %1$s: the amount in sat, which may have a fraction, e.g. "1.5" -->
+    <string name="exits_price_per_gb">%1$s sat per GB</string>
+    <!-- One item of the line about a paid exit, in lower case: its cheapest package. %1$d: its price in sat; %2$s: how much traffic it covers, e.g. "10 GB"; %3$d: for how many days -->
+    <plurals name="exits_packages_from">
+        <item quantity="one">packages from %1$d sat (%2$s, %3$d day)</item>
+        <item quantity="other">packages from %1$d sat (%2$s, %3$d days)</item>
+    </plurals>
+    <!-- Button beside a found exit: adds it to the list of exits above (does not select it) -->
+    <string name="exits_found_add">Add</string>
+    <!-- The same button, disabled, once that exit is in the list -->
+    <string name="exits_found_added">Added</string>
+    <!-- Description of that button, read by screen readers. %1$s: the exit's name or npub -->
+    <string name="exits_add_named">Add %1$s</string>
+    <!-- Button beside a paid exit: opens its purchase screen -->
+    <string name="exits_found_buy">Buy</string>
+    <!-- Description of that button, read by screen readers. %1$s: the exit's name or npub -->
+    <string name="exits_buy_at">Buy access at %1$s</string>
+
+    <!-- Section header: this phone's own public key -->
+    <string name="exits_header_this_phone">This phone</string>
+    <!-- Above this phone's npub -->
+    <string name="exits_own_npub_summary">An exit that is not open only carries traffic for npubs its operator has allowed. Send them this one:</string>
+    <!-- Button: copies this phone's npub -->
+    <string name="exits_copy">Copy</string>
+    <!-- Confirmation after copying this phone's npub -->
+    <string name="exits_npub_copied">Public key copied</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) =====
+         A Cashu wallet of the app's own, to pay paid exits with. Its money
+         is "twelve words" (a recovery phrase); a mint is a Cashu server; a
+         token is money in the form of text, to paste into another wallet. -->
+
+    <!-- Description of the toolbar's back arrow, read by screen readers -->
+    <string name="wallet_back">Back</string>
+    <!-- Title of the wallet screen -->
+    <string name="wallet_title">Wallet</string>
+
+    <!-- Shown when there is no wallet yet. %1$d: the most it can hold, in sat -->
+    <string name="wallet_intro">This app can hold a little money in a Cashu wallet of its own, to pay paid exits with: at most %1$d sat. It is filled from another wallet, by Lightning, and what it holds goes back out as a token. Its money is twelve words, which you write down: they are not this phone\'s fips identity, and any Cashu wallet that restores from words finds the money again with them.</string>
+    <!-- Button: makes a new wallet -->
+    <string name="wallet_make">Make a wallet</string>
+    <!-- Button: makes the wallet from twelve words written down before -->
+    <string name="wallet_restore_from_words">Restore from words</string>
+    <!-- Shown when the wallet's words can no longer be decrypted on this phone -->
+    <string name="wallet_unreadable">This phone has a wallet, but its words cannot be read here any more (the key that sealed them is gone). Its money is not lost while you have the words: enter them, then restore at the mints it was at.</string>
+    <!-- Button: type in the wallet's twelve words -->
+    <string name="wallet_enter_words">Enter its words</string>
+    <!-- Button: makes a new wallet in place of the old one -->
+    <string name="wallet_start_new">Start a new wallet</string>
+    <!-- %1$s: the technical reason, in English -->
+    <string name="wallet_failed">The wallet\'s words could not be read just now (%1$s). They are not lost: try again.</string>
+    <!-- Button -->
+    <string name="wallet_try_again">Try again</string>
+    <!-- Shown while the wallet's balance is asked for -->
+    <string name="wallet_asking">Asking the wallet and its mints…</string>
+    <!-- %1$s: why, in English -->
+    <string name="wallet_read_error">The wallet could not be read: %1$s</string>
+
+    <!-- Section header: what the wallet holds -->
+    <string name="wallet_holds">Holds</string>
+    <!-- First line under "Holds". %1$d: what it holds, in sat; %2$d: the most it can hold, in sat -->
+    <string name="wallet_total">%1$d sat, of at most %2$d.</string>
+    <!-- A line under "Holds", one per mint. %1$d: the amount in sat; %2$s: the mint's address -->
+    <string name="wallet_at_mint">%1$d sat at %2$s</string>
+    <!-- A line under "Holds" -->
+    <string name="wallet_no_mint_yet">It has been at no mint yet: a top-up names one.</string>
+    <!-- A line under "Holds". %1$d: the amount in sat -->
+    <string name="wallet_minted">%1$d sat of a top-up paid before were minted just now.</string>
+    <!-- A line under "Holds". A keyset is a set of a mint's keys. %1$d: the amount in sat -->
+    <string name="wallet_unlisted">%1$d sat are of keysets their mint no longer lists: they are no use there, and are kept aside, not spent.</string>
+    <!-- A line under "Holds", one per mint that did not answer. %1$s: the mint's address -->
+    <string name="wallet_unheard">Not heard just now: %1$s.</string>
+    <!-- Button: fill the wallet, by a Lightning invoice -->
+    <string name="wallet_top_up">Top up</string>
+    <!-- Button: take in a token from another wallet -->
+    <string name="wallet_receive_token">Receive a token</string>
+    <!-- Button: make a token of some of the wallet's money -->
+    <string name="wallet_send_token">Send as a token</string>
+    <!-- Button: find the wallet's money at a mint from its words -->
+    <string name="wallet_restore_at_mint">Restore at a mint</string>
+
+    <!-- Section header: a top-up whose invoice is not paid yet -->
+    <string name="wallet_top_up_under_way">Top-up under way</string>
+    <!-- %1$d: the amount in sat; %2$s: the time by which to pay; %3$s: the mint's address -->
+    <string name="wallet_pay_invoice_by">Pay this invoice of %1$d sat from a Lightning wallet, by %2$s. The mint %3$s makes it into money here. Waiting for the payment…</string>
+    <!-- %1$d: the amount in sat; %2$s: the mint's address -->
+    <string name="wallet_pay_invoice">Pay this invoice of %1$d sat from a Lightning wallet. The mint %2$s makes it into money here. Waiting for the payment…</string>
+    <!-- Description of the QR code image, read by screen readers -->
+    <string name="wallet_qr_description">QR code of the invoice</string>
+    <!-- Button: opens the invoice in a Lightning wallet app -->
+    <string name="wallet_open_in_wallet">Open in a wallet</string>
+    <!-- Message when no app on the phone opens the invoice -->
+    <string name="wallet_no_wallet_app">No wallet on this phone opens it: copy it instead</string>
+    <!-- Button: copies the invoice -->
+    <string name="wallet_copy">Copy</string>
+    <!-- Name of the copied invoice on the clipboard -->
+    <string name="wallet_clip_invoice">invoice</string>
+    <!-- Confirmation after copying the invoice -->
+    <string name="wallet_copied">Copied</string>
+    <!-- Button: stop waiting for the invoice to be paid -->
+    <string name="wallet_forget_it">Forget it</string>
+    <!-- Dialog title -->
+    <string name="wallet_forget_title">Stop waiting for it?</string>
+    <!-- Dialog message. The cap is the most the wallet can hold. -->
+    <string name="wallet_forget_message">It counts under the wallet\'s cap no more. Paid even so, it is not lost: the wallet mints what was paid whenever it is opened, up to a day after the invoice ends.</string>
+    <!-- Dialog button -->
+    <string name="wallet_stop_waiting">Stop waiting</string>
+    <!-- %1$s: why, in English -->
+    <string name="wallet_forget_not_heard">The mint was not heard (%1$s): it is still waited for.</string>
+    <!-- Shown when the invoice to forget was paid in the meantime -->
+    <string name="wallet_forget_paid_already">It was paid already: it is made into money here.</string>
+    <!-- Shown on the top-up while the mint does not answer. %1$s: why, in English -->
+    <string name="wallet_mint_not_heard_retry">The mint was not heard (%1$s); asked again.</string>
+    <!-- %1$d: the amount in sat -->
+    <string name="wallet_topped_up">Topped up: %1$d sat.</string>
+    <!-- %1$d: the amount in sat -->
+    <string name="wallet_issued_before">The mint says it was paid and made into money here before: %1$d sat. If the wallet does not show it, restore at the mint.</string>
+    <!-- Shown when the invoice's time ran out -->
+    <string name="wallet_invoice_ended">The invoice ended unpaid, by this phone\'s clock. Paid even so, it is minted when the wallet is next opened.</string>
+
+    <!-- Section header: tokens made by the wallet that nobody is known to have redeemed yet -->
+    <string name="wallet_given_out">Given out, not known to be redeemed</string>
+    <!-- Explanation under that header -->
+    <string name="wallet_given_out_explained">A token is the wallet\'s money until whoever it is for redeems it. One whose purchase was not known to arrive can be sent again from the exit\'s screen (the same token is the same purchase), or taken back here while nobody redeemed it.</string>
+    <!-- A token given out, to take to another wallet. %1$d: its amount in sat; %2$s: its mint's address; %3$s: when it was made -->
+    <string name="wallet_out_elsewhere">%1$d sat at %2$s, for you to take elsewhere, since %3$s</string>
+    <!-- A token given out to an exit, to pay as it goes. %1$d: its amount in sat; %2$s: its mint's address; %3$s: the start of the exit's npub, e.g. "npub1abcdefghijk…"; %4$s: when it was made -->
+    <string name="wallet_out_channel">%1$d sat at %2$s, for a channel at %3$s, since %4$s</string>
+    <!-- A token given out to buy a package at an exit. %1$d: its amount in sat; %2$s: its mint's address; %3$s: the package's name; %4$s: the start of the exit's npub, e.g. "npub1abcdefghijk…"; %5$s: when it was made -->
+    <string name="wallet_out_package">%1$d sat at %2$s, for package %3$s at %4$s, since %5$s</string>
+    <!-- Button: copies the token -->
+    <string name="wallet_copy_it">Copy it</string>
+    <!-- Name of the copied token on the clipboard -->
+    <string name="wallet_clip_token">Cashu token</string>
+    <!-- Button: asks the mint whether the token was redeemed -->
+    <string name="wallet_redeemed_q">Redeemed?</string>
+    <string name="wallet_redeemed">It was redeemed: it is struck off.</string>
+    <string name="wallet_gone">Nothing of it is out any more (redeemed, or taken back): struck off.</string>
+    <string name="wallet_under_way">The wallet is still at work on it: ask again in a moment.</string>
+    <string name="wallet_not_redeemed">Not redeemed yet.</string>
+    <!-- Button, and the button of the dialog it opens: puts the token's money back in the wallet -->
+    <string name="wallet_take_back">Take back</string>
+    <!-- Dialog title -->
+    <string name="wallet_take_back_title">Take the token back?</string>
+    <!-- Dialog message -->
+    <string name="wallet_take_back_message">Whoever has it can redeem it no more, once it is back. If it bought a package that was not known to have arrived, that package is not paid then.</string>
+    <string name="wallet_taking_back">Taking it back…</string>
+    <!-- %1$d: the amount in sat -->
+    <string name="wallet_taken_back">%1$d sat back in the wallet, after the mint\'s fee.</string>
+    <!-- Dialog button -->
+    <string name="wallet_cancel">Cancel</string>
+
+    <!-- Section header: the wallet's twelve words -->
+    <string name="wallet_its_words">Its words</string>
+    <string name="wallet_words_explained">Twelve words are this wallet\'s money: whoever has them has it. Write them down, away from this phone.</string>
+    <!-- Button: shows the twelve words -->
+    <string name="wallet_show_words">Show its words</string>
+    <!-- Dialog title, over the words of a wallet just made -->
+    <string name="wallet_write_down_title">Write these words down</string>
+    <!-- Dialog title, over the words; also over the field to type them in -->
+    <string name="wallet_words_title">The wallet\'s words</string>
+    <!-- Dialog message, over a wallet just made. %1$s: the twelve words, numbered, one per line -->
+    <string name="wallet_made_message">The wallet is made. These twelve words are its money: with them, it can be restored on another phone, or in another Cashu wallet. Without them, a lost phone is lost money.\n\n%1$s</string>
+    <!-- Dialog button, under the words -->
+    <string name="wallet_wrote_them_down">I wrote them down</string>
+    <!-- Hint of the field for the twelve words -->
+    <string name="wallet_words_hint">twelve words</string>
+    <!-- Dialog message, over the field for the words -->
+    <string name="wallet_words_message">Then restore at each mint the wallet was at: the words find what it had there.</string>
+    <!-- Dialog button -->
+    <string name="wallet_use_them">Use them</string>
+    <string name="wallet_words_kept">The words are kept. Restore at a mint to find its money.</string>
+    <!-- Dialog title -->
+    <string name="wallet_start_over_title">Start a new wallet?</string>
+    <!-- Dialog message -->
+    <string name="wallet_start_over_message">The old wallet\'s money can then be had only with its words, in another wallet or here. Without them, it is lost.</string>
+    <!-- Dialog button -->
+    <string name="wallet_start_new_one">Start a new one</string>
+
+    <!-- Hint of an amount field: the amount is in sat -->
+    <string name="wallet_sat_hint">sat</string>
+    <!-- Dialog title -->
+    <string name="wallet_top_up_title">Top up</string>
+    <!-- Dialog message -->
+    <string name="wallet_top_up_message">An invoice from the mint, to pay from another Lightning wallet. Take a mint the exits you use take.</string>
+    <!-- Dialog button -->
+    <string name="wallet_ask_invoice">Ask for an invoice</string>
+    <string name="wallet_asking_invoice">Asking the mint for an invoice…</string>
+    <!-- Dialog title -->
+    <string name="wallet_receive_title">Receive a token</string>
+    <!-- Dialog message -->
+    <string name="wallet_receive_message">Paste a token from another wallet. Its mint becomes one of this wallet\'s.</string>
+    <!-- Dialog button -->
+    <string name="wallet_receive">Receive</string>
+    <string name="wallet_receiving">Receiving…</string>
+    <!-- %1$d: the amount in sat; %2$s: the mint's address -->
+    <string name="wallet_received">%1$d sat received at %2$s.</string>
+    <!-- Dialog title -->
+    <string name="wallet_send_title">Send as a token</string>
+    <!-- Dialog message -->
+    <string name="wallet_send_message">A token to paste into another wallet: it is money, until that wallet redeems it. Until then it can be taken back here.</string>
+    <!-- Dialog button -->
+    <string name="wallet_make_it">Make it</string>
+    <!-- %1$d: the amount in sat -->
+    <string name="wallet_sent_copied">A token of %1$d sat is copied: paste it into the other wallet.</string>
+    <!-- Dialog title -->
+    <string name="wallet_restore_title">Restore at a mint</string>
+    <!-- Dialog message -->
+    <string name="wallet_restore_message">Find, from the words, what this wallet has at a mint: after the words were entered on a new phone.</string>
+    <!-- Dialog button -->
+    <string name="wallet_restore">Restore</string>
+    <string name="wallet_restoring">Asking the mint; this can take a while…</string>
+    <!-- %1$d: the amount found, in sat; %2$d: the amount spent before, in sat; %3$d: the amount still being spent, in sat -->
+    <string name="wallet_restored">Found %1$d sat at the mint; %2$d spent before, %3$d under way.</string>
+</resources>

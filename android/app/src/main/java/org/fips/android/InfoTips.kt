@@ -87,7 +87,7 @@ object InfoTips {
     private fun onField(field: TextInputLayout, info: TextView) {
         field.endIconMode = TextInputLayout.END_ICON_CUSTOM
         field.setEndIconDrawable(R.drawable.ic_info)
-        field.endIconContentDescription = "About ${field.hint}"
+        field.endIconContentDescription = field.context.getString(R.string.info_about, field.hint)
         field.setEndIconOnClickListener { show(it, info.text) }
         // An error icon would take the end icon's place, and an error is
         // when the explanation is wanted most.
@@ -131,7 +131,7 @@ object InfoTips {
                 ctx.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)
                 ctx.getDrawable(it.resourceId)
             }
-            contentDescription = "About $label"
+            contentDescription = ctx.getString(R.string.info_about, label)
             setOnClickListener { show(it, info.text) }
         }
 

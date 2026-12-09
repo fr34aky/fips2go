@@ -36,7 +36,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:text="● connected"
+        android:text="@string/diag_lan_connected"
         android:textColor="@color/status_ok"
         android:textSize="12sp"
         android:visibility="gone" />
@@ -49,5 +49,5 @@
         android:layout_marginStart="8dp"
         android:minHeight="0dp"
         android:paddingVertical="4dp"
-        android:text="Connect" />
+        android:text="@string/diag_lan_connect" />
 </LinearLayout>

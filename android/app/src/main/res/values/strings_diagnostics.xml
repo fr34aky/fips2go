@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Diagnostics tab, the in-app updater and Share app.
+     Keep as they are: npub (a Nostr public key), fips, fips2go, FIPS, FMP,
+     FSP, mDNS, Nostr, GitHub, APK, SHA-256, VPN, Quick Share, Bluetooth,
+     Play Protect. "v" before a version number stands for "version". -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <!-- Card title -->
+    <string name="diag_probe_title">Resolve / ping an npub</string>
+    <string name="diag_probe_summary">Turn an npub into its mesh address, or ask the running node whether it has a link or a route to it.</string>
+    <!-- Hint of the text field. "npub1…" is how every npub starts; a mesh name is a name from the app's own address book (Mesh names). -->
+    <string name="diag_probe_hint">npub1… or a mesh name</string>
+    <!-- Button: turn the npub into its address -->
+    <string name="diag_resolve">Resolve</string>
+    <!-- Button -->
+    <string name="diag_check_reachability">Check reachability</string>
+    <!-- Result of Resolve, in a monospace box. "addr" is short for address. Keep the two spaces after each colon: they line the values up.
+         %1$s: the npub; %2$s: its mesh IPv6 address -->
+    <string name="diag_probe_resolved">"npub:  %1$s\naddr:  %2$s"</string>
+    <!-- Result of Check reachability, in a monospace box; same layout as diag_probe_resolved.
+         %1$s: the mesh IPv6 address -->
+    <string name="diag_probe_not_running">"addr:  %1$s\n(node not running — connect first)"</string>
+    <!-- Result of Check reachability. %1$s: the mesh IPv6 address -->
+    <string name="diag_probe_known">"addr:  %1$s\n✓ known to the node (active link or cached route)"</string>
+    <!-- Result of Check reachability. %1$s: the mesh IPv6 address -->
+    <string name="diag_probe_unknown">"addr:  %1$s\n• not currently known (no active link / cached route)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <!-- Card title -->
+    <string name="diag_sessions_title">Sessions</string>
+    <!-- FMP and FSP are names of fips protocol layers. ▲ and ▼ are the marks used in the list below. -->
+    <string name="diag_sessions_summary">Direct links to peers (FMP) and end-to-end encrypted sessions (FSP). ▲ parent · ▼ child.</string>
+    <!-- Shown in place of the session list, and of the nearby-peer list -->
+    <string name="diag_node_not_running">(node not running)</string>
+    <!-- %1$s: the error, in English -->
+    <string name="diag_sessions_unavailable">(sessions unavailable: %1$s)</string>
+    <!-- Heading in the session list. %1$d: how many peers -->
+    <string name="diag_fmp_peers_heading">FMP peers (%1$d) — routing layer</string>
+    <!-- Heading in the session list. %1$d: how many sessions -->
+    <string name="diag_fsp_sessions_heading">FSP sessions (%1$d) — end-to-end</string>
+    <!-- In the session list, under a heading with no entries -->
+    <string name="diag_none">(none)</string>
+    <!-- How long ago a peer or session was last active, at the end of its line; "s" = seconds. %1$d: seconds -->
+    <string name="diag_age_seconds">%1$ds ago</string>
+    <!-- Same, "m" = minutes. %1$d: minutes -->
+    <string name="diag_age_minutes">%1$dm ago</string>
+    <!-- Traffic of a session: sent (↑) and received (↓); "p" = packets.
+         %1$s: bytes sent (e.g. 1.2KB); %2$d: packets sent; %3$s: bytes received; %4$d: packets received -->
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <!-- An amount of data in megabytes. %1$.1f: the number -->
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <!-- An amount of data in kilobytes. %1$.1f: the number -->
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <!-- An amount of data in bytes. %1$d: the number -->
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <!-- Card title -->
+    <string name="diag_nearby_title">Nearby (mDNS)</string>
+    <!-- FIPS Hotspot is the name of a feature. %1$s: the phone's address on it and the network's name, e.g. "10.42.0.7 on !FIPS" -->
+    <string name="diag_hotspot_connected">FIPS Hotspot: connected (%1$s)</string>
+    <!-- "!FIPS" is the Wi-Fi network's name: keep it. -->
+    <string name="diag_hotspot_waiting">FIPS Hotspot: waiting for \"!FIPS\" to come in range</string>
+    <!-- "LAN discovery (mDNS)" is the name of a switch in Settings: use the same words as there. -->
+    <string name="diag_lan_off">LAN discovery is off — enable \"LAN discovery (mDNS)\" in Settings and reconnect.</string>
+    <string name="diag_lan_nothing_yet">Nothing discovered yet — fips peers on this Wi-Fi appear here (can take a minute or two).</string>
+    <!-- Line under a nearby peer. %1$s: its network address -->
+    <string name="diag_lan_seen_just_now">%1$s · seen just now</string>
+    <!-- Line under a nearby peer; "s" = seconds. %1$s: its network address; %2$d: seconds -->
+    <string name="diag_lan_seen_seconds">%1$s · seen %2$ds ago</string>
+    <!-- Line under a nearby peer; "m" = minutes. %1$s: its network address; %2$d: minutes -->
+    <string name="diag_lan_seen_minutes">%1$s · seen %2$dm ago</string>
+    <!-- Beside a nearby peer the node has a link to -->
+    <string name="diag_lan_connected">● connected</string>
+    <!-- Button beside a nearby peer the node has no link to -->
+    <string name="diag_lan_connect">Connect</string>
+    <!-- Confirmation: a peer's npub was copied to the clipboard -->
+    <string name="diag_npub_copied">npub copied</string>
+    <!-- %1$s: a shortened npub -->
+    <string name="diag_connecting_to">Connecting to %1$s…</string>
+    <string name="diag_connect_no_engine">Connect failed (engine not responding)</string>
+    <!-- "Sessions" is the card above, diag_sessions_title. -->
+    <string name="diag_handshake_initiated">Handshake initiated — watch Sessions above</string>
+    <!-- %1$s: why, in English, or diag_unknown_error -->
+    <string name="diag_connect_failed">Connect failed: %1$s</string>
+    <!-- Reason in diag_connect_failed when the node gave none -->
+    <string name="diag_unknown_error">unknown error</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <!-- Card title -->
+    <string name="diag_logs_title">Logs</string>
+    <!-- Button: show the log full screen -->
+    <string name="diag_logs_expand">Expand</string>
+    <!-- Button: copy the log to the clipboard -->
+    <string name="diag_copy">Copy</string>
+    <!-- Button: reload the log -->
+    <string name="diag_logs_refresh">Refresh</string>
+    <!-- Label of the log copied to the clipboard -->
+    <string name="diag_logs_clip_label">fips logs</string>
+    <!-- Confirmation -->
+    <string name="diag_logs_copied">Logs copied</string>
+    <!-- Title of the full-screen log -->
+    <string name="diag_log_dialog_title">Node log</string>
+    <!-- Button -->
+    <string name="diag_close">Close</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <!-- The app's version. %1$s: version name (e.g. 0.18.0); %2$s: build number; %3$s: the phone's processor type (e.g. arm64-v8a) -->
+    <string name="diag_app_version">fips2go %1$s (build %2$s, %3$s)</string>
+    <!-- Button -->
+    <string name="diag_check_for_updates">Check for updates</string>
+    <!-- Button: send this app to another phone -->
+    <string name="diag_share_app">Share app</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Checking for updates…</string>
+    <!-- %1$s: this app's version (e.g. 0.18.0) -->
+    <string name="update_up_to_date">Up to date (v%1$s)</string>
+    <!-- %1$s: why, mostly in English -->
+    <string name="update_check_failed">Update check failed: %1$s</string>
+
+    <!-- Update offer -->
+
+    <!-- Dialog title. %1$s: the new version (e.g. 0.19.0) -->
+    <string name="update_available_title">Update available: v%1$s</string>
+    <!-- In the update offer, after the release notes -->
+    <string name="update_checked_nostr">The download is checked against the checksum the publisher signed on Nostr, and against this app\'s signing key.</string>
+    <!-- In the update offer, after the release notes -->
+    <string name="update_checked_github">The download is checked against the release checksum on GitHub, and against this app\'s signing key.</string>
+    <!-- In the update offer. MB = megabytes. %1$d: the download's size -->
+    <string name="update_size">Download: %1$d MB.</string>
+    <!-- In the update offer, when the download is the APK for all processor types. MB = megabytes. %1$d: the download's size -->
+    <string name="update_size_universal">Download: %1$d MB, the APK for every kind of phone (no smaller one is announced for this one).</string>
+    <!-- Last sentence of the update offer -->
+    <string name="update_install_note">Installing keeps your identity and settings, but the VPN must be disconnected first.</string>
+    <!-- Button -->
+    <string name="update_download_install">Download &amp; install</string>
+    <!-- Button: postpone the update -->
+    <string name="update_later">Later</string>
+    <!-- %1$s: the version being downloaded -->
+    <string name="update_downloading">Downloading v%1$s…</string>
+    <!-- %1$s: the version being downloaded; %2$s: the mirror, a shortened npub -->
+    <string name="update_downloading_mirror">Downloading v%1$s over the mesh from %2$s…</string>
+    <!-- %1$s: why (one of the update_error_* texts, or in English) -->
+    <string name="update_failed">Update failed: %1$s</string>
+    <!-- Dialog title -->
+    <string name="update_disconnect_first_title">Disconnect first</string>
+    <!-- %1$s: the version downloaded -->
+    <string name="update_disconnect_first_message">v%1$s is downloaded and verified. The VPN must be down while the app is replaced: disconnect now and install, or later check for updates again once disconnected (the download is kept).</string>
+    <!-- Button -->
+    <string name="update_disconnect_install">Disconnect and install</string>
+    <!-- %1$s: the version to install -->
+    <string name="update_disconnecting">Disconnecting to install v%1$s…</string>
+    <!-- %1$s: the version to install -->
+    <string name="update_still_connected">Still connected — check for updates again once disconnected to install v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <!-- %1$s: the version name found -->
+    <string name="update_error_odd_version">odd version name %1$s</string>
+    <!-- ".sha256" is the name of a file kind; keep it. %1$s: the version -->
+    <string name="update_error_no_sha256">release v%1$s has no .sha256 for this device — refusing to install an unverified APK</string>
+    <!-- %1$s: the version -->
+    <string name="update_error_malformed_checksum">release v%1$s has a malformed checksum</string>
+    <!-- %1$s: the version -->
+    <string name="update_error_no_download">release v%1$s names no download</string>
+    <!-- %1$s: the server or mirror the file came from -->
+    <string name="update_error_checksum_mismatch">checksum mismatch from %1$s — refusing to install</string>
+    <!-- %1$s: why the download failed -->
+    <string name="update_error_connect_for_mirror">%1$s (connect to fetch it from a mirror on the mesh)</string>
+    <!-- %1$s: the mirror, a shortened npub; %2$s: its error, in English -->
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <!-- An HTTP error. %1$s: the HTTP status code (e.g. 404); %2$s: the server or address -->
+    <string name="update_error_http">HTTP %1$s from %2$s</string>
+    <!-- The download has the wrong size. English keeps "bytes" in both forms, as it always did.
+         %1$s: the server; %2$d: bytes it sent; %3$d: bytes expected -->
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">%1$s sent %2$d bytes, not %3$d</item>
+        <item quantity="other">%1$s sent %2$d bytes, not %3$d</item>
+    </plurals>
+    <!-- The download is larger than allowed. English keeps "bytes" in both forms, as it always did.
+         %1$s: the server; %2$d: the most bytes allowed -->
+    <plurals name="update_error_too_large">
+        <item quantity="one">%1$s sent more than %2$d bytes</item>
+        <item quantity="other">%1$s sent more than %2$d bytes</item>
+    </plurals>
+    <string name="update_error_not_apk">the download is not an APK</string>
+    <!-- %1$s: the other app's package name (e.g. com.example.app) -->
+    <string name="update_error_other_app">the download is another app (%1$s)</string>
+    <!-- A version code is the app's internal build number. %1$s: the download's; %2$s: the one announced -->
+    <string name="update_error_version_code">the download is version code %1$s, announced as %2$s</string>
+    <string name="update_error_not_newer">the download is not newer than this app</string>
+    <string name="update_error_other_key">the download is signed with another key than this app, so it would not install over it</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <!-- Dialog title, and title of the system's share sheet -->
+    <string name="share_title">Share fips2go</string>
+    <!-- Start of the dialog's text. %1$s: the file's name (keep as is); %2$d: its size in megabytes (MB); %3$s: one of share_runs_* -->
+    <string name="share_message_intro">Sends this app to another phone as the file %1$s (%2$d MB). Quick Share and Bluetooth need no internet. %3$s</string>
+    <!-- The app file runs on all processor types -->
+    <string name="share_runs_everywhere">It runs on every kind of phone.</string>
+    <!-- arm64-v8a is a processor type; keep it. -->
+    <string name="share_runs_arm64">It is the build for arm64-v8a phones, which nearly every phone of recent years is, and will not install on others.</string>
+    <!-- %1$s: a processor type, e.g. x86_64 -->
+    <string name="share_runs_on_abi">It is the build for %1$s phones only and will not install on others.</string>
+    <!-- Followed by the file's SHA-256 on the next line -->
+    <string name="share_sha256_label">SHA-256 of the file:</string>
+    <string name="share_cert_unreadable">The key it is signed with could not be read.</string>
+    <!-- Followed by the certificate's SHA-256 on the next line -->
+    <string name="share_cert_release">Signed with the fips2go release key, certificate SHA-256:</string>
+    <!-- Followed by the certificate's SHA-256 on the next line -->
+    <string name="share_cert_other">Not a release build: signed with another key, certificate SHA-256:</string>
+    <!-- "Share app" is the button diag_share_app: use the same words as there. -->
+    <string name="share_install_note">The other phone has to allow installs from the app that received the file, and Play Protect may warn about an app it does not know. To check the copy, compare its SHA-256 with the one published for the release; once installed, Share app there shows the key it is signed with.</string>
+    <!-- Button -->
+    <string name="share_button">Share</string>
+    <!-- Button: copy the file's SHA-256 to the clipboard -->
+    <string name="share_copy_sha256">Copy SHA-256</string>
+    <!-- Button -->
+    <string name="share_cancel">Cancel</string>
+    <!-- Confirmation -->
+    <string name="share_sha256_copied">SHA-256 copied</string>
+    <!-- %1$s: why, mostly in English, or share_error_split_apk -->
+    <string name="share_cannot">Cannot share the app: %1$s</string>
+    <!-- Why the app cannot be shared: Android installed it from several files. Shown after "Cannot share the app: ". -->
+    <string name="share_error_split_apk">it is installed as several files</string>
+</resources>

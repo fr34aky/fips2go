@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main screen: the app shell (name, top bar, bottom navigation, screen
+     titles), the Overview page and its identity dialogs. Keep these as they
+     are: fips2go, FIPS, fips, Nostr, npub, nsec, .fips. -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <!-- The app's name, under its launcher icon and in the system's settings. A name: keep it. -->
+    <string name="app_name">fips2go</string>
+    <!-- Title in the top bar of the main screen. FIPS is the name of the mesh network. -->
+    <string name="app_toolbar_title">FIPS Mesh</string>
+
+    <!-- Tabs of the bottom navigation on the main screen -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+
+    <!-- Title of the screen where the user picks which apps reach the mesh; also the title of the Overview card that opens it -->
+    <string name="title_mesh_apps">Mesh apps</string>
+    <!-- Title of the screen where the user chooses how the mesh apps reach the internet (this phone's own connection or an exit node); also the title of the Overview card that opens it -->
+    <string name="title_internet_route">Internet route</string>
+    <!-- Title of the screen for buying access at a paid exit node -->
+    <string name="title_buy_access">Buy access</string>
+    <!-- Title of the in-app wallet screen -->
+    <string name="title_wallet">Wallet</string>
+    <!-- Title of the screen listing the Nostr relays (servers where nodes publish and look up each other's addresses); also the title of the Overview card about them -->
+    <string name="title_nostr_relays">Nostr relays</string>
+    <!-- Title of the address book of readable names for mesh nodes (name.fips); also the title of the Overview card that opens it -->
+    <string name="title_mesh_names">Mesh names</string>
+
+    <!-- Button -->
+    <string name="ui_ok">OK</string>
+    <!-- Button -->
+    <string name="ui_cancel">Cancel</string>
+
+    <!-- Amounts of data, in decimal units (1 kB = 1000 bytes). %1$s: the number, already formatted, e.g. 1.5 -->
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <!-- %1$s: the number of megabytes, already formatted, e.g. 1.5 -->
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <!-- %1$s: the number of gigabytes, already formatted, e.g. 1.5 -->
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <!-- %1$s: the number of terabytes, already formatted, e.g. 1.5 -->
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <!-- Put between the sentences of one message, where the app joins
+         sentences that are only sometimes there. English uses one space; a
+         language that writes no space between sentences (Chinese, Japanese)
+         makes it empty: "". Keep the quotes. -->
+    <string name="ui_sentence_space">" "</string>
+    <!-- An amount of data below 1 kB. %1$d: the number of bytes -->
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
+
+    <!-- Accessibility label of the (i) button beside a setting, which opens the setting's explanation. %1$s: the setting's label -->
+    <string name="info_about">About %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <!-- Connection state, at the top of the connection card -->
+    <string name="overview_status_disconnected">Disconnected</string>
+    <!-- Connection state: the first connect is under way -->
+    <string name="overview_status_connecting">Connecting…</string>
+    <!-- Connection state: the node restarts to apply a change (settings, network) -->
+    <string name="overview_status_reconnecting">Reconnecting…</string>
+    <!-- Connection state -->
+    <string name="overview_status_connected">Connected</string>
+    <!-- Hint under the big connect button -->
+    <string name="overview_tap_to_connect">Tap to connect to the mesh</string>
+    <!-- Hint under the big button while the node restarts to apply a change -->
+    <string name="overview_applying_changes">Applying changes — restarting the node</string>
+    <!-- Hint under the big button while the node starts; a tap stops the connect -->
+    <string name="overview_starting_tap_to_cancel">Starting the mesh node — tap to cancel</string>
+    <!-- Hint under the big button while connected -->
+    <string name="overview_tap_to_disconnect">Tap to disconnect</string>
+    <!-- Accessibility label of the big connect/disconnect button, while disconnected -->
+    <string name="overview_connect_description">Connect to the mesh</string>
+    <!-- Accessibility label of the big connect/disconnect button, while connecting or connected -->
+    <string name="overview_disconnect_description">Disconnect from the mesh</string>
+    <!-- Shown under the big button when the status could not be read. %1$s: the error message, in English -->
+    <string name="overview_status_error">status error: %1$s</string>
+
+    <!-- Label under a live figure: how many nodes the mesh has -->
+    <string name="overview_stat_mesh_nodes">Mesh nodes</string>
+    <!-- Label under a live figure: how many direct links this node has to other nodes -->
+    <string name="overview_stat_links">Links</string>
+    <!-- Label under the node's role in the mesh (Leaf or Interior) -->
+    <string name="overview_stat_role">Role</string>
+    <!-- The node's role: it reaches the mesh through another node and routes for no one (a leaf of the mesh's tree) -->
+    <string name="overview_role_leaf">Leaf</string>
+    <!-- The node's role: it routes traffic for other nodes (inside the mesh's tree, not a leaf) -->
+    <string name="overview_role_interior">Interior</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <!-- Title of a card asking to exempt the app from battery optimisation -->
+    <string name="overview_battery_title">Keep the mesh alive in the background</string>
+    <string name="overview_battery_text">Android\'s battery optimisation freezes this app when the screen is off, which drops the mesh until you open it again. Exempting FIPS keeps the node connected.</string>
+    <!-- Button: hide the battery card for a while -->
+    <string name="overview_battery_not_now">Not now</string>
+    <!-- Button: open the system's battery optimisation exemption -->
+    <string name="overview_battery_allow">Allow</string>
+    <!-- %1$s: the error message, in English -->
+    <string name="overview_battery_settings_failed">Could not open battery settings: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">No apps selected — no app can reach the mesh yet.</string>
+    <!-- %1$d: how many apps are selected to reach the mesh (at least 1) -->
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d app routes through the mesh.</item>
+        <item quantity="other">%1$d apps route through the mesh.</item>
+    </plurals>
+    <!-- Button, when no app is selected yet -->
+    <string name="overview_select_mesh_apps">Select mesh apps</string>
+    <!-- Button: change which apps are selected -->
+    <string name="overview_change_mesh_apps">Change</string>
+
+    <!-- ==== Overview: Internet route card ====
+         An exit node is a mesh node that carries the mesh apps' internet traffic. -->
+
+    <string name="overview_route_phone">Mesh apps use this phone\'s connection.</string>
+    <!-- Connecting; an exit node is chosen. %1$s: the exit node's name -->
+    <string name="overview_route_exit_starting">Exit node %1$s — waiting for the node to start.</string>
+    <!-- Disconnected; an exit node is chosen. %1$s: the exit node's name -->
+    <string name="overview_route_exit_offline">Exit node %1$s — used while connected. Until then, apps use this phone\'s connection.</string>
+    <!-- %1$s: the exit node in use; %2$s: the exit node chosen next, which is being switched to -->
+    <string name="overview_route_switching_to_exit">Through exit node %1$s — switching to %2$s…</string>
+    <!-- %1$s: the exit node in use; the user chose to use the phone's own connection instead -->
+    <string name="overview_route_switching_to_phone">Through exit node %1$s — switching to this phone\'s connection…</string>
+    <!-- %1$s: the exit node in use -->
+    <string name="overview_route_exit_no_apps">Exit node %1$s — no mesh apps are selected, so no app uses it.</string>
+    <!-- %1$s: the exit node in use -->
+    <string name="overview_route_exit_unreachable">Through exit node %1$s — it does not answer right now, so internet traffic is blocked.</string>
+    <!-- %1$s: the exit node in use. "fips" is the mesh software: keep it -->
+    <string name="overview_route_exit_large_packets_lost">Through exit node %1$s — it answers, but large packets are lost on the way, so pages will not load. The exit, or a node between it and this phone, needs a newer fips.</string>
+    <!-- %1$s: the exit node in use -->
+    <string name="overview_route_exit_in_use">Through exit node %1$s — blocked if it cannot be reached.</string>
+    <!-- The same, with what went through the exit on a second line. %1$s: the exit node in use; %2$s: a time, or a date and time; %3$s: amount of data sent, e.g. 1.5 MB; %4$s: amount of data received -->
+    <string name="overview_route_exit_in_use_counted">Through exit node %1$s — blocked if it cannot be reached.\nSince %2$s: %3$s sent through it, %4$s received.</string>
+    <!-- %1$s: the exit node chosen, which is being switched to -->
+    <string name="overview_route_switching_from_phone">Mesh apps use this phone\'s connection — switching to exit node %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <!-- Shown while no name is set. "home.fips" is an example name; "npub1….fips" a shortened mesh address: keep it -->
+    <string name="overview_names_empty">Name a node — use home.fips instead of its npub1….fips address.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Relays connect when the node is running.</string>
+    <string name="overview_relays_connecting">Connecting to relays…</string>
+    <!-- npub: a node's public key; keep it -->
+    <string name="overview_relays_none_connected">No relay connected yet — peers cannot find this node by npub.</string>
+    <!-- What the relays are for, under the card's title -->
+    <string name="overview_relays_purpose">Where peers look up this node\'s current address.</string>
+    <!-- Button: open the relay list -->
+    <string name="overview_manage_relays">Manage relays</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <!-- Title of the card with this device's identity on the mesh -->
+    <string name="identity_title">Node identity</string>
+    <string name="identity_summary">How other nodes find this device. The secret key behind it never leaves the phone unless you back it up.</string>
+    <!-- Label above the node's public key (npub1…) -->
+    <string name="identity_public_key">Public key</string>
+    <!-- Accessibility label of the copy button beside the public key -->
+    <string name="identity_copy_public_key">Copy public key</string>
+    <!-- Confirmation after copying -->
+    <string name="identity_public_key_copied">Public key copied</string>
+    <!-- Label above the node's address on the mesh (fd…) -->
+    <string name="identity_mesh_address">Mesh address</string>
+    <!-- Accessibility label of the copy button beside the mesh address -->
+    <string name="identity_copy_mesh_address">Copy mesh address</string>
+    <!-- Confirmation after copying -->
+    <string name="identity_mesh_address_copied">Mesh address copied</string>
+    <!-- Name of the copied mesh address on the clipboard, which some clipboard managers show -->
+    <string name="identity_clip_address">fips address</string>
+    <!-- Button: show the secret key, to save it somewhere -->
+    <string name="identity_back_up">Back up</string>
+    <!-- Button: restore an identity from a saved secret key -->
+    <string name="identity_restore">Restore</string>
+    <!-- Button: replace the identity with a new one -->
+    <string name="identity_regenerate_button">Regenerate identity</string>
+
+    <!-- Title of the dialog that shows the secret key -->
+    <string name="identity_backup_title">Back up identity</string>
+    <string name="identity_backup_warning">This is your node\'s secret key. Anyone who has it can impersonate your node on the mesh. Store it in a password manager — not in plain cloud storage or a chat.</string>
+    <!-- Under the secret key. %1$s: the node's public key (npub1…) -->
+    <string name="identity_backup_npub">Identity: %1$s</string>
+    <!-- Button: copy the secret key -->
+    <string name="identity_backup_copy">Copy</string>
+    <!-- Button: close the dialog -->
+    <string name="identity_backup_done">Done</string>
+    <string name="identity_secret_copied">Secret key copied — paste it somewhere safe, then clear the clipboard</string>
+
+    <!-- Title of the dialog to paste a saved secret key into -->
+    <string name="identity_restore_title">Restore identity</string>
+    <!-- nsec: the form a secret key is written in; keep it -->
+    <string name="identity_restore_text">Paste the secret key (nsec) you backed up. This replaces the identity currently on this device.</string>
+    <!-- Placeholder of the field for the secret key, which starts with "nsec": keep it -->
+    <string name="identity_restore_hint">nsec…</string>
+    <!-- Error under the empty field -->
+    <string name="identity_enter_secret_key">Enter a secret key</string>
+    <string name="identity_no_key">No key found</string>
+    <!-- Title of the dialog when the pasted secret key is not one -->
+    <string name="identity_invalid_title">Not a valid key</string>
+    <string name="identity_invalid_text">That does not look like a valid nsec.</string>
+    <string name="identity_restore_confirm_title">Restore this identity?</string>
+    <!-- %1$s: the restored identity's public key (npub1…); %2$s: its mesh address (fd…) -->
+    <string name="identity_restore_confirm_text">This device will become:\n\n%1$s\n%2$s\n\nThe identity currently on this device is permanently replaced. Back it up first if you still need it.</string>
+    <string name="identity_restored">Identity restored — connect to use it</string>
+    <!-- Title of the dialog shown when the identity is changed while connected -->
+    <string name="identity_disconnect_first_title">Disconnect first</string>
+    <string name="identity_disconnect_first_text">Disconnect from the mesh before changing this device\'s identity.</string>
+    <string name="identity_regenerate_title">Regenerate identity?</string>
+    <!-- npub: the public key; .fips address: the node's name on the mesh; keep both -->
+    <string name="identity_regenerate_text">This creates a new node identity (npub and .fips address). The current identity is permanently replaced — back it up first if you still need it.</string>
+    <!-- Button: confirm making a new identity -->
+    <string name="identity_regenerate">Regenerate</string>
+</resources>

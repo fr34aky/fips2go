@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="peer_transports">
+    <string-array name="peer_transports" translatable="false">
         <item>udp</item>
         <item>tcp</item>
     </string-array>
-    <string-array name="log_levels">
+    <string-array name="log_levels" translatable="false">
         <item>error</item>
         <item>warn</item>
         <item>info</item>

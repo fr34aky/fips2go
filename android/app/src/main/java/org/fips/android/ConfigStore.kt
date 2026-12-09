@@ -269,9 +269,6 @@ object ConfigStore {
     /** Seeded on first run so the app connects without any configuration. */
     const val DEFAULT_BOOTSTRAP = "test-de01"
 
-    /** Dropdown entry for a manually configured peer. */
-    const val BOOTSTRAP_CUSTOM = "custom"
-
     /**
      * Candidates for the extra links when [BOOTSTRAP_FALLBACKS] is on, in
      * order; the first [FALLBACK_COUNT] whose npub differs from the configured

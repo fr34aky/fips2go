@@ -1,6 +1,7 @@
 package org.fips.android
 
 import android.content.Context
+import androidx.annotation.StringRes
 import java.io.File
 import org.json.JSONObject
 
@@ -159,7 +160,7 @@ object HostsStore {
         tmp.writeText(content)
         if (!tmp.renameTo(target)) {
             tmp.delete()
-            throw java.io.IOException("could not replace ${target.name}")
+            throw java.io.IOException(context.getString(R.string.hosts_error_replace, target.name))
         }
     }
 
@@ -167,18 +168,19 @@ object HostsStore {
     fun normalizeName(typed: String) = typed.trim().lowercase().removeSuffix(".fips")
 
     /**
-     * Why [name] cannot be a mesh name, or null when it can. Mirrors fips's
+     * Why [name] cannot be a mesh name (a string resource), or null when it can. Mirrors fips's
      * `validate_hostname` (`src/upper/hosts.rs`) — the shim drops a line that
      * fails it, so anything accepted here that fips rejects would be listed
      * in the app and never resolve.
      */
-    fun nameError(name: String): String? = when {
-        name.isEmpty() -> "Enter a name"
-        name.length > 63 -> "At most 63 characters"
-        name.lowercase().startsWith("npub1") -> "A name cannot start with npub1"
-        name.startsWith("-") || name.endsWith("-") -> "Cannot start or end with a hyphen"
+    @StringRes
+    fun nameError(name: String): Int? = when {
+        name.isEmpty() -> R.string.hosts_name_error_empty
+        name.length > 63 -> R.string.hosts_name_error_too_long
+        name.lowercase().startsWith("npub1") -> R.string.hosts_name_error_npub
+        name.startsWith("-") || name.endsWith("-") -> R.string.hosts_name_error_hyphen
         name.any { !(it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-') } ->
-            "Letters, digits and hyphens only — no dots or spaces"
+            R.string.hosts_name_error_chars
         else -> null
     }
 

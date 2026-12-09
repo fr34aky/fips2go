@@ -45,7 +45,7 @@ class SettingsFragment : Fragment() {
             view?.let {
                 Ui.snack(
                     it,
-                    "Without location, !FIPS hotspots are only joined once per connect",
+                    getString(R.string.settings_hotspot_location_denied),
                     long = true,
                 )
             }
@@ -62,7 +62,7 @@ class SettingsFragment : Fragment() {
     ) { result ->
         if (result.values.any { !it }) {
             view?.let {
-                Ui.snack(it, "Without that permission, Bluetooth stays off", long = true)
+                Ui.snack(it, getString(R.string.settings_ble_permission_denied), long = true)
             }
         }
     }
@@ -153,9 +153,9 @@ class SettingsFragment : Fragment() {
         val v = view ?: return false
         if (!hasUnsavedChanges(v)) return false
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Unsaved settings")
-            .setMessage("Edits only take effect once saved (and applied on the next connect).")
-            .setPositiveButton("Save") { _, _ ->
+            .setTitle(R.string.settings_unsaved_title)
+            .setMessage(R.string.settings_unsaved_message)
+            .setPositiveButton(R.string.settings_unsaved_save) { _, _ ->
                 val theme = save(v)
                 if (!theme) Ui.snack(v, savedMessage())
                 proceed()
@@ -166,11 +166,11 @@ class SettingsFragment : Fragment() {
                     CS.applyTheme(requireContext())
                 }
             }
-            .setNegativeButton("Discard") { _, _ ->
+            .setNegativeButton(R.string.settings_unsaved_discard) { _, _ ->
                 load(v)
                 proceed()
             }
-            .setNeutralButton("Cancel", null)
+            .setNeutralButton(R.string.settings_unsaved_cancel, null)
             .show()
         return true
     }
@@ -180,9 +180,9 @@ class SettingsFragment : Fragment() {
         if (FipsVpnService.tunnelActive ||
             runCatching { FipsNative.isRunning() }.getOrDefault(false)
         ) {
-            "Saved — reconnect to apply"
+            getString(R.string.settings_saved_reconnect)
         } else {
-            "Saved"
+            getString(R.string.settings_saved)
         }
 
     /**
@@ -209,7 +209,7 @@ class SettingsFragment : Fragment() {
             val bad = CS.invalidMeshRelays(relays.text.toString())
             view.findViewById<TextInputLayout>(R.id.names_mesh_relays_layout).error =
                 if (bad.isEmpty()) null
-                else "Not a ws://npub1….fips relay, ignored: " + bad.joinToString(", ")
+                else getString(R.string.settings_mesh_relays_invalid, bad.joinToString(", "))
         }
         relays.doAfterTextChanged { showInvalid() }
         showInvalid()
@@ -218,7 +218,7 @@ class SettingsFragment : Fragment() {
             val bad = CS.invalidMeshRelays(exitRelays.text.toString())
             view.findViewById<TextInputLayout>(R.id.exit_mesh_relays_layout).error =
                 if (bad.isEmpty()) null
-                else "Not a ws://npub1….fips relay, ignored: " + bad.joinToString(", ")
+                else getString(R.string.settings_mesh_relays_invalid, bad.joinToString(", "))
         }
         exitRelays.doAfterTextChanged { showInvalidExit() }
         showInvalidExit()
@@ -227,7 +227,7 @@ class SettingsFragment : Fragment() {
             val bad = CS.invalidMirrors(mirrors.text.toString())
             view.findViewById<TextInputLayout>(R.id.update_mirrors_layout).error =
                 if (bad.isEmpty()) null
-                else "Not an http://npub1….fips mirror, ignored: " + bad.joinToString(", ")
+                else getString(R.string.settings_update_mirrors_invalid, bad.joinToString(", "))
         }
         mirrors.doAfterTextChanged { showInvalidMirror() }
         showInvalidMirror()
@@ -248,24 +248,28 @@ class SettingsFragment : Fragment() {
             // agree with it.
             val valid = CS.combinedWitnesses(typed, hosts)
             val added = valid.size - typed.size
-            fromHosts.text = if (added > 0) "$WITNESSES_FROM_HOSTS_LABEL (adds $added)"
-                else WITNESSES_FROM_HOSTS_LABEL
+            fromHosts.text =
+                if (added > 0) getString(R.string.settings_names_witnesses_from_hosts_adds, added)
+                else getString(R.string.settings_names_witnesses_from_hosts)
             val relays = CS.invalidMeshRelays(relays.text.toString()).isEmpty() &&
                 relays.text.toString().lines().any { CS.normalizeMeshRelay(it) != null }
             view.findViewById<TextInputLayout>(R.id.names_witnesses_layout).error = when {
-                bad.isNotEmpty() -> "Not an npub1… key, ignored: " + bad.joinToString(", ")
+                bad.isNotEmpty() ->
+                    getString(R.string.settings_names_witnesses_invalid, bad.joinToString(", "))
                 valid.isNotEmpty() && !relays ->
-                    "Attestations are read from the mesh relays above; add one"
+                    getString(R.string.settings_names_witnesses_no_relay)
                 else -> null
             }
             val threshold = CS.parseAttestationThreshold(k.text.toString())
             view.findViewById<TextInputLayout>(R.id.names_attestation_k_layout).error = when {
                 valid.isNotEmpty() && threshold > valid.size ->
-                    "More than the ${valid.size} witness(es) listed: attestations can never count"
+                    resources.getQuantityString(
+                        R.plurals.settings_names_attestation_k_too_high, valid.size, valid.size
+                    )
                 // With the proof path closed, witnesses are the only way a
                 // domain never seen verifies offline.
                 !sw(view, R.id.names_dnssec).isChecked && (valid.isEmpty() || threshold == 0) ->
-                    "DNSSEC is off: without witnesses nothing verifies a new domain offline"
+                    getString(R.string.settings_names_attestation_k_no_dnssec)
                 else -> null
             }
         }
@@ -290,8 +294,8 @@ class SettingsFragment : Fragment() {
             val gone = CS.forgetNamesPins(requireContext())
             Ui.snack(
                 v,
-                if (gone) "Verified domains forgotten; reconnect to apply"
-                else "No verified domains stored"
+                if (gone) getString(R.string.settings_names_pins_forgotten)
+                else getString(R.string.settings_names_no_pins)
             )
         }
         syncSaveButton(view)
@@ -354,8 +358,24 @@ class SettingsFragment : Fragment() {
             p.getInt(CS.WORKER_THREADS, CS.DEF_WORKER_THREADS) ||
             e(R.id.log_level).ifEmpty { CS.DEF_LOG_LEVEL } !=
             p.getString(CS.LOG_LEVEL, CS.DEF_LOG_LEVEL) ||
-            e(R.id.theme).ifEmpty { CS.DEF_THEME } != CS.theme(requireContext())
+            themeValue(view) != CS.theme(requireContext())
     }
+
+    /** The Theme dropdown's entries, in [CS.THEMES]' order, in the user's language. */
+    private fun themeLabels(): List<String> = CS.THEMES.map {
+        getString(
+            when (it) {
+                "light" -> R.string.settings_theme_light
+                "system" -> R.string.settings_theme_system
+                else -> R.string.settings_theme_dark
+            }
+        )
+    }
+
+    /** The stored value ([CS.THEMES]) of the entry the Theme dropdown shows. */
+    private fun themeValue(view: View): String =
+        CS.THEMES.getOrNull(themeLabels().indexOf(edit(view, R.id.theme).text.toString().trim()))
+            ?: CS.DEF_THEME
 
     private fun edit(view: View, id: Int) = view.findViewById<EditText>(id)
     private fun sw(view: View, id: Int) = view.findViewById<MaterialSwitch>(id)
@@ -379,7 +399,10 @@ class SettingsFragment : Fragment() {
         content.visibility = if (expanded) View.VISIBLE else View.GONE
         chevron.rotation = if (expanded) 180f else 0f
         chevron.contentDescription =
-            if (expanded) "Collapse advanced settings" else "Expand advanced settings"
+            getString(
+                if (expanded) R.string.settings_advanced_collapse
+                else R.string.settings_advanced_expand
+            )
     }
 
     /**
@@ -393,8 +416,10 @@ class SettingsFragment : Fragment() {
      */
     private fun setupBootstrapDropdown(view: View) {
         val dd = drop(view, R.id.bootstrap_server)
+        // Dropdown entry for a manually configured peer.
+        val custom = getString(R.string.settings_bootstrap_custom)
         dd.setSimpleItems(
-            (CS.BOOTSTRAP_PEERS.map { it.name } + CS.BOOTSTRAP_CUSTOM).toTypedArray()
+            (CS.BOOTSTRAP_PEERS.map { it.name } + custom).toTypedArray()
         )
         val npubField = edit(view, R.id.peer_npub)
         val endpointField = edit(view, R.id.peer_endpoint)
@@ -408,7 +433,7 @@ class SettingsFragment : Fragment() {
         // entry matches nothing, so the fields cannot vanish mid-edit.
         val syncSelection = {
             val match = matchedPeer()
-            dd.setText(match?.name ?: CS.BOOTSTRAP_CUSTOM, false)
+            dd.setText(match?.name ?: custom, false)
             customGroup.visibility = if (match == null) View.VISIBLE else View.GONE
         }
         syncSelection()
@@ -436,12 +461,11 @@ class SettingsFragment : Fragment() {
     private fun load(view: View) {
         val p = CS.prefs(requireContext())
         view.findViewById<TextView>(R.id.nostr_discovery_summary).text =
-            "Also try to link to nodes that announce themselves on the Nostr relays, not " +
-                "only the bootstrap servers, so the mesh can stay reachable with every " +
-                "bootstrap server down. At most ${CS.DEF_NOSTR_DISCOVERY_MAX_PEERS} such " +
-                "links, each a short heartbeat every 20 seconds (10 with Battery saver " +
-                "off) — and often fewer: many announcements are from nodes that no longer " +
-                "answer."
+            resources.getQuantityString(
+                R.plurals.settings_nostr_discovery_info,
+                CS.DEF_NOSTR_DISCOVERY_MAX_PEERS,
+                CS.DEF_NOSTR_DISCOVERY_MAX_PEERS,
+            )
         edit(view, R.id.peer_npub).setText(p.getString(CS.PEER_NPUB, ""))
         edit(view, R.id.peer_endpoint).setText(p.getString(CS.PEER_ENDPOINT, ""))
         drop(view, R.id.peer_transport)
@@ -479,8 +503,9 @@ class SettingsFragment : Fragment() {
         edit(view, R.id.worker_threads)
             .setText(p.getInt(CS.WORKER_THREADS, CS.DEF_WORKER_THREADS).toString())
         drop(view, R.id.log_level).setText(p.getString(CS.LOG_LEVEL, CS.DEF_LOG_LEVEL), false)
-        drop(view, R.id.theme).setSimpleItems(CS.THEMES.toTypedArray())
-        drop(view, R.id.theme).setText(CS.theme(requireContext()), false)
+        val themes = themeLabels()
+        drop(view, R.id.theme).setSimpleItems(themes.toTypedArray())
+        drop(view, R.id.theme).setText(themes[CS.THEMES.indexOf(CS.theme(requireContext()))], false)
     }
 
     /** Persists every field; `true` when the theme changed, which the caller applies. */
@@ -526,18 +551,13 @@ class SettingsFragment : Fragment() {
                 CS.LOG_LEVEL,
                 edit(view, R.id.log_level).text.toString().trim().ifEmpty { CS.DEF_LOG_LEVEL }
             )
-            .putString(
-                CS.THEME,
-                edit(view, R.id.theme).text.toString().trim().ifEmpty { CS.DEF_THEME }
-            )
+            .putString(CS.THEME, themeValue(view))
             .apply()
         return theme != CS.theme(requireContext())
     }
 
     private companion object {
         const val STATE_ADVANCED = "advanced_expanded"
-        /** Must match the switch's text in fragment_settings.xml. */
-        const val WITNESSES_FROM_HOSTS_LABEL = "Trust my Mesh names as witnesses"
 
         /** Every persisted widget; [watchForEdits] must see all of them. */
         val SWITCHES = intArrayOf(

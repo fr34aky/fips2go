@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The VPN service that keeps the app connected to the FIPS mesh in the
+     background (FipsVpnService), and the Bluetooth radio it drives. Keep FIPS
+     as it is: the name of the mesh network. -->
+<resources>
+
+    <!-- Name of the notification channel, shown in the system's notification
+         settings for this app. VPN: virtual private network. -->
+    <string name="service_channel_name">FIPS VPN</string>
+    <!-- Title of the notification shown while connected. Its text is this
+         phone's address on the mesh. -->
+    <string name="service_notification_title">FIPS mesh connected</string>
+    <!-- The FIPS Hotspot this phone joined, shown on the Diagnostics screen as
+         "FIPS Hotspot: connected (…)". %1$s: this phone's IP address on it;
+         %2$s: the hotspot's Wi-Fi name, "!FIPS" (not translated). -->
+    <string name="service_hotspot_joined">%1$s on %2$s</string>
+</resources>

@@ -48,15 +48,10 @@ object HotspotLocation {
      */
     fun explain(context: Context, onContinue: () -> Unit, onDismiss: () -> Unit = {}) {
         MaterialAlertDialogBuilder(context)
-            .setTitle("Find nearby FIPS hotspots?")
-            .setMessage(
-                "FIPS can auto-join open “!FIPS” Wi-Fi hotspots to reach nearby " +
-                    "peers. Android requires the location permission to see Wi-Fi names.\n\n" +
-                    "Your internet stays on your normal network, and your location is never " +
-                    "stored or sent anywhere. You can turn this off in Settings."
-            )
-            .setPositiveButton("Continue") { _, _ -> onContinue() }
-            .setNegativeButton("Not now") { _, _ -> onDismiss() }
+            .setTitle(R.string.hotspot_location_title)
+            .setMessage(R.string.hotspot_location_message)
+            .setPositiveButton(R.string.hotspot_location_continue) { _, _ -> onContinue() }
+            .setNegativeButton(R.string.hotspot_location_not_now) { _, _ -> onDismiss() }
             .setOnCancelListener { onDismiss() }
             .show()
     }
