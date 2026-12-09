@@ -93,6 +93,8 @@ class FipsVpnService : VpnService() {
         // island). Auto-joined while the toggle is armed — via suggestion
         // and/or local-only specifier, see startHotspot().
         private const val HOTSPOT_SSID = "!FIPS"
+        /** The SSID as shown: a word joiner after the "!", so no line breaks there. */
+        private const val HOTSPOT_SSID_SHOWN = "!\u2060FIPS"
         // After the user dismissed the specifier approval dialog, don't
         // re-file (and re-prompt) on every scan sighting for this long.
         private const val SPECIFIER_BACKOFF_MS = 15 * 60_000L
@@ -745,7 +747,7 @@ class FipsVpnService : VpnService() {
         hotspotNetwork = network
         hotspotAddr = addr
         hotspotPrefixLen = la.prefixLength
-        hotspotStatus = getString(R.string.service_hotspot_joined, addr, HOTSPOT_SSID)
+        hotspotStatus = getString(R.string.service_hotspot_joined, addr, HOTSPOT_SSID_SHOWN)
         Log.i(TAG, "FIPS hotspot joined: $addr/${la.prefixLength}; rebinding node")
         stopScanKick()
         updateMulticastLock(currentUnderlying)
