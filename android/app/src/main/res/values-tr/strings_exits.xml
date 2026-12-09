@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Geri</string>
+    <string name="exits_title">İnternet yolu</string>
+    <string name="exits_summary">Mesh uygulamalarınızın internet trafiğinin dışarı çıktığı yer. Bir çıkış düğümü üzerinden giderken trafik mesh ağı üzerinden o düğüme taşınır, o da bir VPN’in yapacağı gibi trafiği ileri gönderir. Mesh adresleri ve .fips adları her zaman mesh ağında kalır.</string>
+    <string name="exits_warning">Bir çıkışın operatörü, onun üzerinden gönderdiğiniz tüm internet trafiğini görebilir; web siteleri de sizin adresiniz yerine çıkışın adresini görür. Yalnızca güvendiğiniz çıkışları kullanın. Çıkışa ulaşılamazsa internet trafiği engellenir — hiçbir zaman telefonun kendi bağlantısına geri dönülmez. Bir çıkıştan yalnızca IPv4 geçer. Bu telefonun daha önce doğruladığı fips üzerinden genel alan adları çalışmaya devam eder; bir çıkış seçiliyken yenileri sorgulanmaz.</string>
+    <string name="exits_header_route">İnternet trafiğinin çıkış yolu</string>
+    <string name="exits_route_phone">Bu telefonun bağlantısı</string>
+    <string name="exits_route_phone_detail">Mesh uygulamaları da diğer uygulamalar gibi internete çıkar</string>
+    <string name="exits_remove_named">%1$s adlı çıkışı kaldır</string>
+    <string name="exits_buy_selected">Seçili çıkışta erişim satın al</string>
+    <string name="exits_wallet">Bu uygulamanın cüzdanı</string>
+    <string name="exits_apply_hint">Bağlı — değişiklik, bu ekrandan çıktığınızda mesh bağlantısı kesilmeden uygulanır.</string>
+
+    <string name="exits_header_add">Çıkış düğümü ekle</string>
+    <string name="exits_name_hint">Ad (isteğe bağlı)</string>
+    <string name="exits_add">Ekle</string>
+    <string name="exits_error_empty">Çıkış düğümünün npub anahtarını girin</string>
+    <string name="exits_error_not_npub">npub değil</string>
+    <string name="exits_error_own">Bu, bu telefon</string>
+    <string name="exits_error_known">Zaten listede</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">En fazla %d çıkış düğümü</item>
+        <item quantity="other">En fazla %d çıkış düğümü</item>
+    </plurals>
+
+    <string name="exits_header_find">Çıkış düğümü bul</string>
+    <string name="exits_find_summary">Çıkışlar kendilerini Nostr üzerinde ve bulundukları Wi-Fi ağında duyurabilir. Arama, Ayarlar bölümündeki mesh rölelerine ve siz çevrimiçiyken genel rölelere sorar, ayrıca bu Wi-Fi ağını dinler — bunların hepsi de böylece bu telefonun bir çıkış aradığını öğrenir. Bir çıkışın kendisi hakkında söyledikleri, operatörünün beyanıdır; bir çıkışı eklemek onu seçmez.</string>
+    <string name="exits_country_hint">Ülke, ör. DE (isteğe bağlı)</string>
+    <string name="exits_search">Ara</string>
+    <string name="exits_country_two_letters">İki harf, ör. DE</string>
+    <string name="exits_country_unknown">Bu koda sahip ülke yok (Birleşik Krallık: GB)</string>
+    <string name="exits_connect_first">Önce mesh ağına bağlanın: arama düğüm üzerinden yapılır.</string>
+    <string name="exits_searching">Aranıyor…</string>
+    <string name="exits_search_failed">Arama başarısız: %1$s</string>
+    <string name="exits_no_relay">Sorulacak röle yok ve bu ağda duyurulan çıkış yok. Bu telefonun şu anda interneti yok ve hiçbir mesh rölesi ayarlanmamış: Ayarlar → Çıkış bulmak için mesh röleleri altından bir tane ekleyin.</string>
+    <string name="exits_found_none">Sorulan rölelerde (%1$s) ve bu ağda kendini duyuran çıkış yok.</string>
+    <string name="exits_found_none_in">Sorulan rölelerde (%2$s) ve bu ağda kendini duyuran, ülkesi %1$s olan çıkış yok.</string>
+    <plurals name="exits_found">
+        <item quantity="one">%1$d çıkış bulundu.</item>
+        <item quantity="other">%1$d çıkış bulundu.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">%1$d çıkış bulundu, %2$d tanesi bu ağda duyuruldu.</item>
+        <item quantity="other">%1$d çıkış bulundu, %2$d tanesi bu ağda duyuruldu.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">Sorulan rölelerde (%2$s) %1$d çıkış bulundu.</item>
+        <item quantity="other">Sorulan rölelerde (%2$s) %1$d çıkış bulundu.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">Sorulan rölelerde (%2$s) %1$d çıkış bulundu, %3$d tanesi bu ağda duyuruldu.</item>
+        <item quantity="other">Sorulan rölelerde (%2$s) %1$d çıkış bulundu, %3$d tanesi bu ağda duyuruldu.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">Ülkesi %2$s olan %1$d çıkış bulundu.</item>
+        <item quantity="other">Ülkesi %2$s olan %1$d çıkış bulundu.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">Ülkesi %2$s olan %1$d çıkış bulundu, %3$d tanesi bu ağda duyuruldu.</item>
+        <item quantity="other">Ülkesi %2$s olan %1$d çıkış bulundu, %3$d tanesi bu ağda duyuruldu.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">Sorulan rölelerde (%3$s) ülkesi %2$s olan %1$d çıkış bulundu.</item>
+        <item quantity="other">Sorulan rölelerde (%3$s) ülkesi %2$s olan %1$d çıkış bulundu.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">Sorulan rölelerde (%3$s) ülkesi %2$s olan %1$d çıkış bulundu, %4$d tanesi bu ağda duyuruldu.</item>
+        <item quantity="other">Sorulan rölelerde (%3$s) ülkesi %2$s olan %1$d çıkış bulundu, %4$d tanesi bu ağda duyuruldu.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d mesh rölesi</item>
+        <item quantity="other">%d mesh rölesi</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d genel röle</item>
+        <item quantity="other">%d genel röle</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s ve %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Herkese açık olduğunu söylüyor</string>
+    <string name="exits_access_paid">Ücretli: “Satın al” düğmesi paketlerini ve bir paketin nasıl ödeneceğini gösterir; ya da bir paketin sahibi bu telefonun npub anahtarını kendi paketine ekleyebilir</string>
+    <string name="exits_access_allow_list">İzin listesi: operatörünün bu telefonun npub anahtarını eklemesi gerekir</string>
+    <string name="exits_announced_here">Bu ağda duyuruldu</string>
+    <string name="exits_says_in_country">Bulunduğunu söylediği ülke: %1$s</string>
+    <string name="exits_price_per_gb">GB başına %1$s sat</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">en ucuz paket %1$d sat (%2$s, %3$d gün)</item>
+        <item quantity="other">en ucuz paket %1$d sat (%2$s, %3$d gün)</item>
+    </plurals>
+    <string name="exits_found_add">Ekle</string>
+    <string name="exits_found_added">Eklendi</string>
+    <string name="exits_add_named">%1$s adlı çıkışı ekle</string>
+    <string name="exits_found_buy">Satın al</string>
+    <string name="exits_buy_at">%1$s adlı çıkışta erişim satın al</string>
+
+    <string name="exits_header_this_phone">Bu telefon</string>
+    <string name="exits_own_npub_summary">Açık olmayan bir çıkış, yalnızca operatörünün izin verdiği npub anahtarlarının trafiğini taşır. Operatöre bunu gönderin:</string>
+    <string name="exits_copy">Kopyala</string>
+    <string name="exits_npub_copied">Açık anahtar kopyalandı</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Geri</string>
+    <string name="wallet_title">Cüzdan</string>
+
+    <string name="wallet_intro">Bu uygulama, ücretli çıkışlara ödeme yapmak için kendine ait bir Cashu cüzdanında biraz para tutabilir: en fazla %1$d sat. Cüzdan başka bir cüzdandan Lightning ile doldurulur ve içindekiler token olarak geri çıkar. Parası on iki kelimedir ve bu kelimeleri bir yere yazarsınız: bunlar bu telefonun fips kimliği değildir ve kelimelerden geri yükleme yapabilen her Cashu cüzdanı parayı bu kelimelerle yeniden bulur.</string>
+    <string name="wallet_make">Cüzdan oluştur</string>
+    <string name="wallet_restore_from_words">Kelimelerden geri yükle</string>
+    <string name="wallet_unreadable">Bu telefonda bir cüzdan var, ama kelimeleri artık burada okunamıyor (onları mühürleyen anahtar yok oldu). Kelimeler sizdeyken parası kaybolmuş sayılmaz: kelimeleri girin, ardından cüzdanın bulunduğu darphanelerde geri yükleyin.</string>
+    <string name="wallet_enter_words">Kelimelerini gir</string>
+    <string name="wallet_start_new">Yeni bir cüzdan başlat</string>
+    <string name="wallet_failed">Cüzdanın kelimeleri şu anda okunamadı (%1$s). Kaybolmadılar: yeniden deneyin.</string>
+    <string name="wallet_try_again">Yeniden dene</string>
+    <string name="wallet_asking">Cüzdana ve darphanelerine soruluyor…</string>
+    <string name="wallet_read_error">Cüzdan okunamadı: %1$s</string>
+
+    <string name="wallet_holds">Bakiye</string>
+    <string name="wallet_total">%1$d sat; üst sınır %2$d.</string>
+    <string name="wallet_at_mint">%2$s darphanesinde %1$d sat</string>
+    <string name="wallet_no_mint_yet">Henüz hiçbir darphanede bulunmadı: bir bakiye yüklemesi bir darphane belirler.</string>
+    <string name="wallet_minted">Daha önce ödenmiş bir bakiye yüklemesinin %1$d sat tutarı az önce basıldı.</string>
+    <string name="wallet_unlisted">%1$d sat, darphanesinin artık listelemediği anahtar kümelerine ait: orada işe yaramazlar ve harcanmadan bir kenarda tutulurlar.</string>
+    <string name="wallet_unheard">Şu anda yanıt alınamadı: %1$s.</string>
+    <string name="wallet_top_up">Bakiye yükle</string>
+    <string name="wallet_receive_token">Token al</string>
+    <string name="wallet_send_token">Token olarak gönder</string>
+    <string name="wallet_restore_at_mint">Darphanede geri yükle</string>
+
+    <string name="wallet_top_up_under_way">Bakiye yüklemesi sürüyor</string>
+    <string name="wallet_pay_invoice_by">%1$d sat tutarındaki bu faturayı saat %2$s geçmeden bir Lightning cüzdanından ödeyin. %3$s darphanesi bunu burada paraya dönüştürür. Ödeme bekleniyor…</string>
+    <string name="wallet_pay_invoice">%1$d sat tutarındaki bu faturayı bir Lightning cüzdanından ödeyin. %2$s darphanesi bunu burada paraya dönüştürür. Ödeme bekleniyor…</string>
+    <string name="wallet_qr_description">Faturanın QR kodu</string>
+    <string name="wallet_open_in_wallet">Bir cüzdanda aç</string>
+    <string name="wallet_no_wallet_app">Bu telefondaki hiçbir cüzdan bunu açmıyor: bunun yerine kopyalayın</string>
+    <string name="wallet_copy">Kopyala</string>
+    <string name="wallet_clip_invoice">fatura</string>
+    <string name="wallet_copied">Kopyalandı</string>
+    <string name="wallet_forget_it">Unut</string>
+    <string name="wallet_forget_title">Beklemekten vazgeçilsin mi?</string>
+    <string name="wallet_forget_message">Artık cüzdanın üst sınırına sayılmaz. Yine de ödenirse kaybolmaz: cüzdan, fatura sona erdikten sonra bir gün boyunca, her açıldığında ödenen tutarı basar.</string>
+    <string name="wallet_stop_waiting">Beklemeyi bırak</string>
+    <string name="wallet_forget_not_heard">Darphaneden yanıt alınamadı (%1$s): hâlâ bekleniyor.</string>
+    <string name="wallet_forget_paid_already">Zaten ödenmiş: burada paraya dönüştürülüyor.</string>
+    <string name="wallet_mint_not_heard_retry">Darphaneden yanıt alınamadı (%1$s); yeniden soruldu.</string>
+    <string name="wallet_topped_up">Bakiye yüklendi: %1$d sat.</string>
+    <string name="wallet_issued_before">Darphane bunun ödendiğini ve daha önce burada paraya dönüştürüldüğünü söylüyor: %1$d sat. Cüzdan bunu göstermiyorsa darphanede geri yükleyin.</string>
+    <string name="wallet_invoice_ended">Bu telefonun saatine göre fatura ödenmeden sona erdi. Yine de ödenirse, cüzdan bir sonraki açıldığında basılır.</string>
+
+    <string name="wallet_given_out">Verildi, tahsil edildiği bilinmiyor</string>
+    <string name="wallet_given_out_explained">Bir token, kime verildiyse o tahsil edene kadar cüzdanın parasıdır. Satın aldığı şeyin ulaştığı bilinmeyen bir token, çıkışın ekranından yeniden gönderilebilir (aynı token aynı satın alımdır) ya da kimse tahsil etmemişken buradan geri alınabilir.</string>
+    <string name="wallet_out_elsewhere">%2$s darphanesinde %1$d sat, başka bir yere götürmeniz için; %3$s itibarıyla</string>
+    <string name="wallet_out_channel">%2$s darphanesinde %1$d sat, %3$s çıkışındaki bir kanal için; %4$s itibarıyla</string>
+    <string name="wallet_out_package">%2$s darphanesinde %1$d sat, %4$s çıkışındaki %3$s paketi için; %5$s itibarıyla</string>
+    <string name="wallet_copy_it">Kopyala</string>
+    <string name="wallet_clip_token">Cashu token</string>
+    <string name="wallet_redeemed_q">Tahsil edildi mi?</string>
+    <string name="wallet_redeemed">Tahsil edilmiş: listeden silindi.</string>
+    <string name="wallet_gone">Hiçbir kısmı artık dışarıda değil (tahsil edildi ya da geri alındı): listeden silindi.</string>
+    <string name="wallet_under_way">Cüzdan hâlâ bunun üzerinde çalışıyor: birazdan yeniden sorun.</string>
+    <string name="wallet_not_redeemed">Henüz tahsil edilmedi.</string>
+    <string name="wallet_take_back">Geri al</string>
+    <string name="wallet_take_back_title">Token geri alınsın mı?</string>
+    <string name="wallet_take_back_message">Geri alındıktan sonra, elinde bulunduran kişi onu artık tahsil edemez. Ulaştığı bilinmeyen bir paketi satın aldıysa, o paket bu durumda ödenmemiş olur.</string>
+    <string name="wallet_taking_back">Geri alınıyor…</string>
+    <string name="wallet_taken_back">Darphanenin ücretinden sonra %1$d sat cüzdana geri döndü.</string>
+    <string name="wallet_cancel">İptal</string>
+
+    <string name="wallet_its_words">Kelimeleri</string>
+    <string name="wallet_words_explained">On iki kelime bu cüzdanın parasıdır: onlara sahip olan paraya da sahiptir. Onları bu telefondan uzakta bir yere yazın.</string>
+    <string name="wallet_show_words">Kelimelerini göster</string>
+    <string name="wallet_write_down_title">Bu kelimeleri bir yere yazın</string>
+    <string name="wallet_words_title">Cüzdanın kelimeleri</string>
+    <string name="wallet_made_message">Cüzdan oluşturuldu. Bu on iki kelime onun parasıdır: onlarla cüzdan başka bir telefonda ya da başka bir Cashu cüzdanında geri yüklenebilir. Onlar olmadan kaybolan bir telefon, kaybolan para demektir.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Yazdım</string>
+    <string name="wallet_words_hint">on iki kelime</string>
+    <string name="wallet_words_message">Ardından cüzdanın bulunduğu her darphanede geri yükleyin: kelimeler, cüzdanın orada sahip olduklarını bulur.</string>
+    <string name="wallet_use_them">Kullan</string>
+    <string name="wallet_words_kept">Kelimeler saklandı. Parasını bulmak için bir darphanede geri yükleyin.</string>
+    <string name="wallet_start_over_title">Yeni bir cüzdan başlatılsın mı?</string>
+    <string name="wallet_start_over_message">Eski cüzdanın parasına bundan sonra yalnızca onun kelimeleriyle, başka bir cüzdanda ya da burada ulaşılabilir. Kelimeler olmadan para kaybolur.</string>
+    <string name="wallet_start_new_one">Yenisini başlat</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Bakiye yükle</string>
+    <string name="wallet_top_up_message">Darphaneden, başka bir Lightning cüzdanından ödenecek bir fatura. Kullandığınız çıkışların kabul ettiği bir darphane seçin.</string>
+    <string name="wallet_ask_invoice">Fatura iste</string>
+    <string name="wallet_asking_invoice">Darphaneden fatura isteniyor…</string>
+    <string name="wallet_receive_title">Token al</string>
+    <string name="wallet_receive_message">Başka bir cüzdandan bir token yapıştırın. Onun darphanesi bu cüzdanın darphanelerinden biri olur.</string>
+    <string name="wallet_receive">Al</string>
+    <string name="wallet_receiving">Alınıyor…</string>
+    <string name="wallet_received">%2$s darphanesinde %1$d sat alındı.</string>
+    <string name="wallet_send_title">Token olarak gönder</string>
+    <string name="wallet_send_message">Başka bir cüzdana yapıştırılacak bir token: o cüzdan tahsil edene kadar paradır. O zamana kadar buradan geri alınabilir.</string>
+    <string name="wallet_make_it">Oluştur</string>
+    <string name="wallet_sent_copied">%1$d sat tutarında bir token kopyalandı: diğer cüzdana yapıştırın.</string>
+    <string name="wallet_restore_title">Darphanede geri yükle</string>
+    <string name="wallet_restore_message">Kelimeler yeni bir telefona girildikten sonra, bu cüzdanın bir darphanede nesi olduğunu kelimelerden yola çıkarak bulun.</string>
+    <string name="wallet_restore">Geri yükle</string>
+    <string name="wallet_restoring">Darphaneye soruluyor; bu biraz sürebilir…</string>
+    <string name="wallet_restored">Darphanede %1$d sat bulundu; %2$d daha önce harcanmış, %3$d işlemde.</string>
+</resources>

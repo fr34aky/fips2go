@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Mesh adları</string>
+    <string name="hosts_back">Geri</string>
+    <string name="hosts_intro">Bir düğüme ad verin; mesh uygulamalarınız onun npub1….fips adresi yerine home.fips kullanabilsin. Adlar yalnızca bu cihazda tutulur — onlar sizin adres defterinizdir, diğer düğümlerin gördüğü bir şey değil. Ayrıca fips-ui ile çalıştırdığınız bir düğümden de çekilebilirler (aşağıda).</string>
+    <string name="hosts_name_hint">Ad</string>
+    <string name="hosts_add">Ekle</string>
+    <string name="hosts_your_names">Adlarınız</string>
+    <string name="hosts_empty">Henüz ad yok.</string>
+    <string name="hosts_synced_header">Eşitlenen adlar</string>
+
+    <string name="hosts_error_npub">npub değil — npub1… bekleniyor</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">En fazla %1$d ad</item>
+        <item quantity="other">En fazla %1$d ad</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips artık %2$s düğümünü gösteriyor</string>
+    <string name="hosts_error_save">Kaydedilemedi: %1$s</string>
+    <string name="hosts_error_replace">%1$s dosyası değiştirilemedi</string>
+    <string name="hosts_overridden_by_sync">%1$s · eşitlemeyle geçersiz kılındı</string>
+    <string name="hosts_copy_name">%1$s adını kopyala</string>
+    <string name="hosts_remove_name">%1$s adını kaldır</string>
+    <string name="hosts_clip_label">fips adı</string>
+    <string name="hosts_copied">%1$s kopyalandı</string>
+    <string name="hosts_show_all">Tümünü göster (%1$d)</string>
+
+    <string name="hosts_name_error_empty">Bir ad girin</string>
+    <string name="hosts_name_error_too_long">En fazla 63 karakter</string>
+    <string name="hosts_name_error_npub">Ad npub1 ile başlayamaz</string>
+    <string name="hosts_name_error_hyphen">Kısa çizgiyle başlayamaz veya bitemez</string>
+    <string name="hosts_name_error_chars">Yalnızca a–z Latin harfleri (ç, ğ, ı, ö, ş, ü olmadan), rakamlar ve kısa çizgi — nokta veya boşluk yok</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Başka bir düğümden eşitle</string>
+    <string name="sync_enabled">Adları bir fips-ui düğümünden eşitle</string>
+    <string name="sync_intro">İsteğe bağlı. fips-ui ile çalıştırdığınız bir düğüm gerekir: o düğümde Access → Web UI over the mesh seçeneğini açın ve bu cihazın npub anahtarını izleyici (viewer) olarak ekleyin. Ardından o düğümdeki adlar, fips2go bağlıyken saatte bir (ve Şimdi eşitle ile) mesh ağı üzerinden çekilir. Kendi adlarınız kalır; aynı adı taşıyan eşitlenmiş bir ad sizinkinin önüne geçer.</string>
+    <string name="sync_from_hint">Kaynak (npub1… veya adlarınızdan biri)</string>
+    <string name="sync_port_hint">Arayüz portu</string>
+    <string name="sync_interval_hint">Sıklık (dakika)</string>
+    <string name="sync_now">Şimdi eşitle</string>
+    <string name="sync_save">Kaydet</string>
+
+    <string name="sync_connect_first">Önce bağlanın — adlar fips2go bağlıyken eşitlenir</string>
+    <string name="sync_from_error_missing">Düğümün npub anahtarını ya da listenizdeki bir adı girin</string>
+    <string name="sync_from_error_self">Bu, bu cihaz</string>
+    <string name="sync_saved_syncing">Kaydedildi — eşitleniyor</string>
+    <string name="sync_saved_when_connected">Kaydedildi — fips2go bağlandığında eşitlenir</string>
+    <string name="sync_off_removed">Eşitleme kapalı — eşitlenen adlar kaldırıldı</string>
+    <string name="sync_off">Eşitleme kapalı</string>
+
+    <string name="sync_just_now">az önce</string>
+    <string name="sync_in_a_moment">birazdan</string>
+    <string name="sync_status_running">Eşitleniyor…</string>
+    <string name="sync_status_last">Son eşitleme %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Son eşitleme %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d ad</item>
+        <item quantity="other">%1$d ad</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d geçersiz kayıt atlandı</item>
+        <item quantity="other">%1$d geçersiz kayıt atlandı</item>
+    </plurals>
+    <string name="sync_status_never">Henüz eşitlenmedi.</string>
+    <string name="sync_status_chain">Adların geldiği yol: %1$s</string>
+    <string name="sync_status_next">Sonraki eşitleme %1$s.</string>
+    <string name="sync_chain_master">%1$s (ana düğüm)</string>
+    <string name="sync_chain_this_device">bu cihaz</string>
+
+    <string name="sync_error_unreachable">%1$s. O düğümde fips-ui ayarlarındaki “Web UI over the mesh” %2$s portunda açık mı ve bu cihazın npub anahtarı izleyici olarak ekli mi? Günde bir kez yeniden denenecek; ya da Şimdi eşitle düğmesini kullanın</string>
+    <string name="sync_error_refused">Kaynak düğüm bu cihazı reddetti: o düğümde Access → Web UI over the mesh altında %1$s anahtarını izleyici olarak ekleyin, ardından Şimdi eşitle düğmesini kullanın</string>
+    <string name="sync_error_refused_reason">Kaynak düğüm bu cihazı reddetti (%1$s): o düğümde Access → Web UI over the mesh altında %2$s anahtarını izleyici olarak ekleyin, ardından Şimdi eşitle düğmesini kullanın</string>
+    <string name="sync_error_refused_no_npub">Kaynak düğüm bu cihazı reddetti: o düğümde Access → Web UI over the mesh altında bu cihazın npub anahtarını izleyici olarak ekleyin, ardından Şimdi eşitle düğmesini kullanın</string>
+    <string name="sync_error_refused_reason_no_npub">Kaynak düğüm bu cihazı reddetti (%1$s): o düğümde Access → Web UI over the mesh altında bu cihazın npub anahtarını izleyici olarak ekleyin, ardından Şimdi eşitle düğmesini kullanın</string>
+    <string name="sync_error_answered">Kaynak düğümün yanıtı: %1$s</string>
+    <string name="sync_error_answered_reason">Kaynak düğümün yanıtı: %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">Kaynak düğüm kendi hosts dosyasını okuyamıyor (%1$s); son eşitlenen adlar korunuyor</string>
+    <string name="sync_error_loop">Eşitleme döngüsü: kaynak düğüm adlarını bu cihazdan eşitliyor; mevcut adlar korunuyor</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">Kaynak düğüm zinciri %1$d düğümden uzun; mevcut adlar korunuyor</item>
+        <item quantity="other">Kaynak düğüm zinciri %1$d düğümden uzun; mevcut adlar korunuyor</item>
+    </plurals>
+    <string name="sync_error_remove">Eşitlenen adlar kaldırılamadı: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Mesh uygulamaları</string>
+    <string name="apps_back">Geri</string>
+    <string name="apps_intro">Seçilen uygulamalar mesh ağına erişir ve normal internet bağlantılarını korur. Diğer tüm uygulamalar olduğu gibi kalır.</string>
+    <string name="apps_search_hint">Uygulama ara</string>
+    <string name="apps_reconnect_hint">Bağlı — değişiklikleriniz bu ekrandan çıktığınızda uygulanır. Mesh bağlantısı açık kalır; eklediğiniz veya kaldırdığınız uygulamalar yeniden bağlanır.</string>
+    <string name="apps_no_match">Bu aramayla eşleşen uygulama yok.</string>
+    <string name="apps_none_selected">Hiçbiri seçilmedi</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d seçili</item>
+        <item quantity="other">%1$d seçili</item>
+    </plurals>
+</resources>
