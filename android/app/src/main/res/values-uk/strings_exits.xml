@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Назад</string>
+    <string name="exits_title">Маршрут в інтернет</string>
+    <string name="exits_summary">Звідки виходить інтернет-трафік ваших меш-застосунків. Через вихідний вузол трафік передається меш-мережею до цього вузла, який надсилає його далі, як це робив би VPN. Меш-адреси та імена .fips завжди залишаються в меш-мережі.</string>
+    <string name="exits_warning">Оператор вихідного вузла бачить увесь інтернет-трафік, який ви надсилаєте через цей вузол, а вебсайти бачать адресу вихідного вузла замість вашої. Користуйтеся лише вихідними вузлами, яким довіряєте. Якщо вихідний вузол недосяжний, інтернет-трафік блокується — він ніколи не переходить на з’єднання телефона. Через вихідний вузол іде лише IPv4. Публічні доменні імена через fips, які цей телефон уже перевірив, працюють і далі; нові не шукаються, поки вибрано вихідний вузол.</string>
+    <string name="exits_header_route">Спрямовувати інтернет-трафік через</string>
+    <string name="exits_route_phone">З’єднання цього телефона</string>
+    <string name="exits_route_phone_detail">Меш-застосунки виходять в інтернет, як будь-який інший застосунок</string>
+    <string name="exits_remove_named">Вилучити %1$s</string>
+    <string name="exits_buy_selected">Купити доступ на вибраному вихідному вузлі</string>
+    <string name="exits_wallet">Гаманець цього застосунку</string>
+    <string name="exits_apply_hint">Під’єднано — зміна застосується, коли ви залишите цей екран, без розриву меш-мережі.</string>
+
+    <string name="exits_header_add">Додати вихідний вузол</string>
+    <string name="exits_name_hint">Назва (необов’язково)</string>
+    <string name="exits_add">Додати</string>
+    <string name="exits_error_empty">Введіть npub вихідного вузла</string>
+    <string name="exits_error_not_npub">Це не npub</string>
+    <string name="exits_error_own">Це цей телефон</string>
+    <string name="exits_error_known">Уже є в списку</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">Щонайбільше %d вихідний вузол</item>
+        <item quantity="few">Щонайбільше %d вихідні вузли</item>
+        <item quantity="many">Щонайбільше %d вихідних вузлів</item>
+        <item quantity="other">Щонайбільше %d вихідних вузлів</item>
+    </plurals>
+
+    <string name="exits_header_find">Знайти вихідні вузли</string>
+    <string name="exits_find_summary">Вихідні вузли можуть оголошувати себе в Nostr і в Wi-Fi-мережі, де вони працюють. Пошук опитує меш-ретранслятори з «Налаштувань» і, коли ви онлайн, публічні ретранслятори, а також слухає цю Wi-Fi-мережу — і всі вони після цього знають, що цей телефон шукав вихідний вузол. Те, що вихідний вузол каже про себе, — це слово його оператора; додавання вузла не робить його вибраним.</string>
+    <string name="exits_country_hint">Країна, напр. DE</string>
+    <string name="exits_search">Шукати</string>
+    <string name="exits_country_two_letters">Дві літери, напр. DE</string>
+    <string name="exits_country_unknown">Жодна країна не має такого коду (Велика Британія — GB)</string>
+    <string name="exits_connect_first">Спершу під’єднайтеся до меш-мережі: пошук іде через вузол.</string>
+    <string name="exits_searching">Пошук…</string>
+    <string name="exits_search_failed">Пошук не вдався: %1$s</string>
+    <string name="exits_no_relay">Немає ретранслятора, який можна запитати, і в цій мережі не оголошено жодного вихідного вузла. Цей телефон зараз без інтернету, і меш-ретранслятор не задано: додайте його в Налаштування → Меш-ретранслятори для пошуку вихідних вузлів.</string>
+    <string name="exits_found_none">Опитано %1$s — жоден вихідний вузол не оголошується ні там, ні в цій мережі.</string>
+    <string name="exits_found_none_in">Країна %1$s: опитано %2$s — жоден вихідний вузол не оголошується ні там, ні в цій мережі.</string>
+    <plurals name="exits_found">
+        <item quantity="one">Знайдено %1$d вихідний вузол.</item>
+        <item quantity="few">Знайдено %1$d вихідні вузли.</item>
+        <item quantity="many">Знайдено %1$d вихідних вузлів.</item>
+        <item quantity="other">Знайдено %1$d вихідних вузлів.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">Знайдено %1$d вихідний вузол, оголошено в цій мережі: %2$d.</item>
+        <item quantity="few">Знайдено %1$d вихідні вузли, оголошено в цій мережі: %2$d.</item>
+        <item quantity="many">Знайдено %1$d вихідних вузлів, оголошено в цій мережі: %2$d.</item>
+        <item quantity="other">Знайдено %1$d вихідних вузлів, оголошено в цій мережі: %2$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">Знайдено %1$d вихідний вузол, опитано %2$s.</item>
+        <item quantity="few">Знайдено %1$d вихідні вузли, опитано %2$s.</item>
+        <item quantity="many">Знайдено %1$d вихідних вузлів, опитано %2$s.</item>
+        <item quantity="other">Знайдено %1$d вихідних вузлів, опитано %2$s.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">Знайдено %1$d вихідний вузол, опитано %2$s, оголошено в цій мережі: %3$d.</item>
+        <item quantity="few">Знайдено %1$d вихідні вузли, опитано %2$s, оголошено в цій мережі: %3$d.</item>
+        <item quantity="many">Знайдено %1$d вихідних вузлів, опитано %2$s, оголошено в цій мережі: %3$d.</item>
+        <item quantity="other">Знайдено %1$d вихідних вузлів, опитано %2$s, оголошено в цій мережі: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">Країна %2$s: знайдено %1$d вихідний вузол.</item>
+        <item quantity="few">Країна %2$s: знайдено %1$d вихідні вузли.</item>
+        <item quantity="many">Країна %2$s: знайдено %1$d вихідних вузлів.</item>
+        <item quantity="other">Країна %2$s: знайдено %1$d вихідних вузлів.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">Країна %2$s: знайдено %1$d вихідний вузол, оголошено в цій мережі: %3$d.</item>
+        <item quantity="few">Країна %2$s: знайдено %1$d вихідні вузли, оголошено в цій мережі: %3$d.</item>
+        <item quantity="many">Країна %2$s: знайдено %1$d вихідних вузлів, оголошено в цій мережі: %3$d.</item>
+        <item quantity="other">Країна %2$s: знайдено %1$d вихідних вузлів, оголошено в цій мережі: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">Країна %2$s: знайдено %1$d вихідний вузол, опитано %3$s.</item>
+        <item quantity="few">Країна %2$s: знайдено %1$d вихідні вузли, опитано %3$s.</item>
+        <item quantity="many">Країна %2$s: знайдено %1$d вихідних вузлів, опитано %3$s.</item>
+        <item quantity="other">Країна %2$s: знайдено %1$d вихідних вузлів, опитано %3$s.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">Країна %2$s: знайдено %1$d вихідний вузол, опитано %3$s, оголошено в цій мережі: %4$d.</item>
+        <item quantity="few">Країна %2$s: знайдено %1$d вихідні вузли, опитано %3$s, оголошено в цій мережі: %4$d.</item>
+        <item quantity="many">Країна %2$s: знайдено %1$d вихідних вузлів, опитано %3$s, оголошено в цій мережі: %4$d.</item>
+        <item quantity="other">Країна %2$s: знайдено %1$d вихідних вузлів, опитано %3$s, оголошено в цій мережі: %4$d.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d меш-ретранслятор</item>
+        <item quantity="few">%d меш-ретранслятори</item>
+        <item quantity="many">%d меш-ретрансляторів</item>
+        <item quantity="other">%d меш-ретрансляторів</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d публічний ретранслятор</item>
+        <item quantity="few">%d публічні ретранслятори</item>
+        <item quantity="many">%d публічних ретрансляторів</item>
+        <item quantity="other">%d публічних ретрансляторів</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s і %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Заявляє, що відкритий для всіх</string>
+    <string name="exits_access_paid">Платний: «Купити» показує його пакети й способи оплати; або власник пакета може додати npub цього телефона до свого пакета</string>
+    <string name="exits_access_allow_list">Список дозволених: його оператор має додати npub цього телефона</string>
+    <string name="exits_announced_here">Оголошено в цій мережі</string>
+    <string name="exits_says_in_country">Заявлена країна: %1$s</string>
+    <string name="exits_price_per_gb">%1$s sat за ГБ</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">пакети від %1$d sat (%2$s, %3$d день)</item>
+        <item quantity="few">пакети від %1$d sat (%2$s, %3$d дні)</item>
+        <item quantity="many">пакети від %1$d sat (%2$s, %3$d днів)</item>
+        <item quantity="other">пакети від %1$d sat (%2$s, %3$d днів)</item>
+    </plurals>
+    <string name="exits_found_add">Додати</string>
+    <string name="exits_found_added">Додано</string>
+    <string name="exits_add_named">Додати %1$s</string>
+    <string name="exits_found_buy">Купити</string>
+    <string name="exits_buy_at">Купити доступ: %1$s</string>
+
+    <string name="exits_header_this_phone">Цей телефон</string>
+    <string name="exits_own_npub_summary">Вихідний вузол, який не є відкритим, передає трафік лише для npub, дозволених його оператором. Надішліть операторові цей npub:</string>
+    <string name="exits_copy">Копіювати</string>
+    <string name="exits_npub_copied">Відкритий ключ скопійовано</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Назад</string>
+    <string name="wallet_title">Гаманець</string>
+
+    <string name="wallet_intro">Цей застосунок може зберігати трохи грошей у власному гаманці Cashu, щоб платити платним вихідним вузлам: щонайбільше %1$d sat. Гаманець поповнюється з іншого гаманця через Lightning, а те, що в ньому є, виводиться назад у вигляді токена. Його гроші — це дванадцять слів, які ви записуєте: це не ідентичність fips цього телефона, і будь-який гаманець Cashu, що відновлюється зі слів, знайде за ними ці гроші.</string>
+    <string name="wallet_make">Створити гаманець</string>
+    <string name="wallet_restore_from_words">Відновити зі слів</string>
+    <string name="wallet_unreadable">На цьому телефоні є гаманець, але його слова більше не можна тут прочитати (ключ, яким їх було запечатано, зник). Його гроші не втрачено, поки у вас є слова: введіть їх, а потім відновіть гаманець на монетних дворах, де він був.</string>
+    <string name="wallet_enter_words">Ввести слова</string>
+    <string name="wallet_start_new">Створити новий гаманець</string>
+    <string name="wallet_failed">Саме зараз не вдалося прочитати слова гаманця (%1$s). Вони не втрачені: спробуйте ще раз.</string>
+    <string name="wallet_try_again">Спробувати ще раз</string>
+    <string name="wallet_asking">Запит до гаманця та його монетних дворів…</string>
+    <string name="wallet_read_error">Не вдалося прочитати гаманець: %1$s</string>
+
+    <string name="wallet_holds">У гаманці</string>
+    <string name="wallet_total">%1$d sat із можливих %2$d.</string>
+    <string name="wallet_at_mint">%1$d sat на %2$s</string>
+    <string name="wallet_no_mint_yet">Гаманець ще не був на жодному монетному дворі: його вкаже поповнення.</string>
+    <string name="wallet_minted">%1$d sat з оплаченого раніше поповнення щойно викарбувано.</string>
+    <string name="wallet_unlisted">%1$d sat належать до наборів ключів, яких їхній монетний двір більше не перелічує: там вони непридатні, тож їх відкладено, а не витрачено.</string>
+    <string name="wallet_unheard">Зараз не відповідає: %1$s.</string>
+    <string name="wallet_top_up">Поповнити</string>
+    <string name="wallet_receive_token">Отримати токен</string>
+    <string name="wallet_send_token">Надіслати як токен</string>
+    <string name="wallet_restore_at_mint">Відновити на монетному дворі</string>
+
+    <string name="wallet_top_up_under_way">Поповнення триває</string>
+    <string name="wallet_pay_invoice_by">Оплатіть цей рахунок на %1$d sat з гаманця Lightning до %2$s. Монетний двір %3$s перетворить оплату на гроші тут. Очікування оплати…</string>
+    <string name="wallet_pay_invoice">Оплатіть цей рахунок на %1$d sat з гаманця Lightning. Монетний двір %2$s перетворить оплату на гроші тут. Очікування оплати…</string>
+    <string name="wallet_qr_description">QR-код рахунку</string>
+    <string name="wallet_open_in_wallet">Відкрити в гаманці</string>
+    <string name="wallet_no_wallet_app">Жоден гаманець на цьому телефоні не може його відкрити: скопіюйте його натомість</string>
+    <string name="wallet_copy">Копіювати</string>
+    <string name="wallet_clip_invoice">рахунок</string>
+    <string name="wallet_copied">Скопійовано</string>
+    <string name="wallet_forget_it">Забути</string>
+    <string name="wallet_forget_title">Припинити очікування?</string>
+    <string name="wallet_forget_message">Рахунок більше не зараховується до ліміту гаманця. Якщо його все ж оплатять, гроші не пропадуть: гаманець карбує оплачене щоразу, коли його відкривають, до доби після закінчення терміну рахунку.</string>
+    <string name="wallet_stop_waiting">Припинити очікування</string>
+    <string name="wallet_forget_not_heard">Монетний двір не відповів (%1$s): очікування триває.</string>
+    <string name="wallet_forget_paid_already">Рахунок уже оплачено: оплата перетворюється на гроші тут.</string>
+    <string name="wallet_mint_not_heard_retry">Монетний двір не відповів (%1$s); запит повторено.</string>
+    <string name="wallet_topped_up">Поповнено: %1$d sat.</string>
+    <string name="wallet_issued_before">Монетний двір каже, що рахунок оплачено й раніше вже перетворено на гроші тут: %1$d sat. Якщо гаманець їх не показує, відновіть його на монетному дворі.</string>
+    <string name="wallet_invoice_ended">Термін рахунку минув без оплати — за годинником цього телефона. Якщо його все ж оплатять, гроші буде викарбувано під час наступного відкриття гаманця.</string>
+
+    <string name="wallet_given_out">Видано, погашення не підтверджено</string>
+    <string name="wallet_given_out_explained">Токен залишається грошима гаманця, доки той, кому він призначений, його не погасить. Токен, про покупку за який не відомо, чи вона дійшла, можна надіслати знову з екрана вихідного вузла (той самий токен — та сама покупка) або забрати назад тут, поки ніхто його не погасив.</string>
+    <string name="wallet_out_elsewhere">%1$d sat на %2$s, щоб ви перенесли їх деінде, з %3$s</string>
+    <string name="wallet_out_channel">%1$d sat на %2$s, для каналу (вихідний вузол %3$s), з %4$s</string>
+    <string name="wallet_out_package">%1$d sat на %2$s, для пакета %3$s (вихідний вузол %4$s), з %5$s</string>
+    <string name="wallet_copy_it">Копіювати</string>
+    <string name="wallet_clip_token">токен Cashu</string>
+    <string name="wallet_redeemed_q">Погашено?</string>
+    <string name="wallet_redeemed">Його погашено: запис викреслено.</string>
+    <string name="wallet_gone">З нього більше нічого не в обігу (погашено або забрано назад): запис викреслено.</string>
+    <string name="wallet_under_way">Гаманець ще працює з ним: запитайте знову за мить.</string>
+    <string name="wallet_not_redeemed">Ще не погашено.</string>
+    <string name="wallet_take_back">Забрати назад</string>
+    <string name="wallet_take_back_title">Забрати токен назад?</string>
+    <string name="wallet_take_back_message">Щойно він повернеться, той, у кого він є, більше не зможе його погасити. Якщо за нього купили пакет, про який не відомо, чи покупка дійшла, цей пакет тоді не оплачено.</string>
+    <string name="wallet_taking_back">Забираємо назад…</string>
+    <string name="wallet_taken_back">%1$d sat повернуто в гаманець після комісії монетного двору.</string>
+    <string name="wallet_cancel">Скасувати</string>
+
+    <string name="wallet_its_words">Слова гаманця</string>
+    <string name="wallet_words_explained">Дванадцять слів — це гроші цього гаманця: хто має слова, той має й гроші. Запишіть їх і зберігайте окремо від цього телефона.</string>
+    <string name="wallet_show_words">Показати слова</string>
+    <string name="wallet_write_down_title">Запишіть ці слова</string>
+    <string name="wallet_words_title">Слова гаманця</string>
+    <string name="wallet_made_message">Гаманець створено. Ці дванадцять слів — його гроші: з ними гаманець можна відновити на іншому телефоні або в іншому гаманці Cashu. Без них утрачений телефон — це втрачені гроші.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Слова записано</string>
+    <string name="wallet_words_hint">дванадцять слів</string>
+    <string name="wallet_words_message">Потім відновіть гаманець на кожному монетному дворі, де він був: слова знайдуть те, що він там мав.</string>
+    <string name="wallet_use_them">Використати їх</string>
+    <string name="wallet_words_kept">Слова збережено. Відновіть гаманець на монетному дворі, щоб знайти його гроші.</string>
+    <string name="wallet_start_over_title">Створити новий гаманець?</string>
+    <string name="wallet_start_over_message">Тоді гроші старого гаманця можна буде отримати лише за його словами — в іншому гаманці або тут. Без них вони втрачені.</string>
+    <string name="wallet_start_new_one">Створити новий</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Поповнити</string>
+    <string name="wallet_top_up_message">Рахунок від монетного двору, який треба оплатити з іншого гаманця Lightning. Виберіть монетний двір, який приймають вихідні вузли, якими ви користуєтеся.</string>
+    <string name="wallet_ask_invoice">Запросити рахунок</string>
+    <string name="wallet_asking_invoice">Запит рахунку в монетного двору…</string>
+    <string name="wallet_receive_title">Отримати токен</string>
+    <string name="wallet_receive_message">Вставте токен з іншого гаманця. Його монетний двір стане одним із монетних дворів цього гаманця.</string>
+    <string name="wallet_receive">Отримати</string>
+    <string name="wallet_receiving">Отримання…</string>
+    <string name="wallet_received">Отримано %1$d sat на %2$s.</string>
+    <string name="wallet_send_title">Надіслати як токен</string>
+    <string name="wallet_send_message">Токен, який треба вставити в інший гаманець: це гроші, доки той гаманець його не погасить. До того часу його можна забрати назад тут.</string>
+    <string name="wallet_make_it">Створити</string>
+    <string name="wallet_sent_copied">Токен на %1$d sat скопійовано: вставте його в інший гаманець.</string>
+    <string name="wallet_restore_title">Відновити на монетному дворі</string>
+    <string name="wallet_restore_message">Знайти за словами те, що цей гаманець має на монетному дворі, — після того, як слова введено на новому телефоні.</string>
+    <string name="wallet_restore">Відновити</string>
+    <string name="wallet_restoring">Запит до монетного двору; це може тривати певний час…</string>
+    <string name="wallet_restored">Знайдено %1$d sat на монетному дворі; %2$d витрачено раніше, %3$d у процесі витрачання.</string>
+</resources>

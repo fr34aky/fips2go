@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Меш-імена</string>
+    <string name="hosts_back">Назад</string>
+    <string name="hosts_intro">Дайте вузлу ім’я, і ваші меш-застосунки зможуть використовувати home.fips замість його адреси npub1….fips. Імена зберігаються лише на цьому пристрої — це ваша адресна книга, інші вузли її не бачать. Їх також можна отримувати з вузла, який ви запускаєте з fips-ui (нижче).</string>
+    <string name="hosts_name_hint">Ім’я</string>
+    <string name="hosts_add">Додати</string>
+    <string name="hosts_your_names">Ваші імена</string>
+    <string name="hosts_empty">Імен поки немає.</string>
+    <string name="hosts_synced_header">Синхронізовані імена</string>
+
+    <string name="hosts_error_npub">Це не npub — очікується npub1…</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">Щонайбільше %1$d ім’я</item>
+        <item quantity="few">Щонайбільше %1$d імені</item>
+        <item quantity="many">Щонайбільше %1$d імен</item>
+        <item quantity="other">Щонайбільше %1$d імен</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips тепер указує на %2$s</string>
+    <string name="hosts_error_save">Не вдалося зберегти: %1$s</string>
+    <string name="hosts_error_replace">не вдалося замінити %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · замінено синхронізацією</string>
+    <string name="hosts_copy_name">Копіювати %1$s</string>
+    <string name="hosts_remove_name">Вилучити %1$s</string>
+    <string name="hosts_clip_label">ім’я fips</string>
+    <string name="hosts_copied">%1$s скопійовано</string>
+    <string name="hosts_show_all">Показати всі (%1$d)</string>
+
+    <string name="hosts_name_error_empty">Введіть ім’я</string>
+    <string name="hosts_name_error_too_long">Щонайбільше 63 символи</string>
+    <string name="hosts_name_error_npub">Ім’я не може починатися з npub1</string>
+    <string name="hosts_name_error_hyphen">Не може починатися чи закінчуватися дефісом</string>
+    <string name="hosts_name_error_chars">Лише латинські літери (a–z), цифри й дефіси — без крапок і пробілів</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Синхронізація з іншого вузла</string>
+    <string name="sync_enabled">Синхронізувати імена з вузла fips-ui</string>
+    <string name="sync_intro">Необов’язково. Потрібен вузол, який ви запускаєте з fips-ui: на ньому ввімкніть Access → Web UI over the mesh і додайте npub цього пристрою як переглядача (viewer). Тоді його імена отримуються через меш-мережу щогодини (і кнопкою «Синхронізувати зараз»), поки fips2go під’єднано. Ваші власні імена залишаються; синхронізоване ім’я має перевагу над вашим із тим самим ім’ям.</string>
+    <string name="sync_from_hint">Синхронізувати з (npub1… або одне з ваших імен)</string>
+    <string name="sync_port_hint">Порт UI</string>
+    <string name="sync_interval_hint">Інтервал (хв)</string>
+    <string name="sync_now">Синхронізувати зараз</string>
+    <string name="sync_save">Зберегти</string>
+
+    <string name="sync_connect_first">Спершу під’єднайтеся — імена синхронізуються, поки fips2go під’єднано</string>
+    <string name="sync_from_error_missing">Введіть npub вузла або ім’я з вашого списку</string>
+    <string name="sync_from_error_self">Це цей пристрій</string>
+    <string name="sync_saved_syncing">Збережено — синхронізація</string>
+    <string name="sync_saved_when_connected">Збережено — синхронізація почнеться, щойно fips2go під’єднається</string>
+    <string name="sync_off_removed">Синхронізацію вимкнено — синхронізовані імена видалено</string>
+    <string name="sync_off">Синхронізацію вимкнено</string>
+
+    <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
+    <string name="sync_just_now">щойно</string>
+    <string name="sync_in_a_moment">менш ніж за хвилину</string>
+    <string name="sync_status_running">Синхронізація…</string>
+    <string name="sync_status_last">Остання синхронізація %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Остання синхронізація %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d ім’я</item>
+        <item quantity="few">%1$d імені</item>
+        <item quantity="many">%1$d імен</item>
+        <item quantity="other">%1$d імен</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d недійсний запис пропущено</item>
+        <item quantity="few">%1$d недійсні записи пропущено</item>
+        <item quantity="many">%1$d недійсних записів пропущено</item>
+        <item quantity="other">%1$d недійсних записів пропущено</item>
+    </plurals>
+    <string name="sync_status_never">Ще не синхронізовано.</string>
+    <string name="sync_status_chain">Звідки імена: %1$s</string>
+    <string name="sync_status_next">Наступна синхронізація %1$s.</string>
+    <string name="sync_chain_master">%1$s (головний вузол)</string>
+    <string name="sync_chain_this_device">цей пристрій</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync). -->
+    <string name="sync_error_unreachable">%1$s. Чи ввімкнено на тому вузлі «Web UI over the mesh» у fips-ui на порту %2$s, і чи додано npub цього пристрою як переглядача (viewer)? Повторна спроба — раз на день, або натисніть «Синхронізувати зараз»</string>
+    <string name="sync_error_refused">Вузол-джерело відмовив цьому пристрою: додайте на ньому %1$s як переглядача (viewer) в Access → Web UI over the mesh, а потім натисніть «Синхронізувати зараз»</string>
+    <string name="sync_error_refused_reason">Вузол-джерело відмовив цьому пристрою (%1$s): додайте на ньому %2$s як переглядача (viewer) в Access → Web UI over the mesh, а потім натисніть «Синхронізувати зараз»</string>
+    <string name="sync_error_refused_no_npub">Вузол-джерело відмовив цьому пристрою: додайте на ньому npub цього пристрою як переглядача (viewer) в Access → Web UI over the mesh, а потім натисніть «Синхронізувати зараз»</string>
+    <string name="sync_error_refused_reason_no_npub">Вузол-джерело відмовив цьому пристрою (%1$s): додайте на ньому npub цього пристрою як переглядача (viewer) в Access → Web UI over the mesh, а потім натисніть «Синхронізувати зараз»</string>
+    <string name="sync_error_answered">Вузол-джерело відповів %1$s</string>
+    <string name="sync_error_answered_reason">Вузол-джерело відповів %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">Вузол-джерело не може прочитати свій файл hosts (%1$s); залишено імена з останньої синхронізації</string>
+    <string name="sync_error_loop">Цикл синхронізації: вузол-джерело синхронізує свої імена з цього пристрою; залишено поточні імена</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">Ланцюжок вузлів-джерел довший за %1$d вузол; залишено поточні імена</item>
+        <item quantity="few">Ланцюжок вузлів-джерел довший за %1$d вузли; залишено поточні імена</item>
+        <item quantity="many">Ланцюжок вузлів-джерел довший за %1$d вузлів; залишено поточні імена</item>
+        <item quantity="other">Ланцюжок вузлів-джерел довший за %1$d вузлів; залишено поточні імена</item>
+    </plurals>
+    <string name="sync_error_remove">Не вдалося видалити синхронізовані імена: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Меш-застосунки</string>
+    <string name="apps_back">Назад</string>
+    <string name="apps_intro">Вибрані застосунки мають доступ до меш-мережі й зберігають звичайний інтернет. Усі інші застосунки залишаються без змін.</string>
+    <string name="apps_search_hint">Пошук застосунків</string>
+    <string name="apps_reconnect_hint">Під’єднано — ваші зміни застосуються, коли ви залишите цей екран. Меш-мережа не розривається; застосунки, які ви додали чи вилучили, під’єднаються знову.</string>
+    <string name="apps_no_match">Жоден застосунок не відповідає пошуку.</string>
+    <string name="apps_none_selected">Нічого не вибрано</string>
+    <plurals name="apps_selected">
+        <item quantity="one">Вибрано: %1$d</item>
+        <item quantity="few">Вибрано: %1$d</item>
+        <item quantity="many">Вибрано: %1$d</item>
+        <item quantity="other">Вибрано: %1$d</item>
+    </plurals>
+</resources>

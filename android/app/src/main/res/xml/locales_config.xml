@@ -14,6 +14,7 @@
     <locale android:name="pt-BR" />
     <locale android:name="tr" />
     <locale android:name="ru" />
+    <locale android:name="uk" />
     <locale android:name="ar" />
     <locale android:name="fa" />
     <locale android:name="zh-Hans" />
