@@ -118,6 +118,7 @@ Details, single-ABI builds and the emulator:
 - [What is verified, and caveats](docs/status.md).
 - [Security review](SECURITY-REVIEW.md): trust boundaries and deliberate
   choices.
+- [Privacy: why fips2go is not Tor](docs/privacy.md): who sees what.
 - Behind build features, not in releases: an
   [in-app wallet](docs/wallet.md) and
   [paying an exit by channel](docs/channels.md).
