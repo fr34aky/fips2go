@@ -34,7 +34,7 @@
     <string name="hosts_show_all">عرض الكل (%1$d)</string>
 
     <string name="hosts_name_error_empty">أدخل اسمًا</string>
-    <string name="hosts_name_error_too_long">٦٣ حرفًا على الأكثر</string>
+    <string name="hosts_name_error_too_long">ثلاثة وستون حرفًا على الأكثر</string>
     <string name="hosts_name_error_npub">لا يمكن أن يبدأ الاسم بـ npub1</string>
     <string name="hosts_name_error_hyphen">لا يمكن أن يبدأ أو ينتهي بشَرطة</string>
     <string name="hosts_name_error_chars">حروف لاتينية (a–z) وأرقام (0–9) وشَرطات فقط — دون نقاط أو مسافات</string>

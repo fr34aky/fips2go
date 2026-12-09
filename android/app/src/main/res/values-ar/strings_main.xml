@@ -41,6 +41,9 @@
                              technical session list of Diagnostics)
      menu paths              written with ← (the way Arabic reads): «الإعدادات ← …»
      buttons                 verbal nouns (حفظ، إلغاء); instructions in the imperative (اضغط، أدخل)
+     numbers                 a fixed number in the text is written as a word (عشرين ثانية), not
+                             in digits: the numbers the app inserts are in the phone's digits,
+                             Arabic-Indic or Latin by country, and one sentence must not mix them
      Invisible direction marks, keep them when correcting: U+200E (LRM) before !FIPS,
      .fips and .sha256 and after npub1… or a shortened npub, so the Latin text keeps its
      punctuation; U+200F (RLM) at the start of a string that begins with Latin text or a
