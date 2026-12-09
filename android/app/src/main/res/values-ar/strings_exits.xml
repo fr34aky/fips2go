@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">رجوع</string>
+    <string name="exits_title">مسار الإنترنت</string>
+    <string name="exits_summary">المكان الذي تخرج منه حركة الإنترنت لتطبيقات الشبكة المتشابكة. عبر عقدة خروج، تُنقل الحركة عبر الشبكة المتشابكة إلى تلك العقدة، فترسلها إلى وجهتها كما تفعل خدمة VPN. تبقى عناوين الشبكة المتشابكة وأسماء ‎.fips دائمًا على الشبكة المتشابكة.</string>
+    <string name="exits_warning">يستطيع مشغّل عقدة الخروج رؤية كل حركة الإنترنت التي ترسلها عبرها، وترى المواقع عنوان عقدة الخروج بدلًا من عنوانك. لا تستخدم إلا عقد خروج تثق بها. إذا تعذّر الوصول إلى عقدة الخروج، تُحظر حركة الإنترنت — ولا تعود أبدًا إلى اتصال الهاتف. لا يمرّ عبر عقدة الخروج إلا IPv4. تظل «أسماء النطاقات العامة عبر fips» التي تحقق منها هذا الهاتف سابقًا تعمل؛ أما الجديدة فلا يُبحث عنها ما دامت عقدة خروج مختارة.</string>
+    <string name="exits_header_route">توجيه حركة الإنترنت عبر</string>
+    <string name="exits_route_phone">اتصال هذا الهاتف</string>
+    <string name="exits_route_phone_detail">تتصل تطبيقات الشبكة المتشابكة بالإنترنت كأي تطبيق آخر</string>
+    <string name="exits_remove_named">إزالة %1$s</string>
+    <string name="exits_buy_selected">شراء وصول من عقدة الخروج المختارة</string>
+    <string name="exits_wallet">محفظة هذا التطبيق</string>
+    <string name="exits_apply_hint">متصل — يُطبَّق التغيير عند مغادرة هذه الشاشة، دون قطع الشبكة المتشابكة.</string>
+
+    <string name="exits_header_add">إضافة عقدة خروج</string>
+    <string name="exits_name_hint">الاسم (اختياري)</string>
+    <string name="exits_add">إضافة</string>
+    <string name="exits_error_empty">أدخل npub عقدة الخروج</string>
+    <string name="exits_error_not_npub">ليس npub</string>
+    <string name="exits_error_own">هذا هو هذا الهاتف</string>
+    <string name="exits_error_known">موجودة في القائمة بالفعل</string>
+    <plurals name="exits_error_full">
+        <item quantity="zero">%d عقدة خروج على الأكثر</item>
+        <item quantity="one">عقدة خروج واحدة على الأكثر</item>
+        <item quantity="two">عقدتا خروج على الأكثر</item>
+        <item quantity="few">%d عقد خروج على الأكثر</item>
+        <item quantity="many">%d عقدة خروج على الأكثر</item>
+        <item quantity="other">%d عقدة خروج على الأكثر</item>
+    </plurals>
+
+    <string name="exits_header_find">البحث عن عقد خروج</string>
+    <string name="exits_find_summary">يمكن لعقد الخروج أن تعلن عن نفسها على Nostr، وعلى شبكة Wi-Fi التي هي عليها. يسأل البحث مرحّلات الشبكة المتشابكة المحدّدة في «الإعدادات»، والمرحّلات العامة ما دمت متصلًا بالإنترنت، ويستمع على شبكة Wi-Fi هذه — وكلها تعرف بعد ذلك أن هذا الهاتف بحث عن عقدة خروج. ما تقوله عقدة الخروج عن نفسها هو كلام مشغّلها؛ وإضافتها لا تعني اختيارها.</string>
+    <string name="exits_country_hint">البلد، مثلًا DE (اختياري)</string>
+    <string name="exits_search">بحث</string>
+    <string name="exits_country_two_letters">حرفان، مثلًا DE</string>
+    <string name="exits_country_unknown">لا يوجد بلد بهذا الرمز (رمز المملكة المتحدة GB)</string>
+    <string name="exits_connect_first">اتصل بالشبكة المتشابكة أولًا: يجري البحث عبر العقدة.</string>
+    <string name="exits_searching">جارٍ البحث…</string>
+    <string name="exits_search_failed">فشل البحث: %1$s</string>
+    <string name="exits_no_relay">لا يوجد مرحّل لسؤاله، ولم تُعلن أي عقدة خروج عن نفسها على هذه الشبكة. لا إنترنت لهذا الهاتف الآن ولم يُحدَّد أي مرحّل على الشبكة المتشابكة: أضف واحدًا في «الإعدادات ← مرحّلات الشبكة المتشابكة للبحث عن عقد خروج».</string>
+    <string name="exits_found_none">لم يُعثر على أي عقدة خروج تعلن عن نفسها بسؤال %1$s، ولا على هذه الشبكة.</string>
+    <string name="exits_found_none_in">لم يُعثر على أي عقدة خروج تعلن عن نفسها في %1$s بسؤال %2$s، ولا على هذه الشبكة.</string>
+    <plurals name="exits_found">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة.</item>
+        <item quantity="two">عُثر على عقدتَي خروج.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج، وعدد المُعلَن منها على هذه الشبكة: %2$d.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة، وعدد المُعلَن منها على هذه الشبكة: %2$d.</item>
+        <item quantity="two">عُثر على عقدتَي خروج، وعدد المُعلَن منهما على هذه الشبكة: %2$d.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج، وعدد المُعلَن منها على هذه الشبكة: %2$d.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج، وعدد المُعلَن منها على هذه الشبكة: %2$d.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج، وعدد المُعلَن منها على هذه الشبكة: %2$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج بسؤال %2$s.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة بسؤال %2$s.</item>
+        <item quantity="two">عُثر على عقدتَي خروج بسؤال %2$s.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج بسؤال %2$s.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج بسؤال %2$s.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج بسؤال %2$s.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج بسؤال %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة بسؤال %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="two">عُثر على عقدتَي خروج بسؤال %2$s، وعدد المُعلَن منهما على هذه الشبكة: %3$d.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج بسؤال %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج بسؤال %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج بسؤال %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج في %2$s.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة في %2$s.</item>
+        <item quantity="two">عُثر على عقدتَي خروج في %2$s.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج في %2$s.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج في %2$s.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج في %2$s.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج في %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة في %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="two">عُثر على عقدتَي خروج في %2$s، وعدد المُعلَن منهما على هذه الشبكة: %3$d.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج في %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج في %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج في %2$s، وعدد المُعلَن منها على هذه الشبكة: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج في %2$s بسؤال %3$s.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة في %2$s بسؤال %3$s.</item>
+        <item quantity="two">عُثر على عقدتَي خروج في %2$s بسؤال %3$s.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج في %2$s بسؤال %3$s.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج في %2$s بسؤال %3$s.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج في %2$s بسؤال %3$s.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="zero">لم يُعثر على أي عقدة خروج في %2$s بسؤال %3$s، وعدد المُعلَن منها على هذه الشبكة: %4$d.</item>
+        <item quantity="one">عُثر على عقدة خروج واحدة في %2$s بسؤال %3$s، وعدد المُعلَن منها على هذه الشبكة: %4$d.</item>
+        <item quantity="two">عُثر على عقدتَي خروج في %2$s بسؤال %3$s، وعدد المُعلَن منهما على هذه الشبكة: %4$d.</item>
+        <item quantity="few">عُثر على %1$d عقد خروج في %2$s بسؤال %3$s، وعدد المُعلَن منها على هذه الشبكة: %4$d.</item>
+        <item quantity="many">عُثر على %1$d عقدة خروج في %2$s بسؤال %3$s، وعدد المُعلَن منها على هذه الشبكة: %4$d.</item>
+        <item quantity="other">عُثر على %1$d عقدة خروج في %2$s بسؤال %3$s، وعدد المُعلَن منها على هذه الشبكة: %4$d.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="zero">%d مرحّل على الشبكة المتشابكة</item>
+        <item quantity="one">مرحّل واحد على الشبكة المتشابكة</item>
+        <item quantity="two">مرحّلَين على الشبكة المتشابكة</item>
+        <item quantity="few">%d مرحّلات على الشبكة المتشابكة</item>
+        <item quantity="many">%d مرحّلًا على الشبكة المتشابكة</item>
+        <item quantity="other">%d مرحّل على الشبكة المتشابكة</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="zero">%d مرحّل عام</item>
+        <item quantity="one">مرحّل عام واحد</item>
+        <item quantity="two">مرحّلَين عامَّين</item>
+        <item quantity="few">%d مرحّلات عامة</item>
+        <item quantity="many">%d مرحّلًا عامًّا</item>
+        <item quantity="other">%d مرحّل عام</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s و%2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">تقول إنها مفتوحة للجميع</string>
+    <string name="exits_access_paid">مدفوعة: يعرض زر «شراء» باقاتها وطريقة الدفع لإحداها، أو يستطيع مالك باقة أن يضيف npub هذا الهاتف إلى باقته</string>
+    <string name="exits_access_allow_list">قائمة سماح: على مشغّلها أن يضيف npub هذا الهاتف</string>
+    <string name="exits_announced_here">مُعلَنة على هذه الشبكة</string>
+    <string name="exits_says_in_country">تقول إنها في %1$s</string>
+    <string name="exits_price_per_gb">‏%1$s sat لكل غيغابايت</string>
+    <plurals name="exits_packages_from">
+        <item quantity="zero">باقات من %1$d sat ‏(%2$s، %3$d يوم)</item>
+        <item quantity="one">باقات من %1$d sat ‏(%2$s، يوم واحد)</item>
+        <item quantity="two">باقات من %1$d sat ‏(%2$s، يومان)</item>
+        <item quantity="few">باقات من %1$d sat ‏(%2$s، %3$d أيام)</item>
+        <item quantity="many">باقات من %1$d sat ‏(%2$s، %3$d يومًا)</item>
+        <item quantity="other">باقات من %1$d sat ‏(%2$s، %3$d يوم)</item>
+    </plurals>
+    <string name="exits_found_add">إضافة</string>
+    <string name="exits_found_added">أُضيفت</string>
+    <string name="exits_add_named">إضافة %1$s</string>
+    <string name="exits_found_buy">شراء</string>
+    <string name="exits_buy_at">شراء وصول من %1$s</string>
+
+    <string name="exits_header_this_phone">هذا الهاتف</string>
+    <string name="exits_own_npub_summary">عقدة الخروج غير المفتوحة لا تنقل الحركة إلا لمفاتيح npub التي سمح بها مشغّلها. أرسل إليه هذا المفتاح:</string>
+    <string name="exits_copy">نسخ</string>
+    <string name="exits_npub_copied">نُسخ المفتاح العام</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">رجوع</string>
+    <string name="wallet_title">المحفظة</string>
+
+    <string name="wallet_intro">يستطيع هذا التطبيق الاحتفاظ بقليل من المال في محفظة Cashu خاصة به، للدفع لعقد الخروج المدفوعة: %1$d sat على الأكثر. تُعبَّأ من محفظة أخرى عبر Lightning، وما تحتويه يخرج منها على شكل رمز. مالها اثنتا عشرة كلمة تدوّنها: ليست هوية fips لهذا الهاتف، وأي محفظة Cashu تستعيد من الكلمات تجد المال بها مجددًا.</string>
+    <string name="wallet_make">إنشاء محفظة</string>
+    <string name="wallet_restore_from_words">استعادة من الكلمات</string>
+    <string name="wallet_unreadable">على هذا الهاتف محفظة، لكن كلماتها لم تعد قابلة للقراءة هنا (المفتاح الذي ختمها لم يعد موجودًا). لا يضيع مالها ما دامت الكلمات لديك: أدخلها، ثم استعِد من دور السكّ التي كانت لديها.</string>
+    <string name="wallet_enter_words">إدخال كلماتها</string>
+    <string name="wallet_start_new">بدء محفظة جديدة</string>
+    <string name="wallet_failed">تعذّرت قراءة كلمات المحفظة الآن (%1$s). إنها لم تضع: حاول مجددًا.</string>
+    <string name="wallet_try_again">إعادة المحاولة</string>
+    <string name="wallet_asking">جارٍ سؤال المحفظة ودور السكّ التابعة لها…</string>
+    <string name="wallet_read_error">تعذّرت قراءة المحفظة: %1$s</string>
+
+    <string name="wallet_holds">الرصيد</string>
+    <string name="wallet_total">‏%1$d sat، من %2$d على الأكثر.</string>
+    <string name="wallet_at_mint">‏%1$d sat لدى %2$s</string>
+    <string name="wallet_no_mint_yet">لم تتعامل مع أي دار سكّ بعد: عملية الشحن تحدّد واحدة.</string>
+    <string name="wallet_minted">‏%1$d sat من شحن دُفع سابقًا سُكّت الآن.</string>
+    <string name="wallet_unlisted">‏%1$d sat تنتمي إلى مجموعات مفاتيح لم تعد دار السكّ الخاصة بها تدرجها: لا فائدة منها هناك، وهي محفوظة جانبًا، لم تُنفق.</string>
+    <string name="wallet_unheard">لم تردّ الآن: %1$s.</string>
+    <string name="wallet_top_up">شحن</string>
+    <string name="wallet_receive_token">استلام رمز</string>
+    <string name="wallet_send_token">إرسال كرمز</string>
+    <string name="wallet_restore_at_mint">استعادة من دار سكّ</string>
+
+    <string name="wallet_top_up_under_way">شحن قيد التنفيذ</string>
+    <string name="wallet_pay_invoice_by">ادفع هذه الفاتورة البالغة %1$d sat من محفظة Lightning، قبل %2$s. تحوّلها دار السكّ %3$s إلى مال هنا. بانتظار الدفع…</string>
+    <string name="wallet_pay_invoice">ادفع هذه الفاتورة البالغة %1$d sat من محفظة Lightning. تحوّلها دار السكّ %2$s إلى مال هنا. بانتظار الدفع…</string>
+    <string name="wallet_qr_description">رمز QR للفاتورة</string>
+    <string name="wallet_open_in_wallet">فتح في محفظة</string>
+    <string name="wallet_no_wallet_app">لا توجد محفظة على هذا الهاتف تفتحها: انسخها بدلًا من ذلك</string>
+    <string name="wallet_copy">نسخ</string>
+    <string name="wallet_clip_invoice">فاتورة</string>
+    <string name="wallet_copied">تم النسخ</string>
+    <string name="wallet_forget_it">نسيانها</string>
+    <string name="wallet_forget_title">التوقف عن انتظارها؟</string>
+    <string name="wallet_forget_message">لن تُحتسب بعد الآن ضمن الحد الأقصى للمحفظة. وإن دُفعت رغم ذلك فلن تضيع: تسكّ المحفظة ما دُفع كلما فُتحت، حتى يوم واحد بعد انتهاء الفاتورة.</string>
+    <string name="wallet_stop_waiting">إيقاف الانتظار</string>
+    <string name="wallet_forget_not_heard">لم تردّ دار السكّ (%1$s): لا تزال الفاتورة قيد الانتظار.</string>
+    <string name="wallet_forget_paid_already">دُفعت بالفعل: يجري تحويلها إلى مال هنا.</string>
+    <string name="wallet_mint_not_heard_retry">لم تردّ دار السكّ (%1$s)؛ أُعيد سؤالها.</string>
+    <string name="wallet_topped_up">تم الشحن: %1$d sat.</string>
+    <string name="wallet_issued_before">تقول دار السكّ إنها دُفعت وتحوّلت إلى مال هنا من قبل: %1$d sat. إن لم تُظهرها المحفظة، فاستعِد من دار السكّ.</string>
+    <string name="wallet_invoice_ended">انتهت الفاتورة دون دفع، بحسب ساعة هذا الهاتف. وإن دُفعت رغم ذلك، تُسكّ عند فتح المحفظة في المرة التالية.</string>
+
+    <string name="wallet_given_out">صادرة، لا يُعرف أنها صُرفت</string>
+    <string name="wallet_given_out_explained">الرمز مال للمحفظة إلى أن يصرفه من هو موجَّه إليه. والرمز الذي لم يُعرف أن عملية الشراء به وصلت يمكن إرساله مجددًا من شاشة عقدة الخروج (الرمز نفسه هو عملية الشراء نفسها)، أو استرجاعه هنا ما دام لم يصرفه أحد.</string>
+    <string name="wallet_out_elsewhere">‏%1$d sat لدى %2$s، لتأخذها إلى مكان آخر، منذ %3$s</string>
+    <string name="wallet_out_channel">‏%1$d sat لدى %2$s، لقناة لدى %3$s‎، منذ %4$s</string>
+    <string name="wallet_out_package">‏%1$d sat لدى %2$s، للباقة %3$s لدى %4$s‎، منذ %5$s</string>
+    <string name="wallet_copy_it">نسخه</string>
+    <string name="wallet_clip_token">رمز Cashu</string>
+    <string name="wallet_redeemed_q">هل صُرف؟</string>
+    <string name="wallet_redeemed">صُرف: شُطب.</string>
+    <string name="wallet_gone">لم يعد أي جزء منه قائمًا (صُرف، أو استُرجع): شُطب.</string>
+    <string name="wallet_under_way">لا تزال المحفظة تعالجه: اسأل مجددًا بعد لحظة.</string>
+    <string name="wallet_not_redeemed">لم يُصرف بعد.</string>
+    <string name="wallet_take_back">استرجاع</string>
+    <string name="wallet_take_back_title">استرجاع الرمز؟</string>
+    <string name="wallet_take_back_message">بعد استرجاعه، لن يستطيع من يملكه صرفه بعد الآن. إن كان قد اشترى باقة لم يُعرف أنها وصلت، فلن تكون تلك الباقة مدفوعة عندئذٍ.</string>
+    <string name="wallet_taking_back">جارٍ الاسترجاع…</string>
+    <string name="wallet_taken_back">عاد %1$d sat إلى المحفظة، بعد رسوم دار السكّ.</string>
+    <string name="wallet_cancel">إلغاء</string>
+
+    <string name="wallet_its_words">كلماتها</string>
+    <string name="wallet_words_explained">اثنتا عشرة كلمة هي مال هذه المحفظة: من يملكها يملكه. دوّنها بعيدًا عن هذا الهاتف.</string>
+    <string name="wallet_show_words">عرض كلماتها</string>
+    <string name="wallet_write_down_title">دوّن هذه الكلمات</string>
+    <string name="wallet_words_title">كلمات المحفظة</string>
+    <string name="wallet_made_message">أُنشئت المحفظة. هذه الكلمات الاثنتا عشرة هي مالها: بها يمكن استعادتها على هاتف آخر، أو في محفظة Cashu أخرى. ودونها، يعني ضياع الهاتف ضياع المال.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">دوّنتها</string>
+    <string name="wallet_words_hint">اثنتا عشرة كلمة</string>
+    <string name="wallet_words_message">ثم استعِد من كل دار سكّ كانت المحفظة لديها: تعثر الكلمات على ما كان لها هناك.</string>
+    <string name="wallet_use_them">استخدامها</string>
+    <string name="wallet_words_kept">حُفظت الكلمات. استعِد من دار سكّ للعثور على مالها.</string>
+    <string name="wallet_start_over_title">بدء محفظة جديدة؟</string>
+    <string name="wallet_start_over_message">لن يمكن بعدها الحصول على مال المحفظة القديمة إلا بكلماتها، في محفظة أخرى أو هنا. ودونها، يضيع.</string>
+    <string name="wallet_start_new_one">بدء محفظة جديدة</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">شحن</string>
+    <string name="wallet_top_up_message">فاتورة من دار السكّ، تُدفع من محفظة Lightning أخرى. اختر دار سكّ تقبلها عقد الخروج التي تستخدمها.</string>
+    <string name="wallet_ask_invoice">طلب فاتورة</string>
+    <string name="wallet_asking_invoice">جارٍ طلب فاتورة من دار السكّ…</string>
+    <string name="wallet_receive_title">استلام رمز</string>
+    <string name="wallet_receive_message">الصق رمزًا من محفظة أخرى. تصبح دار السكّ الخاصة به إحدى دور السكّ لهذه المحفظة.</string>
+    <string name="wallet_receive">استلام</string>
+    <string name="wallet_receiving">جارٍ الاستلام…</string>
+    <string name="wallet_received">استُلم %1$d sat لدى %2$s.</string>
+    <string name="wallet_send_title">إرسال كرمز</string>
+    <string name="wallet_send_message">رمز تلصقه في محفظة أخرى: إنه مال، إلى أن تصرفه تلك المحفظة. وحتى ذلك الحين يمكن استرجاعه من هنا.</string>
+    <string name="wallet_make_it">إنشاؤه</string>
+    <string name="wallet_sent_copied">نُسخ رمز بقيمة %1$d sat: الصقه في المحفظة الأخرى.</string>
+    <string name="wallet_restore_title">استعادة من دار سكّ</string>
+    <string name="wallet_restore_message">ابحث، بالكلمات، عمّا لهذه المحفظة لدى دار سكّ: بعد إدخال الكلمات على هاتف جديد.</string>
+    <string name="wallet_restore">استعادة</string>
+    <string name="wallet_restoring">جارٍ سؤال دار السكّ؛ قد يستغرق هذا بعض الوقت…</string>
+    <string name="wallet_restored">عُثر على %1$d sat لدى دار السكّ؛ %2$d أُنفقت من قبل، و%3$d قيد الإنفاق.</string>
+</resources>

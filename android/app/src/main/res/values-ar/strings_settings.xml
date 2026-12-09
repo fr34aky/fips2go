@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">نظير البدء</string>
+    <string name="settings_bootstrap_server_hint">خادم البدء</string>
+    <string name="settings_bootstrap_server_info">الخادم العام الذي يرتبط به هاتفك للانضمام إلى الشبكة المتشابكة. أيٌّ منها يفي بالغرض — اختر واحدًا قريبًا منك. اختر «مخصّص» لإدخال خادمك الخاص.</string>
+    <string name="settings_bootstrap_custom">مخصّص</string>
+    <string name="settings_peer_npub_hint">مفتاح النظير (npub)</string>
+    <string name="settings_peer_endpoint_hint">عنوان النظير (host:port)</string>
+    <string name="settings_peer_transport_hint">النقل</string>
+    <string name="settings_bootstrap_fallbacks">نظراء بدء احتياطيون</string>
+    <string name="settings_bootstrap_fallbacks_info">يرتبط أيضًا بخادمين عامّين آخرين، لتبقى الشبكة المتشابكة في المتناول عندما يتعطل خادم البدء الذي اخترته. كل رابط إضافي يكلّف نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية»).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">الأمان</string>
+    <string name="settings_inbound_filter">حظر حركة الشبكة المتشابكة الواردة غير المطلوبة</string>
+    <string name="settings_inbound_filter_info">بدون هذا، تستطيع عقد الشبكة المتشابكة الأخرى الوصول إلى أي منفذ تستمع عليه تطبيقاتك المختارة، كما في شبكة محلية مشتركة. عند تفعيله، لا يمرّ إلا الردود على الاتصالات التي فتحها هذا الهاتف، ورسائل ping، والمنافذ المسموح بها ضمن «خيارات متقدّمة» — ويُسقَط كل ما عدا ذلك (تظهر المنافذ المحظورة في سجل «التشخيص»). لا يحتاج fips نفسه إلى أي منافذ واردة.</string>
+    <string name="settings_inbound_filter_summary">عند الإيقاف: تستطيع عقد الشبكة المتشابكة الأخرى الوصول إلى أي منفذ تستمع عليه تطبيقاتك المختارة.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">الاتصال</string>
+    <string name="settings_lan_mdns">الاكتشاف في الشبكة المحلية (mDNS)</string>
+    <string name="settings_lan_mdns_info">يعثر على نظراء fips القريبين على شبكة Wi-Fi لديك لاتصالات محلية فورية. أثناء تفعيله، تتوقف شريحة Wi-Fi في هاتفك عن تصفية رسائل البث من الأجهزة الأخرى (أجهزة التلفاز ومكبّرات الصوت والطابعات)، وتوقظ كل رسالة الهاتف لحظةً — وعلى شبكة منزلية مزدحمة يستهلك هذا من البطارية قدرًا ملحوظًا. لا أثر له عند إيقافه أو على بيانات الجوّال.</string>
+    <string name="settings_lan_mdns_summary">يستهلك من البطارية قدرًا ملحوظًا على شبكة Wi-Fi مزدحمة.</string>
+    <string name="settings_nostr_discovery">اكتشاف النظراء عبر Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="zero">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. %1$d رابط كهذا على الأكثر، لكلٍّ منها نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا أقل: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+        <item quantity="one">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. رابط واحد كهذا على الأكثر، بنبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا لا شيء: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+        <item quantity="two">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. رابطان كهذان على الأكثر، لكلٍّ منهما نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا أقل: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+        <item quantity="few">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. %1$d روابط كهذه على الأكثر، لكلٍّ منها نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا أقل: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+        <item quantity="many">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. %1$d رابطًا كهذا على الأكثر، لكلٍّ منها نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا أقل: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+        <item quantity="other">يحاول أيضًا الارتباط بعقد تعلن عن نفسها على مرحّلات Nostr، لا بخوادم البدء وحدها، لتبقى الشبكة المتشابكة في المتناول حتى لو تعطلت كل خوادم البدء. %1$d رابط كهذا على الأكثر، لكلٍّ منها نبضة قصيرة كل ٢٠ ثانية (١٠ ثوانٍ عند إيقاف «موفّر البطارية») — وغالبًا أقل: كثير من الإعلانات صادر عن عقد لم تعد تستجيب.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">مرحّلات الشبكة المتشابكة للبحث عن عقد خروج</string>
+    <string name="settings_exit_mesh_relays_info">مرحّلات Nostr تعمل على عقد fips، واحد في كل سطر: ws://npub1….fips[:port]. يسألها «مسار الإنترنت ← البحث عن عقد خروج» عبر الشبكة المتشابكة، فيُعثر على عقد الخروج حتى دون إنترنت. لا يُوصل إليها إلا بعد اتصال هذا الهاتف، لذا لا تساعده في العثور على نظراء. الأول هو المرحّل الذي تنشر عليه عقد الخروج افتراضيًا. فارغ: لا شيء.</string>
+    <string name="settings_mesh_relays_invalid">ليس مرحّلًا من نوع ws://npub1….fips، تم تجاهله: %1$s</string>
+    <string name="settings_public_names">أسماء النطاقات العامة عبر fips</string>
+    <string name="settings_public_names_info">يمكن لموقع ويب مثل www.example.ch أن يوجّه اسمه إلى عقدة fips بسجل DNS وتصريح موقّع على Nostr. عند تفعيل هذا، تصل هذه الأسماء إلى العقدة عبر الشبكة المتشابكة — حتى دون إنترنت بعد التحقق منها مرة واحدة — وتعمل كل الأسماء الأخرى تمامًا كما من قبل. يُتحقق من الأسماء قبل استخدامها؛ لا يُحلّ أي اسم بناءً على تصريح وحده.</string>
+    <string name="settings_names_direct_servers">الارتباط مباشرة بخوادم النطاقات التي تستخدمها</string>
+    <string name="settings_names_direct_servers_info">يُبقي رابطًا مباشرًا بخوادم آخر نطاقين عامّين تحققت منهما، فتُحلّ أسماؤهما فور اتصالك بدلًا من الانتظار حتى تعثر الشبكة المتشابكة على الخادم — وقد يستغرق ذلك نصف دقيقة. عندها يستطيع مشغّل كل خادم رؤية عنوان IP العام لهذا الهاتف ومتى يصبح متصلًا، وتستطيع مرحّلات Nostr العامة معرفة الخوادم التي يرتبط بها. يُطبَّق عند الاتصال التالي.</string>
+    <string name="settings_names_direct_servers_summary">يرى مشغّل كل خادم عنوان IP لهذا الهاتف ومتى يكون متصلًا.</string>
+    <string name="settings_names_mesh_relays_hint">مرحّلات الشبكة المتشابكة للنطاقات العامة</string>
+    <string name="settings_names_mesh_relays_info">مرحّلات Nostr تعمل على عقد fips، واحد في كل سطر: ws://npub1….fips:port. يصل إليها هذا الهاتف عبر الشبكة المتشابكة، لذا يمكن التحقق هناك من نطاق يحمل تصريحه إثبات DNSSEC، حتى دون إنترنت ودون أن يكون الهاتف قد رآه من قبل. فارغ: لا شيء.</string>
+    <string name="settings_names_witnesses_hint">شهود النطاقات العامة</string>
+    <string name="settings_names_witnesses_info">عقد تثق بأنها تحققت من نطاق عبر الإنترنت، مفتاح npub1…‎ واحد في كل سطر — عقدك الأخرى، أو عقدة صديق. دون إنترنت، يُستخدم نطاق لم يُرَ من قبل ولا يحمل تصريحه إثبات DNSSEC بمجرد أن يشهد عدد كافٍ منهم لخادمه (العدد أدناه)، عبر مرحّلات الشبكة المتشابكة أعلاه. لا يُطلب إلا ما نشرته هذه المفاتيح؛ فارغ: لا تُستخدم الشهادات.</string>
+    <string name="settings_names_witnesses_invalid">ليس مفتاح npub1…‎، تم تجاهله: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">تُقرأ الشهادات من مرحّلات الشبكة المتشابكة أعلاه؛ أضف واحدًا</string>
+    <string name="settings_names_attestation_k_hint">عدد الشهود الذين يجب أن يتفقوا</string>
+    <string name="settings_names_attestation_k_info">كم شاهدًا من الشهود أعلاه يجب أن يشهدوا لخادم نطاق قبل استخدامه دون إنترنت. القيمة ٠ توقف الشهادات.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="zero">لا يوجد أي شاهد مدرج: لن تُحتسب الشهادات أبدًا</item>
+        <item quantity="one">أكثر من الشاهد الوحيد المدرج: لن تُحتسب الشهادات أبدًا</item>
+        <item quantity="two">أكثر من الشاهدَين المدرجَين: لن تُحتسب الشهادات أبدًا</item>
+        <item quantity="few">أكثر من الشهود المدرجين وعددهم %1$d: لن تُحتسب الشهادات أبدًا</item>
+        <item quantity="many">أكثر من الشهود المدرجين وعددهم %1$d: لن تُحتسب الشهادات أبدًا</item>
+        <item quantity="other">أكثر من الشهود المدرجين وعددهم %1$d: لن تُحتسب الشهادات أبدًا</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">‏DNSSEC متوقف: دون شهود، لا شيء يتحقق من نطاق جديد دون إنترنت</string>
+    <string name="settings_names_witnesses_from_hosts">الوثوق بعقد «أسماء الشبكة المتشابكة» كشهود</string>
+    <string name="settings_names_witnesses_from_hosts_adds">الوثوق بعقد «أسماء الشبكة المتشابكة» كشهود (يضيف %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">يحتسب أيضًا العقد في «أسماء الشبكة المتشابكة» شهودًا — العقدة التي تُزامَن منها الأسماء وعقدة كل اسم — إضافة إلى الشهود المكتوبين أعلاه. متوقف افتراضيًا: العقدة التي تثق بها لتقديم اسم ليست تلقائيًا عقدة تثق بها لتشهد لنطاقات أخرى. لا تُحتسب العقدة أبدًا شاهدًا لنطاقها هي. يُطبَّق عند الاتصال التالي، لذا تُحتسب الأسماء التي تُزامَن لاحقًا من حينها.</string>
+    <string name="settings_names_dnssec">‏DNSSEC للنطاقات العامة</string>
+    <string name="settings_names_dnssec_info">يتحقق من سجل DNS للنطاق باستخدام DNSSEC ويقبل إثبات DNSSEC المضمَّن في تصريحه، ما يتيح التحقق دون إنترنت من نطاق لم يُرَ من قبل. أبقِ هذا مفعّلًا. عند إيقافه، يؤخذ السجل من إجابات DNS العادية، ودون إنترنت لا يشهد إلا الشهود أعلاه — وهذا مفيد لاختبارهم.</string>
+    <string name="settings_names_dnssec_summary">أبقِ هذا مفعّلًا.</string>
+    <string name="settings_names_forget_pins">نسيان النطاقات المتحقق منها</string>
+    <string name="settings_names_forget_pins_info">يحذف كل نطاق تم التحقق منه حتى الآن؛ ويُتحقق من كلٍّ منها من جديد عند البحث التالي عنه — من سجل DNS الخاص به، أو من إثبات تصريحه، أو من الشهود. أعد الاتصال للتطبيق.</string>
+    <string name="settings_names_pins_forgotten">نُسيت النطاقات المتحقق منها؛ أعد الاتصال للتطبيق</string>
+    <string name="settings_names_no_pins">لا توجد نطاقات متحقق منها مخزّنة</string>
+    <string name="settings_hotspot">نقطة اتصال FIPS (!\u2060FIPS)‎</string>
+    <string name="settings_hotspot_info">أثناء الاتصال، ينضم تلقائيًا إلى نقاط الاتصال المفتوحة القريبة المسمّاة «‎!\u2060FIPS» — في أي مكان — ويبحث فيها عن نظراء fips. يبقى الإنترنت على شبكتك العادية. يحتاج إلى إذن الموقع (يُطلب عند التفعيل): يخفي Android أسماء شبكات Wi-Fi دونه. عندما تكون متصلًا بشبكة Wi-Fi أخرى، تنضم الهواتف التي تدعم اتصالَي Wi-Fi معًا إلى «‎!\u2060FIPS» أيضًا كاتصال ثانٍ محلي فقط (بموافقة لمرة واحدة لكل نقطة اتصال). يتطلب Android 10 أو أحدث، والانضمام التلقائي الكامل Android 12 أو أحدث.</string>
+    <string name="settings_hotspot_summary">ينضم إلى شبكات Wi-Fi المفتوحة «‎!\u2060FIPS» من تلقاء نفسه، في أي مكان.</string>
+    <string name="settings_hotspot_location_denied">دون إذن الموقع، لا يُنضم إلى نقاط اتصال ‎!\u2060FIPS إلا مرة واحدة لكل اتصال</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">يرتبط بعقد fips في نطاق Bluetooth، دون أي شبكة على الإطلاق. بطيء: يكفي للرسائل والأسماء، لا للتصفح. لتوفير البطارية، لا يبحث عن الجيران إلا حين لا يكون للشبكة المتشابكة أي رابط، أو حين يكون هذا التطبيق مفتوحًا. أثناء الاتصال، يستطيع أي شخص في النطاق يشغّل fips أن يرى أن هذا الهاتف يشغّله أيضًا، وأن يرتبط به ويعرف مفتاحه npub. يحتاج إلى إذن «الأجهزة المجاورة» (يُطلب عند التفعيل) وإلى تشغيل Bluetooth. يتطلب Android 10 أو أحدث. أعد الاتصال للتطبيق.</string>
+    <string name="settings_ble_summary">يستطيع أي شخص في النطاق يشغّل fips أن يرى أن هذا الهاتف يشغّله أيضًا.</string>
+    <string name="settings_ble_permission_denied">دون هذا الإذن، يبقى Bluetooth متوقفًا</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">الطاقة والتحديثات</string>
+    <string name="settings_battery_saver">موفّر البطارية (مؤقّتات أبطأ)</string>
+    <string name="settings_battery_saver_info">يُبطئ مؤقّتات الشبكة المتشابكة ونبضاتها في الخلفية، فيقلّ استهلاك المعالج ومرات إيقاظ الراديو أثناء الخمول. يلاحظ النظراء انقطاع الرابط متأخرين قليلًا. موصى به على الهواتف.</string>
+    <string name="settings_auto_update">البحث عن تحديثات عند البدء</string>
+    <string name="settings_auto_update_info">يبحث عن إصدار جديد في كل مرة يُفتح فيها التطبيق ويعرض تثبيته (أو تأجيله). تُقرأ الإصدارات من الإعلان الموقّع للناشر على Nostr — وأثناء الاتصال أيضًا من مرحّلات الشبكة المتشابكة ضمن «الاتصال»، أي دون إنترنت كذلك — ومن GitHub حين لا يكون لدى أي مرحّل إعلان. يُفحص التنزيل مقابل المجموع الاختباري الذي يذكره الإعلان ومقابل مفتاح توقيع هذا التطبيق؛ والتثبيت يحافظ على هويتك وإعداداتك. عند الإيقاف، يظل «التشخيص ← البحث عن تحديثات» يعمل.</string>
+    <string name="settings_update_mirrors_hint">مرايا التحديث على الشبكة المتشابكة</string>
+    <string name="settings_update_mirrors_info">عقد تحتفظ بنسخ من التطبيق، واحدة في كل سطر: http://npub1….fips[:port][/path]. عندما يتعذر الوصول إلى الأماكن التي يذكرها التحديث، يُطلب التنزيل من هذه العقد عبر الشبكة المتشابكة، بمجموعه الاختباري، فتعمل التحديثات دون إنترنت. تخضع أي نسخة للمجموع الاختباري الذي وقّعه الناشر، لذا لا تحتاج المرآة إلى ثقة؛ لكنها تعرف أن هذا الهاتف ينزّل التحديث. مرآة الناشر نفسه، المدرجة افتراضيًا، هي npub1tqyv…dtf7r.fips:3000. فارغ: لا شيء.</string>
+    <string name="settings_update_mirrors_invalid">ليست مرآة من نوع http://npub1….fips، تم تجاهلها: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">المظهر</string>
+    <string name="settings_language_hint">اللغة</string>
+    <string name="settings_language_system">لغة الهاتف</string>
+    <string name="settings_language_info">لغة شاشات التطبيق. «لغة الهاتف» تتبع إعداد الهاتف. يُطبَّق فورًا. بعض الرسائل تأتي من عقدة الشبكة المتشابكة نفسها وتبقى بالإنجليزية. على Android 12 وما قبله، يبقى الإشعار والرسائل التي تُنشأ في الخلفية، مثل حالة مزامنة «أسماء الشبكة المتشابكة»، بلغة الهاتف.</string>
+    <string name="settings_language_machine">أُعدّت هذه الترجمة آليًا وقد تحتوي على أخطاء. نرحّب بالتصحيحات على github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">السمة</string>
+    <string name="settings_theme_dark">داكنة</string>
+    <string name="settings_theme_light">فاتحة</string>
+    <string name="settings_theme_system">حسب النظام</string>
+    <string name="settings_theme_info">«داكنة» هي الافتراضية. «حسب النظام» تتبع إعداد الوضع الداكن في الهاتف. يُطبَّق عند الحفظ.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">خيارات متقدّمة</string>
+    <string name="settings_advanced_summary">القيم الافتراضية مناسبة للاستخدام العادي. لا تغيّر هذه الخيارات إلا إن كنت تعرف السبب.</string>
+    <string name="settings_advanced_expand">توسيع الخيارات المتقدّمة</string>
+    <string name="settings_advanced_collapse">طيّ الخيارات المتقدّمة</string>
+    <string name="settings_inbound_firewall_subheader">جدار الحماية للحركة الواردة</string>
+    <string name="settings_inbound_ports_hint">المنافذ الواردة المسموح بها</string>
+    <string name="settings_inbound_ports_summary">مفصولة بفواصل، مثل 22, 8080. الحقل الفارغ لا يسمح بأي منفذ.</string>
+    <string name="settings_performance_subheader">الأداء</string>
+    <string name="settings_forward_clearnet">تمرير الحركة من خارج الشبكة المتشابكة (نفق منقسم)</string>
+    <string name="settings_forward_clearnet_info">يُبقي الإنترنت العادي يعمل في التطبيقات التي اخترتها. إيقافه يترك لها الوصول إلى الشبكة المتشابكة فقط.</string>
+    <string name="settings_forward_clearnet_summary">عند الإيقاف: تفقد التطبيقات المختارة الإنترنت العادي.</string>
+    <string name="settings_worker_threads_hint">خيوط المعالجة (تشفير/فك تشفير)</string>
+    <string name="settings_logging_subheader">التسجيل</string>
+    <string name="settings_log_level_hint">مستوى السجل</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">حفظ التغييرات</string>
+    <string name="settings_saved">تم الحفظ</string>
+    <string name="settings_saved_reconnect">تم الحفظ — أعد الاتصال للتطبيق</string>
+    <string name="settings_unsaved_title">إعدادات غير محفوظة</string>
+    <string name="settings_unsaved_message">لا تسري التعديلات إلا بعد حفظها (وتُطبَّق عند الاتصال التالي).</string>
+    <string name="settings_unsaved_save">حفظ</string>
+    <string name="settings_unsaved_discard">تجاهل</string>
+    <string name="settings_unsaved_cancel">إلغاء</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">البحث عن نقاط اتصال FIPS القريبة؟</string>
+    <string name="hotspot_location_message">يستطيع FIPS الانضمام تلقائيًا إلى نقاط اتصال Wi-Fi المفتوحة «‎!\u2060FIPS» للوصول إلى نظراء قريبين. يتطلب Android إذن الموقع لرؤية أسماء شبكات Wi-Fi.\n\nيبقى اتصالك بالإنترنت على شبكتك العادية، ولا يُخزَّن موقعك ولا يُرسَل إلى أي مكان أبدًا. يمكنك إيقاف هذا في «الإعدادات».</string>
+    <string name="hotspot_location_continue">متابعة</string>
+    <string name="hotspot_location_not_now">ليس الآن</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">مرحّلات Nostr</string>
+    <string name="relays_back">رجوع</string>
+    <string name="relays_intro">المرحّلات هي حيث تنشر هذه العقدة عنوانها الحالي وحيث تبحث عن العقد الأخرى. لا تستطيع عقدتان العثور على بعضهما إلا عبر مرحّل تستخدمانه كلتاهما — معظم العقد تستخدم المرحّلات الافتراضية، ففكّر مليًّا قبل إزالتها كلها.</string>
+    <string name="relays_add">إضافة</string>
+    <string name="relays_reconnect_hint">متصل — تُعيد الشبكة المتشابكة الاتصال لحظةً عند مغادرة هذه الشاشة، لتطبيق تغييراتك.</string>
+    <string name="relays_default_list">المرحّلات الافتراضية</string>
+    <string name="relays_your_list">مرحّلاتك</string>
+    <string name="relays_reset">استعادة الافتراضية</string>
+    <string name="relays_remove">إزالة %1$s</string>
+    <string name="relays_error_empty">أدخل عنوان مرحّل</string>
+    <string name="relays_error_mesh_relay">مرحّل على الشبكة المتشابكة: لا يصل إليه fips إلا بعد الاتصال، لذا لا يمكنه المساعدة في العثور على نظراء. مكانه «الإعدادات ← مرحّلات الشبكة المتشابكة للبحث عن عقد خروج»، بصيغة ws://npub1….fips.</string>
+    <string name="relays_error_invalid">ليس عنوان مرحّل — المتوقع wss://host أو ws://host</string>
+    <string name="relays_error_duplicate">موجود في القائمة بالفعل</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="zero">%1$d مرحّل على الأكثر — كل مرحّل اتصال دائم</item>
+        <item quantity="one">مرحّل واحد على الأكثر — كل مرحّل اتصال دائم</item>
+        <item quantity="two">مرحّلان على الأكثر — كل مرحّل اتصال دائم</item>
+        <item quantity="few">%1$d مرحّلات على الأكثر — كل مرحّل اتصال دائم</item>
+        <item quantity="many">%1$d مرحّلًا على الأكثر — كل مرحّل اتصال دائم</item>
+        <item quantity="other">%1$d مرحّل على الأكثر — كل مرحّل اتصال دائم</item>
+    </plurals>
+</resources>
