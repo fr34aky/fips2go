@@ -54,6 +54,7 @@
     <string name="sync_off">同步已关闭</string>
 
     <string name="sync_just_now">刚刚</string>
+    <string name="sync_in_a_moment">片刻后</string>
     <string name="sync_status_running">正在同步…</string>
     <string name="sync_status_last">上次同步：%1$s，获得 %2$s。</string>
     <string name="sync_status_last_skipped">上次同步：%1$s，获得 %2$s（%3$s）。</string>

@@ -96,9 +96,12 @@
     <string name="sync_off">Sync off</string>
 
     <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
-    <!-- A time less than a minute away, used inside sync_status_last and sync_status_next
-         where the system's "5 minutes ago" / "in 59 minutes" goes otherwise -->
+    <!-- A time less than a minute ago, used inside sync_status_last where the system's
+         "5 minutes ago" goes otherwise -->
     <string name="sync_just_now">just now</string>
+    <!-- A time less than a minute ahead, used inside sync_status_next where the system's
+         "in 59 minutes" goes otherwise -->
+    <string name="sync_in_a_moment">in a moment</string>
     <string name="sync_status_running">Syncing…</string>
     <!-- %1$s: when, e.g. "just now" (sync_just_now) or the system's "5 minutes ago", starting
          lowercase; %2$s: how many names came (sync_status_names) -->
@@ -118,7 +121,8 @@
     <string name="sync_status_never">Not synced yet.</string>
     <!-- %1$s: the chain of nodes the names pass through, e.g. "hub (master node) › relay › this device" -->
     <string name="sync_status_chain">Names come from: %1$s</string>
-    <!-- %1$s: when, e.g. "in 59 minutes" (from the system, starting lowercase) or "just now" (sync_just_now) -->
+    <!-- %1$s: when, e.g. "in 59 minutes" (from the system, starting lowercase) or "in a moment"
+         (sync_in_a_moment) -->
     <string name="sync_status_next">Next sync %1$s.</string>
     <!-- A node in the chain (sync_status_chain): the node all names come from. %1$s: its name or npub -->
     <string name="sync_chain_master">%1$s (master node)</string>

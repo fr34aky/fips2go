@@ -144,10 +144,12 @@ class HostsActivity : AppCompatActivity() {
             return
         }
         text.visibility = View.VISIBLE
-        // "just now" / "5 minutes ago" / "in 59 minutes", mid-sentence.
+        // "just now" / "5 minutes ago" / "in a moment" / "in 59 minutes", mid-sentence.
         fun ago(t: Long): String {
             val now = System.currentTimeMillis()
-            if (kotlin.math.abs(now - t) < DateUtils.MINUTE_IN_MILLIS) return getString(R.string.sync_just_now)
+            if (kotlin.math.abs(now - t) < DateUtils.MINUTE_IN_MILLIS) {
+                return getString(if (t > now) R.string.sync_in_a_moment else R.string.sync_just_now)
+            }
             return DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS)
                 .toString().replaceFirstChar { it.lowercase() }
         }

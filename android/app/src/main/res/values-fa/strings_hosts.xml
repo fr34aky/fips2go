@@ -55,6 +55,7 @@
     <string name="sync_off">همگام‌سازی خاموش شد</string>
 
     <string name="sync_just_now">همین حالا</string>
+    <string name="sync_in_a_moment">تا لحظاتی دیگر</string>
     <string name="sync_status_running">در حال همگام‌سازی…</string>
     <string name="sync_status_last">آخرین همگام‌سازی %1$s: %2$s.</string>
     <string name="sync_status_last_skipped">آخرین همگام‌سازی %1$s: %2$s (%3$s).</string>
