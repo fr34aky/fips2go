@@ -9,10 +9,11 @@ exactly those languages and English. CI runs it on every pull request: a
 placeholder a translation lost or added crashes the screen that formats it.
 
 Errors (exit 1): a missing, extra or misplaced string; a string or plural
-item whose placeholders differ from the English; missing or extra plural
-quantities for the language; unescaped ' or "; a leading @ or ?; a
-translation of ui_sentence_space other than the language needs; an empty
-translation. Warnings: a different number of \\n; text left in English.
+item whose placeholders differ from the English (an item of a quantity only
+one number takes, as Arabic's two, may write its count as a word); missing
+or extra plural quantities for the language; unescaped ' or "; a leading @
+or ?; a translation of ui_sentence_space other than the language needs; an
+empty translation. Warnings: a different number of \\n; text left in English.
 """
 import re
 import sys
@@ -34,8 +35,19 @@ QUANTITIES = {
     "tr": {"one", "other"},
     "id": {"other"},
 }
+# Quantities that only one number takes (Arabic zero, one and two; German
+# one): the number may be written as a word there ("رابطان", two links), so
+# the count's own %d may go. Every other placeholder stays.
+SINGLE = {
+    "ar": {"zero", "one", "two"},
+    "de": {"one"},
+    "es": {"one"},
+    "tr": {"one"},
+}
 # Scripts without spaces between words join sentences with nothing.
 NO_SPACE = {"zh", "ja"}
+# Android's resource folders keep Java's old codes: Indonesian is values-in.
+LEGACY = {"id": "in", "he": "iw", "yi": "ji"}
 
 # Java's format conversions; no space flag, so "50% off" holds none.
 PH = re.compile(r"%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([sSdfxXoceEgGbBhHn%])")
@@ -96,8 +108,17 @@ def raw_problems(text):
     return probs
 
 
+def count_as_word(lang, quantity, src, dst):
+    """An item of a one-number quantity that writes its count as a word."""
+    if quantity not in SINGLE.get(lang, ()):
+        return False
+    gone = placeholders(src) - placeholders(dst)
+    return not placeholders(dst) - placeholders(src) and len(gone) == 1 and next(iter(gone)).endswith("d")
+
+
 def check(res, qual):
     lang = qual.split("+")[1] if qual.startswith("b+") else qual.split("-")[0]
+    lang = {v: k for k, v in LEGACY.items()}.get(lang, lang)
     en = load(res / "values")
     tr_dir = res / f"values-{qual}"
     if not tr_dir.is_dir():
@@ -134,7 +155,7 @@ def check(res, qual):
             where = f"{f}: {name}{'[' + q + ']' if q else ''}"
             if not dst.strip() and src.strip() and name != "ui_sentence_space":
                 errors.append(f"{where}: empty")
-            if placeholders(src) != placeholders(dst):
+            if placeholders(src) != placeholders(dst) and not count_as_word(lang, q, src, dst):
                 errors.append(
                     f"{where}: placeholders {dict(placeholders(dst))}, English has {dict(placeholders(src))}"
                 )
@@ -171,11 +192,12 @@ def check(res, qual):
 def qualifier(tag):
     """The values-<qualifier> folder of a locales_config tag."""
     parts = tag.split("-")
+    parts[0] = LEGACY.get(parts[0], parts[0])
     if len(parts) > 1 and len(parts[1]) == 4:  # a script: zh-Hans
         return "b+" + "+".join(parts)
     if len(parts) == 2:  # a region: pt-BR
         return f"{parts[0]}-r{parts[1]}"
-    return tag
+    return "-".join(parts)
 
 
 def main():
