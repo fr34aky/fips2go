@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">همتای راه‌انداز</string>
+    <string name="settings_bootstrap_server_hint">سرور راه‌انداز</string>
+    <string name="settings_bootstrap_server_info">سرور عمومی‌ای که گوشی شما برای پیوستن به مش با آن همتا می‌شود. هر کدام کار می‌کند — یکی را نزدیک خودتان انتخاب کنید. برای وارد کردن سرور خودتان، «سفارشی» را انتخاب کنید.</string>
+    <string name="settings_bootstrap_custom">سفارشی</string>
+    <string name="settings_peer_npub_hint">‏npub همتا</string>
+    <string name="settings_peer_endpoint_hint">نشانی همتا (host:port)</string>
+    <string name="settings_peer_transport_hint">پروتکل انتقال</string>
+    <string name="settings_bootstrap_fallbacks">همتاهای راه‌انداز جایگزین</string>
+    <string name="settings_bootstrap_fallbacks_info">با دو سرور عمومی دیگر هم همتا می‌شود، تا وقتی سرور راه‌انداز شما از کار افتاده است، مش در دسترس بماند. هزینه هر پیوند اضافه، یک ضربان کوتاه در هر ۲۰ ثانیه است (۱۰ ثانیه وقتی «صرفه‌جویی باتری» خاموش است).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">امنیت</string>
+    <string name="settings_inbound_filter">مسدود کردن ترافیک ورودی ناخواسته از مش</string>
+    <string name="settings_inbound_filter_info">در غیر این صورت، گره‌های دیگر مش می‌توانند به هر درگاهی که برنامه‌های انتخاب‌شده شما روی آن گوش می‌دهند برسند، مانند یک شبکه محلی مشترک. وقتی این روشن است، فقط پاسخ به اتصال‌هایی که این گوشی باز کرده، پینگ‌ها، و درگاه‌هایی که در «پیشرفته» مجاز شده‌اند عبور می‌کنند — بقیه دور ریخته می‌شود (درگاه‌های مسدودشده در گزارش «عیب‌یابی» دیده می‌شوند). خود fips به هیچ درگاه ورودی نیاز ندارد.</string>
+    <string name="settings_inbound_filter_summary">خاموش: گره‌های دیگر مش می‌توانند به هر درگاهی که برنامه‌های انتخاب‌شده شما روی آن گوش می‌دهند برسند.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">اتصال‌پذیری</string>
+    <string name="settings_lan_mdns">کشف در شبکه محلی (mDNS)</string>
+    <string name="settings_lan_mdns_info">همتاهای fips نزدیک را روی Wi-Fi شما پیدا می‌کند تا اتصال محلی فوری برقرار شود. تا وقتی روشن است، تراشه Wi-Fi شما دیگر پیام‌های همگانی دستگاه‌های دیگر (تلویزیون، بلندگو، چاپگر) را فیلتر نمی‌کند، و هر پیام گوشی را لحظه‌ای بیدار می‌کند — در یک شبکه خانگی شلوغ، این کار به‌طور محسوسی باتری بیشتری مصرف می‌کند. وقتی خاموش است یا روی داده تلفن همراه هستید، اثری ندارد.</string>
+    <string name="settings_lan_mdns_summary">روی Wi-Fi شلوغ، به‌طور محسوسی باتری بیشتری مصرف می‌کند.</string>
+    <string name="settings_nostr_discovery">کشف همتا از طریق Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">علاوه بر سرورهای راه‌انداز، سعی می‌کند با گره‌هایی هم پیوند برقرار کند که خود را روی رله‌های Nostr اعلام می‌کنند، تا مش حتی وقتی همه سرورهای راه‌انداز از کار افتاده‌اند در دسترس بماند. حداکثر %1$d پیوند از این نوع، با یک ضربان کوتاه در هر ۲۰ ثانیه (۱۰ ثانیه وقتی «صرفه‌جویی باتری» خاموش است) — و اغلب هیچ: بسیاری از اعلام‌ها از گره‌هایی است که دیگر پاسخ نمی‌دهند.</item>
+        <item quantity="other">علاوه بر سرورهای راه‌انداز، سعی می‌کند با گره‌هایی هم پیوند برقرار کند که خود را روی رله‌های Nostr اعلام می‌کنند، تا مش حتی وقتی همه سرورهای راه‌انداز از کار افتاده‌اند در دسترس بماند. حداکثر %1$d پیوند از این نوع، هر کدام با یک ضربان کوتاه در هر ۲۰ ثانیه (۱۰ ثانیه وقتی «صرفه‌جویی باتری» خاموش است) — و اغلب کمتر: بسیاری از اعلام‌ها از گره‌هایی است که دیگر پاسخ نمی‌دهند.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">رله‌های مش برای یافتن خروجی‌ها</string>
+    <string name="settings_exit_mesh_relays_info">رله‌های Nostr که روی گره‌های fips اجرا می‌شوند، هر کدام در یک خط: ws://npub1….fips[:port]. «مسیر اینترنت ← یافتن گره‌های خروجی» از طریق مش از آن‌ها می‌پرسد، تا خروجی‌ها حتی بدون اینترنت هم پیدا شوند. فقط پس از اتصال این گوشی در دسترس‌اند، پس نمی‌توانند به یافتن همتا کمک کنند. اولی رله‌ای است که خروجی‌ها به‌طور پیش‌فرض در آن منتشر می‌کنند. خالی: هیچ‌کدام.</string>
+    <string name="settings_mesh_relays_invalid">رله ws://npub1….fips نیست، نادیده گرفته شد: %1$s</string>
+    <string name="settings_public_names">نام‌های دامنه عمومی از طریق fips</string>
+    <string name="settings_public_names_info">وب‌سایتی مانند www.example.ch می‌تواند با یک رکورد DNS و یک ادعای امضاشده در Nostr، نام خود را به یک گره fips اشاره دهد. وقتی این روشن است، چنین نام‌هایی از طریق مش به آن گره می‌رسند — پس از یک بار تأیید، حتی بدون اینترنت — و هر نام دیگری دقیقاً مثل قبل کار می‌کند. نام‌ها پیش از استفاده تأیید می‌شوند؛ هیچ نامی فقط بر پایه یک ادعا به نشانی تبدیل نمی‌شود.</string>
+    <string name="settings_names_direct_servers">پیوند مستقیم با سرورهای دامنه‌هایی که استفاده می‌کنید</string>
+    <string name="settings_names_direct_servers_info">یک پیوند مستقیم با سرورهای دو دامنه عمومی‌ای که اخیراً تأیید کرده‌اید نگه می‌دارد، تا نام‌هایشان بلافاصله پس از اتصال به نشانی تبدیل شوند، نه پس از اینکه مش سرور را پیدا کند — که ممکن است نیم دقیقه طول بکشد. در این صورت گرداننده هر سرور می‌تواند نشانی IP عمومی این گوشی و زمان آنلاین شدن آن را ببیند، و رله‌های عمومی Nostr می‌توانند ببینند این گوشی با کدام سرورها پیوند دارد. از اتصال بعدی اعمال می‌شود.</string>
+    <string name="settings_names_direct_servers_summary">گرداننده هر سرور نشانی IP این گوشی و زمان آنلاین بودن آن را می‌بیند.</string>
+    <string name="settings_names_mesh_relays_hint">رله‌های مش برای نام‌های عمومی</string>
+    <string name="settings_names_mesh_relays_info">رله‌های Nostr که روی گره‌های fips اجرا می‌شوند، هر کدام در یک خط: ws://npub1….fips:port. این گوشی از طریق مش به آن‌ها دسترسی دارد، پس دامنه‌ای که ادعایش اثبات DNSSEC دارد می‌تواند در آنجا، حتی بدون اینترنت و بدون اینکه پیش‌تر دیده شده باشد، تأیید شود. خالی: هیچ‌کدام.</string>
+    <string name="settings_names_witnesses_hint">گواهان نام‌های عمومی</string>
+    <string name="settings_names_witnesses_info">گره‌هایی که اعتماد دارید یک دامنه را به‌صورت آنلاین بررسی کرده‌اند، هر خط یک npub1…‎ — گره‌های دیگر خودتان، یا گره یک دوست. بدون اینترنت، دامنه‌ای که هرگز دیده نشده و ادعایش اثبات DNSSEC ندارد، زمانی استفاده می‌شود که به تعداد کافی از آن‌ها (عدد زیر) سرور آن را ضمانت کنند؛ این ضمانت‌ها از رله‌های مش بالا خوانده می‌شوند. فقط گواهی‌های همین کلیدها خواسته می‌شود؛ خالی: از گواهی‌ها استفاده نمی‌شود.</string>
+    <string name="settings_names_witnesses_invalid">کلید npub1…‎ نیست، نادیده گرفته شد: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">گواهی‌ها از رله‌های مش بالا خوانده می‌شوند؛ یکی اضافه کنید</string>
+    <string name="settings_names_attestation_k_hint">گواهانی که باید هم‌نظر باشند</string>
+    <string name="settings_names_attestation_k_info">چند تا از گواهان بالا باید سرور یک دامنه را ضمانت کنند تا بدون اینترنت از آن استفاده شود. ۰ گواهی‌ها را خاموش می‌کند.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">بیش از %1$d گواه فهرست‌شده: گواهی‌ها هرگز کافی نخواهند بود</item>
+        <item quantity="other">بیش از %1$d گواه فهرست‌شده: گواهی‌ها هرگز کافی نخواهند بود</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">با خاموش بودن DNSSEC، بدون گواه هیچ چیز دامنه جدید را بدون اینترنت تأیید نمی‌کند</string>
+    <string name="settings_names_witnesses_from_hosts">اعتماد به «نام‌های مش» من به‌عنوان گواه</string>
+    <string name="settings_names_witnesses_from_hosts_adds">اعتماد به «نام‌های مش» من به‌عنوان گواه (%1$d گواه اضافه می‌شود)</string>
+    <string name="settings_names_witnesses_from_hosts_info">گره‌های «نام‌های مش» را هم — گرهی که نام‌ها از آن همگام می‌شوند و گره هر نام — علاوه بر آن‌هایی که بالا تایپ شده‌اند، گواه به حساب می‌آورد. به‌طور پیش‌فرض خاموش است: گرهی که برای ارائه یک نام به آن اعتماد دارید، لزوماً گرهی نیست که برای ضمانت دامنه‌های دیگر به آن اعتماد داشته باشید. هیچ گرهی برای دامنه خودش گواه به حساب نمی‌آید. از اتصال بعدی اعمال می‌شود، پس نام‌هایی که بعداً همگام شوند از همان زمان به حساب می‌آیند.</string>
+    <string name="settings_names_dnssec">اعتبارسنجی DNSSEC برای نام‌های عمومی</string>
+    <string name="settings_names_dnssec_info">رکورد DNS یک دامنه را با DNSSEC اعتبارسنجی می‌کند و اثبات DNSSEC همراه ادعای آن را می‌پذیرد، که اجازه می‌دهد دامنه‌ای که هرگز دیده نشده بدون اینترنت تأیید شود. این را روشن بگذارید. اگر خاموش باشد، رکورد از پاسخ‌های ساده DNS گرفته می‌شود، و بدون اینترنت فقط گواهان بالا ضمانت می‌کنند — که برای آزمودن آن‌ها مفید است.</string>
+    <string name="settings_names_dnssec_summary">این را روشن بگذارید.</string>
+    <string name="settings_names_forget_pins">فراموش کردن دامنه‌های تأییدشده</string>
+    <string name="settings_names_forget_pins_info">همه دامنه‌هایی را که تاکنون تأیید شده‌اند کنار می‌گذارد؛ هر کدام در جستجوی بعدی‌اش دوباره تأیید می‌شود — از رکورد DNS آن، اثبات ادعایش، یا گواهان. برای اعمال، دوباره وصل شوید.</string>
+    <string name="settings_names_pins_forgotten">دامنه‌های تأییدشده فراموش شدند؛ برای اعمال، دوباره وصل شوید</string>
+    <string name="settings_names_no_pins">هیچ دامنه تأییدشده‌ای ذخیره نشده است</string>
+    <string name="settings_hotspot">هات‌اسپات FIPS (‎!FIPS)</string>
+    <string name="settings_hotspot_info">تا وقتی متصل هستید، به‌طور خودکار به هات‌اسپات‌های باز نزدیک با نام «‎!FIPS» — هر جا که باشند — می‌پیوندد و آنجا دنبال همتاهای fips می‌گردد. اینترنت روی شبکه معمولی شما می‌ماند. به اجازه مکان نیاز دارد (هنگام روشن کردن پرسیده می‌شود): اندروید بدون آن نام‌های Wi-Fi را پنهان می‌کند. وقتی از قبل به Wi-Fi دیگری وصل هستید، گوشی‌هایی که دو Wi-Fi همزمان دارند علاوه بر آن به «‎!FIPS» به‌عنوان اتصال دوم و فقط محلی هم می‌پیوندند (یک بار تأیید برای هر هات‌اسپات). به اندروید ۱۰ یا بالاتر نیاز دارد؛ پیوستن خودکار کامل به اندروید ۱۲ یا بالاتر.</string>
+    <string name="settings_hotspot_summary">هر جا که باشید، خودبه‌خود به شبکه‌های Wi-Fi باز «‎!FIPS» می‌پیوندد.</string>
+    <string name="settings_hotspot_location_denied">بدون اجازه مکان، به هات‌اسپات‌های ‎!FIPS فقط یک بار در هر اتصال پیوسته می‌شود</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">با گره‌های fips در محدوده Bluetooth پیوند برقرار می‌کند، بدون هیچ شبکه‌ای. کند است: برای پیام‌ها و نام‌ها کافی است، نه برای وب‌گردی. برای صرفه‌جویی در باتری، فقط وقتی مش هیچ پیوندی ندارد یا وقتی این برنامه باز است دنبال همسایه‌ها می‌گردد. تا وقتی متصل هستید، هر کسی در محدوده که fips اجرا می‌کند می‌تواند ببیند این گوشی هم fips اجرا می‌کند، با آن پیوند برقرار کند و npub آن را بفهمد. به اجازه «دستگاه‌های اطراف» (هنگام روشن کردن پرسیده می‌شود) و روشن بودن Bluetooth نیاز دارد. به اندروید ۱۰ یا بالاتر نیاز دارد. برای اعمال، دوباره وصل شوید.</string>
+    <string name="settings_ble_summary">هر کسی در محدوده که fips اجرا می‌کند می‌تواند ببیند این گوشی هم fips اجرا می‌کند.</string>
+    <string name="settings_ble_permission_denied">بدون آن اجازه، Bluetooth خاموش می‌ماند</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">انرژی و به‌روزرسانی‌ها</string>
+    <string name="settings_battery_saver">صرفه‌جویی باتری (زمان‌سنج‌های کندتر)</string>
+    <string name="settings_battery_saver_info">زمان‌سنج‌ها و ضربان‌های پس‌زمینه مش را کندتر می‌کند و بیدار شدن پردازنده و رادیو در حالت بیکاری را کم می‌کند. همتاها قطع شدن یک پیوند را کمی دیرتر متوجه می‌شوند. برای گوشی‌ها توصیه می‌شود.</string>
+    <string name="settings_auto_update">بررسی به‌روزرسانی هنگام شروع</string>
+    <string name="settings_auto_update_info">هر بار که برنامه باز می‌شود دنبال نسخه جدید می‌گردد و نصب آن (یا به تعویق انداختنش) را پیشنهاد می‌کند. نسخه‌ها از اعلامیه امضاشده ناشر در Nostr خوانده می‌شوند — هنگام اتصال، از رله‌های مش در بخش «اتصال‌پذیری» هم، پس بدون اینترنت هم — و وقتی هیچ رله‌ای آن را ندارد، از GitHub. فایل بارگیری‌شده با چک‌سامی که اعلامیه نام می‌برد و با کلید امضای این برنامه بررسی می‌شود؛ نصب، هویت و تنظیمات شما را نگه می‌دارد. وقتی خاموش است، «عیب‌یابی ← بررسی به‌روزرسانی» همچنان کار می‌کند.</string>
+    <string name="settings_update_mirrors_hint">آینه‌های به‌روزرسانی روی مش</string>
+    <string name="settings_update_mirrors_info">گره‌هایی که رونوشت‌هایی از برنامه را نگه می‌دارند، هر کدام در یک خط: http://npub1….fips[:port][/path]. وقتی جاهایی که یک به‌روزرسانی نام می‌برد در دسترس نیستند، فایل از طریق مش و با چک‌سامش از این‌ها خواسته می‌شود، تا به‌روزرسانی بدون اینترنت هم کار کند. هر رونوشتی با چک‌سامی که ناشر امضا کرده سنجیده می‌شود، پس آینه نیازی به اعتماد ندارد؛ آینه می‌فهمد که این گوشی به‌روزرسانی را بارگیری می‌کند. آینه خود ناشر، که به‌طور پیش‌فرض در فهرست است، npub1tqyv…dtf7r.fips:3000 است. خالی: هیچ‌کدام.</string>
+    <string name="settings_update_mirrors_invalid">آینه http://npub1….fips نیست، نادیده گرفته شد: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">ظاهر</string>
+    <string name="settings_language_hint">زبان</string>
+    <string name="settings_language_system">زبان گوشی</string>
+    <string name="settings_language_info">زبان صفحه‌های برنامه. «زبان گوشی» از تنظیم گوشی پیروی می‌کند. بلافاصله اعمال می‌شود. برخی پیام‌ها از خود گره مش می‌آیند و به انگلیسی می‌مانند. در اندروید ۱۲ و قدیمی‌تر، اعلان به زبان گوشی می‌ماند.</string>
+    <string name="settings_language_machine">این ترجمه با ماشین انجام شده و ممکن است اشتباه داشته باشد. از اصلاحات شما در github.com/fr34aky/fips2go استقبال می‌شود</string>
+    <string name="settings_theme_hint">زمینه</string>
+    <string name="settings_theme_dark">تیره</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_theme_system">سیستم</string>
+    <string name="settings_theme_info">«تیره» پیش‌فرض است. «سیستم» از تنظیم زمینه تیره گوشی پیروی می‌کند. پس از ذخیره اعمال می‌شود.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">پیشرفته</string>
+    <string name="settings_advanced_summary">مقادیر پیش‌فرض برای استفاده عادی مناسب‌اند. این‌ها را فقط وقتی تغییر دهید که می‌دانید چرا.</string>
+    <string name="settings_advanced_expand">باز کردن تنظیمات پیشرفته</string>
+    <string name="settings_advanced_collapse">بستن تنظیمات پیشرفته</string>
+    <string name="settings_inbound_firewall_subheader">فایروال ورودی</string>
+    <string name="settings_inbound_ports_hint">درگاه‌های ورودی مجاز</string>
+    <string name="settings_inbound_ports_summary">با ویرگول جدا کنید، مثلاً 22, 8080. خالی یعنی هیچ درگاهی مجاز نیست.</string>
+    <string name="settings_performance_subheader">کارایی</string>
+    <string name="settings_forward_clearnet">ارسال ترافیک غیرمش (تونل تفکیکی)</string>
+    <string name="settings_forward_clearnet_info">اینترنت معمولی را در برنامه‌هایی که انتخاب کرده‌اید فعال نگه می‌دارد. با خاموش کردن این گزینه، آن برنامه‌ها فقط به مش دسترسی خواهند داشت.</string>
+    <string name="settings_forward_clearnet_summary">خاموش: برنامه‌های انتخاب‌شده اینترنت معمولی را از دست می‌دهند.</string>
+    <string name="settings_worker_threads_hint">رشته‌های کاری (رمزگذاری/رمزگشایی)</string>
+    <string name="settings_logging_subheader">گزارش‌گیری</string>
+    <string name="settings_log_level_hint">سطح گزارش</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">ذخیره تغییرات</string>
+    <string name="settings_saved">ذخیره شد</string>
+    <string name="settings_saved_reconnect">ذخیره شد — برای اعمال، دوباره وصل شوید</string>
+    <string name="settings_unsaved_title">تنظیمات ذخیره‌نشده</string>
+    <string name="settings_unsaved_message">ویرایش‌ها فقط پس از ذخیره اثر می‌کنند (و در اتصال بعدی اعمال می‌شوند).</string>
+    <string name="settings_unsaved_save">ذخیره</string>
+    <string name="settings_unsaved_discard">صرف‌نظر</string>
+    <string name="settings_unsaved_cancel">لغو</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">هات‌اسپات‌های FIPS نزدیک پیدا شوند؟</string>
+    <string name="hotspot_location_message">‏FIPS می‌تواند به‌طور خودکار به هات‌اسپات‌های Wi-Fi باز «‎!FIPS» بپیوندد تا به همتاهای نزدیک برسد. اندروید برای دیدن نام‌های Wi-Fi به اجازه مکان نیاز دارد.\n\nاینترنت شما روی شبکه معمولی‌تان می‌ماند، و مکان شما هرگز ذخیره یا به جایی فرستاده نمی‌شود. می‌توانید این را در «تنظیمات» خاموش کنید.</string>
+    <string name="hotspot_location_continue">ادامه</string>
+    <string name="hotspot_location_not_now">اکنون نه</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">رله‌های Nostr</string>
+    <string name="relays_back">برگشت</string>
+    <string name="relays_intro">رله‌ها جایی هستند که این گره نشانی کنونی‌اش را در آن منتشر می‌کند و گره‌های دیگر را در آن جستجو می‌کند. دو گره فقط از طریق رله‌ای که هر دو از آن استفاده می‌کنند می‌توانند یکدیگر را پیدا کنند — بیشتر گره‌ها از رله‌های پیش‌فرض استفاده می‌کنند، پس پیش از حذف همه آن‌ها خوب فکر کنید.</string>
+    <string name="relays_add">افزودن</string>
+    <string name="relays_reconnect_hint">متصل — وقتی از این صفحه خارج شوید، مش برای اعمال تغییرات شما لحظه‌ای دوباره وصل می‌شود.</string>
+    <string name="relays_default_list">رله‌های پیش‌فرض</string>
+    <string name="relays_your_list">رله‌های شما</string>
+    <string name="relays_reset">بازگشت به پیش‌فرض‌ها</string>
+    <string name="relays_remove">حذف %1$s</string>
+    <string name="relays_error_empty">نشانی یک رله را وارد کنید</string>
+    <string name="relays_error_mesh_relay">این رله‌ای روی مش است: fips فقط پس از اتصال به آن می‌رسد، پس نمی‌تواند به یافتن همتا کمک کند. جای آن در «تنظیمات ← رله‌های مش برای یافتن خروجی‌ها» است، به شکل ws://npub1….fips.</string>
+    <string name="relays_error_invalid">نشانی رله نیست — باید wss://host یا ws://host باشد</string>
+    <string name="relays_error_duplicate">از قبل در فهرست هست</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">حداکثر %1$d رله — هر کدام یک اتصال دائمی است</item>
+        <item quantity="other">حداکثر %1$d رله — هر کدام یک اتصال دائمی است</item>
+    </plurals>
+</resources>
