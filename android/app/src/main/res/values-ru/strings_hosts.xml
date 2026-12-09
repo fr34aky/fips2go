@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Mesh-имена</string>
+    <string name="hosts_back">Назад</string>
+    <string name="hosts_intro">Дайте узлу имя, и ваши mesh-приложения смогут использовать home.fips вместо его адреса npub1….fips. Имена хранятся только на этом устройстве — это ваша адресная книга, другие узлы её не видят. Их также можно получать с вашего узла с fips-ui (см. ниже).</string>
+    <string name="hosts_name_hint">Имя</string>
+    <string name="hosts_add">Добавить</string>
+    <string name="hosts_your_names">Ваши имена</string>
+    <string name="hosts_empty">Имён пока нет.</string>
+    <string name="hosts_synced_header">Синхронизированные имена</string>
+
+    <string name="hosts_error_npub">Не npub — ожидается npub1…</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">Не более %1$d имени</item>
+        <item quantity="few">Не более %1$d имён</item>
+        <item quantity="many">Не более %1$d имён</item>
+        <item quantity="other">Не более %1$d имени</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips теперь указывает на %2$s</string>
+    <string name="hosts_error_save">Не удалось сохранить: %1$s</string>
+    <string name="hosts_error_replace">не удалось заменить %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · заменено синхронизацией</string>
+    <string name="hosts_copy_name">Копировать %1$s</string>
+    <string name="hosts_remove_name">Удалить %1$s</string>
+    <string name="hosts_clip_label">имя fips</string>
+    <string name="hosts_copied">%1$s скопировано</string>
+    <string name="hosts_show_all">Показать все (%1$d)</string>
+
+    <string name="hosts_name_error_empty">Введите имя</string>
+    <string name="hosts_name_error_too_long">Не более 63 символов</string>
+    <string name="hosts_name_error_npub">Имя не может начинаться с npub1</string>
+    <string name="hosts_name_error_hyphen">Не может начинаться или заканчиваться дефисом</string>
+    <string name="hosts_name_error_chars">Только латинские буквы (a–z), цифры и дефисы — без точек и пробелов</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Синхронизация с другого узла</string>
+    <string name="sync_enabled">Синхронизировать имена с узла fips-ui</string>
+    <string name="sync_intro">Необязательно. Нужен ваш собственный узел с fips-ui: включите на нём Access → Web UI over the mesh и добавьте npub этого устройства как viewer (наблюдателя). После этого его имена загружаются через mesh-сеть каждый час (и по кнопке «Синхронизировать»), пока fips2go подключён. Ваши собственные имена сохраняются; синхронизированное имя важнее вашего с тем же названием.</string>
+    <string name="sync_from_hint">Источник (npub1… или одно из ваших имён)</string>
+    <string name="sync_port_hint">Порт UI</string>
+    <string name="sync_interval_hint">Интервал (минут)</string>
+    <string name="sync_now">Синхронизировать</string>
+    <string name="sync_save">Сохранить</string>
+
+    <string name="sync_connect_first">Сначала подключитесь — имена синхронизируются, пока fips2go подключён</string>
+    <string name="sync_from_error_missing">Введите npub узла или имя из вашего списка</string>
+    <string name="sync_from_error_self">Это npub этого устройства</string>
+    <string name="sync_saved_syncing">Сохранено — идёт синхронизация</string>
+    <string name="sync_saved_when_connected">Сохранено — синхронизация начнётся, когда fips2go подключится</string>
+    <string name="sync_off_removed">Синхронизация выключена — синхронизированные имена удалены</string>
+    <string name="sync_off">Синхронизация выключена</string>
+
+    <string name="sync_just_now">только что</string>
+    <string name="sync_status_running">Синхронизация…</string>
+    <string name="sync_status_last">Последняя синхронизация %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Последняя синхронизация %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d имя</item>
+        <item quantity="few">%1$d имени</item>
+        <item quantity="many">%1$d имён</item>
+        <item quantity="other">%1$d имени</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">пропущена %1$d недопустимая запись</item>
+        <item quantity="few">пропущены %1$d недопустимые записи</item>
+        <item quantity="many">пропущено %1$d недопустимых записей</item>
+        <item quantity="other">пропущено %1$d недопустимой записи</item>
+    </plurals>
+    <string name="sync_status_never">Синхронизации ещё не было.</string>
+    <string name="sync_status_chain">Имена приходят по цепочке: %1$s</string>
+    <string name="sync_status_next">Следующая синхронизация %1$s.</string>
+    <string name="sync_chain_master">%1$s (главный узел)</string>
+    <string name="sync_chain_this_device">это устройство</string>
+
+    <string name="sync_error_unreachable">%1$s. Включён ли на том узле режим fips-ui «Web UI over the mesh» на порту %2$s и добавлен ли npub этого устройства как viewer? Повторная попытка — раз в день; или нажмите «Синхронизировать»</string>
+    <string name="sync_error_refused">Узел-источник отклонил это устройство: добавьте на нём %1$s как viewer в разделе Access → Web UI over the mesh, затем нажмите «Синхронизировать»</string>
+    <string name="sync_error_refused_reason">Узел-источник отклонил это устройство (%1$s): добавьте на нём %2$s как viewer в разделе Access → Web UI over the mesh, затем нажмите «Синхронизировать»</string>
+    <string name="sync_error_refused_no_npub">Узел-источник отклонил это устройство: добавьте на нём npub этого устройства как viewer в разделе Access → Web UI over the mesh, затем нажмите «Синхронизировать»</string>
+    <string name="sync_error_refused_reason_no_npub">Узел-источник отклонил это устройство (%1$s): добавьте на нём npub этого устройства как viewer в разделе Access → Web UI over the mesh, затем нажмите «Синхронизировать»</string>
+    <string name="sync_error_answered">Узел-источник ответил кодом %1$s</string>
+    <string name="sync_error_answered_reason">Узел-источник ответил кодом %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">Узел-источник не может прочитать свой файл hosts (%1$s); сохраняются имена последней синхронизации</string>
+    <string name="sync_error_loop">Цикл синхронизации: узел-источник синхронизирует свои имена с этого устройства; текущие имена сохраняются</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">Цепочка узлов-источников длиннее %1$d узла; текущие имена сохраняются</item>
+        <item quantity="few">Цепочка узлов-источников длиннее %1$d узлов; текущие имена сохраняются</item>
+        <item quantity="many">Цепочка узлов-источников длиннее %1$d узлов; текущие имена сохраняются</item>
+        <item quantity="other">Цепочка узлов-источников длиннее %1$d узла; текущие имена сохраняются</item>
+    </plurals>
+    <string name="sync_error_remove">Не удалось удалить синхронизированные имена: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Mesh-приложения</string>
+    <string name="apps_back">Назад</string>
+    <string name="apps_intro">Выбранные приложения получают доступ к mesh-сети и сохраняют обычный интернет. Остальных приложений это не касается.</string>
+    <string name="apps_search_hint">Поиск приложений</string>
+    <string name="apps_reconnect_hint">Подключено — изменения применятся, когда вы покинете этот экран. Mesh-сеть продолжит работать; добавленные или удалённые приложения переподключатся.</string>
+    <string name="apps_no_match">Ни одно приложение не соответствует запросу.</string>
+    <string name="apps_none_selected">Ничего не выбрано</string>
+    <plurals name="apps_selected">
+        <item quantity="one">Выбрано: %1$d</item>
+        <item quantity="few">Выбрано: %1$d</item>
+        <item quantity="many">Выбрано: %1$d</item>
+        <item quantity="other">Выбрано: %1$d</item>
+    </plurals>
+</resources>

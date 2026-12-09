@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Начальный пир</string>
+    <string name="settings_bootstrap_server_hint">Начальный сервер</string>
+    <string name="settings_bootstrap_server_info">Публичный сервер, с которым связывается ваш телефон, чтобы войти в mesh-сеть. Подойдёт любой — выберите ближайший к вам. Выберите «свой», чтобы указать собственный.</string>
+    <string name="settings_bootstrap_custom">свой</string>
+    <string name="settings_peer_npub_hint">npub пира</string>
+    <string name="settings_peer_endpoint_hint">Адрес пира (хост:порт)</string>
+    <string name="settings_peer_transport_hint">Транспорт</string>
+    <string name="settings_bootstrap_fallbacks">Резервные начальные пиры</string>
+    <string name="settings_bootstrap_fallbacks_info">Также связываться с двумя другими публичными серверами, чтобы mesh-сеть оставалась доступной, когда ваш начальный сервер не работает. Каждая дополнительная связь — это короткий контрольный сигнал каждые 20 секунд (каждые 10, если «Экономия заряда» выключена).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Безопасность</string>
+    <string name="settings_inbound_filter">Блокировать незапрошенный входящий трафик mesh-сети</string>
+    <string name="settings_inbound_filter_info">Без этого другие узлы mesh-сети могут достучаться до любого порта, который слушают выбранные вами приложения, как в общей локальной сети. Когда включено, проходят только ответы на соединения, открытые этим телефоном, пинги и порты, разрешённые в разделе «Дополнительно», — всё остальное отбрасывается (заблокированные порты видны в журнале на вкладке «Диагностика»). Самому fips входящие порты не нужны.</string>
+    <string name="settings_inbound_filter_summary">Выключено: другие узлы mesh-сети могут достучаться до любого порта, который слушают выбранные вами приложения.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Подключение</string>
+    <string name="settings_lan_mdns">Поиск в локальной сети (mDNS)</string>
+    <string name="settings_lan_mdns_info">Находит пиров fips поблизости в вашей сети Wi-Fi для мгновенных локальных соединений. Пока это включено, Wi-Fi-модуль перестаёт отфильтровывать широковещательный шум других устройств (телевизоров, колонок, принтеров), и каждое такое сообщение ненадолго будит телефон — в загруженной домашней сети это заметно увеличивает расход батареи. Ни на что не влияет, когда выключено или при работе через мобильный интернет.</string>
+    <string name="settings_lan_mdns_summary">В загруженной сети Wi-Fi заметно увеличивает расход батареи.</string>
+    <string name="settings_nostr_discovery">Искать пиров через Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Также пытаться связаться с узлами, которые объявляют о себе на реле Nostr, а не только с начальными серверами, чтобы mesh-сеть оставалась доступной, даже когда не работает ни один начальный сервер. Не более %1$d такой связи, каждая — короткий контрольный сигнал каждые 20 секунд (каждые 10, если «Экономия заряда» выключена), — а часто и меньше: многие объявления исходят от узлов, которые больше не отвечают.</item>
+        <item quantity="few">Также пытаться связаться с узлами, которые объявляют о себе на реле Nostr, а не только с начальными серверами, чтобы mesh-сеть оставалась доступной, даже когда не работает ни один начальный сервер. Не более %1$d таких связей, каждая — короткий контрольный сигнал каждые 20 секунд (каждые 10, если «Экономия заряда» выключена), — а часто и меньше: многие объявления исходят от узлов, которые больше не отвечают.</item>
+        <item quantity="many">Также пытаться связаться с узлами, которые объявляют о себе на реле Nostr, а не только с начальными серверами, чтобы mesh-сеть оставалась доступной, даже когда не работает ни один начальный сервер. Не более %1$d таких связей, каждая — короткий контрольный сигнал каждые 20 секунд (каждые 10, если «Экономия заряда» выключена), — а часто и меньше: многие объявления исходят от узлов, которые больше не отвечают.</item>
+        <item quantity="other">Также пытаться связаться с узлами, которые объявляют о себе на реле Nostr, а не только с начальными серверами, чтобы mesh-сеть оставалась доступной, даже когда не работает ни один начальный сервер. Не более %1$d таких связей, каждая — короткий контрольный сигнал каждые 20 секунд (каждые 10, если «Экономия заряда» выключена), — а часто и меньше: многие объявления исходят от узлов, которые больше не отвечают.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Mesh-реле для поиска выходных узлов</string>
+    <string name="settings_exit_mesh_relays_info">Реле Nostr, работающие на узлах fips, по одному в строке: ws://npub1….fips[:port]. «Выход в интернет → Найти выходные узлы» опрашивает их через mesh-сеть, поэтому выходные узлы находятся даже без интернета. Они доступны, только когда этот телефон уже подключён, поэтому не могут помочь ему найти пиров. Первое в списке — реле, на которое выходные узлы по умолчанию публикуют объявления. Пусто — ни одного.</string>
+    <string name="settings_mesh_relays_invalid">Не реле вида ws://npub1….fips, пропущено: %1$s</string>
+    <string name="settings_public_names">Публичные доменные имена через fips</string>
+    <string name="settings_public_names_info">Сайт вроде www.example.ch может направить своё имя на узел fips с помощью записи DNS и подписанного заявления в Nostr. Когда это включено, такие имена ведут на узел через mesh-сеть — после первой проверки даже без интернета, — а все остальные имена работают точно так же, как раньше. Имена проверяются перед использованием; одного лишь заявления недостаточно, чтобы имя открылось.</string>
+    <string name="settings_names_direct_servers">Связываться напрямую с серверами используемых доменов</string>
+    <string name="settings_names_direct_servers_info">Поддерживает прямую связь с серверами двух публичных доменов, проверенных последними, чтобы их имена открывались сразу после подключения, а не после того, как mesh-сеть найдёт сервер, — на это может уйти полминуты. Тогда оператор каждого сервера видит публичный IP-адрес этого телефона и когда он выходит в сеть, а публичные реле Nostr — с какими серверами он связан. Вступает в силу при следующем подключении.</string>
+    <string name="settings_names_direct_servers_summary">Оператор каждого сервера видит IP-адрес этого телефона и когда он в сети.</string>
+    <string name="settings_names_mesh_relays_hint">Mesh-реле для публичных имён</string>
+    <string name="settings_names_mesh_relays_info">Реле Nostr, работающие на узлах fips, по одному в строке: ws://npub1….fips:port. Этот телефон связывается с ними через mesh-сеть, поэтому домен, в заявлении которого есть доказательство DNSSEC, можно проверить там даже без интернета и даже если он встречается впервые. Пусто — ни одного.</string>
+    <string name="settings_names_witnesses_hint">Свидетели для публичных имён</string>
+    <string name="settings_names_witnesses_info">Узлы, чьей проверке домена через интернет вы доверяете, по одному npub1… в строке — другие ваши узлы или узлы друга. Без интернета домен, встреченный впервые, в заявлении которого нет доказательства DNSSEC, используется, как только достаточно свидетелей (число ниже) поручатся за его сервер через mesh-реле выше. Подтверждения запрашиваются только от этих ключей; пусто — подтверждения не используются.</string>
+    <string name="settings_names_witnesses_invalid">Не ключ npub1…, пропущено: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Подтверждения читаются с mesh-реле выше; добавьте хотя бы одно</string>
+    <string name="settings_names_attestation_k_hint">Сколько свидетелей должны согласиться</string>
+    <string name="settings_names_attestation_k_info">Сколько свидетелей из указанных выше должны поручиться за сервер домена, прежде чем он будет использоваться без интернета. 0 отключает подтверждения.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Больше, чем указано свидетелей (%1$d): подтверждения никогда не будут учтены</item>
+        <item quantity="few">Больше, чем указано свидетелей (%1$d): подтверждения никогда не будут учтены</item>
+        <item quantity="many">Больше, чем указано свидетелей (%1$d): подтверждения никогда не будут учтены</item>
+        <item quantity="other">Больше, чем указано свидетелей (%1$d): подтверждения никогда не будут учтены</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC выключен: без свидетелей ничто не подтвердит новый домен без интернета</string>
+    <string name="settings_names_witnesses_from_hosts">Доверять моим Mesh-именам как свидетелям</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Доверять моим Mesh-именам как свидетелям (добавляет %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Также считать свидетелями узлы из списка «Mesh-имена» — узел, с которого синхронизируются имена, и узел каждого имени — в дополнение к введённым выше. По умолчанию выключено: узел, которому вы доверяете обслуживать имя, не обязательно тот, кому вы доверяете ручаться за другие домены. Узел никогда не считается свидетелем для собственного домена. Вступает в силу при следующем подключении, поэтому имена, синхронизированные позже, учитываются с этого момента.</string>
+    <string name="settings_names_dnssec">DNSSEC для публичных имён</string>
+    <string name="settings_names_dnssec_info">Проверять DNS-запись домена с помощью DNSSEC и принимать доказательство DNSSEC из его заявления — это позволяет проверить домен, встреченный впервые, без интернета. Оставьте включённым. Если выключено, запись берётся из обычных ответов DNS, а без интернета за домен ручаются только свидетели выше — это полезно для их проверки.</string>
+    <string name="settings_names_dnssec_summary">Оставьте включённым.</string>
+    <string name="settings_names_forget_pins">Забыть проверенные домены</string>
+    <string name="settings_names_forget_pins_info">Удаляет все проверенные до сих пор домены; каждый будет проверен заново при следующем обращении — по DNS-записи, по доказательству в заявлении или по свидетелям. Переподключитесь, чтобы применить.</string>
+    <string name="settings_names_pins_forgotten">Проверенные домены забыты; переподключитесь, чтобы применить</string>
+    <string name="settings_names_no_pins">Нет сохранённых проверенных доменов</string>
+    <string name="settings_hotspot">Точка доступа FIPS (!FIPS)</string>
+    <string name="settings_hotspot_info">Пока есть подключение, автоматически подключается к открытым точкам доступа «!FIPS» поблизости — где угодно — и ищет там пиров fips. Интернет по-прежнему идёт через вашу обычную сеть. Нужно разрешение на доступ к местоположению (запрашивается при включении): без него Android скрывает имена сетей Wi-Fi. Если вы уже подключены к другой сети Wi-Fi, телефоны с двумя модулями Wi-Fi дополнительно подключаются к «!FIPS» как ко второму, только локальному подключению (одноразовое подтверждение для каждой точки доступа). Требуется Android 10+, полное автоподключение — Android 12+.</string>
+    <string name="settings_hotspot_summary">Телефон сам подключается к открытым сетям Wi-Fi «!FIPS», где угодно.</string>
+    <string name="settings_hotspot_location_denied">Без доступа к местоположению телефон подключается к точкам доступа !FIPS лишь раз после каждого подключения к mesh-сети</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Связывается с узлами fips в радиусе действия Bluetooth, совсем без сети. Медленно: достаточно для сообщений и имён, но не для просмотра сайтов. Для экономии заряда ищет соседей только пока у узла нет ни одной связи или пока это приложение открыто. Пока есть подключение, любой в радиусе действия, у кого работает fips, может увидеть, что на этом телефоне он тоже работает, связаться с ним и узнать его npub. Нужно разрешение «Устройства поблизости» (запрашивается при включении) и включённый Bluetooth. Требуется Android 10+. Переподключитесь, чтобы применить.</string>
+    <string name="settings_ble_summary">Любой в радиусе действия, у кого работает fips, может увидеть, что на этом телефоне он тоже работает.</string>
+    <string name="settings_ble_permission_denied">Без этого разрешения Bluetooth остаётся выключенным</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Питание и обновления</string>
+    <string name="settings_battery_saver">Экономия заряда (щадящие таймеры)</string>
+    <string name="settings_battery_saver_info">Замедляет фоновые таймеры и контрольные сигналы mesh-сети, сокращая нагрузку на процессор и пробуждения радиомодуля в простое. Пиры замечают разрыв связи чуть позже. Рекомендуется на телефонах.</string>
+    <string name="settings_auto_update">Проверять обновления при запуске</string>
+    <string name="settings_auto_update_info">Ищет новый выпуск при каждом открытии приложения и предлагает установить его (или отложить). Выпуски берутся из подписанного объявления издателя в Nostr — при подключении также с mesh-реле из раздела «Подключение», то есть и без интернета, — и с GitHub, если ни на одном реле объявления нет. Загруженный файл сверяется с контрольной суммой, указанной в объявлении, и с ключом подписи этого приложения; установка сохраняет ваш идентификатор и настройки. Если выключено, «Диагностика → Проверить обновления» по-прежнему работает.</string>
+    <string name="settings_update_mirrors_hint">Зеркала обновлений в mesh-сети</string>
+    <string name="settings_update_mirrors_info">Узлы, которые хранят копии приложения, по одному в строке: http://npub1….fips[:port][/path]. Если адреса, указанные в обновлении, недоступны, файл запрашивается у них через mesh-сеть по контрольной сумме, так что обновления работают без интернета. Любая копия сверяется с контрольной суммой, подписанной издателем, поэтому доверять зеркалу не нужно; оно узнаёт, что этот телефон загружает обновление. Зеркало самого издателя, указанное по умолчанию: npub1tqyv…dtf7r.fips:3000. Пусто — ни одного.</string>
+    <string name="settings_update_mirrors_invalid">Не зеркало вида http://npub1….fips, пропущено: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Оформление</string>
+    <string name="settings_language_hint">Язык</string>
+    <string name="settings_language_system">Язык телефона</string>
+    <string name="settings_language_info">Язык экранов приложения. «Язык телефона» следует настройке телефона. Применяется сразу. Некоторые сообщения приходят от самого узла mesh-сети и остаются на английском. На Android 12 и более ранних версиях уведомление остаётся на языке телефона.</string>
+    <string name="settings_language_machine">Этот перевод выполнен машиной и может содержать ошибки. Исправления приветствуются на github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Тема</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_system">Как в системе</string>
+    <string name="settings_theme_info">По умолчанию — «Тёмная». «Как в системе» следует настройке тёмного режима телефона. Применяется после сохранения.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Дополнительно</string>
+    <string name="settings_advanced_summary">Для обычного использования подходят значения по умолчанию. Меняйте их, только если знаете зачем.</string>
+    <string name="settings_advanced_expand">Развернуть дополнительные настройки</string>
+    <string name="settings_advanced_collapse">Свернуть дополнительные настройки</string>
+    <string name="settings_inbound_firewall_subheader">Брандмауэр входящего трафика</string>
+    <string name="settings_inbound_ports_hint">Разрешённые входящие порты</string>
+    <string name="settings_inbound_ports_summary">Через запятую, например 22, 8080. Пусто — ни одного.</string>
+    <string name="settings_performance_subheader">Производительность</string>
+    <string name="settings_forward_clearnet">Пропускать трафик вне mesh-сети (раздельное туннелирование)</string>
+    <string name="settings_forward_clearnet_info">Сохраняет обычный интернет в выбранных вами приложениях. Если выключить, у них останется только доступ к mesh-сети.</string>
+    <string name="settings_forward_clearnet_summary">Выключено: выбранные приложения теряют обычный интернет.</string>
+    <string name="settings_worker_threads_hint">Рабочие потоки (шифрование/расшифровка)</string>
+    <string name="settings_logging_subheader">Журнал</string>
+    <string name="settings_log_level_hint">Уровень журнала</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Сохранить изменения</string>
+    <string name="settings_saved">Сохранено</string>
+    <string name="settings_saved_reconnect">Сохранено — переподключитесь, чтобы применить</string>
+    <string name="settings_unsaved_title">Несохранённые настройки</string>
+    <string name="settings_unsaved_message">Изменения вступают в силу только после сохранения (и применяются при следующем подключении).</string>
+    <string name="settings_unsaved_save">Сохранить</string>
+    <string name="settings_unsaved_discard">Не сохранять</string>
+    <string name="settings_unsaved_cancel">Отмена</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">Искать точки доступа FIPS поблизости?</string>
+    <string name="hotspot_location_message">FIPS может автоматически подключаться к открытым точкам доступа Wi-Fi «!FIPS», чтобы связываться с пирами поблизости. Чтобы видеть имена сетей Wi-Fi, Android требует разрешение на доступ к местоположению.\n\nИнтернет по-прежнему идёт через вашу обычную сеть, а ваше местоположение никогда не сохраняется и никуда не отправляется. Это можно выключить на вкладке «Настройки».</string>
+    <string name="hotspot_location_continue">Продолжить</string>
+    <string name="hotspot_location_not_now">Не сейчас</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Реле Nostr</string>
+    <string name="relays_back">Назад</string>
+    <string name="relays_intro">На реле этот узел публикует свой текущий адрес и ищет другие узлы. Два узла могут найти друг друга только через реле, которым пользуются оба, — большинство узлов используют реле по умолчанию, поэтому подумайте дважды, прежде чем удалять их все.</string>
+    <string name="relays_add">Добавить</string>
+    <string name="relays_reconnect_hint">Подключено — когда вы покинете этот экран, mesh-сеть ненадолго переподключится, чтобы применить изменения.</string>
+    <string name="relays_default_list">Реле по умолчанию</string>
+    <string name="relays_your_list">Ваши реле</string>
+    <string name="relays_reset">Вернуть по умолчанию</string>
+    <string name="relays_remove">Удалить %1$s</string>
+    <string name="relays_error_empty">Введите адрес реле</string>
+    <string name="relays_error_mesh_relay">Это реле в mesh-сети: fips может связаться с ним только после подключения, поэтому оно не поможет найти пиров. Его место — в «Настройки → Mesh-реле для поиска выходных узлов», в виде ws://npub1….fips.</string>
+    <string name="relays_error_invalid">Не адрес реле — ожидается wss://host или ws://host</string>
+    <string name="relays_error_duplicate">Уже есть в списке</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">Не более %1$d реле: каждое — это постоянное соединение</item>
+        <item quantity="few">Не более %1$d реле: каждое — это постоянное соединение</item>
+        <item quantity="many">Не более %1$d реле: каждое — это постоянное соединение</item>
+        <item quantity="other">Не более %1$d реле: каждое — это постоянное соединение</item>
+    </plurals>
+</resources>

@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Назад</string>
+    <string name="exits_title">Выход в интернет</string>
+    <string name="exits_summary">Где интернет-трафик ваших mesh-приложений выходит в интернет. Через выходной узел он передаётся по mesh-сети до этого узла, а тот отправляет его дальше, как это сделал бы VPN. Mesh-адреса и имена .fips всегда остаются в mesh-сети.</string>
+    <string name="exits_warning">Оператор выходного узла видит весь интернет-трафик, который вы через него отправляете, а сайты видят адрес выходного узла вместо вашего. Используйте только выходные узлы, которым доверяете. Если выходной узел недоступен, интернет-трафик блокируется — он никогда не пойдёт в обход через подключение телефона. Через выходной узел идёт только IPv4. Публичные доменные имена через fips, которые этот телефон уже проверил, продолжают работать; новые не ищутся, пока выбран выходной узел.</string>
+    <string name="exits_header_route">Направлять интернет-трафик через</string>
+    <string name="exits_route_phone">Подключение этого телефона</string>
+    <string name="exits_route_phone_detail">Mesh-приложения выходят в интернет, как любые другие</string>
+    <string name="exits_remove_named">Удалить %1$s</string>
+    <string name="exits_buy_selected">Купить доступ на выбранном выходном узле</string>
+    <string name="exits_wallet">Кошелёк приложения</string>
+    <string name="exits_apply_hint">Подключено — изменение применится, когда вы покинете этот экран, без отключения от mesh-сети.</string>
+
+    <string name="exits_header_add">Добавить выходной узел</string>
+    <string name="exits_name_hint">Имя (необязательно)</string>
+    <string name="exits_add">Добавить</string>
+    <string name="exits_error_empty">Введите npub выходного узла</string>
+    <string name="exits_error_not_npub">Это не npub</string>
+    <string name="exits_error_own">Это npub этого телефона</string>
+    <string name="exits_error_known">Уже есть в списке</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">Не более %d выходного узла</item>
+        <item quantity="few">Не более %d выходных узлов</item>
+        <item quantity="many">Не более %d выходных узлов</item>
+        <item quantity="other">Не более %d выходного узла</item>
+    </plurals>
+
+    <string name="exits_header_find">Найти выходные узлы</string>
+    <string name="exits_find_summary">Выходные узлы могут объявлять о себе в Nostr и в сети Wi-Fi, к которой они подключены. Поиск опрашивает mesh-реле из настроек и, пока есть интернет, публичные реле, а также слушает эту сеть Wi-Fi — и все они после этого знают, что этот телефон искал выходной узел. Всё, что выходной узел сообщает о себе, — лишь слова его оператора; добавление узла не выбирает его.</string>
+    <string name="exits_country_hint">Страна, напр. DE</string>
+    <string name="exits_search">Искать</string>
+    <string name="exits_country_two_letters">Две буквы, например DE</string>
+    <string name="exits_country_unknown">Нет страны с таким кодом (у Великобритании — GB)</string>
+    <string name="exits_connect_first">Сначала подключитесь к mesh-сети: поиск идёт через узел.</string>
+    <string name="exits_searching">Поиск…</string>
+    <string name="exits_search_failed">Поиск не удался: %1$s</string>
+    <string name="exits_no_relay">Некого спросить: нет ни одного реле, и в этой сети не объявлен ни один выходной узел. Сейчас у телефона нет интернета и не задано ни одного mesh-реле: добавьте его в «Настройки → Mesh-реле для поиска выходных узлов».</string>
+    <string name="exits_found_none">Ни один выходной узел не объявлен ни на опрошенных реле (%1$s), ни в этой сети.</string>
+    <string name="exits_found_none_in">Ни один выходной узел в стране %1$s не объявлен ни на опрошенных реле (%2$s), ни в этой сети.</string>
+    <plurals name="exits_found">
+        <item quantity="one">Найдено: %1$d.</item>
+        <item quantity="few">Найдено: %1$d.</item>
+        <item quantity="many">Найдено: %1$d.</item>
+        <item quantity="other">Найдено: %1$d.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">Найдено: %1$d, из них объявлено в этой сети: %2$d.</item>
+        <item quantity="few">Найдено: %1$d, из них объявлено в этой сети: %2$d.</item>
+        <item quantity="many">Найдено: %1$d, из них объявлено в этой сети: %2$d.</item>
+        <item quantity="other">Найдено: %1$d, из них объявлено в этой сети: %2$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">Найдено на опрошенных реле (%2$s): %1$d.</item>
+        <item quantity="few">Найдено на опрошенных реле (%2$s): %1$d.</item>
+        <item quantity="many">Найдено на опрошенных реле (%2$s): %1$d.</item>
+        <item quantity="other">Найдено на опрошенных реле (%2$s): %1$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">Найдено на опрошенных реле (%2$s): %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="few">Найдено на опрошенных реле (%2$s): %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="many">Найдено на опрошенных реле (%2$s): %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="other">Найдено на опрошенных реле (%2$s): %1$d, из них объявлено в этой сети: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">Найдено в стране %2$s: %1$d.</item>
+        <item quantity="few">Найдено в стране %2$s: %1$d.</item>
+        <item quantity="many">Найдено в стране %2$s: %1$d.</item>
+        <item quantity="other">Найдено в стране %2$s: %1$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">Найдено в стране %2$s: %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="few">Найдено в стране %2$s: %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="many">Найдено в стране %2$s: %1$d, из них объявлено в этой сети: %3$d.</item>
+        <item quantity="other">Найдено в стране %2$s: %1$d, из них объявлено в этой сети: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d.</item>
+        <item quantity="few">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d.</item>
+        <item quantity="many">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d.</item>
+        <item quantity="other">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d, из них объявлено в этой сети: %4$d.</item>
+        <item quantity="few">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d, из них объявлено в этой сети: %4$d.</item>
+        <item quantity="many">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d, из них объявлено в этой сети: %4$d.</item>
+        <item quantity="other">Найдено в стране %2$s на опрошенных реле (%3$s): %1$d, из них объявлено в этой сети: %4$d.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d mesh-реле</item>
+        <item quantity="few">%d mesh-реле</item>
+        <item quantity="many">%d mesh-реле</item>
+        <item quantity="other">%d mesh-реле</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d публичное реле</item>
+        <item quantity="few">%d публичных реле</item>
+        <item quantity="many">%d публичных реле</item>
+        <item quantity="other">%d публичного реле</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s и %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Заявляет, что открыт для всех</string>
+    <string name="exits_access_paid">Платный: «Купить» покажет его пакеты и способы оплаты; или владелец пакета может добавить npub этого телефона в свой пакет</string>
+    <string name="exits_access_allow_list">Только по списку: его оператор должен добавить npub этого телефона</string>
+    <string name="exits_announced_here">Объявлен в этой сети</string>
+    <string name="exits_says_in_country">Заявленная страна: %1$s</string>
+    <string name="exits_price_per_gb">%1$s sat за ГБ</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">пакеты от %1$d sat (%2$s, %3$d день)</item>
+        <item quantity="few">пакеты от %1$d sat (%2$s, %3$d дня)</item>
+        <item quantity="many">пакеты от %1$d sat (%2$s, %3$d дней)</item>
+        <item quantity="other">пакеты от %1$d sat (%2$s, %3$d дня)</item>
+    </plurals>
+    <string name="exits_found_add">Добавить</string>
+    <string name="exits_found_added">Добавлен</string>
+    <string name="exits_add_named">Добавить %1$s</string>
+    <string name="exits_found_buy">Купить</string>
+    <string name="exits_buy_at">Купить доступ на %1$s</string>
+
+    <string name="exits_header_this_phone">Этот телефон</string>
+    <string name="exits_own_npub_summary">Выходной узел, не открытый для всех, передаёт трафик только для npub, которые разрешил его оператор. Отправьте оператору вот этот:</string>
+    <string name="exits_copy">Копировать</string>
+    <string name="exits_npub_copied">Открытый ключ скопирован</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Назад</string>
+    <string name="wallet_title">Кошелёк</string>
+
+    <string name="wallet_intro">Это приложение может хранить немного денег в собственном кошельке Cashu, чтобы платить платным выходным узлам: не более %1$d sat. Кошелёк пополняется из другого кошелька через Lightning, а то, что в нём есть, выводится обратно в виде токена. Его деньги — это двенадцать слов, которые вы записываете: это не fips-идентификатор этого телефона, и любой кошелёк Cashu, умеющий восстанавливаться из слов, снова найдёт по ним эти деньги.</string>
+    <string name="wallet_make">Создать кошелёк</string>
+    <string name="wallet_restore_from_words">Восстановить из слов</string>
+    <string name="wallet_unreadable">На этом телефоне есть кошелёк, но его слова больше нельзя прочитать здесь (ключ, которым они были защищены, утрачен). Деньги не потеряны, пока у вас есть слова: введите их, затем восстановите кошелёк на тех монетных дворах, где он был.</string>
+    <string name="wallet_enter_words">Ввести слова</string>
+    <string name="wallet_start_new">Создать новый кошелёк</string>
+    <string name="wallet_failed">Слова кошелька сейчас не удалось прочитать (%1$s). Они не потеряны: попробуйте ещё раз.</string>
+    <string name="wallet_try_again">Повторить</string>
+    <string name="wallet_asking">Запрос к кошельку и его монетным дворам…</string>
+    <string name="wallet_read_error">Не удалось прочитать кошелёк: %1$s</string>
+
+    <string name="wallet_holds">Баланс</string>
+    <string name="wallet_total">%1$d sat (максимум %2$d).</string>
+    <string name="wallet_at_mint">%1$d sat на %2$s</string>
+    <string name="wallet_no_mint_yet">Кошелёк ещё не был ни на одном монетном дворе: его укажет пополнение.</string>
+    <string name="wallet_minted">Только что выпущено %1$d sat по ранее оплаченному пополнению.</string>
+    <string name="wallet_unlisted">%1$d sat относятся к наборам ключей, которые их монетный двор больше не публикует: там они бесполезны и хранятся отдельно, а не тратятся.</string>
+    <string name="wallet_unheard">Сейчас не отвечает: %1$s.</string>
+    <string name="wallet_top_up">Пополнить</string>
+    <string name="wallet_receive_token">Получить токен</string>
+    <string name="wallet_send_token">Отправить токеном</string>
+    <string name="wallet_restore_at_mint">Восстановить на монетном дворе</string>
+
+    <string name="wallet_top_up_under_way">Идёт пополнение</string>
+    <string name="wallet_pay_invoice_by">Оплатите этот счёт на %1$d sat из кошелька Lightning до %2$s. Монетный двор %3$s выпустит на эту сумму деньги в этот кошелёк. Ожидание оплаты…</string>
+    <string name="wallet_pay_invoice">Оплатите этот счёт на %1$d sat из кошелька Lightning. Монетный двор %2$s выпустит на эту сумму деньги в этот кошелёк. Ожидание оплаты…</string>
+    <string name="wallet_qr_description">QR-код счёта</string>
+    <string name="wallet_open_in_wallet">Открыть в кошельке</string>
+    <string name="wallet_no_wallet_app">Ни один кошелёк на этом телефоне его не открывает: скопируйте его</string>
+    <string name="wallet_copy">Копировать</string>
+    <string name="wallet_clip_invoice">счёт</string>
+    <string name="wallet_copied">Скопировано</string>
+    <string name="wallet_forget_it">Забыть</string>
+    <string name="wallet_forget_title">Перестать ждать?</string>
+    <string name="wallet_forget_message">Он больше не учитывается в пределе кошелька. Если его всё же оплатят, деньги не пропадут: кошелёк выпускает оплаченное при каждом открытии — в течение суток после истечения срока счёта.</string>
+    <string name="wallet_stop_waiting">Перестать ждать</string>
+    <string name="wallet_forget_not_heard">Монетный двор не ответил (%1$s): ожидание продолжается.</string>
+    <string name="wallet_forget_paid_already">Счёт уже оплачен: деньги зачисляются в этот кошелёк.</string>
+    <string name="wallet_mint_not_heard_retry">Монетный двор не ответил (%1$s); запрос повторён.</string>
+    <string name="wallet_topped_up">Пополнено: %1$d sat.</string>
+    <string name="wallet_issued_before">Монетный двор сообщает, что счёт уже был оплачен и деньги ранее выпущены в этот кошелёк: %1$d sat. Если кошелёк их не показывает, восстановите его на этом монетном дворе.</string>
+    <string name="wallet_invoice_ended">Срок счёта истёк без оплаты — по часам этого телефона. Если его всё же оплатят, деньги будут выпущены при следующем открытии кошелька.</string>
+
+    <string name="wallet_given_out">Выданные, погашение не подтверждено</string>
+    <string name="wallet_given_out_explained">Токен остаётся деньгами кошелька, пока тот, кому он предназначен, его не погасит. Если неизвестно, дошла ли оплаченная им покупка, его можно отправить снова с экрана выходного узла (тот же токен — та же покупка) или забрать обратно здесь, пока его никто не погасил.</string>
+    <string name="wallet_out_elsewhere">%1$d sat на %2$s, чтобы вы перенесли их в другой кошелёк, с %3$s</string>
+    <string name="wallet_out_channel">%1$d sat на %2$s, для канала к %3$s, с %4$s</string>
+    <string name="wallet_out_package">%1$d sat на %2$s, для пакета %3$s у %4$s, с %5$s</string>
+    <string name="wallet_copy_it">Копировать</string>
+    <string name="wallet_clip_token">Токен Cashu</string>
+    <string name="wallet_redeemed_q">Погашен?</string>
+    <string name="wallet_redeemed">Он погашен и вычеркнут.</string>
+    <string name="wallet_gone">От него больше ничего не выдано (погашен или забран обратно): вычеркнут.</string>
+    <string name="wallet_under_way">Кошелёк ещё обрабатывает его: спросите снова чуть позже.</string>
+    <string name="wallet_not_redeemed">Ещё не погашен.</string>
+    <string name="wallet_take_back">Забрать обратно</string>
+    <string name="wallet_take_back_title">Забрать токен обратно?</string>
+    <string name="wallet_take_back_message">Когда он вернётся, тот, у кого он есть, больше не сможет его погасить. Если им был куплен пакет, о получении которого ничего не известно, этот пакет тогда останется неоплаченным.</string>
+    <string name="wallet_taking_back">Возврат токена…</string>
+    <string name="wallet_taken_back">%1$d sat снова в кошельке, за вычетом комиссии монетного двора.</string>
+    <string name="wallet_cancel">Отмена</string>
+
+    <string name="wallet_its_words">Слова кошелька</string>
+    <string name="wallet_words_explained">Двенадцать слов — это деньги этого кошелька: у кого слова, у того и деньги. Запишите их и храните отдельно от этого телефона.</string>
+    <string name="wallet_show_words">Показать слова</string>
+    <string name="wallet_write_down_title">Запишите эти слова</string>
+    <string name="wallet_words_title">Слова кошелька</string>
+    <string name="wallet_made_message">Кошелёк создан. Эти двенадцать слов — его деньги: с ними его можно восстановить на другом телефоне или в другом кошельке Cashu. Без них потерянный телефон — это потерянные деньги.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Слова записаны</string>
+    <string name="wallet_words_hint">двенадцать слов</string>
+    <string name="wallet_words_message">Затем восстановите кошелёк на каждом монетном дворе, где он был: по словам найдётся то, что у него там было.</string>
+    <string name="wallet_use_them">Использовать</string>
+    <string name="wallet_words_kept">Слова сохранены. Восстановите кошелёк на монетном дворе, чтобы найти его деньги.</string>
+    <string name="wallet_start_over_title">Создать новый кошелёк?</string>
+    <string name="wallet_start_over_message">Тогда деньги старого кошелька можно будет получить только по его словам — в другом кошельке или здесь. Без слов они потеряны.</string>
+    <string name="wallet_start_new_one">Создать новый</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Пополнить</string>
+    <string name="wallet_top_up_message">Счёт от монетного двора, который нужно оплатить из другого кошелька Lightning. Выберите монетный двор, который принимают ваши выходные узлы.</string>
+    <string name="wallet_ask_invoice">Запросить счёт</string>
+    <string name="wallet_asking_invoice">Запрос счёта у монетного двора…</string>
+    <string name="wallet_receive_title">Получить токен</string>
+    <string name="wallet_receive_message">Вставьте токен из другого кошелька. Его монетный двор станет одним из монетных дворов этого кошелька.</string>
+    <string name="wallet_receive">Получить</string>
+    <string name="wallet_receiving">Получение…</string>
+    <string name="wallet_received">Получено %1$d sat на %2$s.</string>
+    <string name="wallet_send_title">Отправить токеном</string>
+    <string name="wallet_send_message">Токен, который нужно вставить в другой кошелёк: это деньги, пока тот кошелёк его не погасит. До тех пор его можно забрать обратно здесь.</string>
+    <string name="wallet_make_it">Создать</string>
+    <string name="wallet_sent_copied">Токен на %1$d sat скопирован: вставьте его в другой кошелёк.</string>
+    <string name="wallet_restore_title">Восстановить на монетном дворе</string>
+    <string name="wallet_restore_message">Найти по словам, что есть у этого кошелька на монетном дворе, — после того как слова введены на новом телефоне.</string>
+    <string name="wallet_restore">Восстановить</string>
+    <string name="wallet_restoring">Запрос к монетному двору; это может занять время…</string>
+    <string name="wallet_restored">Найдено %1$d sat на монетном дворе; %2$d потрачено ранее, %3$d в процессе.</string>
+</resources>
