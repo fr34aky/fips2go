@@ -450,6 +450,7 @@ when someone moves it. After the release tag exists on GitHub:
 
 ```bash
 ngit sync
+git fetch origin tag v<version> && git push nostr v<version>
 ```
 
 Nostr state is the source of truth for ngit, and a plain `ngit sync` pushes
@@ -458,26 +459,32 @@ that state *to* the servers. What makes it run the other way here is
 GitHub that is a clean fast-forward ahead is adopted into the Nostr state and
 copied to the grasp servers. Without that setting, pass `--trust-server`.
 
+That carries `main` over, but not the tag: `ngit sync` adopts only branches
+the Nostr state already has, never a tag and never a new branch. It lists the
+tag as `refs/tags/v<version> not deleted` (releasing 0.19.0), since the Nostr
+state lacks it and only `--force` would take it off GitHub. The `git push
+nostr` above puts the tag into the Nostr state and on the grasp servers. On
+GitHub, which already has it, the push changes nothing. The fetch is of that
+tag alone, so another tag that differs locally cannot stop it.
+
 Verify — all three must name the release commit, and the tag must be there:
 
 ```bash
 git ls-remote origin main v<version>
 git ls-remote nostr  main v<version>
-ngit sync --ref-name main      # → "already in sync" for all three servers
+ngit sync --ref-name main          # → "already in sync" for all three servers
+ngit sync --ref-name v<version>    # the same for the tag
 ```
 
-If the new tag did not come across (adoption is documented for refs that are
-*ahead*; a ref that is new on GitHub was not tried when this was written),
-push it through the mirror, which is a no-op on GitHub:
-
-```bash
-git fetch origin --tags && git push nostr v<version>
-```
+`git ls-remote nostr` reads the Nostr state, so it shows the tag even when a
+grasp server missed the push. The two `ngit sync --ref-name` ask the servers.
 
 - This is not only a release step: run `ngit sync` after any merge to `main`
   if the mirror should not lag until the next release.
 - `git push nostr …` also pushes to GitHub, because GitHub is a listed clone.
-  Push to `origin` as always and let `ngit sync` carry it over.
+  Push to `origin` as always and let `ngit sync` carry it over, as it does for
+  `main`. A tag, or a branch the mirror does not have yet, it never carries
+  over: push that through `nostr` as above.
 - Never pass `--force` to `ngit sync`: it deletes and force-updates refs on
   GitHub to match the Nostr state.
 - The remote is named `nostr` and `origin` is GitHub. `ngit init` sets it up
