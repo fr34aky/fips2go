@@ -35,7 +35,7 @@
 
     <string name="diag_nearby_title">附近（mDNS）</string>
     <string name="diag_hotspot_connected">FIPS 热点：已连接（%1$s）</string>
-    <string name="diag_hotspot_waiting">FIPS 热点：正在等待“!FIPS”进入范围</string>
+    <string name="diag_hotspot_waiting">FIPS 热点：正在等待“!\u2060FIPS”进入范围</string>
     <string name="diag_lan_off">局域网发现已关闭：请在“设置”中开启“局域网发现（mDNS）”，然后重新连接。</string>
     <string name="diag_lan_nothing_yet">尚未发现任何节点：此 Wi-Fi 上的 fips 对等节点会显示在这里（可能需要一两分钟）。</string>
     <string name="diag_lan_seen_just_now">%1$s · 刚刚见到</string>

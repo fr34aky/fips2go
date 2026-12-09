@@ -62,10 +62,10 @@
     <string name="settings_names_forget_pins_info">清除目前已验证的所有域名；每个域名会在下次查询时重新验证，依据其 DNS 记录、其声明中的证明或见证人。重新连接后生效。</string>
     <string name="settings_names_pins_forgotten">已忘记已验证的域名；重新连接后生效</string>
     <string name="settings_names_no_pins">没有存储任何已验证的域名</string>
-    <string name="settings_hotspot">FIPS 热点（!FIPS）</string>
-    <string name="settings_hotspot_info">连接期间，在任何地方自动加入附近名为“!FIPS”的开放热点，并在其中寻找 fips 对等节点。互联网流量仍走你平常的网络。需要位置权限（开启时会请求）：没有该权限，Android 会隐藏 Wi-Fi 名称。如果你已连接到其他 Wi-Fi，支持双 Wi-Fi 的手机还会将“!FIPS”作为第二个仅限本地的连接加入（每个热点需批准一次）。需要 Android 10 及以上版本，完整的自动加入需要 Android 12 及以上版本。</string>
-    <string name="settings_hotspot_summary">会在任何地方自行加入开放的“!FIPS” Wi-Fi 网络。</string>
-    <string name="settings_hotspot_location_denied">没有位置权限时，每次连接只会加入一次 !FIPS 热点</string>
+    <string name="settings_hotspot">FIPS 热点（!\u2060FIPS）</string>
+    <string name="settings_hotspot_info">连接期间，在任何地方自动加入附近名为“!\u2060FIPS”的开放热点，并在其中寻找 fips 对等节点。互联网流量仍走你平常的网络。需要位置权限（开启时会请求）：没有该权限，Android 会隐藏 Wi-Fi 名称。如果你已连接到其他 Wi-Fi，支持双 Wi-Fi 的手机还会将“!\u2060FIPS”作为第二个仅限本地的连接加入（每个热点需批准一次）。需要 Android 10 及以上版本，完整的自动加入需要 Android 12 及以上版本。</string>
+    <string name="settings_hotspot_summary">会在任何地方自行加入开放的“!\u2060FIPS” Wi-Fi 网络。</string>
+    <string name="settings_hotspot_location_denied">没有位置权限时，每次连接只会加入一次 !\u2060FIPS 热点</string>
     <string name="settings_ble">蓝牙</string>
     <string name="settings_ble_info">与蓝牙范围内的 fips 节点建立链路，完全不需要网络。速度慢：足以收发消息和名称，但不适合浏览网页。为节省电量，只有在网状网络没有任何链路时，或本应用打开时，才会寻找邻近节点。连接期间，范围内任何运行 fips 的人都能看到本机也在运行 fips，能与本机建立链路并获知其 npub。需要“附近的设备”权限（开启时会请求）并打开蓝牙。需要 Android 10 及以上版本。重新连接后生效。</string>
     <string name="settings_ble_summary">范围内任何运行 fips 的人都能看到本机也在运行 fips。</string>
@@ -127,7 +127,7 @@
          location permission -->
 
     <string name="hotspot_location_title">查找附近的 FIPS 热点？</string>
-    <string name="hotspot_location_message">FIPS 可以自动加入开放的“!FIPS” Wi-Fi 热点，以连接附近的对等节点。Android 需要位置权限才能看到 Wi-Fi 名称。\n\n你的互联网流量仍走平常的网络，你的位置绝不会被存储或发送到任何地方。你可以在“设置”中关闭此功能。</string>
+    <string name="hotspot_location_message">FIPS 可以自动加入开放的“!\u2060FIPS” Wi-Fi 热点，以连接附近的对等节点。Android 需要位置权限才能看到 Wi-Fi 名称。\n\n你的互联网流量仍走平常的网络，你的位置绝不会被存储或发送到任何地方。你可以在“设置”中关闭此功能。</string>
     <string name="hotspot_location_continue">继续</string>
     <string name="hotspot_location_not_now">暂不</string>
 

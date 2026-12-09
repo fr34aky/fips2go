@@ -35,7 +35,7 @@
 
     <string name="diag_nearby_title">Рядом (mDNS)</string>
     <string name="diag_hotspot_connected">Точка доступа FIPS: подключено (%1$s)</string>
-    <string name="diag_hotspot_waiting">Точка доступа FIPS: ожидание, пока «!FIPS» окажется в зоне действия</string>
+    <string name="diag_hotspot_waiting">Точка доступа FIPS: ожидание, пока «!\u2060FIPS» окажется в зоне действия</string>
     <string name="diag_lan_off">Поиск в локальной сети выключен — включите «Поиск в локальной сети (mDNS)» на вкладке «Настройки» и переподключитесь.</string>
     <string name="diag_lan_nothing_yet">Пока ничего не найдено — здесь появятся пиры fips в этой сети Wi-Fi (может занять минуту-другую).</string>
     <string name="diag_lan_seen_just_now">%1$s · виден только что</string>

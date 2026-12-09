@@ -11,7 +11,8 @@
 
     Keep as they are: fips, fips2go, FIPS, !FIPS (the name of a Wi-Fi
     network), Nostr, npub, mDNS, DNSSEC, Wi-Fi, ws://, wss://, http://, .fips
-    and every address or example in them.
+    and every address or example in them. !FIPS is written !\u2060FIPS in the
+    strings: the word joiner keeps a line from breaking after the "!".
 -->
 <resources>
 
@@ -142,13 +143,13 @@
     <!-- Message after Forget verified domains when there were none -->
     <string name="settings_names_no_pins">No verified domains stored</string>
     <!-- Switch. “!FIPS” is the name of the Wi-Fi networks it joins: keep it. -->
-    <string name="settings_hotspot">FIPS Hotspot (!FIPS)</string>
+    <string name="settings_hotspot">FIPS Hotspot (!\u2060FIPS)</string>
     <!-- Explanation of the FIPS Hotspot switch -->
-    <string name="settings_hotspot_info">While connected, automatically joins nearby open hotspots named “!FIPS” — anywhere — and looks for fips peers there. Internet stays on your normal network. Needs the location permission (asked when enabling): Android hides Wi-Fi names without it. When you are already on another Wi-Fi, dual-Wi-Fi phones additionally join “!FIPS” as a second, local-only connection (one-time approval per hotspot). Requires Android 10+, full auto-join Android 12+.</string>
+    <string name="settings_hotspot_info">While connected, automatically joins nearby open hotspots named “!\u2060FIPS” — anywhere — and looks for fips peers there. Internet stays on your normal network. Needs the location permission (asked when enabling): Android hides Wi-Fi names without it. When you are already on another Wi-Fi, dual-Wi-Fi phones additionally join “!\u2060FIPS” as a second, local-only connection (one-time approval per hotspot). Requires Android 10+, full auto-join Android 12+.</string>
     <!-- Always shown under the FIPS Hotspot switch -->
-    <string name="settings_hotspot_summary">Joins open “!FIPS” Wi-Fi networks by itself, anywhere.</string>
+    <string name="settings_hotspot_summary">Joins open “!\u2060FIPS” Wi-Fi networks by itself, anywhere.</string>
     <!-- Message when the location permission was refused -->
-    <string name="settings_hotspot_location_denied">Without location, !FIPS hotspots are only joined once per connect</string>
+    <string name="settings_hotspot_location_denied">Without location, !\u2060FIPS hotspots are only joined once per connect</string>
     <!-- Switch -->
     <string name="settings_ble">Bluetooth</string>
     <!-- Explanation of the Bluetooth switch. “Nearby devices” is Android's
@@ -262,7 +263,7 @@
     <!-- Dialog title -->
     <string name="hotspot_location_title">Find nearby FIPS hotspots?</string>
     <!-- Dialog message. “!FIPS” is the name of the Wi-Fi networks: keep it. -->
-    <string name="hotspot_location_message">FIPS can auto-join open “!FIPS” Wi-Fi hotspots to reach nearby peers. Android requires the location permission to see Wi-Fi names.\n\nYour internet stays on your normal network, and your location is never stored or sent anywhere. You can turn this off in Settings.</string>
+    <string name="hotspot_location_message">FIPS can auto-join open “!\u2060FIPS” Wi-Fi hotspots to reach nearby peers. Android requires the location permission to see Wi-Fi names.\n\nYour internet stays on your normal network, and your location is never stored or sent anywhere. You can turn this off in Settings.</string>
     <!-- Dialog button: go on to Android's permission prompt -->
     <string name="hotspot_location_continue">Continue</string>
     <!-- Dialog button -->
