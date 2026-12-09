@@ -116,6 +116,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <!-- A label in Latin script ("Bluetooth") on a right-to-left screen
+             would otherwise align to its own side. -->
+        <item name="android:textAlignment">viewStart</item>
     </style>
 
     <!-- Hairline between two settings inside one card. -->

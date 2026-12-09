@@ -336,16 +336,42 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="16dp">
+                <!-- Not saved with the rest: it applies at once (AppLanguage).
+                     Neither dropdown keeps its text across a recreation, whose
+                     labels may be in another language by then. -->
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="@string/settings_language_hint">
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/language"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:saveEnabled="false" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="@string/settings_language_info" />
+                <TextView
+                    android:id="@+id/language_machine"
+                    style="@style/Widget.Fips.Summary"
+                    android:autoLink="web"
+                    android:text="@string/settings_language_machine"
+                    android:visibility="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:hint="@string/settings_theme_hint">
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/theme"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="none" />
+                        android:inputType="none"
+                        android:saveEnabled="false" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <TextView
                     style="@style/Widget.Fips.Summary.Info"

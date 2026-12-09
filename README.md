@@ -69,6 +69,21 @@ None of these is needed: the app joins the public mesh on its own.
 
 How they fit together: [docs/ecosystem.md](docs/ecosystem.md).
 
+## Languages
+
+English, Persian (فارسی), Russian (Русский) and Chinese, Simplified (简体中文). The app
+follows the phone's language, or the one chosen in Settings → Appearance →
+Language (on Android 13 and later, the phone's own settings for the app offer
+the same choice).
+
+Every translation was made by machine translation, and Settings says so
+under the Language choice. They will have mistakes. Corrections are welcome:
+open an issue, or a pull request that edits
+`android/app/src/main/res/values-<language>/`. The glossary at the top of each
+language's `strings_main.xml` lists the words chosen for recurring terms.
+`android/check-translations.py` checks that every string is there and keeps
+its placeholders and plural forms. CI runs it on every pull request.
+
 ## Build
 
 Rust 1.94.1, NDK r27c (its path in `android-env.sh`), JDK 17, Gradle 8.7,

@@ -359,10 +359,25 @@ class ExitsActivity : AppCompatActivity() {
         list.removeAllViews()
         val selected = CS.selectedExit(this)?.npub
 
-        fun row(title: String, detail: String, checked: Boolean, onRemove: (() -> Unit)?, onPick: () -> Unit) {
+        fun row(
+            title: String,
+            detail: String,
+            checked: Boolean,
+            onRemove: (() -> Unit)?,
+            sentence: Boolean = false,
+            onPick: () -> Unit,
+        ) {
             val v = layoutInflater.inflate(R.layout.item_exit, list, false)
             v.findViewById<TextView>(R.id.exit_title).text = title
-            v.findViewById<TextView>(R.id.exit_detail).text = detail
+            v.findViewById<TextView>(R.id.exit_detail).apply {
+                text = detail
+                // An npub is cut in the middle; a sentence wraps, as it runs
+                // longer in most translations.
+                if (sentence) {
+                    isSingleLine = false
+                    ellipsize = null
+                }
+            }
             v.findViewById<RadioButton>(R.id.exit_radio).isChecked = checked
             val remove = v.findViewById<MaterialButton>(R.id.exit_remove)
             if (onRemove == null) {
@@ -375,7 +390,10 @@ class ExitsActivity : AppCompatActivity() {
             list.addView(v)
         }
 
-        row(getString(R.string.exits_route_phone), getString(R.string.exits_route_phone_detail), selected == null, null) {
+        row(
+            getString(R.string.exits_route_phone), getString(R.string.exits_route_phone_detail),
+            selected == null, null, sentence = true,
+        ) {
             CS.selectExit(this, null)
             render()
         }

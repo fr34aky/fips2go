@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (术语表), used the same way in every file:
+     mesh 网状网络 · node 节点 · peer 对等节点 · link 链路 (to link: 建立链路) ·
+     exit node 出口节点 · relay 中继 (Nostr relay: Nostr 中继; mesh relay:
+     网状网络中继; public relay: 公共中继) · hotspot 热点 (FIPS Hotspot: FIPS 热点) ·
+     connect / disconnect 连接 / 断开连接 · Connected / Disconnected 已连接 / 未连接 ·
+     reconnect 重新连接 · Mesh names 网状网络名称 · Mesh apps 网状网络应用 ·
+     Internet route 上网线路 · bootstrap peer / server 引导节点 / 引导服务器 ·
+     Connectivity (Settings section) 网络连接 · Battery saver 省电模式 ·
+     witness 见证人 · attestation 见证声明 · vouch 担保 · claim 声明 ·
+     verified domain 已验证的域名 · mirror 镜像 · package 套餐 · order 订单 ·
+     wallet 钱包 · mint 铸币厂 · token 代币 · invoice 发票 · top up 充值 ·
+     redeem 兑换 · take back 收回 · payment channel 通道 · pay as you go 按用量付费 ·
+     the twelve words 助记词 · on-chain 链上 · operator 运营者 ·
+     announce / advertise 发布公告 · public key 公钥 · secret key 私钥 ·
+     identity 身份 · key 密钥 · checksum 校验和 · mesh address 网状网络地址 ·
+     this phone 本机 · this device 本设备 · Overview 概览 · Settings 设置 ·
+     Diagnostics 诊断 · Buy access 购买接入 · Bluetooth 蓝牙 (the name Android
+     itself shows in Chinese).
+     Kept as they are: fips2go, FIPS, fips, Nostr, npub, nsec, .fips, !FIPS,
+     Cashu, Lightning, sat, Wi-Fi, VPN, IPv4, IPv6, DNS, DNSSEC, mDNS,
+     Quick Share, Play Protect.
+     The user is addressed as 你. Full-width punctuation, “” for quotes and
+     for names of buttons, switches and screens; a space between Chinese and
+     Latin letters or digits. -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">FIPS 网状网络</string>
+
+    <string name="nav_overview">概览</string>
+    <string name="nav_settings">设置</string>
+    <string name="nav_diagnostics">诊断</string>
+
+    <string name="title_mesh_apps">网状网络应用</string>
+    <string name="title_internet_route">上网线路</string>
+    <string name="title_buy_access">购买接入</string>
+    <string name="title_wallet">钱包</string>
+    <string name="title_nostr_relays">Nostr 中继</string>
+    <string name="title_mesh_names">网状网络名称</string>
+
+    <string name="ui_ok">确定</string>
+    <string name="ui_cancel">取消</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">""</string>
+    <plurals name="ui_bytes">
+        <item quantity="other">%1$d 字节</item>
+    </plurals>
+
+    <string name="info_about">关于“%1$s”</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">未连接</string>
+    <string name="overview_status_connecting">正在连接…</string>
+    <string name="overview_status_reconnecting">正在重新连接…</string>
+    <string name="overview_status_connected">已连接</string>
+    <string name="overview_tap_to_connect">点按即可连接到网状网络</string>
+    <string name="overview_applying_changes">正在应用更改，节点正在重启</string>
+    <string name="overview_starting_tap_to_cancel">正在启动网状网络节点，点按可取消</string>
+    <string name="overview_tap_to_disconnect">点按即可断开连接</string>
+    <string name="overview_connect_description">连接到网状网络</string>
+    <string name="overview_disconnect_description">断开与网状网络的连接</string>
+    <string name="overview_status_error">状态错误：%1$s</string>
+
+    <string name="overview_stat_mesh_nodes">网状网络节点</string>
+    <string name="overview_stat_links">链路</string>
+    <string name="overview_stat_role">角色</string>
+    <string name="overview_role_leaf">叶节点</string>
+    <string name="overview_role_interior">内部节点</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">让网状网络在后台保持运行</string>
+    <string name="overview_battery_text">Android 的电池优化会在屏幕关闭时冻结本应用，网状网络连接会因此中断，直到你再次打开本应用。让 FIPS 不受电池优化限制，节点就能保持连接。</string>
+    <string name="overview_battery_not_now">暂不</string>
+    <string name="overview_battery_allow">允许</string>
+    <string name="overview_battery_settings_failed">无法打开电池设置：%1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">未选择任何应用，目前没有应用能访问网状网络。</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="other">%1$d 个应用经由网状网络路由。</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">选择网状网络应用</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">更改</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">网状网络应用使用本机的网络连接。</string>
+    <string name="overview_route_exit_starting">出口节点 %1$s：正在等待节点启动。</string>
+    <string name="overview_route_exit_offline">出口节点 %1$s：连接后使用。在此之前，应用使用本机的网络连接。</string>
+    <string name="overview_route_switching_to_exit">经由出口节点 %1$s，正在切换到 %2$s…</string>
+    <string name="overview_route_switching_to_phone">经由出口节点 %1$s，正在切换到本机的网络连接…</string>
+    <string name="overview_route_exit_no_apps">出口节点 %1$s：未选择任何网状网络应用，因此没有应用使用它。</string>
+    <string name="overview_route_exit_unreachable">经由出口节点 %1$s：它目前没有响应，因此互联网流量被阻断。</string>
+    <string name="overview_route_exit_large_packets_lost">经由出口节点 %1$s：它有响应，但较大的数据包在途中丢失，因此网页无法加载。该出口节点，或它与本机之间的某个节点，需要更新版本的 fips。</string>
+    <string name="overview_route_exit_in_use">经由出口节点 %1$s：无法连接到它时，流量会被阻断。</string>
+    <string name="overview_route_exit_in_use_counted">经由出口节点 %1$s：无法连接到它时，流量会被阻断。\n自 %2$s 起：经它发送 %3$s，接收 %4$s。</string>
+    <string name="overview_route_switching_from_phone">网状网络应用使用本机的网络连接，正在切换到出口节点 %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">给节点起个名字：用 home.fips 代替它的 npub1….fips 地址。</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">节点运行时会连接中继。</string>
+    <string name="overview_relays_connecting">正在连接中继…</string>
+    <string name="overview_relays_none_connected">尚未连接任何中继，对等节点无法通过 npub 找到本节点。</string>
+    <string name="overview_relays_purpose">对等节点在这里查找本节点的当前地址。</string>
+    <string name="overview_manage_relays">管理中继</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">已初始化</string>
+    <string name="overview_relay_pending">等待中</string>
+    <string name="overview_relay_connecting">连接中</string>
+    <string name="overview_relay_connected">已连接</string>
+    <string name="overview_relay_disconnected">已断开</string>
+    <string name="overview_relay_terminated">已终止</string>
+    <string name="overview_relay_banned">已被封禁</string>
+    <string name="overview_relay_sleeping">休眠中</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">节点身份</string>
+    <string name="identity_summary">其他节点通过它找到本设备。它背后的私钥永远不会离开本机，除非你进行备份。</string>
+    <string name="identity_public_key">公钥</string>
+    <string name="identity_copy_public_key">复制公钥</string>
+    <string name="identity_public_key_copied">已复制公钥</string>
+    <string name="identity_mesh_address">网状网络地址</string>
+    <string name="identity_copy_mesh_address">复制网状网络地址</string>
+    <string name="identity_mesh_address_copied">已复制网状网络地址</string>
+    <string name="identity_clip_address">fips 地址</string>
+    <string name="identity_back_up">备份</string>
+    <string name="identity_restore">恢复</string>
+    <string name="identity_regenerate_button">重新生成身份</string>
+
+    <string name="identity_backup_title">备份身份</string>
+    <string name="identity_backup_warning">这是你节点的私钥。任何拥有它的人都能在网状网络上冒充你的节点。请把它保存在密码管理器中，不要存放在普通的云存储或聊天记录里。</string>
+    <string name="identity_backup_npub">身份：%1$s</string>
+    <string name="identity_backup_copy">复制</string>
+    <string name="identity_backup_done">完成</string>
+    <string name="identity_secret_copied">已复制私钥：请粘贴到安全的地方，然后清空剪贴板</string>
+
+    <string name="identity_restore_title">恢复身份</string>
+    <string name="identity_restore_text">粘贴你备份的私钥（nsec）。这将替换本设备当前的身份。</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">请输入私钥</string>
+    <string name="identity_no_key">未找到密钥</string>
+    <string name="identity_invalid_title">密钥无效</string>
+    <string name="identity_invalid_text">这看起来不是有效的 nsec。</string>
+    <string name="identity_restore_confirm_title">恢复此身份？</string>
+    <string name="identity_restore_confirm_text">本设备将变为：\n\n%1$s\n%2$s\n\n本设备当前的身份将被永久替换。如果你仍需要它，请先备份。</string>
+    <string name="identity_restored">身份已恢复，连接后即可使用</string>
+    <string name="identity_disconnect_first_title">请先断开连接</string>
+    <string name="identity_disconnect_first_text">更改本设备的身份前，请先断开与网状网络的连接。</string>
+    <string name="identity_regenerate_title">重新生成身份？</string>
+    <string name="identity_regenerate_text">这将创建一个新的节点身份（npub 和 .fips 地址）。当前身份将被永久替换，如果你仍需要它，请先备份。</string>
+    <string name="identity_regenerate">重新生成</string>
+</resources>

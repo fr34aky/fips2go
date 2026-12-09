@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!--
+    Glossary (English → Persian), used the same way in every file:
+
+    the mesh → شبکه مش · mesh (as in mesh apps, mesh names) → مش
+    node → گره · peer → همتا · link → پیوند · connection → اتصال
+    connect / disconnect → وصل شدن، اتصال / قطع اتصال
+    connected / disconnected → متصل / قطع · reconnect → دوباره وصل شدن
+    exit node → گره خروجی · an exit → خروجی · operator → گرداننده
+    relay → رله · mesh relay → رله مش · public relay → رله عمومی
+    hotspot → هات‌اسپات · bootstrap server / peer → سرور / همتای راه‌انداز
+    mesh names → نام‌های مش · mesh apps → برنامه‌های مش
+    mesh address → نشانی مش · address → نشانی · port → درگاه
+    identity → هویت · public key → کلید عمومی · secret key → کلید مخفی
+    back up / restore → پشتیبان‌گیری / بازیابی
+    witness → گواه · attestation → گواهی · vouch → ضمانت کردن
+    claim → ادعا · verify / verified → تأیید / تأییدشده · proof → اثبات
+    resolve (a name) → به نشانی تبدیل کردن، یافتن نشانی
+    announce, advertise → اعلام کردن · Internet route → مسیر اینترنت
+    mirror → آینه · copy (of a file) → رونوشت · checksum → چک‌سام
+    update → به‌روزرسانی · download → بارگیری · release → نسخه، انتشار
+    package (of data, for sale) → بسته · packet → بسته داده
+    order → سفارش · invoice → صورتحساب · wallet → کیف پول
+    mint → ضرابخانه · token → توکن · redeem → نقد کردن · fee → کارمزد
+    top up → شارژ · channel → کانال · pay as you go → پرداخت به‌اندازه مصرف
+    twelve words (recovery phrase) → دوازده کلمه · cap → سقف
+    heartbeat → ضربان · firewall → فایروال · Battery saver → صرفه‌جویی باتری
+    Tabs: Overview → نمای کلی · Settings → تنظیمات · Diagnostics → عیب‌یابی
+    Kept as they are: fips2go, FIPS, fips, Nostr, npub, nsec, .fips, !FIPS,
+    sat, Cashu, Lightning, Wi-Fi, Bluetooth, DNS, DNSSEC, mDNS, VPN, IPv4/6.
+
+    Direction marks: ‏ (right-to-left mark) starts a string whose first
+    letters would otherwise be Latin, so the line still reads right to left;
+    ‎ (left-to-right mark) sits before .fips, .sha256 and !FIPS, and
+    after a trailing "…", where they touch Persian text, so the dot, the
+    exclamation mark and the ellipsis stay with the Latin word. In menu
+    paths "←" replaces the English "→", as Persian reads right to left.
+-->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">مش FIPS</string>
+
+    <string name="nav_overview">نمای کلی</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="nav_diagnostics">عیب‌یابی</string>
+
+    <string name="title_mesh_apps">برنامه‌های مش</string>
+    <string name="title_internet_route">مسیر اینترنت</string>
+    <string name="title_buy_access">خرید دسترسی</string>
+    <string name="title_wallet">کیف پول</string>
+    <string name="title_nostr_relays">رله‌های Nostr</string>
+    <string name="title_mesh_names">نام‌های مش</string>
+
+    <string name="ui_ok">تأیید</string>
+    <string name="ui_cancel">لغو</string>
+
+    <string name="ui_bytes_kb">%1$s کیلوبایت</string>
+    <string name="ui_bytes_mb">%1$s مگابایت</string>
+    <string name="ui_bytes_gb">%1$s گیگابایت</string>
+    <string name="ui_bytes_tb">%1$s ترابایت</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d بایت</item>
+        <item quantity="other">%1$d بایت</item>
+    </plurals>
+
+    <string name="info_about">درباره %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">قطع</string>
+    <string name="overview_status_connecting">در حال اتصال…</string>
+    <string name="overview_status_reconnecting">در حال اتصال دوباره…</string>
+    <string name="overview_status_connected">متصل</string>
+    <string name="overview_tap_to_connect">برای اتصال به شبکه مش ضربه بزنید</string>
+    <string name="overview_applying_changes">اعمال تغییرات — گره دوباره راه‌اندازی می‌شود</string>
+    <string name="overview_starting_tap_to_cancel">گره مش در حال راه‌اندازی است — برای لغو ضربه بزنید</string>
+    <string name="overview_tap_to_disconnect">برای قطع اتصال ضربه بزنید</string>
+    <string name="overview_connect_description">اتصال به شبکه مش</string>
+    <string name="overview_disconnect_description">قطع اتصال از شبکه مش</string>
+    <string name="overview_status_error">خطای وضعیت: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">گره‌های مش</string>
+    <string name="overview_stat_links">پیوندها</string>
+    <string name="overview_stat_role">نقش</string>
+    <string name="overview_role_leaf">برگ</string>
+    <string name="overview_role_interior">میانی</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">مش را در پس‌زمینه فعال نگه دارید</string>
+    <string name="overview_battery_text">بهینه‌سازی باتری اندروید این برنامه را وقتی صفحه خاموش است متوقف می‌کند، و در نتیجه اتصال به مش تا وقتی دوباره برنامه را باز کنید قطع می‌شود. با معاف کردن FIPS، گره متصل می‌ماند.</string>
+    <string name="overview_battery_not_now">اکنون نه</string>
+    <string name="overview_battery_allow">اجازه دادن</string>
+    <string name="overview_battery_settings_failed">تنظیمات باتری باز نشد: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">هیچ برنامه‌ای انتخاب نشده — هنوز هیچ برنامه‌ای به مش دسترسی ندارد.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d برنامه از طریق مش هدایت می‌شود.</item>
+        <item quantity="other">%1$d برنامه از طریق مش هدایت می‌شوند.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">انتخاب برنامه‌های مش</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">تغییر</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">برنامه‌های مش از اتصال همین گوشی استفاده می‌کنند.</string>
+    <string name="overview_route_exit_starting">گره خروجی %1$s — در انتظار راه‌اندازی گره.</string>
+    <string name="overview_route_exit_offline">گره خروجی %1$s — هنگام اتصال استفاده می‌شود. تا آن موقع، برنامه‌ها از اتصال همین گوشی استفاده می‌کنند.</string>
+    <string name="overview_route_switching_to_exit">از طریق گره خروجی %1$s — در حال تغییر به %2$s…</string>
+    <string name="overview_route_switching_to_phone">از طریق گره خروجی %1$s — در حال تغییر به اتصال همین گوشی…</string>
+    <string name="overview_route_exit_no_apps">گره خروجی %1$s — چون هیچ برنامه‌ای برای مش انتخاب نشده، هیچ برنامه‌ای از آن استفاده نمی‌کند.</string>
+    <string name="overview_route_exit_unreachable">از طریق گره خروجی %1$s — اکنون پاسخ نمی‌دهد، پس ترافیک اینترنت مسدود است.</string>
+    <string name="overview_route_exit_large_packets_lost">از طریق گره خروجی %1$s — پاسخ می‌دهد، اما بسته‌های بزرگ داده در مسیر گم می‌شوند، پس صفحه‌ها باز نمی‌شوند. خروجی، یا گرهی میان آن و این گوشی، به نسخه جدیدتری از fips نیاز دارد.</string>
+    <string name="overview_route_exit_in_use">از طریق گره خروجی %1$s — اگر در دسترس نباشد، ترافیک مسدود می‌شود.</string>
+    <string name="overview_route_exit_in_use_counted">از طریق گره خروجی %1$s — اگر در دسترس نباشد، ترافیک مسدود می‌شود.\nاز %2$s تاکنون: %3$s از طریق آن فرستاده و %4$s دریافت شده.</string>
+    <string name="overview_route_switching_from_phone">برنامه‌های مش از اتصال همین گوشی استفاده می‌کنند — در حال تغییر به گره خروجی %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">برای یک گره نام بگذارید — به جای نشانی npub1….fips آن، از home.fips استفاده کنید.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">رله‌ها وقتی گره در حال اجراست وصل می‌شوند.</string>
+    <string name="overview_relays_connecting">در حال اتصال به رله‌ها…</string>
+    <string name="overview_relays_none_connected">هنوز هیچ رله‌ای وصل نیست — همتاها نمی‌توانند این گره را با npub پیدا کنند.</string>
+    <string name="overview_relays_purpose">جایی که همتاها نشانی کنونی این گره را پیدا می‌کنند.</string>
+    <string name="overview_manage_relays">مدیریت رله‌ها</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">آماده</string>
+    <string name="overview_relay_pending">در انتظار</string>
+    <string name="overview_relay_connecting">در حال اتصال</string>
+    <string name="overview_relay_connected">متصل</string>
+    <string name="overview_relay_disconnected">قطع</string>
+    <string name="overview_relay_terminated">پایان‌یافته</string>
+    <string name="overview_relay_banned">مسدود</string>
+    <string name="overview_relay_sleeping">در خواب</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">هویت گره</string>
+    <string name="identity_summary">اینکه گره‌های دیگر چگونه این دستگاه را پیدا می‌کنند. کلید مخفی پشت آن هرگز از گوشی خارج نمی‌شود، مگر اینکه از آن پشتیبان بگیرید.</string>
+    <string name="identity_public_key">کلید عمومی</string>
+    <string name="identity_copy_public_key">کپی کلید عمومی</string>
+    <string name="identity_public_key_copied">کلید عمومی کپی شد</string>
+    <string name="identity_mesh_address">نشانی مش</string>
+    <string name="identity_copy_mesh_address">کپی نشانی مش</string>
+    <string name="identity_mesh_address_copied">نشانی مش کپی شد</string>
+    <string name="identity_clip_address">نشانی fips</string>
+    <string name="identity_back_up">پشتیبان‌گیری</string>
+    <string name="identity_restore">بازیابی</string>
+    <string name="identity_regenerate_button">ساخت هویت جدید</string>
+
+    <string name="identity_backup_title">پشتیبان‌گیری از هویت</string>
+    <string name="identity_backup_warning">این کلید مخفی گره شماست. هر کس آن را داشته باشد می‌تواند در مش خود را به جای گره شما جا بزند. آن را در یک مدیر گذرواژه نگه دارید — نه در فضای ابری معمولی یا یک گفتگو.</string>
+    <string name="identity_backup_npub">هویت: %1$s</string>
+    <string name="identity_backup_copy">کپی</string>
+    <string name="identity_backup_done">تمام</string>
+    <string name="identity_secret_copied">کلید مخفی کپی شد — آن را جایی امن بچسبانید، سپس بریده‌دان را پاک کنید</string>
+
+    <string name="identity_restore_title">بازیابی هویت</string>
+    <string name="identity_restore_text">کلید مخفی (nsec) را که از آن پشتیبان گرفته‌اید بچسبانید. این کار هویت کنونی این دستگاه را جایگزین می‌کند.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">یک کلید مخفی وارد کنید</string>
+    <string name="identity_no_key">کلیدی پیدا نشد</string>
+    <string name="identity_invalid_title">کلید معتبر نیست</string>
+    <string name="identity_invalid_text">به نظر نمی‌رسد این یک nsec معتبر باشد.</string>
+    <string name="identity_restore_confirm_title">این هویت بازیابی شود؟</string>
+    <string name="identity_restore_confirm_text">هویت این دستگاه این خواهد شد:\n\n%1$s\n%2$s\n\nهویت کنونی این دستگاه برای همیشه جایگزین می‌شود. اگر هنوز به آن نیاز دارید، اول از آن پشتیبان بگیرید.</string>
+    <string name="identity_restored">هویت بازیابی شد — برای استفاده از آن وصل شوید</string>
+    <string name="identity_disconnect_first_title">ابتدا اتصال را قطع کنید</string>
+    <string name="identity_disconnect_first_text">پیش از تغییر هویت این دستگاه، اتصال به مش را قطع کنید.</string>
+    <string name="identity_regenerate_title">هویت جدید ساخته شود؟</string>
+    <string name="identity_regenerate_text">این کار یک هویت جدید برای گره می‌سازد (npub و نشانی ‎.fips). هویت کنونی برای همیشه جایگزین می‌شود — اگر هنوز به آن نیاز دارید، اول از آن پشتیبان بگیرید.</string>
+    <string name="identity_regenerate">ساختن</string>
+</resources>

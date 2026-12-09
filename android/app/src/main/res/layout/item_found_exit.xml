@@ -19,6 +19,7 @@
 
         <TextView
             android:id="@+id/found_title"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -27,6 +28,7 @@
 
         <TextView
             android:id="@+id/found_access"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodySmall"
@@ -37,6 +39,7 @@
              anything is paid. -->
         <TextView
             android:id="@+id/found_terms"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodySmall"
@@ -44,6 +47,7 @@
 
         <TextView
             android:id="@+id/found_about"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodySmall"
@@ -51,6 +55,7 @@
 
         <TextView
             android:id="@+id/found_npub"
+            android:textAlignment="viewStart"
             style="@style/Widget.Fips.Mono"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

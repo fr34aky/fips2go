@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (keep these the same in every file):
+     mesh                    mesh-сеть (mesh-приложения, mesh-имена, mesh-адрес, mesh-реле)
+     node                    узел
+     peer                    пир (as in Yggdrasil's Russian docs); bootstrap peer: начальный пир
+     link (between nodes)    связь
+     connection              подключение (the phone's / the VPN's), соединение (TCP and the like)
+     connect / disconnect    подключиться / отключиться; reconnect: переподключиться
+     exit node, exit         выходной узел
+     relay                   реле (indeclinable); Nostr relays: реле Nostr; mesh relay: mesh-реле;
+                             public relay: публичное реле
+     hotspot                 точка доступа; FIPS Hotspot: точка доступа FIPS
+     Mesh names              Mesh-имена
+     Mesh apps               Mesh-приложения
+     Internet route          Выход в интернет
+     identity                идентификатор (узла)
+     public key / secret key открытый ключ / секретный ключ
+     witness                 свидетель; attestation: подтверждение; vouch: поручиться
+     claim (Nostr)           заявление
+     verified domain (pin)   проверенный домен
+     heartbeat               контрольный сигнал
+     mirror                  зеркало
+     release / publisher     выпуск / издатель; checksum: контрольная сумма; signing key: ключ подписи
+     upstream node (sync)    узел-источник
+     package                 пакет (пакет трафика where it could be read as a network packet)
+     order                   заказ
+     wallet                  кошелёк; top up: пополнить
+     mint (Cashu)            монетный двор
+     token                   токен; redeem: погасить; take back: забрать обратно
+     invoice (Lightning)     счёт
+     channel (payment)       (платёжный) канал; lock (funds): заблокировать
+     sat                     sat (kept)
+     log(s)                  логи (the app's and the node's)
+     Tabs                    Обзор, Настройки, Диагностика; Advanced: Дополнительно;
+                             Battery saver: Экономия заряда -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">Mesh-сеть FIPS</string>
+
+    <string name="nav_overview">Обзор</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="nav_diagnostics">Диагностика</string>
+
+    <string name="title_mesh_apps">Mesh-приложения</string>
+    <string name="title_internet_route">Выход в интернет</string>
+    <string name="title_buy_access">Купить доступ</string>
+    <string name="title_wallet">Кошелёк</string>
+    <string name="title_nostr_relays">Реле Nostr</string>
+    <string name="title_mesh_names">Mesh-имена</string>
+
+    <string name="ui_ok">ОК</string>
+    <string name="ui_cancel">Отмена</string>
+
+    <string name="ui_bytes_kb">%1$s кБ</string>
+    <string name="ui_bytes_mb">%1$s МБ</string>
+    <string name="ui_bytes_gb">%1$s ГБ</string>
+    <string name="ui_bytes_tb">%1$s ТБ</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d байт</item>
+        <item quantity="few">%1$d байта</item>
+        <item quantity="many">%1$d байт</item>
+        <item quantity="other">%1$d байта</item>
+    </plurals>
+
+    <string name="info_about">Справка: %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Отключено</string>
+    <string name="overview_status_connecting">Подключение…</string>
+    <string name="overview_status_reconnecting">Переподключение…</string>
+    <string name="overview_status_connected">Подключено</string>
+    <string name="overview_tap_to_connect">Нажмите, чтобы подключиться к mesh-сети</string>
+    <string name="overview_applying_changes">Применение изменений — перезапуск узла</string>
+    <string name="overview_starting_tap_to_cancel">Запуск узла mesh-сети — нажмите для отмены</string>
+    <string name="overview_tap_to_disconnect">Нажмите, чтобы отключиться</string>
+    <string name="overview_connect_description">Подключиться к mesh-сети</string>
+    <string name="overview_disconnect_description">Отключиться от mesh-сети</string>
+    <string name="overview_status_error">ошибка состояния: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Узлы сети</string>
+    <string name="overview_stat_links">Связи</string>
+    <string name="overview_stat_role">Роль</string>
+    <string name="overview_role_leaf">Конечный</string>
+    <string name="overview_role_interior">Транзитный</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Поддерживать mesh-сеть в фоне</string>
+    <string name="overview_battery_text">Оптимизация батареи в Android замораживает это приложение при выключенном экране, и mesh-сеть пропадает, пока вы снова его не откроете. Если исключить FIPS из оптимизации, узел останется подключённым.</string>
+    <string name="overview_battery_not_now">Не сейчас</string>
+    <string name="overview_battery_allow">Разрешить</string>
+    <string name="overview_battery_settings_failed">Не удалось открыть настройки батареи: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Приложения не выбраны — пока ни одно приложение не имеет доступа к mesh-сети.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d приложение работает через mesh-сеть.</item>
+        <item quantity="few">%1$d приложения работают через mesh-сеть.</item>
+        <item quantity="many">%1$d приложений работают через mesh-сеть.</item>
+        <item quantity="other">%1$d приложения работают через mesh-сеть.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Выбрать mesh-приложения</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Изменить</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Mesh-приложения используют подключение этого телефона.</string>
+    <string name="overview_route_exit_starting">Выходной узел %1$s — ожидание запуска узла.</string>
+    <string name="overview_route_exit_offline">Выходной узел %1$s — используется при подключении. До тех пор приложения используют подключение этого телефона.</string>
+    <string name="overview_route_switching_to_exit">Через выходной узел %1$s — переключение на %2$s…</string>
+    <string name="overview_route_switching_to_phone">Через выходной узел %1$s — переключение на подключение этого телефона…</string>
+    <string name="overview_route_exit_no_apps">Выходной узел %1$s — mesh-приложения не выбраны, поэтому им не пользуется ни одно приложение.</string>
+    <string name="overview_route_exit_unreachable">Через выходной узел %1$s — сейчас он не отвечает, поэтому интернет-трафик заблокирован.</string>
+    <string name="overview_route_exit_large_packets_lost">Через выходной узел %1$s — он отвечает, но большие пакеты теряются по пути, поэтому страницы не загрузятся. Выходному узлу или узлу между ним и этим телефоном нужна более новая версия fips.</string>
+    <string name="overview_route_exit_in_use">Через выходной узел %1$s — если он недоступен, трафик блокируется.</string>
+    <string name="overview_route_exit_in_use_counted">Через выходной узел %1$s — если он недоступен, трафик блокируется.\nС %2$s: отправлено через него %3$s, получено %4$s.</string>
+    <string name="overview_route_switching_from_phone">Mesh-приложения используют подключение этого телефона — переключение на выходной узел %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Дайте узлу имя — используйте home.fips вместо адреса npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Реле подключаются, когда узел запущен.</string>
+    <string name="overview_relays_connecting">Подключение к реле…</string>
+    <string name="overview_relays_none_connected">Ни одно реле ещё не подключено — пиры не могут найти этот узел по npub.</string>
+    <string name="overview_relays_purpose">Здесь пиры узнают текущий адрес этого узла.</string>
+    <string name="overview_manage_relays">Управление реле</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">добавлено</string>
+    <string name="overview_relay_pending">ожидает</string>
+    <string name="overview_relay_connecting">подключается</string>
+    <string name="overview_relay_connected">подключено</string>
+    <string name="overview_relay_disconnected">отключено</string>
+    <string name="overview_relay_terminated">закрыто</string>
+    <string name="overview_relay_banned">доступ запрещён</string>
+    <string name="overview_relay_sleeping">неактивно</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Идентификатор узла</string>
+    <string name="identity_summary">По нему другие узлы находят это устройство. Секретный ключ, на котором он основан, никогда не покидает телефон, если вы сами не сделаете резервную копию.</string>
+    <string name="identity_public_key">Открытый ключ</string>
+    <string name="identity_copy_public_key">Копировать открытый ключ</string>
+    <string name="identity_public_key_copied">Открытый ключ скопирован</string>
+    <string name="identity_mesh_address">Mesh-адрес</string>
+    <string name="identity_copy_mesh_address">Копировать mesh-адрес</string>
+    <string name="identity_mesh_address_copied">Mesh-адрес скопирован</string>
+    <string name="identity_clip_address">адрес fips</string>
+    <string name="identity_back_up">Резервная копия</string>
+    <string name="identity_restore">Восстановить</string>
+    <string name="identity_regenerate_button">Создать новый идентификатор</string>
+
+    <string name="identity_backup_title">Резервная копия идентификатора</string>
+    <string name="identity_backup_warning">Это секретный ключ вашего узла. Любой, у кого он есть, может выдать себя за ваш узел в mesh-сети. Храните его в менеджере паролей — не в обычном облачном хранилище и не в чате.</string>
+    <string name="identity_backup_npub">Идентификатор: %1$s</string>
+    <string name="identity_backup_copy">Копировать</string>
+    <string name="identity_backup_done">Готово</string>
+    <string name="identity_secret_copied">Секретный ключ скопирован — вставьте его в надёжное место, затем очистите буфер обмена</string>
+
+    <string name="identity_restore_title">Восстановить идентификатор</string>
+    <string name="identity_restore_text">Вставьте сохранённый секретный ключ (nsec). Он заменит идентификатор, который сейчас на этом устройстве.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Введите секретный ключ</string>
+    <string name="identity_no_key">Ключ не найден</string>
+    <string name="identity_invalid_title">Недействительный ключ</string>
+    <string name="identity_invalid_text">Это не похоже на действительный nsec.</string>
+    <string name="identity_restore_confirm_title">Восстановить этот идентификатор?</string>
+    <string name="identity_restore_confirm_text">Это устройство станет:\n\n%1$s\n%2$s\n\nТекущий идентификатор этого устройства будет безвозвратно заменён. Если он вам ещё нужен, сначала сделайте его резервную копию.</string>
+    <string name="identity_restored">Идентификатор восстановлен — подключитесь, чтобы использовать его</string>
+    <string name="identity_disconnect_first_title">Сначала отключитесь</string>
+    <string name="identity_disconnect_first_text">Отключитесь от mesh-сети, прежде чем менять идентификатор этого устройства.</string>
+    <string name="identity_regenerate_title">Создать новый идентификатор?</string>
+    <string name="identity_regenerate_text">Будет создан новый идентификатор узла (npub и адрес .fips). Текущий идентификатор будет безвозвратно заменён — если он вам ещё нужен, сначала сделайте его резервную копию.</string>
+    <string name="identity_regenerate">Создать</string>
+</resources>

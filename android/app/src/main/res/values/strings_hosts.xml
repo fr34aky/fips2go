@@ -60,7 +60,8 @@
     <string name="hosts_name_error_too_long">At most 63 characters</string>
     <string name="hosts_name_error_npub">A name cannot start with npub1</string>
     <string name="hosts_name_error_hyphen">Cannot start or end with a hyphen</string>
-    <string name="hosts_name_error_chars">Letters, digits and hyphens only — no dots or spaces</string>
+    <!-- Only the Latin letters a–z and A–Z: say so, since other alphabets are refused too -->
+    <string name="hosts_name_error_chars">Latin letters (a–z), digits and hyphens only — no dots or spaces</string>
 
     <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
 

@@ -59,6 +59,11 @@ jobs:
       - name: exit node unit tests (allow-list, addresses, firewall rules)
         run: python3 -I -m unittest discover -s exit-node -v
 
+      # A placeholder a translation lost or added crashes the screen that
+      # formats it; a string it lacks shows in English amid the translation.
+      - name: translations match the English (every string, placeholders, plurals)
+        run: python3 -I android/check-translations.py
+
       - name: ABI list is in sync across the three places that define it
         run: |
           set -euo pipefail

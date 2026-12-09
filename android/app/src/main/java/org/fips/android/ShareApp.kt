@@ -48,8 +48,11 @@ object ShareApp {
         if (busy) return
         busy = true
         val context = activity.applicationContext
+        // In the screen's language: before Android 13 the application's
+        // resources keep the phone's.
+        val splitError = activity.getString(R.string.share_error_split_apk)
         thread(name = "fips-share-app") {
-            val result = runCatching { read(context) }
+            val result = runCatching { read(context, splitError) }
             activity.runOnUiThread {
                 busy = false
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
@@ -66,10 +69,10 @@ object ShareApp {
         }
     }
 
-    private fun read(context: Context): Apk {
+    private fun read(context: Context, splitError: String): Apk {
         val info = context.applicationInfo
         if (!info.splitSourceDirs.isNullOrEmpty()) {
-            throw IllegalStateException(context.getString(R.string.share_error_split_apk))
+            throw IllegalStateException(splitError)
         }
         val file = File(info.sourceDir)
         val abis = ZipFile(file).use { zip ->

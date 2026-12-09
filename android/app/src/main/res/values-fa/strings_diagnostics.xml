@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">یافتن نشانی / پینگ یک npub</string>
+    <string name="diag_probe_summary">یک npub را به نشانی مش آن تبدیل کنید، یا از گره در حال اجرا بپرسید که آیا با آن پیوند یا مسیری دارد.</string>
+    <string name="diag_probe_hint">‏npub1…‎ یا یک نام مش</string>
+    <string name="diag_resolve">یافتن نشانی</string>
+    <string name="diag_check_reachability">بررسی دسترس‌پذیری</string>
+    <string name="diag_probe_resolved">"npub:  %1$s\n‎نشانی:  %2$s"</string>
+    <string name="diag_probe_not_running">"‎نشانی:  %1$s\n(گره در حال اجرا نیست — ابتدا وصل شوید)"</string>
+    <string name="diag_probe_known">"‎نشانی:  %1$s\n✓ برای گره شناخته‌شده است (پیوند فعال یا مسیر ذخیره‌شده)"</string>
+    <string name="diag_probe_unknown">"‎نشانی:  %1$s\n• اکنون شناخته‌شده نیست (پیوند فعال / مسیر ذخیره‌شده‌ای نیست)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">نشست‌ها</string>
+    <string name="diag_sessions_summary">پیوندهای مستقیم با همتاها (FMP) و نشست‌های رمزگذاری‌شده سرتاسری (FSP). ▲ والد · ▼ فرزند.</string>
+    <string name="diag_node_not_running">(گره در حال اجرا نیست)</string>
+    <string name="diag_sessions_unavailable">(نشست‌ها در دسترس نیستند: %1$s)</string>
+    <string name="diag_fmp_peers_heading">همتاهای FMP (%1$d) — لایه مسیریابی</string>
+    <string name="diag_fsp_sessions_heading">نشست‌های FSP (%1$d) — سرتاسری</string>
+    <string name="diag_none">(هیچ)</string>
+    <string name="diag_age_seconds">‏%1$d ثانیه پیش</string>
+    <string name="diag_age_minutes">‏%1$d دقیقه پیش</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">در نزدیکی (mDNS)</string>
+    <string name="diag_hotspot_connected">هات‌اسپات FIPS: متصل (%1$s)</string>
+    <string name="diag_hotspot_waiting">هات‌اسپات FIPS: در انتظار آمدن «‎!FIPS» به محدوده</string>
+    <string name="diag_lan_off">کشف در شبکه محلی خاموش است — «کشف در شبکه محلی (mDNS)» را در «تنظیمات» روشن کنید و دوباره وصل شوید.</string>
+    <string name="diag_lan_nothing_yet">هنوز چیزی پیدا نشده — همتاهای fips روی این Wi-Fi اینجا نمایش داده می‌شوند (ممکن است یکی دو دقیقه طول بکشد).</string>
+    <string name="diag_lan_seen_just_now">\u200F%1$s · همین حالا دیده شد</string>
+    <string name="diag_lan_seen_seconds">\u200F%1$s · آخرین بار %2$d ثانیه پیش دیده شد</string>
+    <string name="diag_lan_seen_minutes">\u200F%1$s · آخرین بار %2$d دقیقه پیش دیده شد</string>
+    <string name="diag_lan_connected">● متصل</string>
+    <string name="diag_lan_connect">اتصال</string>
+    <string name="diag_npub_copied">‏npub کپی شد</string>
+    <string name="diag_connecting_to">در حال اتصال به %1$s…</string>
+    <string name="diag_connect_no_engine">اتصال ناموفق بود (موتور پاسخ نمی‌دهد)</string>
+    <string name="diag_handshake_initiated">دست‌دهی آغاز شد — «نشست‌ها» را در بالا دنبال کنید</string>
+    <string name="diag_connect_failed">اتصال ناموفق بود: %1$s</string>
+    <string name="diag_unknown_error">خطای ناشناخته</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">گزارش‌ها</string>
+    <string name="diag_logs_expand">تمام‌صفحه</string>
+    <string name="diag_copy">کپی</string>
+    <string name="diag_logs_refresh">تازه‌سازی</string>
+    <string name="diag_logs_clip_label">گزارش‌های fips</string>
+    <string name="diag_logs_copied">گزارش‌ها کپی شدند</string>
+    <string name="diag_log_dialog_title">گزارش گره</string>
+    <string name="diag_close">بستن</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">‏fips2go نسخه %1$s (ساخت %2$s، %3$s)</string>
+    <string name="diag_check_for_updates">بررسی به‌روزرسانی</string>
+    <string name="diag_share_app">اشتراک‌گذاری برنامه</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">در حال بررسی به‌روزرسانی…</string>
+    <string name="update_up_to_date">به‌روز است (نسخه %1$s)</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی ناموفق بود: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">به‌روزرسانی موجود است: نسخه %1$s</string>
+    <string name="update_checked_nostr">فایل بارگیری‌شده با چک‌سامی که ناشر در Nostr امضا کرده، و با کلید امضای این برنامه، بررسی می‌شود.</string>
+    <string name="update_checked_github">فایل بارگیری‌شده با چک‌سام منتشرشده این نسخه در GitHub، و با کلید امضای این برنامه، بررسی می‌شود.</string>
+    <string name="update_size">حجم بارگیری: %1$d مگابایت.</string>
+    <string name="update_size_universal">حجم بارگیری: %1$d مگابایت، فایل APK برای همه انواع گوشی (برای این گوشی فایل کوچک‌تری اعلام نشده است).</string>
+    <string name="update_install_note">نصب، هویت و تنظیمات شما را نگه می‌دارد، اما ابتدا باید VPN قطع شود.</string>
+    <string name="update_download_install">بارگیری و نصب</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_downloading">در حال بارگیری نسخه %1$s…</string>
+    <string name="update_downloading_mirror">در حال بارگیری نسخه %1$s از طریق مش از %2$s…</string>
+    <string name="update_failed">به‌روزرسانی ناموفق بود: %1$s</string>
+    <string name="update_disconnect_first_title">ابتدا اتصال را قطع کنید</string>
+    <string name="update_disconnect_first_message">نسخه %1$s بارگیری و تأیید شده است. هنگام جایگزینی برنامه، VPN باید قطع باشد: اکنون اتصال را قطع کنید و نصب کنید، یا بعداً پس از قطع اتصال دوباره به‌روزرسانی را بررسی کنید (فایل بارگیری‌شده نگه داشته می‌شود).</string>
+    <string name="update_disconnect_install">قطع اتصال و نصب</string>
+    <string name="update_disconnecting">در حال قطع اتصال برای نصب نسخه %1$s…</string>
+    <string name="update_still_connected">هنوز متصل است — برای نصب نسخه %1$s، پس از قطع اتصال دوباره به‌روزرسانی را بررسی کنید</string>
+
+    <!-- Why an update could not be fetched or installed -->
+
+    <string name="update_error_odd_version">نام نسخه نامعمول %1$s</string>
+    <string name="update_error_no_sha256">نسخه %1$s برای این دستگاه فایل ‎.sha256 ندارد — از نصب APK تأییدنشده خودداری می‌شود</string>
+    <string name="update_error_malformed_checksum">چک‌سام نسخه %1$s نادرست است</string>
+    <string name="update_error_no_download">نسخه %1$s هیچ فایلی برای بارگیری نام نمی‌برد</string>
+    <string name="update_error_checksum_mismatch">چک‌سام فایل دریافتی از %1$s مطابقت ندارد — از نصب خودداری می‌شود</string>
+    <string name="update_error_connect_for_mirror">%1$s (برای دریافت آن از یک آینه روی مش، وصل شوید)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">خطای HTTP %1$s از %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">%1$s به جای %3$d بایت، %2$d بایت فرستاد</item>
+        <item quantity="other">%1$s به جای %3$d بایت، %2$d بایت فرستاد</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="one">%1$s بیش از %2$d بایت فرستاد</item>
+        <item quantity="other">%1$s بیش از %2$d بایت فرستاد</item>
+    </plurals>
+    <string name="update_error_not_apk">فایل بارگیری‌شده APK نیست</string>
+    <string name="update_error_other_app">فایل بارگیری‌شده برنامه دیگری است (%1$s)</string>
+    <string name="update_error_version_code">کد نسخه فایل بارگیری‌شده %1$s است، اما %2$s اعلام شده بود</string>
+    <string name="update_error_not_newer">فایل بارگیری‌شده از این برنامه جدیدتر نیست</string>
+    <string name="update_error_other_key">فایل بارگیری‌شده با کلیدی غیر از کلید این برنامه امضا شده، پس روی آن نصب نمی‌شود</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">اشتراک‌گذاری fips2go</string>
+    <string name="share_message_intro">این برنامه را به‌صورت فایل %1$s (%2$d مگابایت) به گوشی دیگری می‌فرستد. Quick Share و Bluetooth به اینترنت نیاز ندارند. %3$s</string>
+    <string name="share_runs_everywhere">روی همه انواع گوشی اجرا می‌شود.</string>
+    <string name="share_runs_arm64">این ساخت مخصوص گوشی‌های arm64-v8a است، که تقریباً همه گوشی‌های چند سال اخیر از این نوع‌اند، و روی گوشی‌های دیگر نصب نمی‌شود.</string>
+    <string name="share_runs_on_abi">این ساخت فقط مخصوص گوشی‌های %1$s است و روی گوشی‌های دیگر نصب نمی‌شود.</string>
+    <string name="share_sha256_label">‏SHA-256 فایل:</string>
+    <string name="share_cert_unreadable">کلیدی که با آن امضا شده خوانده نشد.</string>
+    <string name="share_cert_release">با کلید انتشار رسمی fips2go امضا شده، SHA-256 گواهی‌نامه:</string>
+    <string name="share_cert_other">ساخت رسمی نیست: با کلید دیگری امضا شده، SHA-256 گواهی‌نامه:</string>
+    <string name="share_install_note">گوشی دیگر باید نصب از برنامه‌ای را که فایل را دریافت کرده مجاز کند، و Play Protect ممکن است درباره برنامه‌ای که نمی‌شناسد هشدار دهد. برای بررسی این رونوشت، SHA-256 آن را با آنچه برای این نسخه منتشر شده مقایسه کنید؛ پس از نصب، «اشتراک‌گذاری برنامه» در آن گوشی کلیدی را که با آن امضا شده نشان می‌دهد.</string>
+    <string name="share_button">اشتراک‌گذاری</string>
+    <string name="share_copy_sha256">کپی SHA-256</string>
+    <string name="share_cancel">لغو</string>
+    <string name="share_sha256_copied">‏SHA-256 کپی شد</string>
+    <string name="share_cannot">نمی‌توان برنامه را به اشتراک گذاشت: %1$s</string>
+    <string name="share_error_split_apk">به‌صورت چند فایل نصب شده است</string>
+</resources>

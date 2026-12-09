@@ -17,6 +17,7 @@
 
         <TextView
             android:id="@+id/lan_npub"
+            android:textAlignment="viewStart"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
@@ -25,6 +26,7 @@
 
         <TextView
             android:id="@+id/lan_detail"
+            android:textAlignment="viewStart"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurfaceVariant"

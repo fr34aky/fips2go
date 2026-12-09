@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">解析 / ping npub</string>
+    <string name="diag_probe_summary">将 npub 转换为它的网状网络地址，或询问运行中的节点是否有通往它的链路或路由。</string>
+    <string name="diag_probe_hint">npub1… 或网状网络名称</string>
+    <string name="diag_resolve">解析</string>
+    <string name="diag_check_reachability">检查可达性</string>
+    <string name="diag_probe_resolved">"npub:  %1$s\n地址:  %2$s"</string>
+    <string name="diag_probe_not_running">"地址:  %1$s\n（节点未运行，请先连接）"</string>
+    <string name="diag_probe_known">"地址:  %1$s\n✓ 节点已知（有活动链路或缓存的路由）"</string>
+    <string name="diag_probe_unknown">"地址:  %1$s\n• 目前未知（没有活动链路或缓存的路由）"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">会话</string>
+    <string name="diag_sessions_summary">与对等节点的直接链路（FMP）和端到端加密会话（FSP）。▲ 父节点 · ▼ 子节点。</string>
+    <string name="diag_node_not_running">（节点未运行）</string>
+    <string name="diag_sessions_unavailable">（会话不可用：%1$s）</string>
+    <string name="diag_fmp_peers_heading">FMP 对等节点（%1$d）：路由层</string>
+    <string name="diag_fsp_sessions_heading">FSP 会话（%1$d）：端到端</string>
+    <string name="diag_none">（无）</string>
+    <string name="diag_age_seconds">%1$d 秒前</string>
+    <string name="diag_age_minutes">%1$d 分钟前</string>
+    <string name="diag_session_traffic">↑%1$s/%2$d 包 ↓%3$s/%4$d 包</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">附近（mDNS）</string>
+    <string name="diag_hotspot_connected">FIPS 热点：已连接（%1$s）</string>
+    <string name="diag_hotspot_waiting">FIPS 热点：正在等待“!FIPS”进入范围</string>
+    <string name="diag_lan_off">局域网发现已关闭：请在“设置”中开启“局域网发现（mDNS）”，然后重新连接。</string>
+    <string name="diag_lan_nothing_yet">尚未发现任何节点：此 Wi-Fi 上的 fips 对等节点会显示在这里（可能需要一两分钟）。</string>
+    <string name="diag_lan_seen_just_now">%1$s · 刚刚见到</string>
+    <string name="diag_lan_seen_seconds">%1$s · %2$d 秒前见到</string>
+    <string name="diag_lan_seen_minutes">%1$s · %2$d 分钟前见到</string>
+    <string name="diag_lan_connected">● 已连接</string>
+    <string name="diag_lan_connect">连接</string>
+    <string name="diag_npub_copied">已复制 npub</string>
+    <string name="diag_connecting_to">正在连接到 %1$s…</string>
+    <string name="diag_connect_no_engine">连接失败（引擎无响应）</string>
+    <string name="diag_handshake_initiated">已发起握手，请查看上方的“会话”</string>
+    <string name="diag_connect_failed">连接失败：%1$s</string>
+    <string name="diag_unknown_error">未知错误</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">日志</string>
+    <string name="diag_logs_expand">展开</string>
+    <string name="diag_copy">复制</string>
+    <string name="diag_logs_refresh">刷新</string>
+    <string name="diag_logs_clip_label">fips 日志</string>
+    <string name="diag_logs_copied">已复制日志</string>
+    <string name="diag_log_dialog_title">节点日志</string>
+    <string name="diag_close">关闭</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s（构建 %2$s，%3$s）</string>
+    <string name="diag_check_for_updates">检查更新</string>
+    <string name="diag_share_app">分享应用</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_up_to_date">已是最新版本（v%1$s）</string>
+    <string name="update_check_failed">检查更新失败：%1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">有可用更新：v%1$s</string>
+    <string name="update_checked_nostr">下载的文件会按发布者在 Nostr 上签名的校验和以及本应用的签名密钥进行检查。</string>
+    <string name="update_checked_github">下载的文件会按 GitHub 上该版本的校验和以及本应用的签名密钥进行检查。</string>
+    <string name="update_size">下载大小：%1$d MB。</string>
+    <string name="update_size_universal">下载大小：%1$d MB，这是适用于所有类型手机的 APK（没有为这台手机发布更小的版本）。</string>
+    <string name="update_install_note">安装会保留你的身份和设置，但必须先断开 VPN。</string>
+    <string name="update_download_install">下载并安装</string>
+    <string name="update_later">稍后</string>
+    <string name="update_downloading">正在下载 v%1$s…</string>
+    <string name="update_downloading_mirror">正在通过网状网络从 %2$s 下载 v%1$s…</string>
+    <string name="update_failed">更新失败：%1$s</string>
+    <string name="update_disconnect_first_title">请先断开连接</string>
+    <string name="update_disconnect_first_message">v%1$s 已下载并通过验证。替换应用时 VPN 必须处于断开状态：你可以现在断开并安装，也可以稍后在断开连接后再次检查更新（下载的文件会保留）。</string>
+    <string name="update_disconnect_install">断开并安装</string>
+    <string name="update_disconnecting">正在断开连接以安装 v%1$s…</string>
+    <string name="update_still_connected">仍处于连接状态：断开连接后再次检查更新，即可安装 v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed -->
+
+    <string name="update_error_odd_version">异常的版本名称 %1$s</string>
+    <string name="update_error_no_sha256">版本 v%1$s 没有适用于此设备的 .sha256，拒绝安装未经验证的 APK</string>
+    <string name="update_error_malformed_checksum">版本 v%1$s 的校验和格式错误</string>
+    <string name="update_error_no_download">版本 v%1$s 未指明下载文件</string>
+    <string name="update_error_checksum_mismatch">来自 %1$s 的文件校验和不匹配，拒绝安装</string>
+    <string name="update_error_connect_for_mirror">%1$s（连接后可从网状网络上的镜像获取）</string>
+    <string name="update_error_mirror">%1$s：%2$s</string>
+    <string name="update_error_http">来自 %2$s 的 HTTP %1$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="other">%1$s 发送了 %2$d 字节，而不是 %3$d 字节</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="other">%1$s 发送的数据超过 %2$d 字节</item>
+    </plurals>
+    <string name="update_error_not_apk">下载的文件不是 APK</string>
+    <string name="update_error_other_app">下载的是另一个应用（%1$s）</string>
+    <string name="update_error_version_code">下载文件的版本代码为 %1$s，而公告的是 %2$s</string>
+    <string name="update_error_not_newer">下载的版本不比本应用新</string>
+    <string name="update_error_other_key">下载的文件使用与本应用不同的密钥签名，因此无法覆盖安装</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">分享 fips2go</string>
+    <string name="share_message_intro">将本应用以文件 %1$s（%2$d MB）的形式发送到另一部手机。Quick Share 和蓝牙不需要互联网。%3$s</string>
+    <string name="share_runs_everywhere">它可在所有类型的手机上运行。</string>
+    <string name="share_runs_arm64">这是适用于 arm64-v8a 手机的版本，近几年的手机几乎都属于此类；它无法安装在其他手机上。</string>
+    <string name="share_runs_on_abi">这是仅适用于 %1$s 手机的版本，无法安装在其他手机上。</string>
+    <string name="share_sha256_label">文件的 SHA-256：</string>
+    <string name="share_cert_unreadable">无法读取它的签名密钥。</string>
+    <string name="share_cert_release">使用 fips2go 发布密钥签名，证书 SHA-256：</string>
+    <string name="share_cert_other">不是正式发布版本：使用其他密钥签名，证书 SHA-256：</string>
+    <string name="share_install_note">另一部手机需要允许从接收该文件的应用安装应用，Play Protect 可能会对它不认识的应用发出警告。要核对这份副本，请将它的 SHA-256 与该版本公布的值进行比较；安装后，在那部手机上点“分享应用”即可显示它的签名密钥。</string>
+    <string name="share_button">分享</string>
+    <string name="share_copy_sha256">复制 SHA-256</string>
+    <string name="share_cancel">取消</string>
+    <string name="share_sha256_copied">已复制 SHA-256</string>
+    <string name="share_cannot">无法分享应用：%1$s</string>
+    <string name="share_error_split_apk">它是以多个文件安装的</string>
+</resources>

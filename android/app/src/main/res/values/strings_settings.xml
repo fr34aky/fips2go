@@ -94,7 +94,7 @@
     <!-- Label of a text field holding one relay address per line -->
     <string name="settings_names_mesh_relays_hint">Mesh relays for public names</string>
     <!-- Explanation of the Mesh relays for public names field -->
-    <string name="settings_names_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. They reach this phone over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none.</string>
+    <string name="settings_names_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. This phone reaches them over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none.</string>
     <!-- Label of a text field holding one public key per line: nodes that
          vouch for a domain -->
     <string name="settings_names_witnesses_hint">Witnesses for public names</string>
@@ -187,6 +187,14 @@
 
     <!-- Section header -->
     <string name="settings_appearance_header">Appearance</string>
+    <!-- Label of the app language dropdown. Its entries are each language's own name (English, فارسی, Русский, …) and the entry below -->
+    <string name="settings_language_hint">Language</string>
+    <!-- First entry of the Language dropdown: the app uses the phone's language -->
+    <string name="settings_language_system">Phone\'s language</string>
+    <!-- Explanation of the Language dropdown -->
+    <string name="settings_language_info">The language of the app\'s screens. Phone\'s language follows the phone\'s setting. Applies at once. Some messages come from the mesh node itself and stay in English. On Android 12 and older, the notification and messages made in the background, such as the Mesh names sync status, keep the phone\'s language.</string>
+    <!-- Shown under the Language dropdown in every translation, never in English. Say that this translation was made by a machine and may have mistakes, and that corrections are welcome. Keep the address -->
+    <string name="settings_language_machine">This translation was made by a machine and may have mistakes. Corrections are welcome at github.com/fr34aky/fips2go</string>
     <!-- Label of the colour scheme dropdown -->
     <string name="settings_theme_hint">Theme</string>
     <!-- Entries of the Theme dropdown (written in lower case in English) -->

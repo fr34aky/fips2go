@@ -84,11 +84,22 @@ class SettingsFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_ADVANCED, advancedExpanded)
+        // The Theme dropdown does not keep its text itself: after a change of
+        // language its labels are other words. Its value is kept instead.
+        view?.let { outState.putString(STATE_THEME, themeValue(it)) }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED) ?: false
         load(view)
+        savedInstanceState?.getString(STATE_THEME)?.let { showTheme(view, it) }
+        // Applied at once, not with Save: AppCompat keeps it, not our settings.
+        // Always passed on (a choice that changes nothing changes nothing):
+        // an app locale with no translation (zh-TW) shows as the phone's
+        // language, and choosing that must still clear it.
+        drop(view, R.id.language).setOnItemClickListener { _, _, position, _ ->
+            languageTags().getOrNull(position)?.let { AppLanguage.choose(it) }
+        }
         // After load: a switch it disabled keeps its explanation showing.
         InfoTips.attach(view)
         setupBootstrapDropdown(view)
@@ -372,6 +383,34 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private fun showTheme(view: View, value: String) {
+        val themes = themeLabels()
+        drop(view, R.id.theme).setSimpleItems(themes.toTypedArray())
+        drop(view, R.id.theme).setText(themes[CS.THEMES.indexOf(value).coerceAtLeast(0)], false)
+    }
+
+    /** The Language dropdown's entries: "" for the phone's language, then each translation. */
+    private fun languageTags(): List<String> = listOf("") + AppLanguage.available(requireContext())
+
+    /** Each language by its own name, so it can be found from any other. */
+    private fun showLanguage(view: View) {
+        val tags = languageTags()
+        // Each name runs in the screen's direction, isolated: on its own, a
+        // name in another script aligns to its side (فارسی to the right in
+        // English) and, on a right-to-left screen, "中文 (…)" loses its ")".
+        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val mark = if (rtl) "\u200F" else "\u200E"
+        val labels = tags.map {
+            if (it.isEmpty()) getString(R.string.settings_language_system)
+            else "$mark\u2068${AppLanguage.name(it)}\u2069"
+        }
+        drop(view, R.id.language).setSimpleItems(labels.toTypedArray())
+        drop(view, R.id.language).setText(labels[tags.indexOf(AppLanguage.chosen(tags))], false)
+        // Every translation so far is a machine's: its own resources say so.
+        view.findViewById<View>(R.id.language_machine).visibility =
+            if (resources.getBoolean(R.bool.translation_by_machine)) View.VISIBLE else View.GONE
+    }
+
     /** The stored value ([CS.THEMES]) of the entry the Theme dropdown shows. */
     private fun themeValue(view: View): String =
         CS.THEMES.getOrNull(themeLabels().indexOf(edit(view, R.id.theme).text.toString().trim()))
@@ -503,9 +542,8 @@ class SettingsFragment : Fragment() {
         edit(view, R.id.worker_threads)
             .setText(p.getInt(CS.WORKER_THREADS, CS.DEF_WORKER_THREADS).toString())
         drop(view, R.id.log_level).setText(p.getString(CS.LOG_LEVEL, CS.DEF_LOG_LEVEL), false)
-        val themes = themeLabels()
-        drop(view, R.id.theme).setSimpleItems(themes.toTypedArray())
-        drop(view, R.id.theme).setText(themes[CS.THEMES.indexOf(CS.theme(requireContext()))], false)
+        showTheme(view, CS.theme(requireContext()))
+        showLanguage(view)
     }
 
     /** Persists every field; `true` when the theme changed, which the caller applies. */
@@ -558,6 +596,7 @@ class SettingsFragment : Fragment() {
 
     private companion object {
         const val STATE_ADVANCED = "advanced_expanded"
+        const val STATE_THEME = "theme"
 
         /** Every persisted widget; [watchForEdits] must see all of them. */
         val SWITCHES = intArrayOf(

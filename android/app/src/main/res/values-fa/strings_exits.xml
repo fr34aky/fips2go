@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">برگشت</string>
+    <string name="exits_title">مسیر اینترنت</string>
+    <string name="exits_summary">جایی که ترافیک اینترنت برنامه‌های مش شما از آن خارج می‌شود. از طریق یک گره خروجی، ترافیک از راه مش به آن گره می‌رسد و آن گره، مانند یک VPN، آن را به مقصد می‌فرستد. نشانی‌های مش و نام‌های ‎.fips همیشه درون مش می‌مانند.</string>
+    <string name="exits_warning">گرداننده یک خروجی می‌تواند همه ترافیک اینترنتی را که از طریق آن می‌فرستید ببیند، و وب‌سایت‌ها نشانی خروجی را به جای نشانی شما می‌بینند. فقط از خروجی‌هایی استفاده کنید که به آن‌ها اعتماد دارید. اگر خروجی در دسترس نباشد، ترافیک اینترنت مسدود می‌شود — هرگز به اتصال خود گوشی برنمی‌گردد. فقط IPv4 از خروجی می‌گذرد. نام‌های دامنه عمومی از طریق fips که این گوشی پیش‌تر تأیید کرده همچنان کار می‌کنند؛ تا وقتی یک خروجی انتخاب شده است، نام‌های جدید جستجو نمی‌شوند.</string>
+    <string name="exits_header_route">هدایت ترافیک اینترنت از طریق</string>
+    <string name="exits_route_phone">اتصال همین گوشی</string>
+    <string name="exits_route_phone_detail">برنامه‌های مش مانند هر برنامه دیگری به اینترنت وصل می‌شوند</string>
+    <string name="exits_remove_named">حذف %1$s</string>
+    <string name="exits_buy_selected">خرید دسترسی در خروجی انتخاب‌شده</string>
+    <string name="exits_wallet">کیف پول این برنامه</string>
+    <string name="exits_apply_hint">متصل — تغییر وقتی از این صفحه خارج شوید اعمال می‌شود، بدون اینکه اتصال مش قطع شود.</string>
+
+    <string name="exits_header_add">افزودن گره خروجی</string>
+    <string name="exits_name_hint">نام (اختیاری)</string>
+    <string name="exits_add">افزودن</string>
+    <string name="exits_error_empty">‏npub گره خروجی را وارد کنید</string>
+    <string name="exits_error_not_npub">این یک npub نیست</string>
+    <string name="exits_error_own">این همین گوشی است</string>
+    <string name="exits_error_known">از قبل در فهرست هست</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">حداکثر %d گره خروجی</item>
+        <item quantity="other">حداکثر %d گره خروجی</item>
+    </plurals>
+
+    <string name="exits_header_find">یافتن گره‌های خروجی</string>
+    <string name="exits_find_summary">خروجی‌ها می‌توانند خود را در Nostr، و روی Wi-Fi که به آن وصل‌اند، اعلام کنند. جستجو از رله‌های مش تعیین‌شده در «تنظیمات» و، وقتی آنلاین هستید، از رله‌های عمومی می‌پرسد، و روی همین Wi-Fi گوش می‌دهد — و همه آن‌ها از آن پس می‌دانند که این گوشی دنبال یک خروجی گشته است. آنچه یک خروجی درباره خودش می‌گوید، حرف گرداننده آن است؛ افزودن یک خروجی آن را انتخاب نمی‌کند.</string>
+    <string name="exits_country_hint">کشور، مثلاً DE (اختیاری)</string>
+    <string name="exits_search">جستجو</string>
+    <string name="exits_country_two_letters">دو حرف لاتین، مثلاً DE</string>
+    <string name="exits_country_unknown">هیچ کشوری این کد را ندارد (کد بریتانیا GB است)</string>
+    <string name="exits_connect_first">ابتدا به مش وصل شوید: جستجو از طریق گره انجام می‌شود.</string>
+    <string name="exits_searching">در حال جستجو…</string>
+    <string name="exits_search_failed">جستجو ناموفق بود: %1$s</string>
+    <string name="exits_no_relay">هیچ رله‌ای برای پرسیدن نیست، و هیچ خروجی‌ای در این شبکه اعلام نشده است. این گوشی اکنون اینترنت ندارد و هیچ رله مشی تعیین نشده است: یکی را در «تنظیمات ← رله‌های مش برای یافتن خروجی‌ها» اضافه کنید.</string>
+    <string name="exits_found_none">هیچ خروجی‌ای روی %1$s که پرس‌وجو شد، یا در این شبکه، اعلام نشده است.</string>
+    <string name="exits_found_none_in">هیچ خروجی‌ای در %1$s روی %2$s که پرس‌وجو شد، یا در این شبکه، اعلام نشده است.</string>
+    <plurals name="exits_found">
+        <item quantity="one">%1$d مورد پیدا شد.</item>
+        <item quantity="other">%1$d مورد پیدا شد.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">%1$d مورد پیدا شد، %2$d مورد در این شبکه اعلام شده است.</item>
+        <item quantity="other">%1$d مورد پیدا شد، %2$d مورد در این شبکه اعلام شده است.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">%1$d مورد روی %2$s که پرس‌وجو شد پیدا شد.</item>
+        <item quantity="other">%1$d مورد روی %2$s که پرس‌وجو شد پیدا شد.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">%1$d مورد روی %2$s که پرس‌وجو شد پیدا شد، %3$d مورد در این شبکه اعلام شده است.</item>
+        <item quantity="other">%1$d مورد روی %2$s که پرس‌وجو شد پیدا شد، %3$d مورد در این شبکه اعلام شده است.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">%1$d مورد در %2$s پیدا شد.</item>
+        <item quantity="other">%1$d مورد در %2$s پیدا شد.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">%1$d مورد در %2$s پیدا شد، %3$d مورد در این شبکه اعلام شده است.</item>
+        <item quantity="other">%1$d مورد در %2$s پیدا شد، %3$d مورد در این شبکه اعلام شده است.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">%1$d مورد در %2$s روی %3$s که پرس‌وجو شد پیدا شد.</item>
+        <item quantity="other">%1$d مورد در %2$s روی %3$s که پرس‌وجو شد پیدا شد.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">%1$d مورد در %2$s روی %3$s که پرس‌وجو شد پیدا شد، %4$d مورد در این شبکه اعلام شده است.</item>
+        <item quantity="other">%1$d مورد در %2$s روی %3$s که پرس‌وجو شد پیدا شد، %4$d مورد در این شبکه اعلام شده است.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d رله مش</item>
+        <item quantity="other">%d رله مش</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d رله عمومی</item>
+        <item quantity="other">%d رله عمومی</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s و %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">می‌گوید برای همه باز است</string>
+    <string name="exits_access_paid">پولی: «خرید» بسته‌های آن و روش پرداخت برای یکی از آن‌ها را نشان می‌دهد، یا صاحب یک بسته می‌تواند npub این گوشی را به بسته خود اضافه کند</string>
+    <string name="exits_access_allow_list">فهرست مجاز: گرداننده آن باید npub این گوشی را اضافه کند</string>
+    <string name="exits_announced_here">اعلام‌شده در این شبکه</string>
+    <string name="exits_says_in_country">می‌گوید در %1$s است</string>
+    <string name="exits_price_per_gb">‏%1$s sat برای هر گیگابایت</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">بسته‌ها از %1$d sat (%2$s، %3$d روز)</item>
+        <item quantity="other">بسته‌ها از %1$d sat (%2$s، %3$d روز)</item>
+    </plurals>
+    <string name="exits_found_add">افزودن</string>
+    <string name="exits_found_added">افزوده شد</string>
+    <string name="exits_add_named">افزودن %1$s</string>
+    <string name="exits_found_buy">خرید</string>
+    <string name="exits_buy_at">خرید دسترسی در %1$s</string>
+
+    <string name="exits_header_this_phone">این گوشی</string>
+    <string name="exits_own_npub_summary">خروجی‌ای که باز نیست، فقط ترافیک npub‌هایی را جابه‌جا می‌کند که گرداننده‌اش مجاز کرده است. این یکی را برایش بفرستید:</string>
+    <string name="exits_copy">کپی</string>
+    <string name="exits_npub_copied">کلید عمومی کپی شد</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">برگشت</string>
+    <string name="wallet_title">کیف پول</string>
+
+    <string name="wallet_intro">این برنامه می‌تواند مقدار کمی پول را در یک کیف پول Cashu مخصوص خودش نگه دارد تا با آن به خروجی‌های پولی پرداخت کنید: حداکثر %1$d sat. این کیف پول از یک کیف پول دیگر، با Lightning، شارژ می‌شود و موجودی‌اش به‌صورت توکن از آن خارج می‌شود. پول آن در دوازده کلمه است که آن‌ها را یادداشت می‌کنید: این کلمه‌ها هویت fips این گوشی نیستند، و هر کیف پول Cashu که بتواند از روی کلمه‌ها بازیابی کند، با آن‌ها پول را دوباره پیدا می‌کند.</string>
+    <string name="wallet_make">ساخت کیف پول</string>
+    <string name="wallet_restore_from_words">بازیابی از روی کلمه‌ها</string>
+    <string name="wallet_unreadable">این گوشی یک کیف پول دارد، اما کلمه‌های آن دیگر اینجا خوانده نمی‌شوند (کلیدی که آن‌ها را مهر و موم کرده بود از بین رفته است). تا وقتی کلمه‌ها را دارید، پول آن از دست نرفته است: آن‌ها را وارد کنید، سپس در ضرابخانه‌هایی که کیف پول در آن‌ها بود بازیابی کنید.</string>
+    <string name="wallet_enter_words">وارد کردن کلمه‌هایش</string>
+    <string name="wallet_start_new">شروع کیف پول جدید</string>
+    <string name="wallet_failed">کلمه‌های کیف پول همین حالا خوانده نشدند (%1$s). از دست نرفته‌اند: دوباره تلاش کنید.</string>
+    <string name="wallet_try_again">تلاش دوباره</string>
+    <string name="wallet_asking">در حال پرسیدن از کیف پول و ضرابخانه‌هایش…</string>
+    <string name="wallet_read_error">کیف پول خوانده نشد: %1$s</string>
+
+    <string name="wallet_holds">موجودی</string>
+    <string name="wallet_total">‏%1$d sat، از حداکثر %2$d.</string>
+    <string name="wallet_at_mint">‏%1$d sat در %2$s</string>
+    <string name="wallet_no_mint_yet">هنوز در هیچ ضرابخانه‌ای نبوده است: هر شارژ یک ضرابخانه را تعیین می‌کند.</string>
+    <string name="wallet_minted">‏%1$d sat از شارژی که پیش‌تر پرداخت شده بود همین حالا ضرب شد.</string>
+    <string name="wallet_unlisted">‏%1$d sat از مجموعه‌کلیدهایی است که ضرابخانه‌شان دیگر آن‌ها را فهرست نمی‌کند: آنجا به کاری نمی‌آیند، و کنار گذاشته شده‌اند، نه خرج.</string>
+    <string name="wallet_unheard">از %1$s همین حالا پاسخی نیامد.</string>
+    <string name="wallet_top_up">شارژ</string>
+    <string name="wallet_receive_token">دریافت توکن</string>
+    <string name="wallet_send_token">ارسال به‌صورت توکن</string>
+    <string name="wallet_restore_at_mint">بازیابی در یک ضرابخانه</string>
+
+    <string name="wallet_top_up_under_way">شارژ در جریان</string>
+    <string name="wallet_pay_invoice_by">این صورتحساب %1$d sat را تا %2$s از یک کیف پول Lightning بپردازید. ضرابخانه %3$s آن را اینجا به پول تبدیل می‌کند. در انتظار پرداخت…</string>
+    <string name="wallet_pay_invoice">این صورتحساب %1$d sat را از یک کیف پول Lightning بپردازید. ضرابخانه %2$s آن را اینجا به پول تبدیل می‌کند. در انتظار پرداخت…</string>
+    <string name="wallet_qr_description">کد QR صورتحساب</string>
+    <string name="wallet_open_in_wallet">باز کردن در کیف پول</string>
+    <string name="wallet_no_wallet_app">هیچ کیف پولی در این گوشی آن را باز نمی‌کند: به جایش آن را کپی کنید</string>
+    <string name="wallet_copy">کپی</string>
+    <string name="wallet_clip_invoice">صورتحساب</string>
+    <string name="wallet_copied">کپی شد</string>
+    <string name="wallet_forget_it">فراموش کردن</string>
+    <string name="wallet_forget_title">انتظار برای آن متوقف شود؟</string>
+    <string name="wallet_forget_message">دیگر در سقف کیف پول به حساب نمی‌آید. اگر با این حال پرداخت شود، از دست نمی‌رود: کیف پول هر بار که باز شود، تا یک روز پس از پایان صورتحساب، آنچه را پرداخت شده ضرب می‌کند.</string>
+    <string name="wallet_stop_waiting">توقف انتظار</string>
+    <string name="wallet_forget_not_heard">پاسخی از ضرابخانه نیامد (%1$s): هنوز در انتظار آن است.</string>
+    <string name="wallet_forget_paid_already">از قبل پرداخت شده بود: اینجا به پول تبدیل می‌شود.</string>
+    <string name="wallet_mint_not_heard_retry">پاسخی از ضرابخانه نیامد (%1$s)؛ دوباره پرسیده شد.</string>
+    <string name="wallet_topped_up">شارژ شد: %1$d sat.</string>
+    <string name="wallet_issued_before">ضرابخانه می‌گوید پیش‌تر پرداخت شده و اینجا به پول تبدیل شده است: %1$d sat. اگر کیف پول آن را نشان نمی‌دهد، در ضرابخانه بازیابی کنید.</string>
+    <string name="wallet_invoice_ended">طبق ساعت این گوشی، صورتحساب بدون پرداخت به پایان رسید. اگر با این حال پرداخت شده باشد، دفعه بعد که کیف پول باز شود ضرب می‌شود.</string>
+
+    <string name="wallet_given_out">داده‌شده، بدون اطلاع از نقد شدن</string>
+    <string name="wallet_given_out_explained">یک توکن تا وقتی گیرنده‌اش آن را نقد نکرده، پول کیف پول است. توکنی که معلوم نیست خریدش به مقصد رسیده باشد، می‌تواند از صفحه خروجی دوباره فرستاده شود (همان توکن، همان خرید است)، یا تا وقتی کسی آن را نقد نکرده، اینجا پس گرفته شود.</string>
+    <string name="wallet_out_elsewhere">‏%1$d sat در %2$s، برای اینکه جای دیگری ببرید، از زمان %3$s</string>
+    <string name="wallet_out_channel">‏%1$d sat در %2$s، برای یک کانال در %3$s‎، از زمان %4$s</string>
+    <string name="wallet_out_package">‏%1$d sat در %2$s، برای بسته %3$s در %4$s‎، از زمان %5$s</string>
+    <string name="wallet_copy_it">کپی کردن</string>
+    <string name="wallet_clip_token">توکن Cashu</string>
+    <string name="wallet_redeemed_q">نقد شده؟</string>
+    <string name="wallet_redeemed">نقد شده است: خط خورد.</string>
+    <string name="wallet_gone">چیزی از آن دیگر بیرون نیست (نقد شده، یا پس گرفته شده): خط خورد.</string>
+    <string name="wallet_under_way">کیف پول هنوز روی آن کار می‌کند: کمی بعد دوباره بپرسید.</string>
+    <string name="wallet_not_redeemed">هنوز نقد نشده است.</string>
+    <string name="wallet_take_back">پس گرفتن</string>
+    <string name="wallet_take_back_title">توکن پس گرفته شود؟</string>
+    <string name="wallet_take_back_message">وقتی برگردد، هر کسی که آن را دارد دیگر نمی‌تواند نقدش کند. اگر با آن بسته‌ای خریده شده که معلوم نبود رسیده باشد، آن بسته دیگر پرداخت‌شده نیست.</string>
+    <string name="wallet_taking_back">در حال پس گرفتن…</string>
+    <string name="wallet_taken_back">‏%1$d sat پس از کسر کارمزد ضرابخانه به کیف پول برگشت.</string>
+    <string name="wallet_cancel">لغو</string>
+
+    <string name="wallet_its_words">کلمه‌هایش</string>
+    <string name="wallet_words_explained">دوازده کلمه، پول این کیف پول هستند: هر کس آن‌ها را داشته باشد، پول را دارد. آن‌ها را جایی دور از این گوشی یادداشت کنید.</string>
+    <string name="wallet_show_words">نمایش کلمه‌هایش</string>
+    <string name="wallet_write_down_title">این کلمه‌ها را یادداشت کنید</string>
+    <string name="wallet_words_title">کلمه‌های کیف پول</string>
+    <string name="wallet_made_message">کیف پول ساخته شد. این دوازده کلمه پول آن هستند: با آن‌ها می‌توان کیف پول را روی گوشی دیگری، یا در کیف پول Cashu دیگری، بازیابی کرد. بدون آن‌ها، گوشی گم‌شده یعنی پول گم‌شده.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">یادداشتشان کردم</string>
+    <string name="wallet_words_hint">دوازده کلمه</string>
+    <string name="wallet_words_message">سپس در هر ضرابخانه‌ای که کیف پول در آن بود بازیابی کنید: کلمه‌ها آنچه را آنجا داشت پیدا می‌کنند.</string>
+    <string name="wallet_use_them">استفاده از آن‌ها</string>
+    <string name="wallet_words_kept">کلمه‌ها نگه داشته شدند. برای یافتن پول آن، در یک ضرابخانه بازیابی کنید.</string>
+    <string name="wallet_start_over_title">کیف پول جدید شروع شود؟</string>
+    <string name="wallet_start_over_message">پس از آن، پول کیف پول قبلی فقط با کلمه‌هایش، در کیف پول دیگری یا همین‌جا، به دست می‌آید. بدون آن‌ها، از دست می‌رود.</string>
+    <string name="wallet_start_new_one">شروع کیف پول جدید</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">شارژ</string>
+    <string name="wallet_top_up_message">صورتحسابی از ضرابخانه، برای پرداخت از کیف پول Lightning دیگری. ضرابخانه‌ای را انتخاب کنید که خروجی‌هایی که استفاده می‌کنید آن را می‌پذیرند.</string>
+    <string name="wallet_ask_invoice">درخواست صورتحساب</string>
+    <string name="wallet_asking_invoice">در حال درخواست صورتحساب از ضرابخانه…</string>
+    <string name="wallet_receive_title">دریافت توکن</string>
+    <string name="wallet_receive_message">توکنی از کیف پول دیگری بچسبانید. ضرابخانه آن یکی از ضرابخانه‌های این کیف پول می‌شود.</string>
+    <string name="wallet_receive">دریافت</string>
+    <string name="wallet_receiving">در حال دریافت…</string>
+    <string name="wallet_received">‏%1$d sat در %2$s دریافت شد.</string>
+    <string name="wallet_send_title">ارسال به‌صورت توکن</string>
+    <string name="wallet_send_message">توکنی برای چسباندن در کیف پول دیگری: تا وقتی آن کیف پول نقدش نکرده، پول است. تا آن موقع می‌توان آن را اینجا پس گرفت.</string>
+    <string name="wallet_make_it">ساختن</string>
+    <string name="wallet_sent_copied">توکنی به مبلغ %1$d sat کپی شد: آن را در کیف پول دیگر بچسبانید.</string>
+    <string name="wallet_restore_title">بازیابی در یک ضرابخانه</string>
+    <string name="wallet_restore_message">از روی کلمه‌ها پیدا کنید که این کیف پول در یک ضرابخانه چه دارد: برای وقتی که کلمه‌ها را در گوشی جدیدی وارد کرده‌اید.</string>
+    <string name="wallet_restore">بازیابی</string>
+    <string name="wallet_restoring">در حال پرسیدن از ضرابخانه؛ ممکن است کمی طول بکشد…</string>
+    <string name="wallet_restored">‏%1$d sat در ضرابخانه پیدا شد؛ %2$d پیش‌تر خرج شده، %3$d در جریان.</string>
+</resources>

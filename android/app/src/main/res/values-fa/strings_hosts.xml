@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">نام‌های مش</string>
+    <string name="hosts_back">برگشت</string>
+    <string name="hosts_intro">به یک گره نام بدهید تا برنامه‌های مش شما به جای نشانی npub1….fips آن بتوانند از home.fips استفاده کنند. نام‌ها فقط روی همین دستگاه هستند — دفترچه نشانی شما هستند، نه چیزی که گره‌های دیگر ببینند. همچنین می‌توان آن‌ها را از گرهی که با fips-ui اجرا می‌کنید دریافت کرد (پایین‌تر).</string>
+    <string name="hosts_name_hint">نام</string>
+    <string name="hosts_add">افزودن</string>
+    <string name="hosts_your_names">نام‌های شما</string>
+    <string name="hosts_empty">هنوز نامی نیست.</string>
+    <string name="hosts_synced_header">نام‌های همگام‌شده</string>
+
+    <string name="hosts_error_npub">این یک npub نیست — باید به شکل npub1…\u200E باشد</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">حداکثر %1$d نام</item>
+        <item quantity="other">حداکثر %1$d نام</item>
+    </plurals>
+    <string name="hosts_repointed">نام %1$s.fips اکنون به %2$s اشاره می‌کند</string>
+    <string name="hosts_error_save">ذخیره نشد: %1$s</string>
+    <string name="hosts_error_replace">جایگزینی %1$s ممکن نشد</string>
+    <string name="hosts_overridden_by_sync">‏%1$s · با همگام‌سازی جایگزین شده</string>
+    <string name="hosts_copy_name">کپی %1$s</string>
+    <string name="hosts_remove_name">حذف %1$s</string>
+    <string name="hosts_clip_label">نام fips</string>
+    <string name="hosts_copied">‏%1$s کپی شد</string>
+    <string name="hosts_show_all">نمایش هر %1$d مورد</string>
+
+    <string name="hosts_name_error_empty">یک نام وارد کنید</string>
+    <string name="hosts_name_error_too_long">حداکثر ۶۳ نویسه</string>
+    <string name="hosts_name_error_npub">نام نمی‌تواند با npub1 شروع شود</string>
+    <string name="hosts_name_error_hyphen">نمی‌تواند با خط تیره شروع یا تمام شود</string>
+    <string name="hosts_name_error_chars">فقط حروف لاتین (a–z)، رقم‌های 0 تا 9 و خط تیره — بدون نقطه یا فاصله</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">همگام‌سازی از گرهی دیگر</string>
+    <string name="sync_enabled">همگام‌سازی نام‌ها از یک گره fips-ui</string>
+    <string name="sync_intro">اختیاری. به گرهی نیاز دارد که با fips-ui اجرا می‌کنید: روی آن، Access → Web UI over the mesh را فعال کنید و npub این دستگاه را به‌عنوان بیننده (viewer) اضافه کنید. سپس نام‌های آن هر ساعت (و با «همگام‌سازی اکنون») از طریق مش دریافت می‌شوند، تا وقتی fips2go متصل است. نام‌های خودتان می‌مانند؛ اگر نام همگام‌شده‌ای با یکی از نام‌های شما یکی باشد، نام همگام‌شده اولویت دارد.</string>
+    <string name="sync_from_hint">همگام‌سازی از (npub1…‎ یا یکی از نام‌های شما)</string>
+    <string name="sync_port_hint">درگاه رابط کاربری</string>
+    <string name="sync_interval_hint">هر چند دقیقه</string>
+    <string name="sync_now">همگام‌سازی اکنون</string>
+    <string name="sync_save">ذخیره</string>
+
+    <string name="sync_connect_first">ابتدا وصل شوید — نام‌ها تا وقتی fips2go متصل است همگام می‌شوند</string>
+    <string name="sync_from_error_missing">‏npub گره یا یکی از نام‌های فهرستتان را وارد کنید</string>
+    <string name="sync_from_error_self">این همین دستگاه است</string>
+    <string name="sync_saved_syncing">ذخیره شد — در حال همگام‌سازی</string>
+    <string name="sync_saved_when_connected">ذخیره شد — پس از اتصال fips2go همگام‌سازی می‌شود</string>
+    <string name="sync_off_removed">همگام‌سازی خاموش شد — نام‌های همگام‌شده حذف شدند</string>
+    <string name="sync_off">همگام‌سازی خاموش شد</string>
+
+    <string name="sync_just_now">همین حالا</string>
+    <string name="sync_status_running">در حال همگام‌سازی…</string>
+    <string name="sync_status_last">آخرین همگام‌سازی %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">آخرین همگام‌سازی %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d نام</item>
+        <item quantity="other">%1$d نام</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d مورد نامعتبر کنار گذاشته شد</item>
+        <item quantity="other">%1$d مورد نامعتبر کنار گذاشته شد</item>
+    </plurals>
+    <string name="sync_status_never">هنوز همگام‌سازی نشده است.</string>
+    <string name="sync_status_chain">منبع نام‌ها: %1$s</string>
+    <string name="sync_status_next">همگام‌سازی بعدی %1$s.</string>
+    <string name="sync_chain_master">%1$s (گره اصلی)</string>
+    <string name="sync_chain_this_device">این دستگاه</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync) -->
+
+    <string name="sync_error_unreachable">‏%1$s. آیا روی آن گره، «Web UI over the mesh» در fips-ui روی درگاه %2$s روشن است و npub این دستگاه به‌عنوان بیننده (viewer) اضافه شده؟ یک بار در روز دوباره تلاش می‌شود، یا از «همگام‌سازی اکنون» استفاده کنید</string>
+    <string name="sync_error_refused">گره بالادستی این دستگاه را نپذیرفت: روی آن، %1$s را در Access → Web UI over the mesh به‌عنوان بیننده (viewer) اضافه کنید، سپس از «همگام‌سازی اکنون» استفاده کنید</string>
+    <string name="sync_error_refused_reason">گره بالادستی این دستگاه را نپذیرفت (%1$s): روی آن، %2$s را در Access → Web UI over the mesh به‌عنوان بیننده (viewer) اضافه کنید، سپس از «همگام‌سازی اکنون» استفاده کنید</string>
+    <string name="sync_error_refused_no_npub">گره بالادستی این دستگاه را نپذیرفت: روی آن، npub این دستگاه را در Access → Web UI over the mesh به‌عنوان بیننده (viewer) اضافه کنید، سپس از «همگام‌سازی اکنون» استفاده کنید</string>
+    <string name="sync_error_refused_reason_no_npub">گره بالادستی این دستگاه را نپذیرفت (%1$s): روی آن، npub این دستگاه را در Access → Web UI over the mesh به‌عنوان بیننده (viewer) اضافه کنید، سپس از «همگام‌سازی اکنون» استفاده کنید</string>
+    <string name="sync_error_answered">گره بالادستی پاسخ %1$s داد</string>
+    <string name="sync_error_answered_reason">گره بالادستی پاسخ %1$s داد: %2$s</string>
+    <string name="sync_error_hosts_file">گره بالادستی نمی‌تواند فایل hosts خود را بخواند (%1$s)؛ نام‌های آخرین همگام‌سازی نگه داشته می‌شوند</string>
+    <string name="sync_error_loop">حلقه همگام‌سازی: گره بالادستی نام‌هایش را از همین دستگاه همگام می‌کند؛ نام‌های کنونی نگه داشته می‌شوند</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">زنجیره گره‌های بالادستی از %1$d گره بلندتر است؛ نام‌های کنونی نگه داشته می‌شوند</item>
+        <item quantity="other">زنجیره گره‌های بالادستی از %1$d گره بلندتر است؛ نام‌های کنونی نگه داشته می‌شوند</item>
+    </plurals>
+    <string name="sync_error_remove">حذف نام‌های همگام‌شده ممکن نشد: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">برنامه‌های مش</string>
+    <string name="apps_back">برگشت</string>
+    <string name="apps_intro">برنامه‌های انتخاب‌شده به مش دسترسی پیدا می‌کنند و اینترنت معمولی‌شان را هم نگه می‌دارند. در برنامه‌های دیگر هیچ تغییری داده نمی‌شود.</string>
+    <string name="apps_search_hint">جستجوی برنامه‌ها</string>
+    <string name="apps_reconnect_hint">متصل — تغییرات شما وقتی از این صفحه خارج شوید اعمال می‌شوند. مش برقرار می‌ماند؛ برنامه‌هایی که افزوده یا حذف کرده‌اید دوباره وصل می‌شوند.</string>
+    <string name="apps_no_match">هیچ برنامه‌ای با این جستجو مطابقت ندارد.</string>
+    <string name="apps_none_selected">هیچ‌کدام انتخاب نشده</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d مورد انتخاب شده</item>
+        <item quantity="other">%1$d مورد انتخاب شده</item>
+    </plurals>
+</resources>

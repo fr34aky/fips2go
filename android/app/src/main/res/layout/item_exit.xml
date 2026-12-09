@@ -31,6 +31,7 @@
 
         <TextView
             android:id="@+id/exit_title"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -40,6 +41,7 @@
 
         <TextView
             android:id="@+id/exit_detail"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"

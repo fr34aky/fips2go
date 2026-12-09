@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="shop_back">返回</string>
+    <string name="shop_title">购买接入</string>
+    <string name="shop_title_buy_at">在 %1$s 购买</string>
+    <string name="shop_qr_description">待支付内容的二维码</string>
+    <string name="shop_open_in_wallet">在钱包中打开</string>
+    <string name="shop_copy">复制</string>
+    <string name="shop_packages_header">套餐</string>
+    <string name="shop_packages_about">出口节点出售的内容，由它自己说明，通过网状网络查询。可以用它接受的铸币厂发行的 Cashu 代币支付，也可以用你自己钱包中的 Lightning 或比特币支付：本应用不持有任何资金。所购内容全凭出口节点提供；不退款。</string>
+    <string name="shop_packages_about_wallet">出口节点出售的内容，由它自己说明，通过网状网络查询。可以用它接受的铸币厂发行的 Cashu 代币支付（来自本应用的钱包，或从其他钱包粘贴），也可以用你自己钱包中的 Lightning 或比特币支付。所购内容全凭出口节点提供；不退款。</string>
+    <string name="shop_your_package_header">你的套餐</string>
+    <string name="shop_use_on_this_phone">在本机上使用</string>
+    <string name="shop_take_phone_out">将本机移出</string>
+    <string name="shop_show_key">显示套餐密钥</string>
+
+    <string name="shop_connect_first">请先连接到网状网络：需要经由它询问出口节点。</string>
+    <string name="shop_asking_exit">正在询问出口节点…</string>
+    <string name="shop_exit_not_asked">无法询问出口节点：%1$s</string>
+
+    <string name="shop_exit_says_country">%1$s，声称位于%2$s</string>
+    <string name="shop_country_name_code">%1$s（%2$s）</string>
+    <string name="shop_price_per_gb">每 GB %1$s sat（出口节点自己的说法）。</string>
+    <string name="shop_phone_in_no_package">本机不在这里的任何套餐中。</string>
+    <string name="shop_phone_in_package">本机在套餐 %1$s 中：%2$s，剩余 %3$s</string>
+    <string name="shop_phone_in_package_until">本机在套餐 %1$s 中：%2$s，剩余 %3$s，有效期至 %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s。仅通过 IPv6 承载：另一个客户端占用了本机的内部地址</string>
+    <string name="shop_meter">自 %1$s 起，出口节点统计该套餐已用 %2$s，本机经由它收发了 %3$s。</string>
+    <string name="shop_meter_shared">自 %1$s 起，出口节点统计该套餐已用 %2$s（含套餐其他成员的用量），本机经由它收发了 %3$s。</string>
+    <string name="shop_meter_note">出口节点的数字可能滞后几秒；途中丢失的数据包，以及套餐用完后出口节点拒绝的流量，会使两者略有差异。</string>
+    <string name="shop_sells_nothing_now">它目前不出售任何套餐（它的铸币厂可能暂时不在线）。</string>
+    <string name="shop_sells_nothing">它不出售任何套餐。</string>
+    <plurals name="shop_package_offer">
+        <item quantity="other">%1$s：%2$s，%3$d sat，%4$d 天</item>
+    </plurals>
+    <string name="shop_pay_wallet">钱包</string>
+    <string name="shop_pay_token">代币</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">链上</string>
+
+    <!-- Paying as you go, through a payment channel -->
+
+    <string name="shop_channel_asking">按用量付费：正在询问出口节点…</string>
+    <string name="shop_channel_error">按用量付费：%1$s</string>
+    <string name="shop_channel_none">按用量付费：此出口节点目前不接受支付通道。</string>
+    <string name="shop_channel_offer">按用量付费：从本应用的钱包中锁定最多 %1$d sat，放入通往此出口节点的通道，期限为 %2$d 到 %3$d 小时。通道随流量的使用付费，略有提前；关闭通道时，未支付的部分会退回钱包；无论出口节点怎么做，通道到期后，未支付的部分都会全部退回。</string>
+    <string name="shop_channel_open_action">开启通道</string>
+    <string name="shop_channel_state_open">位于 %1$s 的通道：已开启。到期时间：%2$s。</string>
+    <string name="shop_channel_state_locked">位于 %1$s 的通道：已在铸币厂锁定，出口节点尚未接受。到期时间：%2$s。</string>
+    <string name="shop_channel_state_locking">位于 %1$s 的通道：正在铸币厂锁定。到期时间：%2$s。</string>
+    <string name="shop_channel_paid_bought">已支付 %1$d / %2$d sat，购得 %3$s。</string>
+    <string name="shop_channel_package_left">套餐 %1$s：剩余 %2$s（%3$s）。</string>
+    <string name="shop_channel_paid">已支付 %1$d / %2$d sat。</string>
+    <string name="shop_channel_not_heard">出口节点没有回应：%1$s</string>
+    <string name="shop_channel_keeping">正在按用量付费：应用运行期间每半分钟查看一次。</string>
+    <string name="shop_channel_pay_more">追加支付</string>
+    <string name="shop_channel_keep_stop">停止按用量付费</string>
+    <string name="shop_channel_keep_start">按用量付费</string>
+    <string name="shop_channel_go_on">继续</string>
+    <string name="shop_close">关闭</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">要从钱包中锁定多少到通道里，最多 %1$d sat。铸币厂锁定和结束通道的手续费从中扣除。</string>
+    <string name="shop_open">开启</string>
+    <string name="shop_cancel">取消</string>
+    <string name="shop_making_token">正在本应用的钱包中生成代币…</string>
+    <string name="shop_channel_locking_offering">正在铸币厂锁定，并提供给出口节点…</string>
+    <string name="shop_token_back">%1$s 代币已退回钱包。</string>
+    <string name="shop_channel_opened">通道已开启：现在可以为流量付费了。</string>
+    <string name="shop_channel_pay_title">通过通道追加支付</string>
+    <string name="shop_channel_pay_message">通道中还有 %1$d sat 可以支付。所付金额按出口节点的价格购买流量。</string>
+    <string name="shop_pay">支付</string>
+    <string name="shop_channel_paid_more">已追加支付 %1$d sat。</string>
+    <string name="shop_channel_close_title">关闭通道？</string>
+    <string name="shop_channel_close_message">出口节点会从铸币厂领取已支付的部分，未支付的部分退回钱包。之后可以再开启一个新通道。</string>
+    <string name="shop_channel_closing">正在请求出口节点关闭通道…</string>
+    <string name="shop_channel_over">通道已结束：%1$d sat 已退回。</string>
+    <string name="shop_channel_over_bringing">通道已结束：%1$d sat 已退回。正在存入钱包…</string>
+    <string name="shop_channel_aside_title">搁置此通道？</string>
+    <string name="shop_channel_aside_message">无法结束此通道：%1$s\n\n搁置后，不会再查询它的状态，并且可以开启另一个通道。它的密钥和锁定的资金仍保存在本机上，包括其中尚未花费的部分；这些资金不会自动退回钱包。</string>
+    <string name="shop_channel_aside_confirm">搁置</string>
+    <string name="shop_channel_aside_done">通道已搁置。</string>
+    <string name="shop_leave_it">保持不变</string>
+    <string name="shop_channel_home">某个通道的 %1$d sat 已退回钱包。</string>
+    <string name="shop_channel_home_failed">从通道退回的资金未能存入钱包：%1$s</string>
+
+    <!-- Buying a package -->
+
+    <string name="shop_add_title">加入你的套餐？</string>
+    <string name="shop_add_message">它的流量可以加入本机保存其密钥的套餐，也可以单独组成一个新套餐。</string>
+    <string name="shop_add_to_it">加入该套餐</string>
+    <string name="shop_add_new">新建套餐</string>
+    <string name="shop_token_title">使用 Cashu 代币支付</string>
+    <string name="shop_token_message">从你的钱包粘贴一个代币，它须来自出口节点接受的铸币厂，价值等于套餐价格。再次使用同一个代币，就是同一笔购买。</string>
+    <string name="shop_paying_token">正在用代币支付…</string>
+    <string name="shop_paid">已支付：%1$d sat 已到账。</string>
+    <string name="shop_paid_fee">已支付：扣除铸币厂 %2$d sat 的手续费后，%1$d sat 已到账。</string>
+    <string name="shop_paid_again">已支付：%1$d sat 已到账（此代币之前已购买过）。</string>
+    <string name="shop_paid_fee_again">已支付：扣除铸币厂 %2$d sat 的手续费后，%1$d sat 已到账（此代币之前已购买过）。</string>
+    <string name="shop_wallet_paid">已从本应用的钱包支付：%1$d sat 已到账。</string>
+    <string name="shop_wallet_paid_fee">已从本应用的钱包支付：扣除铸币厂 %2$d sat 的手续费后，%1$d sat 已到账。</string>
+    <string name="shop_wallet_paid_again">已从本应用的钱包支付：%1$d sat 已到账（此代币之前已购买过）。</string>
+    <string name="shop_wallet_paid_fee_again">已从本应用的钱包支付：扣除铸币厂 %2$d sat 的手续费后，%1$d sat 已到账（此代币之前已购买过）。</string>
+    <string name="shop_added_to_package">已加入套餐 %1$s。</string>
+    <string name="shop_new_package">套餐 %1$s。</string>
+    <string name="shop_key_not_kept">注意：套餐密钥未保存（%1$s）：%2$s——请务必抄写下来。</string>
+    <string name="shop_key_kept">套餐密钥已保存在本机上。</string>
+    <string name="shop_key_not_had">未获得套餐密钥（%1$s）。</string>
+    <string name="shop_key_none_kept">本机上没有保存该套餐的密钥。</string>
+
+    <!-- This app's own wallet -->
+
+    <string name="shop_wallet_loading">本应用的钱包…</string>
+    <string name="shop_wallet_open">打开钱包</string>
+    <string name="shop_wallet_none">本应用的钱包：尚未创建。在钱包界面创建后，可以在这里用此出口节点接受的铸币厂的代币付款。</string>
+    <string name="shop_wallet_unreadable">无法读取本应用的钱包：%1$s</string>
+    <string name="shop_wallet_holds">本应用的钱包有 %1$d sat，其中 %2$d sat 位于此出口节点接受的铸币厂。</string>
+    <string name="shop_wallet_token_unknown">一个用于套餐 %2$s 的 %1$d sat 代币，尚不确定是否已送达。再次发送同一个代币就是同一笔购买；也可以在钱包界面将其收回。</string>
+    <string name="shop_wallet_send_again">再次发送</string>
+    <string name="shop_wallet_pay_title">从本应用的钱包支付？</string>
+    <string name="shop_wallet_pay_message">为 %2$s 支付 %1$d sat，以此出口节点接受的铸币厂的代币形式支付，另加铸币厂兑换代币的手续费。不退款。</string>
+    <string name="shop_sending_again">正在再次发送代币…</string>
+    <string name="shop_resend_add_message">如果代币第一次没有送达，它的流量可以加入本机保存其密钥的套餐，也可以单独组成一个新套餐。如果第一次已经送达，它购买的仍是当时购买的内容。</string>
+    <string name="shop_paying_wallet_token">正在用钱包的代币支付…</string>
+    <string name="shop_token_kept">%1$s 代币保存在钱包中：可以从这里再次发送。</string>
+    <string name="shop_refused_not_taken_back">被拒绝：%1$s。代币未能收回（%2$s）：请查看钱包界面。</string>
+    <string name="shop_refused_taken_back">被拒绝：%1$s。代币已收回到钱包：%2$d sat。</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address -->
+
+    <string name="shop_asking_invoice">正在获取发票…</string>
+    <string name="shop_asking_address">正在获取地址…</string>
+    <plurals name="shop_order_title">
+        <item quantity="other">%1$s：%2$s，%3$d 天，%4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">向此地址发送 %1$d sat。无论最终到账多少，已确认的部分都按此费率购买。</string>
+    <string name="shop_order_onchain_by">向此地址发送 %1$d sat。在 %2$s 之前到账的部分，无论多少，经确认后都按此费率购买。</string>
+    <string name="shop_order_invoice">请用 Lightning 钱包支付这张 %1$d sat 的发票。</string>
+    <string name="shop_order_invoice_by">请在 %2$s 之前，用 Lightning 钱包支付这张 %1$d sat 的发票。</string>
+    <string name="shop_order_late">按本机的时钟，它已经到期：两个时钟中有一个不准。</string>
+    <string name="shop_order_waiting">正在等待付款…</string>
+    <string name="shop_order_checking">已无法再支付。仍在查找按时支付的款项…</string>
+    <string name="shop_order_expired">订单已到期，没有收到任何付款。</string>
+    <string name="shop_no_wallet_app">本机上没有能打开它的钱包：请改为复制</string>
+    <string name="shop_clip_address">地址</string>
+    <string name="shop_clip_invoice">发票</string>
+    <string name="shop_copied">已复制</string>
+
+    <!-- The package whose key this phone keeps -->
+
+    <string name="shop_package_status">套餐 %1$s：%2$s，剩余 %3$s。持有其密钥的人可以查看套餐中有谁、移除成员，并为它追加购买。</string>
+    <string name="shop_package_status_until">套餐 %1$s：%2$s，剩余 %3$s，有效期至 %4$s。持有其密钥的人可以查看套餐中有谁、移除成员，并为它追加购买。</string>
+    <string name="shop_package_empty">套餐中没有任何成员。</string>
+    <string name="shop_remove">移除</string>
+    <string name="shop_key_title">套餐 %1$s</string>
+    <string name="shop_key_message">套餐密钥：\n\n%1$s\n\n持有它的人可以查看套餐中有谁、将成员移出套餐，并为它追加购买。把它交给你的另一台设备，那台设备也能加入该套餐。</string>
+    <string name="shop_clip_package_key">套餐密钥</string>
+    <string name="shop_key_copied">已复制密钥</string>
+</resources>

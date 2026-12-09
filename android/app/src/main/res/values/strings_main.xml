@@ -114,6 +114,8 @@
     </plurals>
     <!-- Button, when no app is selected yet -->
     <string name="overview_select_mesh_apps">Select mesh apps</string>
+    <!-- After the first few app icons: how many more apps are selected, e.g. "+3" -->
+    <string name="overview_mesh_apps_more">+%1$d</string>
     <!-- Button: change which apps are selected -->
     <string name="overview_change_mesh_apps">Change</string>
 
@@ -157,6 +159,23 @@
     <string name="overview_relays_purpose">Where peers look up this node\'s current address.</string>
     <!-- Button: open the relay list -->
     <string name="overview_manage_relays">Manage relays</string>
+    <!-- Beside the card's title: relays connected / relays in use, e.g. "2/5" -->
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <!-- A relay's connection state, beside its address (lower case in English) -->
+    <!-- Just added, not tried yet -->
+    <string name="overview_relay_initialized">initialized</string>
+    <!-- Will try to connect shortly -->
+    <string name="overview_relay_pending">pending</string>
+    <string name="overview_relay_connecting">connecting</string>
+    <string name="overview_relay_connected">connected</string>
+    <!-- The connection failed; it is tried again soon -->
+    <string name="overview_relay_disconnected">disconnected</string>
+    <!-- Closed for good, not tried again -->
+    <string name="overview_relay_terminated">terminated</string>
+    <!-- The relay refused this node -->
+    <string name="overview_relay_banned">banned</string>
+    <!-- Idle; it connects again when needed -->
+    <string name="overview_relay_sleeping">sleeping</string>
 
     <!-- ==== Overview: Node identity card ==== -->
 
