@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Kembali</string>
+    <string name="exits_title">Rute internet</string>
+    <string name="exits_summary">Tempat lalu lintas internet aplikasi mesh Anda keluar. Melalui node keluar, lalu lintas itu dibawa lewat mesh ke node tersebut, yang meneruskannya seperti VPN. Alamat mesh dan nama .fips selalu tetap di mesh.</string>
+    <string name="exits_warning">Operator node keluar dapat melihat semua lalu lintas internet yang Anda kirim melaluinya, dan situs web melihat alamat node keluar itu, bukan alamat Anda. Hanya gunakan node keluar yang Anda percayai. Jika node keluar tidak dapat dijangkau, lalu lintas internet diblokir — tidak pernah dialihkan kembali ke koneksi ponsel. Hanya IPv4 yang melewati node keluar. Nama domain publik lewat fips yang sudah diverifikasi ponsel ini tetap berfungsi; nama baru tidak dicari selama node keluar dipilih.</string>
+    <string name="exits_header_route">Rutekan lalu lintas internet melalui</string>
+    <string name="exits_route_phone">Koneksi ponsel ini</string>
+    <string name="exits_route_phone_detail">Aplikasi mesh online seperti aplikasi lain</string>
+    <string name="exits_remove_named">Hapus %1$s</string>
+    <string name="exits_buy_selected">Beli akses di node keluar yang dipilih</string>
+    <string name="exits_wallet">Dompet aplikasi ini</string>
+    <string name="exits_apply_hint">Terhubung — perubahan berlaku saat Anda meninggalkan layar ini, tanpa memutus mesh.</string>
+
+    <string name="exits_header_add">Tambahkan node keluar</string>
+    <string name="exits_name_hint">Nama (opsional)</string>
+    <string name="exits_add">Tambah</string>
+    <string name="exits_error_empty">Masukkan npub node keluar</string>
+    <string name="exits_error_not_npub">Bukan npub</string>
+    <string name="exits_error_own">Itu ponsel ini</string>
+    <string name="exits_error_known">Sudah ada di daftar</string>
+    <plurals name="exits_error_full">
+        <item quantity="other">Paling banyak %d node keluar</item>
+    </plurals>
+
+    <string name="exits_header_find">Cari node keluar</string>
+    <string name="exits_find_summary">Node keluar dapat mengumumkan diri di Nostr, dan di Wi-Fi tempat mereka berada. Pencarian menanyai relay mesh dari Pengaturan dan, saat Anda online, relay publik, serta mendengarkan di Wi-Fi ini — yang semuanya lalu tahu bahwa ponsel ini mencari node keluar. Apa yang dikatakan node keluar tentang dirinya hanyalah klaim operatornya; menambahkannya tidak berarti memilihnya.</string>
+    <string name="exits_country_hint">Negara, mis. DE (opsional)</string>
+    <string name="exits_search">Cari</string>
+    <string name="exits_country_two_letters">Dua huruf, mis. DE</string>
+    <string name="exits_country_unknown">Tidak ada negara dengan kode itu (kode Inggris Raya adalah GB)</string>
+    <string name="exits_connect_first">Hubungkan ke mesh dulu: pencarian berjalan melalui node.</string>
+    <string name="exits_searching">Mencari…</string>
+    <string name="exits_search_failed">Pencarian gagal: %1$s</string>
+    <string name="exits_no_relay">Tidak ada relay untuk ditanyai, dan tidak ada node keluar yang diumumkan di jaringan ini. Ponsel ini sedang tidak punya internet dan belum ada relay mesh yang diatur: tambahkan satu di Pengaturan → Relay mesh untuk mencari node keluar.</string>
+    <string name="exits_found_none">Tidak ada node keluar yang mengiklankan diri pada %1$s yang ditanyai, atau di jaringan ini.</string>
+    <string name="exits_found_none_in">Tidak ada node keluar di %1$s yang mengiklankan diri pada %2$s yang ditanyai, atau di jaringan ini.</string>
+    <plurals name="exits_found">
+        <item quantity="other">%1$d ditemukan.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="other">%1$d ditemukan, %2$d diumumkan di jaringan ini.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="other">%1$d ditemukan pada %2$s yang ditanyai.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="other">%1$d ditemukan pada %2$s yang ditanyai, %3$d diumumkan di jaringan ini.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="other">%1$d ditemukan di %2$s.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="other">%1$d ditemukan di %2$s, %3$d diumumkan di jaringan ini.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="other">%1$d ditemukan di %2$s pada %3$s yang ditanyai.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="other">%1$d ditemukan di %2$s pada %3$s yang ditanyai, %4$d diumumkan di jaringan ini.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="other">%d relay mesh</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="other">%d relay publik</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s dan %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Menyatakan terbuka untuk siapa pun</string>
+    <string name="exits_access_paid">Berbayar: Beli menampilkan paketnya dan cara membayar salah satunya, atau pemilik paket dapat menambahkan npub ponsel ini ke paketnya</string>
+    <string name="exits_access_allow_list">Daftar izin: operatornya harus menambahkan npub ponsel ini</string>
+    <string name="exits_announced_here">Diumumkan di jaringan ini</string>
+    <string name="exits_says_in_country">Menyatakan berada di %1$s</string>
+    <string name="exits_price_per_gb">%1$s sat per GB</string>
+    <plurals name="exits_packages_from">
+        <item quantity="other">paket mulai %1$d sat (%2$s, %3$d hari)</item>
+    </plurals>
+    <string name="exits_found_add">Tambah</string>
+    <string name="exits_found_added">Ditambahkan</string>
+    <string name="exits_add_named">Tambahkan %1$s</string>
+    <string name="exits_found_buy">Beli</string>
+    <string name="exits_buy_at">Beli akses di %1$s</string>
+
+    <string name="exits_header_this_phone">Ponsel ini</string>
+    <string name="exits_own_npub_summary">Node keluar yang tidak terbuka hanya membawa lalu lintas untuk npub yang diizinkan operatornya. Kirimkan npub ini kepada mereka:</string>
+    <string name="exits_copy">Salin</string>
+    <string name="exits_npub_copied">Kunci publik disalin</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Kembali</string>
+    <string name="wallet_title">Dompet</string>
+
+    <string name="wallet_intro">Aplikasi ini dapat menyimpan sedikit uang di dompet Cashu miliknya sendiri, untuk membayar node keluar berbayar: paling banyak %1$d sat. Dompet ini diisi dari dompet lain, lewat Lightning, dan isinya keluar lagi sebagai token. Uangnya adalah dua belas kata yang Anda catat: kata-kata itu bukan identitas fips ponsel ini, dan dompet Cashu mana pun yang dapat memulihkan dari kata-kata akan menemukan uang itu lagi dengannya.</string>
+    <string name="wallet_make">Buat dompet</string>
+    <string name="wallet_restore_from_words">Pulihkan dari kata-kata</string>
+    <string name="wallet_unreadable">Ponsel ini punya dompet, tetapi kata-katanya tidak dapat dibaca lagi di sini (kunci yang menyegelnya sudah hilang). Uangnya tidak hilang selama Anda memiliki kata-kata itu: masukkan kata-katanya, lalu pulihkan di mint tempat dompet itu pernah berada.</string>
+    <string name="wallet_enter_words">Masukkan kata-katanya</string>
+    <string name="wallet_start_new">Mulai dompet baru</string>
+    <string name="wallet_failed">Kata-kata dompet tidak dapat dibaca barusan (%1$s). Kata-kata itu tidak hilang: coba lagi.</string>
+    <string name="wallet_try_again">Coba lagi</string>
+    <string name="wallet_asking">Menanyai dompet dan mint-nya…</string>
+    <string name="wallet_read_error">Dompet tidak dapat dibaca: %1$s</string>
+
+    <string name="wallet_holds">Saldo</string>
+    <string name="wallet_total">%1$d sat, dari maksimal %2$d.</string>
+    <string name="wallet_at_mint">%1$d sat di %2$s</string>
+    <string name="wallet_no_mint_yet">Dompet ini belum pernah berada di mint mana pun: isi saldo akan menentukan satu.</string>
+    <string name="wallet_minted">%1$d sat dari isi saldo yang dibayar sebelumnya baru saja dicetak.</string>
+    <string name="wallet_unlisted">%1$d sat berasal dari keyset yang tidak lagi dicantumkan mint-nya: tidak berguna di sana, dan disisihkan, tidak dibelanjakan.</string>
+    <string name="wallet_unheard">Tidak menjawab barusan: %1$s.</string>
+    <string name="wallet_top_up">Isi saldo</string>
+    <string name="wallet_receive_token">Terima token</string>
+    <string name="wallet_send_token">Kirim sebagai token</string>
+    <string name="wallet_restore_at_mint">Pulihkan di mint</string>
+
+    <string name="wallet_top_up_under_way">Isi saldo sedang berlangsung</string>
+    <string name="wallet_pay_invoice_by">Bayar invoice sebesar %1$d sat ini dari dompet Lightning, paling lambat %2$s. Mint %3$s mengubahnya menjadi uang di sini. Menunggu pembayaran…</string>
+    <string name="wallet_pay_invoice">Bayar invoice sebesar %1$d sat ini dari dompet Lightning. Mint %2$s mengubahnya menjadi uang di sini. Menunggu pembayaran…</string>
+    <string name="wallet_qr_description">Kode QR invoice</string>
+    <string name="wallet_open_in_wallet">Buka di dompet</string>
+    <string name="wallet_no_wallet_app">Tidak ada dompet di ponsel ini yang dapat membukanya: salin saja</string>
+    <string name="wallet_copy">Salin</string>
+    <string name="wallet_clip_invoice">invoice</string>
+    <string name="wallet_copied">Disalin</string>
+    <string name="wallet_forget_it">Lupakan</string>
+    <string name="wallet_forget_title">Berhenti menunggunya?</string>
+    <string name="wallet_forget_message">Invoice ini tidak lagi dihitung dalam batas maksimal dompet. Jika tetap dibayar, uangnya tidak hilang: dompet mencetak apa yang sudah dibayar setiap kali dibuka, hingga sehari setelah invoice berakhir.</string>
+    <string name="wallet_stop_waiting">Berhenti menunggu</string>
+    <string name="wallet_forget_not_heard">Mint tidak menjawab (%1$s): invoice masih ditunggu.</string>
+    <string name="wallet_forget_paid_already">Invoice sudah dibayar: invoice itu diubah menjadi uang di sini.</string>
+    <string name="wallet_mint_not_heard_retry">Mint tidak menjawab (%1$s); ditanyai lagi.</string>
+    <string name="wallet_topped_up">Saldo terisi: %1$d sat.</string>
+    <string name="wallet_issued_before">Mint menyatakan invoice ini sudah dibayar dan sebelumnya sudah diubah menjadi uang di sini: %1$d sat. Jika dompet tidak menampilkannya, pulihkan di mint.</string>
+    <string name="wallet_invoice_ended">Invoice berakhir tanpa dibayar, menurut jam ponsel ini. Jika tetap dibayar, uangnya dicetak saat dompet dibuka berikutnya.</string>
+
+    <string name="wallet_given_out">Diberikan, belum diketahui ditukarkan</string>
+    <string name="wallet_given_out_explained">Token adalah uang dompet sampai penerimanya menukarkannya. Token yang pembeliannya belum diketahui sampai dapat dikirim lagi dari layar node keluar (token yang sama adalah pembelian yang sama), atau ditarik kembali di sini selama belum ada yang menukarkannya.</string>
+    <string name="wallet_out_elsewhere">%1$d sat di %2$s, untuk Anda bawa ke tempat lain, sejak %3$s</string>
+    <string name="wallet_out_channel">%1$d sat di %2$s, untuk kanal di %3$s, sejak %4$s</string>
+    <string name="wallet_out_package">%1$d sat di %2$s, untuk paket %3$s di %4$s, sejak %5$s</string>
+    <string name="wallet_copy_it">Salin</string>
+    <string name="wallet_clip_token">Token Cashu</string>
+    <string name="wallet_redeemed_q">Sudah ditukarkan?</string>
+    <string name="wallet_redeemed">Sudah ditukarkan: dicoret dari daftar.</string>
+    <string name="wallet_gone">Tidak ada lagi bagiannya yang beredar (ditukarkan, atau ditarik kembali): dicoret dari daftar.</string>
+    <string name="wallet_under_way">Dompet masih memprosesnya: tanyakan lagi sebentar lagi.</string>
+    <string name="wallet_not_redeemed">Belum ditukarkan.</string>
+    <string name="wallet_take_back">Tarik kembali</string>
+    <string name="wallet_take_back_title">Tarik kembali token ini?</string>
+    <string name="wallet_take_back_message">Setelah token kembali, siapa pun yang memegangnya tidak dapat lagi menukarkannya. Jika token itu membeli paket yang belum diketahui sampai, paket itu menjadi tidak terbayar.</string>
+    <string name="wallet_taking_back">Menarik kembali…</string>
+    <string name="wallet_taken_back">%1$d sat kembali ke dompet, setelah dipotong biaya mint.</string>
+    <string name="wallet_cancel">Batal</string>
+
+    <string name="wallet_its_words">Kata-katanya</string>
+    <string name="wallet_words_explained">Dua belas kata adalah uang dompet ini: siapa pun yang memilikinya memiliki uang itu. Catat kata-kata itu, jauh dari ponsel ini.</string>
+    <string name="wallet_show_words">Tampilkan kata-katanya</string>
+    <string name="wallet_write_down_title">Catat kata-kata ini</string>
+    <string name="wallet_words_title">Kata-kata dompet</string>
+    <string name="wallet_made_message">Dompet sudah dibuat. Dua belas kata ini adalah uangnya: dengan kata-kata ini, dompet dapat dipulihkan di ponsel lain, atau di dompet Cashu lain. Tanpanya, ponsel yang hilang berarti uang yang hilang.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Sudah saya catat</string>
+    <string name="wallet_words_hint">dua belas kata</string>
+    <string name="wallet_words_message">Lalu pulihkan di setiap mint tempat dompet itu pernah berada: kata-kata itu menemukan apa yang dimilikinya di sana.</string>
+    <string name="wallet_use_them">Gunakan</string>
+    <string name="wallet_words_kept">Kata-kata disimpan. Pulihkan di mint untuk menemukan uangnya.</string>
+    <string name="wallet_start_over_title">Mulai dompet baru?</string>
+    <string name="wallet_start_over_message">Setelah itu, uang dompet lama hanya bisa didapat dengan kata-katanya, di dompet lain atau di sini. Tanpa kata-kata itu, uangnya hilang.</string>
+    <string name="wallet_start_new_one">Mulai yang baru</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Isi saldo</string>
+    <string name="wallet_top_up_message">Invoice dari mint, untuk dibayar dari dompet Lightning lain. Pilih mint yang diterima oleh node keluar yang Anda pakai.</string>
+    <string name="wallet_ask_invoice">Minta invoice</string>
+    <string name="wallet_asking_invoice">Meminta invoice dari mint…</string>
+    <string name="wallet_receive_title">Terima token</string>
+    <string name="wallet_receive_message">Tempelkan token dari dompet lain. Mint-nya menjadi salah satu mint dompet ini.</string>
+    <string name="wallet_receive">Terima</string>
+    <string name="wallet_receiving">Menerima…</string>
+    <string name="wallet_received">%1$d sat diterima di %2$s.</string>
+    <string name="wallet_send_title">Kirim sebagai token</string>
+    <string name="wallet_send_message">Token untuk ditempelkan ke dompet lain: token ini adalah uang, sampai dompet itu menukarkannya. Sampai saat itu, token dapat ditarik kembali di sini.</string>
+    <string name="wallet_make_it">Buat</string>
+    <string name="wallet_sent_copied">Token senilai %1$d sat sudah disalin: tempelkan ke dompet lain.</string>
+    <string name="wallet_restore_title">Pulihkan di mint</string>
+    <string name="wallet_restore_message">Temukan, dari kata-kata, apa yang dimiliki dompet ini di sebuah mint: setelah kata-kata dimasukkan di ponsel baru.</string>
+    <string name="wallet_restore">Pulihkan</string>
+    <string name="wallet_restoring">Menanyai mint; ini bisa memakan waktu…</string>
+    <string name="wallet_restored">Ditemukan %1$d sat di mint; %2$d sudah dibelanjakan sebelumnya, %3$d sedang diproses.</string>
+</resources>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (Bahasa Indonesia), so corrections stay consistent:
+     mesh = mesh (jaringan mesh)
+     node = node
+     peer = peer
+     link (a direct link between nodes) = sambungan
+     connection (this phone's, the VPN's) = koneksi
+     connect / disconnect = hubungkan / putuskan;
+       connected / disconnected = terhubung / terputus; reconnect = hubungkan ulang
+     exit node, exit = node keluar
+     relay (Nostr) = relay; mesh relay = relay mesh; public relay = relay publik
+     hotspot = hotspot (FIPS Hotspot stays as it is)
+     Mesh names = Nama mesh; Mesh apps = Aplikasi mesh; Internet route = Rute internet
+     Overview / Settings / Diagnostics = Ringkasan / Pengaturan / Diagnostik
+     Advanced = Lanjutan
+     witness = saksi; attestation = atestasi; vouch for = menjamin
+     claim = klaim; verified domain = domain terverifikasi
+     mirror = mirror
+     package = paket; order = pesanan; channel (payment) = kanal
+     wallet = dompet; mint = mint; token = token; invoice = invoice;
+       top up = isi saldo; redeem = menukarkan
+     logs = log
+     identity = identitas; secret key = kunci rahasia; public key = kunci publik
+     back up / restore = cadangkan / pulihkan
+     heartbeat = heartbeat
+     phone = ponsel; device = perangkat
+     Buttons: Simpan, Batal, Salin, Tambah, Hapus, Tutup, Selesai, Kembali -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">FIPS Mesh</string>
+
+    <string name="nav_overview">Ringkasan</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="nav_diagnostics">Diagnostik</string>
+
+    <string name="title_mesh_apps">Aplikasi mesh</string>
+    <string name="title_internet_route">Rute internet</string>
+    <string name="title_buy_access">Beli akses</string>
+    <string name="title_wallet">Dompet</string>
+    <string name="title_nostr_relays">Relay Nostr</string>
+    <string name="title_mesh_names">Nama mesh</string>
+
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Batal</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="other">%1$d byte</item>
+    </plurals>
+
+    <string name="info_about">Tentang %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Terputus</string>
+    <string name="overview_status_connecting">Menghubungkan…</string>
+    <string name="overview_status_reconnecting">Menghubungkan ulang…</string>
+    <string name="overview_status_connected">Terhubung</string>
+    <string name="overview_tap_to_connect">Ketuk untuk terhubung ke mesh</string>
+    <string name="overview_applying_changes">Menerapkan perubahan — memulai ulang node</string>
+    <string name="overview_starting_tap_to_cancel">Memulai node mesh — ketuk untuk membatalkan</string>
+    <string name="overview_tap_to_disconnect">Ketuk untuk memutuskan</string>
+    <string name="overview_connect_description">Hubungkan ke mesh</string>
+    <string name="overview_disconnect_description">Putuskan dari mesh</string>
+    <string name="overview_status_error">kesalahan status: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Node mesh</string>
+    <string name="overview_stat_links">Sambungan</string>
+    <string name="overview_stat_role">Peran</string>
+    <string name="overview_role_leaf">Daun</string>
+    <string name="overview_role_interior">Cabang</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Jaga mesh tetap aktif di latar belakang</string>
+    <string name="overview_battery_text">Optimalisasi baterai Android membekukan aplikasi ini saat layar mati, sehingga mesh terputus sampai Anda membukanya lagi. Mengecualikan FIPS membuat node tetap terhubung.</string>
+    <string name="overview_battery_not_now">Lain kali</string>
+    <string name="overview_battery_allow">Izinkan</string>
+    <string name="overview_battery_settings_failed">Tidak dapat membuka pengaturan baterai: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Belum ada aplikasi yang dipilih — belum ada aplikasi yang dapat menjangkau mesh.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="other">%1$d aplikasi dirutekan melalui mesh.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Pilih aplikasi mesh</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Ubah</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Aplikasi mesh memakai koneksi ponsel ini.</string>
+    <string name="overview_route_exit_starting">Node keluar %1$s — menunggu node dimulai.</string>
+    <string name="overview_route_exit_offline">Node keluar %1$s — dipakai saat terhubung. Sampai saat itu, aplikasi memakai koneksi ponsel ini.</string>
+    <string name="overview_route_switching_to_exit">Melalui node keluar %1$s — beralih ke %2$s…</string>
+    <string name="overview_route_switching_to_phone">Melalui node keluar %1$s — beralih ke koneksi ponsel ini…</string>
+    <string name="overview_route_exit_no_apps">Node keluar %1$s — tidak ada aplikasi mesh yang dipilih, jadi tidak ada aplikasi yang memakainya.</string>
+    <string name="overview_route_exit_unreachable">Melalui node keluar %1$s — node itu tidak menjawab saat ini, jadi lalu lintas internet diblokir.</string>
+    <string name="overview_route_exit_large_packets_lost">Melalui node keluar %1$s — node itu menjawab, tetapi paket besar hilang di perjalanan, jadi halaman tidak akan termuat. Node keluar itu, atau node di antara node itu dan ponsel ini, memerlukan fips yang lebih baru.</string>
+    <string name="overview_route_exit_in_use">Melalui node keluar %1$s — lalu lintas diblokir jika node itu tidak dapat dijangkau.</string>
+    <string name="overview_route_exit_in_use_counted">Melalui node keluar %1$s — lalu lintas diblokir jika node itu tidak dapat dijangkau.\nSejak %2$s: %3$s dikirim melaluinya, %4$s diterima.</string>
+    <string name="overview_route_switching_from_phone">Aplikasi mesh memakai koneksi ponsel ini — beralih ke node keluar %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Beri nama sebuah node — gunakan home.fips alih-alih alamat npub1….fips miliknya.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Relay terhubung saat node berjalan.</string>
+    <string name="overview_relays_connecting">Menghubungkan ke relay…</string>
+    <string name="overview_relays_none_connected">Belum ada relay yang terhubung — peer tidak dapat menemukan node ini lewat npub.</string>
+    <string name="overview_relays_purpose">Tempat peer mencari alamat terkini node ini.</string>
+    <string name="overview_manage_relays">Kelola relay</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">diinisialisasi</string>
+    <string name="overview_relay_pending">tertunda</string>
+    <string name="overview_relay_connecting">menghubungkan</string>
+    <string name="overview_relay_connected">terhubung</string>
+    <string name="overview_relay_disconnected">terputus</string>
+    <string name="overview_relay_terminated">dihentikan</string>
+    <string name="overview_relay_banned">diblokir</string>
+    <string name="overview_relay_sleeping">tidur</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Identitas node</string>
+    <string name="identity_summary">Cara node lain menemukan perangkat ini. Kunci rahasia di baliknya tidak pernah meninggalkan ponsel kecuali Anda mencadangkannya.</string>
+    <string name="identity_public_key">Kunci publik</string>
+    <string name="identity_copy_public_key">Salin kunci publik</string>
+    <string name="identity_public_key_copied">Kunci publik disalin</string>
+    <string name="identity_mesh_address">Alamat mesh</string>
+    <string name="identity_copy_mesh_address">Salin alamat mesh</string>
+    <string name="identity_mesh_address_copied">Alamat mesh disalin</string>
+    <string name="identity_clip_address">alamat fips</string>
+    <string name="identity_back_up">Cadangkan</string>
+    <string name="identity_restore">Pulihkan</string>
+    <string name="identity_regenerate_button">Buat ulang identitas</string>
+
+    <string name="identity_backup_title">Cadangkan identitas</string>
+    <string name="identity_backup_warning">Ini adalah kunci rahasia node Anda. Siapa pun yang memilikinya dapat menyamar sebagai node Anda di mesh. Simpan di pengelola kata sandi — bukan di penyimpanan cloud biasa atau di chat.</string>
+    <string name="identity_backup_npub">Identitas: %1$s</string>
+    <string name="identity_backup_copy">Salin</string>
+    <string name="identity_backup_done">Selesai</string>
+    <string name="identity_secret_copied">Kunci rahasia disalin — tempelkan di tempat yang aman, lalu kosongkan papan klip</string>
+
+    <string name="identity_restore_title">Pulihkan identitas</string>
+    <string name="identity_restore_text">Tempelkan kunci rahasia (nsec) yang Anda cadangkan. Ini menggantikan identitas yang saat ini ada di perangkat ini.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Masukkan kunci rahasia</string>
+    <string name="identity_no_key">Kunci tidak ditemukan</string>
+    <string name="identity_invalid_title">Bukan kunci yang valid</string>
+    <string name="identity_invalid_text">Itu tidak tampak seperti nsec yang valid.</string>
+    <string name="identity_restore_confirm_title">Pulihkan identitas ini?</string>
+    <string name="identity_restore_confirm_text">Perangkat ini akan menjadi:\n\n%1$s\n%2$s\n\nIdentitas yang saat ini ada di perangkat ini diganti secara permanen. Cadangkan dulu jika Anda masih memerlukannya.</string>
+    <string name="identity_restored">Identitas dipulihkan — hubungkan untuk menggunakannya</string>
+    <string name="identity_disconnect_first_title">Putuskan dulu</string>
+    <string name="identity_disconnect_first_text">Putuskan dari mesh sebelum mengubah identitas perangkat ini.</string>
+    <string name="identity_regenerate_title">Buat ulang identitas?</string>
+    <string name="identity_regenerate_text">Ini membuat identitas node baru (npub dan alamat .fips). Identitas saat ini diganti secara permanen — cadangkan dulu jika Anda masih memerlukannya.</string>
+    <string name="identity_regenerate">Buat ulang</string>
+</resources>

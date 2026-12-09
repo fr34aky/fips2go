@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="shop_back">Kembali</string>
+    <string name="shop_title">Beli akses</string>
+    <string name="shop_title_buy_at">Beli di %1$s</string>
+    <string name="shop_qr_description">Kode QR untuk pembayaran</string>
+    <string name="shop_open_in_wallet">Buka di dompet</string>
+    <string name="shop_copy">Salin</string>
+    <string name="shop_packages_header">Paket</string>
+    <string name="shop_packages_about">Apa yang dijual node keluar, menurut node itu sendiri, ditanyakan lewat mesh. Dibayar dengan token Cashu dari mint yang diterimanya, atau dengan Lightning atau bitcoin dari dompet Anda: aplikasi ini tidak menyimpan uang. Apa yang dibeli sepenuhnya bergantung pada node keluar untuk memberikannya; tidak ada pengembalian dana.</string>
+    <string name="shop_packages_about_wallet">Apa yang dijual node keluar, menurut node itu sendiri, ditanyakan lewat mesh. Dibayar dengan token Cashu dari mint yang diterimanya (dari dompet aplikasi ini, atau ditempel dari dompet lain), atau dengan Lightning atau bitcoin dari dompet Anda. Apa yang dibeli sepenuhnya bergantung pada node keluar untuk memberikannya; tidak ada pengembalian dana.</string>
+    <string name="shop_your_package_header">Paket Anda</string>
+    <string name="shop_use_on_this_phone">Gunakan di ponsel ini</string>
+    <string name="shop_take_phone_out">Keluarkan ponsel ini</string>
+    <string name="shop_show_key">Tampilkan kuncinya</string>
+
+    <string name="shop_connect_first">Hubungkan ke mesh dulu: node keluar ditanyai lewat mesh.</string>
+    <string name="shop_asking_exit">Menanyai node keluar…</string>
+    <string name="shop_exit_not_asked">Node keluar tidak dapat ditanyai: %1$s</string>
+
+    <string name="shop_exit_says_country">%1$s, menyatakan berada di %2$s</string>
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <string name="shop_price_per_gb">%1$s sat per GB, menurut node itu sendiri.</string>
+    <string name="shop_phone_in_no_package">Ponsel ini tidak termasuk paket mana pun di sini.</string>
+    <string name="shop_phone_in_package">Ponsel ini termasuk paket %1$s: %2$s, sisa %3$s</string>
+    <string name="shop_phone_in_package_until">Ponsel ini termasuk paket %1$s: %2$s, sisa %3$s, hingga %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s. Hanya dibawa lewat IPv6: klien lain memakai alamat dalam ponsel ini</string>
+    <string name="shop_meter">Sejak %1$s, node keluar menghitung %2$s terpakai, dan ponsel ini mengirim dan menerima %3$s melalui node keluar.</string>
+    <string name="shop_meter_shared">Sejak %1$s, node keluar menghitung %2$s terpakai, termasuk oleh anggota lain paket ini, dan ponsel ini mengirim dan menerima %3$s melalui node keluar.</string>
+    <string name="shop_meter_note">Angka node keluar bisa tertinggal beberapa detik; paket jaringan yang hilang di perjalanan, dan apa yang ditolak node keluar setelah paket habis, membuat kedua angka sedikit berbeda.</string>
+    <string name="shop_sells_nothing_now">Saat ini node keluar tidak menjual paket apa pun (mint-nya mungkin sedang tidak tersedia).</string>
+    <string name="shop_sells_nothing">Node keluar tidak menjual paket apa pun.</string>
+    <plurals name="shop_package_offer">
+        <item quantity="other">%1$s — %2$s seharga %3$d sat, %4$d hari</item>
+    </plurals>
+    <string name="shop_pay_wallet">Dompet</string>
+    <string name="shop_pay_token">Token</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">On-chain</string>
+
+    <!-- Paying as you go, through a payment channel. -->
+    <string name="shop_channel_asking">Bayar sesuai pemakaian: menanyai node keluar…</string>
+    <string name="shop_channel_error">Bayar sesuai pemakaian: %1$s</string>
+    <string name="shop_channel_none">Bayar sesuai pemakaian: node keluar ini sedang tidak menerima kanal pembayaran.</string>
+    <string name="shop_channel_offer">Bayar sesuai pemakaian: kunci hingga %1$d sat dari dompet aplikasi ini dalam kanal ke node keluar ini, selama %2$d sampai %3$d jam. Kanal membayar byte saat dipakai, sedikit di muka; apa yang tidak dibayarkannya kembali ke dompet saat kanal ditutup, atau seluruhnya saat kanal kedaluwarsa, apa pun yang dilakukan node keluar.</string>
+    <string name="shop_channel_open_action">Buka kanal</string>
+    <string name="shop_channel_state_open">Kanal di %1$s: terbuka. Kedaluwarsa pada %2$s.</string>
+    <string name="shop_channel_state_locked">Kanal di %1$s: terkunci di mint, dan belum diambil node keluar. Kedaluwarsa pada %2$s.</string>
+    <string name="shop_channel_state_locking">Kanal di %1$s: sedang dikunci di mint. Kedaluwarsa pada %2$s.</string>
+    <string name="shop_channel_paid_bought">Dibayar %1$d dari %2$d sat, yang membeli %3$s.</string>
+    <string name="shop_channel_package_left">Paket %1$s: sisa %2$s (%3$s).</string>
+    <string name="shop_channel_paid">Dibayar %1$d dari %2$d sat.</string>
+    <string name="shop_channel_not_heard">Node keluar tidak menjawab: %1$s</string>
+    <string name="shop_channel_keeping">Membayar sesuai pemakaian: diperiksa setiap setengah menit, selama aplikasi berjalan.</string>
+    <string name="shop_channel_pay_more">Bayar lagi</string>
+    <string name="shop_channel_keep_stop">Hentikan pembayaran otomatis</string>
+    <string name="shop_channel_keep_start">Bayar sesuai pemakaian</string>
+    <string name="shop_channel_go_on">Lanjutkan</string>
+    <string name="shop_close">Tutup</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">Berapa banyak isi dompet yang dikunci di kanal ini, paling banyak %1$d sat. Biaya mint untuk mengunci dan mengakhirinya diambil dari jumlah itu.</string>
+    <string name="shop_open">Buka</string>
+    <string name="shop_cancel">Batal</string>
+    <string name="shop_making_token">Membuat token di dompet aplikasi ini…</string>
+    <string name="shop_channel_locking_offering">Menguncinya di mint, dan menawarkannya ke node keluar…</string>
+    <string name="shop_token_back">%1$s Token sudah kembali ke dompet.</string>
+    <string name="shop_channel_opened">Kanal terbuka: kanal kini dapat membayar byte.</string>
+    <string name="shop_channel_pay_title">Bayar lagi melalui kanal</string>
+    <string name="shop_channel_pay_message">Masih ada %1$d sat yang bisa dibayarkan. Apa yang dibayar membeli byte dengan harga node keluar.</string>
+    <string name="shop_pay">Bayar</string>
+    <string name="shop_channel_paid_more">Dibayar %1$d sat lagi.</string>
+    <string name="shop_channel_close_title">Tutup kanal?</string>
+    <string name="shop_channel_close_message">Node keluar menukarkan di mint apa yang sudah dibayarkan, dan apa yang belum dibayarkan kembali ke dompet. Kanal lain dapat dibuka sesudahnya.</string>
+    <string name="shop_channel_closing">Meminta node keluar menutupnya…</string>
+    <string name="shop_channel_over">Kanal selesai: %1$d sat kembali.</string>
+    <string name="shop_channel_over_bringing">Kanal selesai: %1$d sat kembali. Memasukkannya ke dompet…</string>
+    <string name="shop_channel_aside_title">Sisihkan kanal?</string>
+    <string name="shop_channel_aside_message">Kanal tidak dapat diakhiri: %1$s\n\nSetelah disisihkan, tidak ada lagi yang menanyakannya, dan kanal lain dapat dibuka. Kuncinya dan apa yang dikuncinya tetap tersimpan di ponsel ini, beserta bagian yang belum dibelanjakan; bagian itu tidak dikembalikan dengan sendirinya.</string>
+    <string name="shop_channel_aside_confirm">Sisihkan</string>
+    <string name="shop_channel_aside_done">Kanal disisihkan.</string>
+    <string name="shop_leave_it">Biarkan</string>
+    <string name="shop_channel_home">%1$d sat dari sebuah kanal kembali ke dompet.</string>
+    <string name="shop_channel_home_failed">Yang kembali dari sebuah kanal tidak masuk ke dompet: %1$s</string>
+
+    <!-- Buying a package. -->
+    <string name="shop_add_title">Tambahkan ke paket Anda?</string>
+    <string name="shop_add_message">Byte-nya dapat masuk ke paket yang kuncinya disimpan ponsel ini, atau menjadi paket tersendiri.</string>
+    <string name="shop_add_to_it">Tambahkan</string>
+    <string name="shop_add_new">Paket baru</string>
+    <string name="shop_token_title">Bayar dengan token Cashu</string>
+    <string name="shop_token_message">Tempelkan token dari dompet Anda, dari mint yang diterima node keluar, senilai harga paket. Token yang sama lagi berarti pembelian yang sama.</string>
+    <string name="shop_paying_token">Membayar dengan token…</string>
+    <string name="shop_paid">Dibayar: %1$d sat sampai.</string>
+    <string name="shop_paid_fee">Dibayar: %1$d sat sampai setelah biaya mint sebesar %2$d sat.</string>
+    <string name="shop_paid_again">Dibayar: %1$d sat sampai (token ini sudah membelinya sebelumnya).</string>
+    <string name="shop_paid_fee_again">Dibayar: %1$d sat sampai setelah biaya mint sebesar %2$d sat (token ini sudah membelinya sebelumnya).</string>
+    <string name="shop_wallet_paid">Dibayar dari dompet aplikasi ini: %1$d sat sampai.</string>
+    <string name="shop_wallet_paid_fee">Dibayar dari dompet aplikasi ini: %1$d sat sampai setelah biaya mint sebesar %2$d sat.</string>
+    <string name="shop_wallet_paid_again">Dibayar dari dompet aplikasi ini: %1$d sat sampai (token ini sudah membelinya sebelumnya).</string>
+    <string name="shop_wallet_paid_fee_again">Dibayar dari dompet aplikasi ini: %1$d sat sampai setelah biaya mint sebesar %2$d sat (token ini sudah membelinya sebelumnya).</string>
+    <string name="shop_added_to_package">Ditambahkan ke paket %1$s.</string>
+    <string name="shop_new_package">Paket %1$s.</string>
+    <string name="shop_key_not_kept">KUNCINYA TIDAK DISIMPAN (%1$s): %2$s — catat kunci ini.</string>
+    <string name="shop_key_kept">Kuncinya disimpan di ponsel ini.</string>
+    <string name="shop_key_not_had">Kuncinya tidak didapat (%1$s).</string>
+    <string name="shop_key_none_kept">Tidak ada kunci paket ini yang disimpan di ponsel ini.</string>
+
+    <!-- This app's own wallet. -->
+    <string name="shop_wallet_loading">Dompet aplikasi ini…</string>
+    <string name="shop_wallet_open">Buka dompet</string>
+    <string name="shop_wallet_none">Dompet aplikasi ini: belum ada. Jika dibuat di layar dompet, dompet itu membayar di sini dengan token dari mint yang diterima node keluar ini.</string>
+    <string name="shop_wallet_unreadable">Dompet aplikasi ini tidak dapat dibaca: %1$s</string>
+    <string name="shop_wallet_holds">Dompet aplikasi ini berisi %1$d sat, %2$d di antaranya di mint yang diterima node keluar ini.</string>
+    <string name="shop_wallet_token_unknown">Token senilai %1$d sat untuk paket %2$s belum diketahui sampai. Token yang sama lagi berarti pembelian yang sama; atau tarik kembali di layar dompet.</string>
+    <string name="shop_wallet_send_again">Kirim lagi</string>
+    <string name="shop_wallet_pay_title">Bayar dari dompet aplikasi ini?</string>
+    <string name="shop_wallet_pay_message">%1$d sat untuk %2$s, sebagai token dari mint yang diterima node keluar ini, ditambah biaya mint untuk menukarkannya. Tidak ada pengembalian dana.</string>
+    <string name="shop_sending_again">Mengirim token lagi…</string>
+    <string name="shop_resend_add_message">Jika token tidak sampai pada kali pertama, byte-nya dapat masuk ke paket yang kuncinya disimpan ponsel ini, atau menjadi paket tersendiri. Jika sudah sampai, token itu membeli apa yang dibelinya waktu itu.</string>
+    <string name="shop_paying_wallet_token">Membayar dengan token dompet…</string>
+    <string name="shop_token_kept">%1$s Token disimpan di dompet: kirim lagi dari sini.</string>
+    <string name="shop_refused_not_taken_back">Ditolak: %1$s. Token tidak ditarik kembali (%2$s): lihat layar dompet.</string>
+    <string name="shop_refused_taken_back">Ditolak: %1$s. Token ditarik kembali ke dompet: %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address. -->
+    <string name="shop_asking_invoice">Meminta invoice…</string>
+    <string name="shop_asking_address">Meminta alamat…</string>
+    <plurals name="shop_order_title">
+        <item quantity="other">%1$s: %2$s, %3$d hari, seharga %4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">Kirim %1$d sat ke alamat ini. Apa yang terkonfirmasi membeli dengan tarif itu, berapa pun bagian yang sampai.</string>
+    <string name="shop_order_onchain_by">Kirim %1$d sat ke alamat ini. Apa yang terkonfirmasi membeli dengan tarif itu, berapa pun bagian yang sampai paling lambat %2$s.</string>
+    <string name="shop_order_invoice">Bayar invoice sebesar %1$d sat ini dari dompet Lightning.</string>
+    <string name="shop_order_invoice_by">Bayar invoice sebesar %1$d sat ini dari dompet Lightning, paling lambat %2$s.</string>
+    <string name="shop_order_late">Menurut jam ponsel ini, pesanan sudah berakhir: salah satu dari kedua jam itu salah.</string>
+    <string name="shop_order_waiting">Menunggu pembayaran…</string>
+    <string name="shop_order_checking">Pesanan tidak dapat dibayar lagi. Apa yang dibayar tepat waktu masih dicari…</string>
+    <string name="shop_order_expired">Pesanan berakhir, dan tidak ada yang dibayar untuknya.</string>
+    <string name="shop_no_wallet_app">Tidak ada dompet di ponsel ini yang dapat membukanya: salin saja</string>
+    <string name="shop_clip_address">alamat</string>
+    <string name="shop_clip_invoice">invoice</string>
+    <string name="shop_copied">Disalin</string>
+
+    <string name="shop_package_status">Paket %1$s: %2$s, sisa %3$s. Siapa pun yang memegang kuncinya dapat melihat siapa yang ada di dalamnya, mengeluarkan anggota, dan menambah isinya.</string>
+    <string name="shop_package_status_until">Paket %1$s: %2$s, sisa %3$s, hingga %4$s. Siapa pun yang memegang kuncinya dapat melihat siapa yang ada di dalamnya, mengeluarkan anggota, dan menambah isinya.</string>
+    <string name="shop_package_empty">Tidak ada anggota di dalamnya.</string>
+    <string name="shop_remove">Keluarkan</string>
+    <string name="shop_key_title">Paket %1$s</string>
+    <string name="shop_key_message">Kuncinya:\n\n%1$s\n\nSiapa pun yang memegangnya dapat melihat siapa yang ada di paket ini, mengeluarkan anggota, dan menambah isinya. Berikan kepada perangkat Anda yang lain agar perangkat itu juga masuk ke paket ini.</string>
+    <string name="shop_clip_package_key">kunci paket</string>
+    <string name="shop_key_copied">Kunci disalin</string>
+</resources>
