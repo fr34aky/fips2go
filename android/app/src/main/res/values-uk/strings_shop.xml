@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="shop_back">Назад</string>
+    <string name="shop_title">Купити доступ</string>
+    <string name="shop_title_buy_at">Купити: %1$s</string>
+    <string name="shop_qr_description">QR-код того, що треба оплатити</string>
+    <string name="shop_open_in_wallet">Відкрити в гаманці</string>
+    <string name="shop_copy">Копіювати</string>
+    <string name="shop_packages_header">Пакети</string>
+    <string name="shop_packages_about">Те, що продає вихідний вузол, — за його власними словами, отриманими через меш-мережу. Оплата — токеном Cashu монетного двору, який вузол приймає, або через Lightning чи біткоїнами з вашого гаманця: цей застосунок не зберігає грошей. Чи надасть вихідний вузол куплене — залежить від нього; повернення коштів немає.</string>
+    <string name="shop_packages_about_wallet">Те, що продає вихідний вузол, — за його власними словами, отриманими через меш-мережу. Оплата — токеном Cashu монетного двору, який вузол приймає (з гаманця цього застосунку або вставленим з іншого), або через Lightning чи біткоїнами з вашого гаманця. Чи надасть вихідний вузол куплене — залежить від нього; повернення коштів немає.</string>
+    <string name="shop_your_package_header">Ваш пакет</string>
+    <string name="shop_use_on_this_phone">Використовувати на цьому телефоні</string>
+    <string name="shop_take_phone_out">Вилучити цей телефон</string>
+    <string name="shop_show_key">Показати ключ</string>
+
+    <string name="shop_connect_first">Спершу під’єднайтеся до меш-мережі: запит до вихідного вузла йде через неї.</string>
+    <string name="shop_asking_exit">Запит до вихідного вузла…</string>
+    <string name="shop_exit_not_asked">Не вдалося зробити запит до вихідного вузла: %1$s</string>
+
+    <string name="shop_exit_says_country">%1$s, заявлена країна: %2$s</string>
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <string name="shop_price_per_gb">%1$s sat за ГБ, за його словами.</string>
+    <string name="shop_phone_in_no_package">Тут цей телефон не входить до жодного пакета.</string>
+    <string name="shop_phone_in_package">Цей телефон у пакеті %1$s: %2$s, залишилося %3$s</string>
+    <string name="shop_phone_in_package_until">Цей телефон у пакеті %1$s: %2$s, залишилося %3$s, до %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s. Трафік передається лише через IPv6: внутрішню адресу цього телефона має інший клієнт</string>
+    <string name="shop_meter">З %1$s вихідний вузол нарахував %2$s використаних даних пакета, а цей телефон надіслав і отримав через вихідний вузол %3$s.</string>
+    <string name="shop_meter_shared">З %1$s вихідний вузол нарахував %2$s використаних даних пакета, включно з іншими учасниками пакета, а цей телефон надіслав і отримав через вихідний вузол %3$s.</string>
+    <string name="shop_meter_note">Дані вихідного вузла можуть відставати на кілька секунд; пакети, втрачені дорогою, і те, що вихідний вузол відкидає після вичерпання пакета, дають невелику різницю між цими двома числами.</string>
+    <string name="shop_sells_nothing_now">Зараз він не продає жодного пакета (можливо, його монетний двір недоступний).</string>
+    <string name="shop_sells_nothing">Він не продає жодного пакета.</string>
+    <plurals name="shop_package_offer">
+        <item quantity="one">%1$s — %2$s за %3$d sat, %4$d день</item>
+        <item quantity="few">%1$s — %2$s за %3$d sat, %4$d дні</item>
+        <item quantity="many">%1$s — %2$s за %3$d sat, %4$d днів</item>
+        <item quantity="other">%1$s — %2$s за %3$d sat, %4$d днів</item>
+    </plurals>
+    <string name="shop_pay_wallet">Гаманець</string>
+    <string name="shop_pay_token">Токен</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">Ончейн</string>
+
+    <!-- Paying as you go, through a payment channel. -->
+    <string name="shop_channel_asking">Оплата в міру використання: запит до вихідного вузла…</string>
+    <string name="shop_channel_error">Оплата в міру використання: %1$s</string>
+    <string name="shop_channel_none">Оплата в міру використання: зараз цей вихідний вузол не приймає платіжних каналів.</string>
+    <string name="shop_channel_offer">Оплата в міру використання: заблокуйте до %1$d sat з гаманця цього застосунку в каналі до цього вихідного вузла на строк від %2$d до %3$d год. Канал платить за байти в міру їх використання, трохи наперед; несплачене повертається в гаманець, коли канал закривають, або повністю — коли спливає його строк, хоч би що робив вихідний вузол.</string>
+    <string name="shop_channel_open_action">Відкрити канал</string>
+    <string name="shop_channel_state_open">Канал на %1$s: відкритий. Діє до %2$s.</string>
+    <string name="shop_channel_state_locked">Канал на %1$s: заблоковано на монетному дворі, але вихідний вузол його ще не прийняв. Діє до %2$s.</string>
+    <string name="shop_channel_state_locking">Канал на %1$s: блокується на монетному дворі. Діє до %2$s.</string>
+    <string name="shop_channel_paid_bought">Сплачено %1$d з %2$d sat, на них куплено %3$s.</string>
+    <string name="shop_channel_package_left">Пакет %1$s: залишилося %2$s (%3$s).</string>
+    <string name="shop_channel_paid">Сплачено %1$d з %2$d sat.</string>
+    <string name="shop_channel_not_heard">Вихідний вузол не відповів: %1$s</string>
+    <string name="shop_channel_keeping">Оплата в міру використання: перевірка кожні пів хвилини, поки працює застосунок.</string>
+    <string name="shop_channel_pay_more">Доплатити</string>
+    <string name="shop_channel_keep_stop">Припинити оплату в міру використання</string>
+    <string name="shop_channel_keep_start">Платити в міру використання</string>
+    <string name="shop_channel_go_on">Продовжити</string>
+    <string name="shop_close">Закрити</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">Скільки грошей гаманця заблокувати в каналі, щонайбільше %1$d sat. Комісії монетного двору за блокування й закриття вираховуються з цієї суми.</string>
+    <string name="shop_open">Відкрити</string>
+    <string name="shop_cancel">Скасувати</string>
+    <string name="shop_making_token">Створення токена в гаманці цього застосунку…</string>
+    <string name="shop_channel_locking_offering">Блокування на монетному дворі та пропозиція вихідному вузлу…</string>
+    <string name="shop_token_back">%1$s Токен повернуто в гаманець.</string>
+    <string name="shop_channel_opened">Канал відкрито: тепер він може платити за байти.</string>
+    <string name="shop_channel_pay_title">Доплатити через канал</string>
+    <string name="shop_channel_pay_message">У каналі залишилося %1$d sat для оплати. Сплачене купує байти за ціною вихідного вузла.</string>
+    <string name="shop_pay">Сплатити</string>
+    <string name="shop_channel_paid_more">Доплачено %1$d sat.</string>
+    <string name="shop_channel_close_title">Закрити канал?</string>
+    <string name="shop_channel_close_message">Вихідний вузол забирає на монетному дворі те, що було сплачено, а несплачене повертається в гаманець. Після цього можна відкрити інший канал.</string>
+    <string name="shop_channel_closing">Запит до вихідного вузла на закриття каналу…</string>
+    <string name="shop_channel_over">Канал закрито: повернулося %1$d sat.</string>
+    <string name="shop_channel_over_bringing">Канал закрито: повернулося %1$d sat. Зарахування в гаманець…</string>
+    <string name="shop_channel_aside_title">Відкласти канал?</string>
+    <string name="shop_channel_aside_message">Його не вдалося закрити: %1$s\n\nПісля відкладення про нього ніщо більше не запитуватиме, і можна буде відкрити інший. Його ключ і те, що в ньому заблоковано, залишаються збереженими на цьому телефоні разом із невитраченим залишком; само в гаманець це не повертається.</string>
+    <string name="shop_channel_aside_confirm">Відкласти</string>
+    <string name="shop_channel_aside_done">Канал відкладено.</string>
+    <string name="shop_leave_it">Залишити як є</string>
+    <string name="shop_channel_home">%1$d sat з каналу повернулося в гаманець.</string>
+    <string name="shop_channel_home_failed">Те, що повернулося з каналу, не потрапило в гаманець: %1$s</string>
+
+    <!-- Buying a package. -->
+    <string name="shop_add_title">Додати до вашого пакета?</string>
+    <string name="shop_add_message">Його байти можна додати до пакета, ключ якого зберігає цей телефон, або створити з них окремий пакет.</string>
+    <string name="shop_add_to_it">Додати до нього</string>
+    <string name="shop_add_new">Новий пакет</string>
+    <string name="shop_token_title">Оплатити токеном Cashu</string>
+    <string name="shop_token_message">Вставте токен зі свого гаманця — монетного двору, який приймає вихідний вузол, на суму ціни пакета. Той самий токен ще раз — це та сама покупка.</string>
+    <string name="shop_paying_token">Оплата токеном…</string>
+    <string name="shop_paid">Сплачено: надійшло %1$d sat.</string>
+    <string name="shop_paid_fee">Сплачено: надійшло %1$d sat після комісії монетного двору %2$d sat.</string>
+    <string name="shop_paid_again">Сплачено: надійшло %1$d sat (цей токен уже купив це раніше).</string>
+    <string name="shop_paid_fee_again">Сплачено: надійшло %1$d sat після комісії монетного двору %2$d sat (цей токен уже купив це раніше).</string>
+    <string name="shop_wallet_paid">Сплачено з гаманця цього застосунку: надійшло %1$d sat.</string>
+    <string name="shop_wallet_paid_fee">Сплачено з гаманця цього застосунку: надійшло %1$d sat після комісії монетного двору %2$d sat.</string>
+    <string name="shop_wallet_paid_again">Сплачено з гаманця цього застосунку: надійшло %1$d sat (цей токен уже купив це раніше).</string>
+    <string name="shop_wallet_paid_fee_again">Сплачено з гаманця цього застосунку: надійшло %1$d sat після комісії монетного двору %2$d sat (цей токен уже купив це раніше).</string>
+    <string name="shop_added_to_package">Додано до пакета %1$s.</string>
+    <string name="shop_new_package">Пакет %1$s.</string>
+    <string name="shop_key_not_kept">ЙОГО КЛЮЧ НЕ ЗБЕРЕЖЕНО (%1$s): %2$s — запишіть його.</string>
+    <string name="shop_key_kept">Його ключ зберігається на цьому телефоні.</string>
+    <string name="shop_key_not_had">Ключ не отримано (%1$s).</string>
+    <string name="shop_key_none_kept">Жодного ключа до нього на цьому телефоні не збережено.</string>
+
+    <!-- This app's own wallet. -->
+    <string name="shop_wallet_loading">Гаманець цього застосунку…</string>
+    <string name="shop_wallet_open">Відкрити гаманець</string>
+    <string name="shop_wallet_none">Гаманця цього застосунку ще немає. Створіть його на екрані гаманця — і він платитиме тут токеном монетного двору, який приймає цей вихідний вузол.</string>
+    <string name="shop_wallet_unreadable">Не вдалося прочитати гаманець цього застосунку: %1$s</string>
+    <string name="shop_wallet_holds">У гаманці цього застосунку %1$d sat, з них %2$d — на монетних дворах, які приймає цей вихідний вузол.</string>
+    <string name="shop_wallet_token_unknown">Невідомо, чи дійшов токен на %1$d sat для пакета %2$s. Той самий токен ще раз — це та сама покупка; або заберіть його назад на екрані гаманця.</string>
+    <string name="shop_wallet_send_again">Надіслати знову</string>
+    <string name="shop_wallet_pay_title">Оплатити з гаманця цього застосунку?</string>
+    <string name="shop_wallet_pay_message">%1$d sat за %2$s токеном монетного двору, який приймає цей вихідний вузол, плюс комісія монетного двору за його погашення. Повернення коштів немає.</string>
+    <string name="shop_sending_again">Повторне надсилання токена…</string>
+    <string name="shop_resend_add_message">Якщо токен не дійшов першого разу, його байти можна додати до пакета, ключ якого зберігає цей телефон, або створити з них окремий пакет. Якщо дійшов — він купив те, що купив тоді.</string>
+    <string name="shop_paying_wallet_token">Оплата токеном гаманця…</string>
+    <string name="shop_token_kept">%1$s Токен зберігається в гаманці: надішліть його знову звідси.</string>
+    <string name="shop_refused_not_taken_back">Відмовлено: %1$s. Токен не вдалося забрати назад (%2$s): перегляньте екран гаманця.</string>
+    <string name="shop_refused_taken_back">Відмовлено: %1$s. Токен забрано назад у гаманець: %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address. -->
+    <string name="shop_asking_invoice">Запит рахунку…</string>
+    <string name="shop_asking_address">Запит адреси…</string>
+    <plurals name="shop_order_title">
+        <item quantity="one">%1$s: %2$s, %3$d день, за %4$d sat</item>
+        <item quantity="few">%1$s: %2$s, %3$d дні, за %4$d sat</item>
+        <item quantity="many">%1$s: %2$s, %3$d днів, за %4$d sat</item>
+        <item quantity="other">%1$s: %2$s, %3$d днів, за %4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">Надішліть %1$d sat на цю адресу. Підтверджена сума купує за цим курсом, хоч би яка її частина надійшла.</string>
+    <string name="shop_order_onchain_by">Надішліть %1$d sat на цю адресу до %2$s. Підтверджена сума купує за цим курсом, хоч би яка її частина надійшла.</string>
+    <string name="shop_order_invoice">Оплатіть цей рахунок на %1$d sat з гаманця Lightning.</string>
+    <string name="shop_order_invoice_by">Оплатіть цей рахунок на %1$d sat з гаманця Lightning до %2$s.</string>
+    <string name="shop_order_late">За годинником цього телефона термін уже минув: один із двох годинників показує неправильний час.</string>
+    <string name="shop_order_waiting">Очікування оплати…</string>
+    <string name="shop_order_checking">Оплатити вже не можна. Те, що сплачено вчасно, ще шукається…</string>
+    <string name="shop_order_expired">Термін замовлення минув, і за нього нічого не сплачено.</string>
+    <string name="shop_no_wallet_app">Жоден гаманець на цьому телефоні не може його відкрити: скопіюйте його натомість</string>
+    <string name="shop_clip_address">адреса</string>
+    <string name="shop_clip_invoice">рахунок</string>
+    <string name="shop_copied">Скопійовано</string>
+
+    <string name="shop_package_status">Пакет %1$s: %2$s, залишилося %3$s. Той, хто має його ключ, бачить, хто в пакеті, вилучає учасників і поповнює пакет.</string>
+    <string name="shop_package_status_until">Пакет %1$s: %2$s, залишилося %3$s, до %4$s. Той, хто має його ключ, бачить, хто в пакеті, вилучає учасників і поповнює пакет.</string>
+    <string name="shop_package_empty">У ньому нікого немає.</string>
+    <string name="shop_remove">Вилучити</string>
+    <string name="shop_key_title">Пакет %1$s</string>
+    <string name="shop_key_message">Його ключ:\n\n%1$s\n\nТой, хто його має, бачить, хто в пакеті, вилучає з нього учасників і поповнює його. Передайте ключ іншому своєму пристрою, щоб і його додати до пакета.</string>
+    <string name="shop_clip_package_key">ключ пакета</string>
+    <string name="shop_key_copied">Ключ скопійовано</string>
+</resources>

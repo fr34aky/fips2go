@@ -64,7 +64,7 @@
     <!-- FIPS Hotspot is the name of a feature. %1$s: the phone's address on it and the network's name, e.g. "10.42.0.7 on !FIPS" -->
     <string name="diag_hotspot_connected">FIPS Hotspot: connected (%1$s)</string>
     <!-- "!FIPS" is the Wi-Fi network's name: keep it. -->
-    <string name="diag_hotspot_waiting">FIPS Hotspot: waiting for \"!FIPS\" to come in range</string>
+    <string name="diag_hotspot_waiting">FIPS Hotspot: waiting for \"!\u2060FIPS\" to come in range</string>
     <!-- "LAN discovery (mDNS)" is the name of a switch in Settings: use the same words as there. -->
     <string name="diag_lan_off">LAN discovery is off — enable \"LAN discovery (mDNS)\" in Settings and reconnect.</string>
     <string name="diag_lan_nothing_yet">Nothing discovered yet — fips peers on this Wi-Fi appear here (can take a minute or two).</string>

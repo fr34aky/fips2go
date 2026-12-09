@@ -9,10 +9,12 @@ exactly those languages and English. CI runs it on every pull request: a
 placeholder a translation lost or added crashes the screen that formats it.
 
 Errors (exit 1): a missing, extra or misplaced string; a string or plural
-item whose placeholders differ from the English; missing or extra plural
-quantities for the language; unescaped ' or "; a leading @ or ?; a
-translation of ui_sentence_space other than the language needs; an empty
-translation. Warnings: a different number of \\n; text left in English.
+item whose placeholders differ from the English (an item of a quantity only
+one number takes, as Arabic's two, may write its count as a word: the
+plural's only number, or the one COUNT_ARG names); missing
+or extra plural quantities for the language; unescaped ' or "; a leading @
+or ?; a translation of ui_sentence_space other than the language needs; an
+empty translation. Warnings: a different number of \\n; text left in English.
 """
 import re
 import sys
@@ -34,8 +36,32 @@ QUANTITIES = {
     "tr": {"one", "other"},
     "id": {"other"},
 }
+# Quantities that only one number takes (Arabic zero, one and two; German
+# one): the number may be written as a word there ("رابطان", two links), so
+# the count's own %d may go. Every other placeholder stays.
+SINGLE = {
+    "ar": {"zero", "one", "two"},
+    "de": {"one"},
+    "es": {"one"},
+    "tr": {"one"},
+}
+# Plurals with more than one number: which of them the code passes to
+# getQuantityString as the quantity, the only one an item may write as a
+# word. Without an entry here no number of such a plural may go.
+COUNT_ARG = {
+    "update_error_wrong_size": "%2$d",  # Updater.kt: quantity(apk.length())
+    "exits_found_here": "%1$d",  # ExitsActivity.kt: n
+    "exits_found_relays_here": "%1$d",
+    "exits_found_in_here": "%1$d",
+    "exits_found_in_relays_here": "%1$d",
+    "exits_packages_from": "%3$d",  # ExitsActivity.kt: days
+    "shop_package_offer": "%4$d",  # ShopActivity.kt: days
+    "shop_order_title": "%3$d",  # ShopActivity.kt: days
+}
 # Scripts without spaces between words join sentences with nothing.
 NO_SPACE = {"zh", "ja"}
+# Android's resource folders keep Java's old codes: Indonesian is values-in.
+LEGACY = {"id": "in", "he": "iw", "yi": "ji"}
 
 # Java's format conversions; no space flag, so "50% off" holds none.
 PH = re.compile(r"%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([sSdfxXoceEgGbBhHn%])")
@@ -96,8 +122,23 @@ def raw_problems(text):
     return probs
 
 
+def count_arg(name, src):
+    """The placeholder that holds a plural's count: its only number, or COUNT_ARG's."""
+    numbers = [p for p in placeholders(src) if p.endswith("d")]
+    return numbers[0] if len(numbers) == 1 else COUNT_ARG.get(name)
+
+
+def count_as_word(lang, quantity, name, src, dst):
+    """An item of a one-number quantity that writes its count as a word."""
+    if quantity not in SINGLE.get(lang, ()):
+        return False
+    gone = placeholders(src) - placeholders(dst)
+    return not placeholders(dst) - placeholders(src) and list(gone.elements()) == [count_arg(name, src)]
+
+
 def check(res, qual):
     lang = qual.split("+")[1] if qual.startswith("b+") else qual.split("-")[0]
+    lang = {v: k for k, v in LEGACY.items()}.get(lang, lang)
     en = load(res / "values")
     tr_dir = res / f"values-{qual}"
     if not tr_dir.is_dir():
@@ -134,7 +175,7 @@ def check(res, qual):
             where = f"{f}: {name}{'[' + q + ']' if q else ''}"
             if not dst.strip() and src.strip() and name != "ui_sentence_space":
                 errors.append(f"{where}: empty")
-            if placeholders(src) != placeholders(dst):
+            if placeholders(src) != placeholders(dst) and not count_as_word(lang, q, name, src, dst):
                 errors.append(
                     f"{where}: placeholders {dict(placeholders(dst))}, English has {dict(placeholders(src))}"
                 )
@@ -171,11 +212,12 @@ def check(res, qual):
 def qualifier(tag):
     """The values-<qualifier> folder of a locales_config tag."""
     parts = tag.split("-")
+    parts[0] = LEGACY.get(parts[0], parts[0])
     if len(parts) > 1 and len(parts[1]) == 4:  # a script: zh-Hans
         return "b+" + "+".join(parts)
     if len(parts) == 2:  # a region: pt-BR
         return f"{parts[0]}-r{parts[1]}"
-    return tag
+    return "-".join(parts)
 
 
 def main():
@@ -196,6 +238,11 @@ def main():
             errors += 1
         if "en" not in listed:
             print(f"error: {config.name} does not list en")
+            errors += 1
+    en = load(res / "values")
+    for name, arg in COUNT_ARG.items():
+        if name not in en or en[name][1] != "plurals" or arg not in placeholders(en[name][2]["other"]):
+            print(f"error: COUNT_ARG: {name} is no plural of the English with {arg}")
             errors += 1
     for q in quals:
         errors += check(res, q)

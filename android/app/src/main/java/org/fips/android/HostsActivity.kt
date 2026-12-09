@@ -144,11 +144,15 @@ class HostsActivity : AppCompatActivity() {
             return
         }
         text.visibility = View.VISIBLE
-        // "just now" / "5 minutes ago" / "in 59 minutes", mid-sentence.
-        fun ago(t: Long): String {
-            val now = System.currentTimeMillis()
-            if (kotlin.math.abs(now - t) < DateUtils.MINUTE_IN_MILLIS) return getString(R.string.sync_just_now)
-            return DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS)
+        val now = System.currentTimeMillis()
+        // "just now" / "5 minutes ago", or ahead "in a moment" / "in 59 minutes", mid-sentence.
+        // A time on the wrong side of now (the clock was set back) counts as now.
+        fun ago(t: Long, ahead: Boolean = false): String {
+            val at = if (ahead) maxOf(t, now) else minOf(t, now)
+            if (kotlin.math.abs(at - now) < DateUtils.MINUTE_IN_MILLIS) {
+                return getString(if (ahead) R.string.sync_in_a_moment else R.string.sync_just_now)
+            }
+            return DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS)
                 .toString().replaceFirstChar { it.lowercase() }
         }
         text.text = buildString {
@@ -173,9 +177,9 @@ class HostsActivity : AppCompatActivity() {
                 append("\n")
                 append(getString(R.string.sync_status_chain, chainText(st.chain, st.chainConfirmed)))
             }
-            if (!st.running && st.nextAttempt > System.currentTimeMillis() && FipsVpnService.tunnelActive) {
+            if (!st.running && st.nextAttempt > now && FipsVpnService.tunnelActive) {
                 append("\n")
-                append(getString(R.string.sync_status_next, ago(st.nextAttempt)))
+                append(getString(R.string.sync_status_next, ago(st.nextAttempt, ahead = true)))
             }
         }
     }

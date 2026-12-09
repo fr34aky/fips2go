@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Nama mesh</string>
+    <string name="hosts_back">Kembali</string>
+    <string name="hosts_intro">Beri nama sebuah node, dan aplikasi mesh Anda dapat memakai home.fips alih-alih alamat npub1….fips miliknya. Nama hanya tersimpan di perangkat ini — ini buku alamat Anda, bukan sesuatu yang dilihat node lain. Nama juga dapat diambil dari node yang Anda jalankan dengan fips-ui (di bawah).</string>
+    <string name="hosts_name_hint">Nama</string>
+    <string name="hosts_add">Tambah</string>
+    <string name="hosts_your_names">Nama Anda</string>
+    <string name="hosts_empty">Belum ada nama.</string>
+    <string name="hosts_synced_header">Nama tersinkron</string>
+
+    <string name="hosts_error_npub">Bukan npub — seharusnya npub1…</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="other">Paling banyak %1$d nama</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips sekarang mengarah ke %2$s</string>
+    <string name="hosts_error_save">Tidak dapat menyimpan: %1$s</string>
+    <string name="hosts_error_replace">tidak dapat mengganti %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · digantikan oleh sinkronisasi</string>
+    <string name="hosts_copy_name">Salin %1$s</string>
+    <string name="hosts_remove_name">Hapus %1$s</string>
+    <string name="hosts_clip_label">nama fips</string>
+    <string name="hosts_copied">%1$s disalin</string>
+    <string name="hosts_show_all">Tampilkan semua %1$d</string>
+
+    <string name="hosts_name_error_empty">Masukkan nama</string>
+    <string name="hosts_name_error_too_long">Paling banyak 63 karakter</string>
+    <string name="hosts_name_error_npub">Nama tidak boleh diawali npub1</string>
+    <string name="hosts_name_error_hyphen">Tidak boleh diawali atau diakhiri tanda hubung</string>
+    <string name="hosts_name_error_chars">Hanya huruf Latin (a–z), angka, dan tanda hubung — tanpa titik atau spasi</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Sinkronkan dari node lain</string>
+    <string name="sync_enabled">Sinkronkan nama dari node fips-ui</string>
+    <string name="sync_intro">Opsional. Memerlukan node yang Anda jalankan dengan fips-ui: di node itu, aktifkan Access → Web UI over the mesh dan tambahkan npub perangkat ini sebagai viewer. Nama-nama dari node itu lalu diambil lewat mesh setiap jam (dan saat Sinkronkan sekarang) selama fips2go terhubung. Nama Anda sendiri tetap ada; jika namanya sama, nama tersinkron yang dipakai, bukan nama Anda.</string>
+    <string name="sync_from_hint">Sinkronkan dari (npub1… atau salah satu nama Anda)</string>
+    <string name="sync_port_hint">Port UI</string>
+    <string name="sync_interval_hint">Setiap (menit)</string>
+    <string name="sync_now">Sinkronkan sekarang</string>
+    <string name="sync_save">Simpan</string>
+
+    <string name="sync_connect_first">Hubungkan dulu — nama disinkronkan selama fips2go terhubung</string>
+    <string name="sync_from_error_missing">Masukkan npub node itu, atau nama dari daftar Anda</string>
+    <string name="sync_from_error_self">Itu perangkat ini</string>
+    <string name="sync_saved_syncing">Tersimpan — menyinkronkan</string>
+    <string name="sync_saved_when_connected">Tersimpan — disinkronkan setelah fips2go terhubung</string>
+    <string name="sync_off_removed">Sinkronisasi nonaktif — nama tersinkron dihapus</string>
+    <string name="sync_off">Sinkronisasi nonaktif</string>
+
+    <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
+    <string name="sync_just_now">baru saja</string>
+    <string name="sync_in_a_moment">sebentar lagi</string>
+    <string name="sync_status_running">Menyinkronkan…</string>
+    <string name="sync_status_last">Terakhir disinkronkan %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Terakhir disinkronkan %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="other">%1$d nama</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="other">%1$d tidak valid dilewati</item>
+    </plurals>
+    <string name="sync_status_never">Belum pernah disinkronkan.</string>
+    <string name="sync_status_chain">Nama berasal dari: %1$s</string>
+    <string name="sync_status_next">Sinkronisasi berikutnya %1$s.</string>
+    <string name="sync_chain_master">%1$s (node induk)</string>
+    <string name="sync_chain_this_device">perangkat ini</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync). -->
+    <string name="sync_error_unreachable">%1$s. Di node itu, apakah “Web UI over the mesh” milik fips-ui aktif di port %2$s, dengan npub perangkat ini sebagai viewer? Dicoba lagi sekali sehari, atau gunakan Sinkronkan sekarang</string>
+    <string name="sync_error_refused">Node hulu menolak perangkat ini: di node itu, tambahkan %1$s sebagai viewer di Access → Web UI over the mesh, lalu gunakan Sinkronkan sekarang</string>
+    <string name="sync_error_refused_reason">Node hulu menolak perangkat ini (%1$s): di node itu, tambahkan %2$s sebagai viewer di Access → Web UI over the mesh, lalu gunakan Sinkronkan sekarang</string>
+    <string name="sync_error_refused_no_npub">Node hulu menolak perangkat ini: di node itu, tambahkan npub perangkat ini sebagai viewer di Access → Web UI over the mesh, lalu gunakan Sinkronkan sekarang</string>
+    <string name="sync_error_refused_reason_no_npub">Node hulu menolak perangkat ini (%1$s): di node itu, tambahkan npub perangkat ini sebagai viewer di Access → Web UI over the mesh, lalu gunakan Sinkronkan sekarang</string>
+    <string name="sync_error_answered">Node hulu menjawab %1$s</string>
+    <string name="sync_error_answered_reason">Node hulu menjawab %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">Node hulu tidak dapat membaca file hosts-nya (%1$s); nama dari sinkronisasi terakhir tetap dipakai</string>
+    <string name="sync_error_loop">Sinkronisasi berputar: node hulu menyinkronkan namanya dari perangkat ini; nama saat ini tetap dipakai</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="other">Rantai node hulu lebih panjang dari %1$d node; nama saat ini tetap dipakai</item>
+    </plurals>
+    <string name="sync_error_remove">Tidak dapat menghapus nama tersinkron: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Aplikasi mesh</string>
+    <string name="apps_back">Kembali</string>
+    <string name="apps_intro">Aplikasi yang dipilih menjangkau mesh dan tetap memakai internet normalnya. Aplikasi lain tidak tersentuh.</string>
+    <string name="apps_search_hint">Cari aplikasi</string>
+    <string name="apps_reconnect_hint">Terhubung — perubahan Anda berlaku saat Anda meninggalkan layar ini. Mesh tetap aktif; aplikasi yang Anda tambahkan atau hapus terhubung ulang.</string>
+    <string name="apps_no_match">Tidak ada aplikasi yang cocok dengan pencarian itu.</string>
+    <string name="apps_none_selected">Tidak ada yang dipilih</string>
+    <plurals name="apps_selected">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+</resources>

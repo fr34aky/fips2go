@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="shop_back">Retour</string>
+    <string name="shop_title">Acheter un accès</string>
+    <string name="shop_title_buy_at">Acheter chez %1$s</string>
+    <string name="shop_qr_description">Code QR de ce qui est à payer</string>
+    <string name="shop_open_in_wallet">Ouvrir dans un portefeuille</string>
+    <string name="shop_copy">Copier</string>
+    <string name="shop_packages_header">Forfaits</string>
+    <string name="shop_packages_about">Ce que la sortie vend, selon ses propres dires, demandé via le maillage. Payable avec un jeton Cashu d’un mint qu’elle accepte, ou en Lightning ou en bitcoin depuis l’un de vos portefeuilles : cette appli ne détient aucun argent. C’est à la sortie de fournir ce qui est acheté ; il n’y a pas de remboursement.</string>
+    <string name="shop_packages_about_wallet">Ce que la sortie vend, selon ses propres dires, demandé via le maillage. Payable avec un jeton Cashu d’un mint qu’elle accepte (depuis le portefeuille de cette appli, ou collé depuis un autre), ou en Lightning ou en bitcoin depuis l’un de vos portefeuilles. C’est à la sortie de fournir ce qui est acheté ; il n’y a pas de remboursement.</string>
+    <string name="shop_your_package_header">Votre forfait</string>
+    <string name="shop_use_on_this_phone">L’utiliser sur ce téléphone</string>
+    <string name="shop_take_phone_out">Retirer ce téléphone</string>
+    <string name="shop_show_key">Afficher sa clé</string>
+
+    <string name="shop_connect_first">Connectez-vous d’abord au maillage : la sortie est interrogée par son intermédiaire.</string>
+    <string name="shop_asking_exit">Interrogation de la sortie…</string>
+    <string name="shop_exit_not_asked">La sortie n’a pas pu être interrogée : %1$s</string>
+
+    <string name="shop_exit_says_country">%1$s, pays déclaré : %2$s</string>
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <string name="shop_price_per_gb">%1$s sat par Go, selon ses propres dires.</string>
+    <string name="shop_phone_in_no_package">Ce téléphone n’est dans aucun forfait ici.</string>
+    <string name="shop_phone_in_package">Ce téléphone est dans le forfait %1$s : %2$s, reste %3$s</string>
+    <string name="shop_phone_in_package_until">Ce téléphone est dans le forfait %1$s : %2$s, reste %3$s, jusqu’au %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s. Acheminé en IPv6 uniquement : un autre client a l’adresse interne de ce téléphone</string>
+    <string name="shop_meter">Depuis %1$s, la sortie a compté %2$s utilisés, et ce téléphone %3$s envoyés et reçus via la sortie.</string>
+    <string name="shop_meter_shared">Depuis %1$s, la sortie a compté %2$s utilisés, autres membres du forfait compris, et ce téléphone %3$s envoyés et reçus via la sortie.</string>
+    <string name="shop_meter_note">Le chiffre de la sortie peut avoir quelques secondes de retard ; les paquets perdus en route, et ce que la sortie refuse une fois le forfait épuisé, font légèrement différer les deux.</string>
+    <string name="shop_sells_nothing_now">Elle ne vend aucun forfait pour l’instant (son mint est peut-être indisponible).</string>
+    <string name="shop_sells_nothing">Elle ne vend aucun forfait.</string>
+    <plurals name="shop_package_offer">
+        <item quantity="one">%1$s — %2$s pour %3$d sat, %4$d jour</item>
+        <item quantity="many">%1$s — %2$s pour %3$d sat, %4$d de jours</item>
+        <item quantity="other">%1$s — %2$s pour %3$d sat, %4$d jours</item>
+    </plurals>
+    <string name="shop_pay_wallet">Portefeuille</string>
+    <string name="shop_pay_token">Jeton</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">On-chain</string>
+
+    <string name="shop_channel_asking">Paiement à l’usage : interrogation de la sortie…</string>
+    <string name="shop_channel_error">Paiement à l’usage : %1$s</string>
+    <string name="shop_channel_none">Paiement à l’usage : cette sortie n’accepte aucun canal de paiement pour l’instant.</string>
+    <string name="shop_channel_offer">Paiement à l’usage : bloquez jusqu’à %1$d sat du portefeuille de cette appli dans un canal vers cette sortie, pour %2$d à %3$d heures. Le canal paie les octets au fur et à mesure de leur usage, avec un peu d’avance ; ce qu’il n’a pas payé revient dans le portefeuille à sa fermeture, ou intégralement à son expiration, quoi que fasse la sortie.</string>
+    <string name="shop_channel_open_action">Ouvrir un canal</string>
+    <string name="shop_channel_state_open">Un canal chez %1$s : ouvert. Il expire le %2$s.</string>
+    <string name="shop_channel_state_locked">Un canal chez %1$s : bloqué chez le mint, et pas encore pris par la sortie. Il expire le %2$s.</string>
+    <string name="shop_channel_state_locking">Un canal chez %1$s : blocage en cours chez le mint. Il expire le %2$s.</string>
+    <string name="shop_channel_paid_bought">Payé %1$d sur %2$d sat, ce qui a acheté %3$s.</string>
+    <string name="shop_channel_package_left">Forfait %1$s : reste %2$s (%3$s).</string>
+    <string name="shop_channel_paid">Payé %1$d sur %2$d sat.</string>
+    <string name="shop_channel_not_heard">La sortie n’a pas répondu : %1$s</string>
+    <string name="shop_channel_keeping">Paiement au fur et à mesure de l’usage : une vérification toutes les demi-minutes, tant que l’appli tourne.</string>
+    <string name="shop_channel_pay_more">Payer plus</string>
+    <string name="shop_channel_keep_stop">Arrêter le paiement à l’usage</string>
+    <string name="shop_channel_keep_start">Payer à l’usage</string>
+    <string name="shop_channel_go_on">Poursuivre</string>
+    <string name="shop_close">Fermer</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">Combien du portefeuille y bloquer, au maximum %1$d sat. Les frais du mint pour le bloquer et le clôturer en sont déduits.</string>
+    <string name="shop_open">Ouvrir</string>
+    <string name="shop_cancel">Annuler</string>
+    <string name="shop_making_token">Création d’un jeton dans le portefeuille de cette appli…</string>
+    <string name="shop_channel_locking_offering">Blocage chez le mint, et proposition à la sortie…</string>
+    <string name="shop_token_back">%1$s Le jeton est revenu dans le portefeuille.</string>
+    <string name="shop_channel_opened">Le canal est ouvert : il peut maintenant payer des octets.</string>
+    <string name="shop_channel_pay_title">Payer plus via le canal</string>
+    <string name="shop_channel_pay_message">Il lui reste %1$d sat à payer. Ce qui est payé achète des octets au prix de la sortie.</string>
+    <string name="shop_pay">Payer</string>
+    <string name="shop_channel_paid_more">%1$d sat de plus payés.</string>
+    <string name="shop_channel_close_title">Fermer le canal ?</string>
+    <string name="shop_channel_close_message">La sortie récupère auprès du mint ce qui a été payé, et le reste revient dans le portefeuille. Un autre canal peut être ouvert ensuite.</string>
+    <string name="shop_channel_closing">Demande de fermeture à la sortie…</string>
+    <string name="shop_channel_over">Le canal est terminé : %1$d sat sont revenus.</string>
+    <string name="shop_channel_over_bringing">Le canal est terminé : %1$d sat sont revenus. Transfert dans le portefeuille…</string>
+    <string name="shop_channel_aside_title">Mettre le canal de côté ?</string>
+    <string name="shop_channel_aside_message">Il n’a pas pu être clôturé : %1$s\n\nUne fois mis de côté, plus rien ne l’interroge, et un autre peut être ouvert. Sa clé et ce qu’il a bloqué restent conservés sur ce téléphone, avec ce qui n’en est pas dépensé ; il n’est pas rapatrié de lui-même.</string>
+    <string name="shop_channel_aside_confirm">Le mettre de côté</string>
+    <string name="shop_channel_aside_done">Le canal est mis de côté.</string>
+    <string name="shop_leave_it">Le laisser</string>
+    <string name="shop_channel_home">%1$d sat d’un canal sont revenus dans le portefeuille.</string>
+    <string name="shop_channel_home_failed">Ce qui est revenu d’un canal n’est pas entré dans le portefeuille : %1$s</string>
+
+    <string name="shop_add_title">Ajouter à votre forfait ?</string>
+    <string name="shop_add_message">Ses octets peuvent aller dans le forfait dont ce téléphone garde la clé, ou former un forfait à part.</string>
+    <string name="shop_add_to_it">Y ajouter</string>
+    <string name="shop_add_new">Un nouveau</string>
+    <string name="shop_token_title">Payer avec un jeton Cashu</string>
+    <string name="shop_token_message">Collez un jeton de votre portefeuille, d’un mint accepté par la sortie, valant le prix du forfait. Le même jeton une seconde fois correspond au même achat.</string>
+    <string name="shop_paying_token">Paiement avec le jeton…</string>
+    <string name="shop_paid">Payé : %1$d sat arrivés.</string>
+    <string name="shop_paid_fee">Payé : %1$d sat arrivés après les frais du mint de %2$d sat.</string>
+    <string name="shop_paid_again">Payé : %1$d sat arrivés (ce jeton l’avait déjà acheté).</string>
+    <string name="shop_paid_fee_again">Payé : %1$d sat arrivés après les frais du mint de %2$d sat (ce jeton l’avait déjà acheté).</string>
+    <string name="shop_wallet_paid">Payé depuis le portefeuille de cette appli : %1$d sat arrivés.</string>
+    <string name="shop_wallet_paid_fee">Payé depuis le portefeuille de cette appli : %1$d sat arrivés après les frais du mint de %2$d sat.</string>
+    <string name="shop_wallet_paid_again">Payé depuis le portefeuille de cette appli : %1$d sat arrivés (ce jeton l’avait déjà acheté).</string>
+    <string name="shop_wallet_paid_fee_again">Payé depuis le portefeuille de cette appli : %1$d sat arrivés après les frais du mint de %2$d sat (ce jeton l’avait déjà acheté).</string>
+    <string name="shop_added_to_package">Ajouté au forfait %1$s.</string>
+    <string name="shop_new_package">Forfait %1$s.</string>
+    <string name="shop_key_not_kept">SA CLÉ N’EST PAS CONSERVÉE (%1$s) : %2$s — notez-la.</string>
+    <string name="shop_key_kept">Sa clé est conservée sur ce téléphone.</string>
+    <string name="shop_key_not_had">Sa clé n’a pas été obtenue (%1$s).</string>
+    <string name="shop_key_none_kept">Aucune clé de ce forfait n’est conservée sur ce téléphone.</string>
+
+    <string name="shop_wallet_loading">Portefeuille de cette appli…</string>
+    <string name="shop_wallet_open">Ouvrir le portefeuille</string>
+    <string name="shop_wallet_none">Portefeuille de cette appli : aucun pour l’instant. Une fois créé dans l’écran du portefeuille, il paie ici avec un jeton d’un mint accepté par cette sortie.</string>
+    <string name="shop_wallet_unreadable">Le portefeuille de cette appli n’a pas pu être lu : %1$s</string>
+    <string name="shop_wallet_holds">Le portefeuille de cette appli contient %1$d sat, dont %2$d chez des mints acceptés par cette sortie.</string>
+    <string name="shop_wallet_token_unknown">Un jeton de %1$d sat pour le forfait %2$s n’est pas confirmé comme arrivé. Le même jeton une seconde fois correspond au même achat ; ou reprenez-le dans l’écran du portefeuille.</string>
+    <string name="shop_wallet_send_again">Le renvoyer</string>
+    <string name="shop_wallet_pay_title">Payer depuis le portefeuille de cette appli ?</string>
+    <string name="shop_wallet_pay_message">%1$d sat pour %2$s, sous forme de jeton d’un mint accepté par cette sortie, plus les frais du mint pour l’encaisser. Il n’y a pas de remboursement.</string>
+    <string name="shop_sending_again">Renvoi du jeton…</string>
+    <string name="shop_resend_add_message">Si le jeton n’est pas arrivé la première fois, ses octets peuvent aller dans le forfait dont ce téléphone garde la clé, ou former un forfait à part. S’il est arrivé, il a acheté ce qu’il a acheté à ce moment-là.</string>
+    <string name="shop_paying_wallet_token">Paiement avec le jeton du portefeuille…</string>
+    <string name="shop_token_kept">%1$s Il est conservé dans le portefeuille : renvoyez-le d’ici.</string>
+    <string name="shop_refused_not_taken_back">Refusé : %1$s. Le jeton n’a pas été repris (%2$s) : voir l’écran du portefeuille.</string>
+    <string name="shop_refused_taken_back">Refusé : %1$s. Le jeton a été repris dans le portefeuille : %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address. -->
+    <string name="shop_asking_invoice">Demande d’une facture…</string>
+    <string name="shop_asking_address">Demande d’une adresse…</string>
+    <plurals name="shop_order_title">
+        <item quantity="one">%1$s : %2$s, %3$d jour, pour %4$d sat</item>
+        <item quantity="many">%1$s : %2$s, %3$d de jours, pour %4$d sat</item>
+        <item quantity="other">%1$s : %2$s, %3$d jours, pour %4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">Envoyez %1$d sat à cette adresse. Ce qui est confirmé achète à ce tarif, quelle que soit la part qui arrive.</string>
+    <string name="shop_order_onchain_by">Envoyez %1$d sat à cette adresse. Ce qui est confirmé achète à ce tarif, quelle que soit la part qui arrive, avant %2$s.</string>
+    <string name="shop_order_invoice">Payez cette facture de %1$d sat depuis un portefeuille Lightning.</string>
+    <string name="shop_order_invoice_by">Payez cette facture de %1$d sat depuis un portefeuille Lightning, avant %2$s.</string>
+    <string name="shop_order_late">Selon l’horloge de ce téléphone, elle a déjà expiré : l’une des deux horloges est fausse.</string>
+    <string name="shop_order_waiting">En attente du paiement…</string>
+    <string name="shop_order_checking">Elle ne peut plus être payée. Ce qui a été payé à temps est encore recherché…</string>
+    <string name="shop_order_expired">La commande a expiré, et rien n’a été payé.</string>
+    <string name="shop_no_wallet_app">Aucun portefeuille de ce téléphone ne l’ouvre : copiez-le plutôt</string>
+    <string name="shop_clip_address">adresse</string>
+    <string name="shop_clip_invoice">facture</string>
+    <string name="shop_copied">Copié</string>
+
+    <!-- The package whose key this phone keeps. -->
+    <string name="shop_package_status">Forfait %1$s : %2$s, reste %3$s. Qui a sa clé voit qui en fait partie, en retire des membres et le recharge.</string>
+    <string name="shop_package_status_until">Forfait %1$s : %2$s, reste %3$s, jusqu’au %4$s. Qui a sa clé voit qui en fait partie, en retire des membres et le recharge.</string>
+    <string name="shop_package_empty">Personne n’en fait partie.</string>
+    <string name="shop_remove">Retirer</string>
+    <string name="shop_key_title">Forfait %1$s</string>
+    <string name="shop_key_message">Sa clé :\n\n%1$s\n\nQui l’a voit qui fait partie du forfait, en retire des membres et le recharge. Donnez-la à un autre de vos appareils pour l’ajouter lui aussi au forfait.</string>
+    <string name="shop_clip_package_key">clé du forfait</string>
+    <string name="shop_key_copied">Clé copiée</string>
+</resources>

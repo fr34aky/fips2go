@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_service.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="service_channel_name">VPN FIPS</string>
+    <string name="service_notification_title">Maillage FIPS connecté</string>
+    <string name="service_hotspot_joined">%1$s sur %2$s</string>
+</resources>

@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (Modern Standard Arabic; keep these the same in every file):
+     mesh                    الشبكة المتشابكة (the stat label Mesh nodes is shortened to عُقد الشبكة)
+     node                    عُقدة، ج عُقد
+     peer                    نظير، ج نظراء; bootstrap peer / server: نظير البدء / خادم البدء
+     link (between nodes)    رابط، ج روابط
+     connection              اتصال
+     connect / disconnect    الاتصال / قطع الاتصال; reconnect: إعادة الاتصال
+     exit node, exit         عقدة خروج (both English forms)
+     relay                   مُرحِّل، ج مُرحِّلات; Nostr relays: مرحّلات Nostr;
+                             mesh relays (labels): مرحّلات الشبكة المتشابكة;
+                             counted: مرحّل على الشبكة المتشابكة; public relay: مرحّل عام
+     hotspot                 نقطة اتصال; FIPS Hotspot: نقطة اتصال FIPS
+     Mesh names              أسماء الشبكة المتشابكة
+     Mesh apps               تطبيقات الشبكة المتشابكة
+     Internet route          مسار الإنترنت
+     identity                هوية; public key / secret key: المفتاح العام / المفتاح السري
+     witness                 شاهد، ج شهود; attestation: شهادة; vouch: يشهد لـ
+     claim (Nostr)           تصريح موقّع
+     public names            النطاقات العامة; verified domain: نطاق متحقَّق منه
+     heartbeat               نبضة
+     mirror                  مرآة، ج مرايا
+     release / publisher     إصدار / الناشر; checksum: المجموع الاختباري; signing key: مفتاح التوقيع
+     upstream node (sync)    العقدة المصدر
+     package                 باقة (never حزمة, which is a network packet)
+     order                   طلب
+     wallet                  محفظة; top up: شحن
+     mint (Cashu)            دار سكّ، ج دور سكّ
+     token                   رمز; redeem: صرف; take back: استرجاع
+     invoice (Lightning)     فاتورة
+     channel (payment)       قناة (دفع); lock (funds): حجز
+     sat                     sat (kept, after the number)
+     logs                    السجلات
+     operator                مشغّل
+     select / selected       اختيار / مختار
+     Tabs                    نظرة عامة، الإعدادات، التشخيص; Advanced: خيارات متقدّمة;
+                             Battery saver: موفّر البطارية
+     data units              كيلوبايت، ميغابايت، غيغابايت، تيرابايت (Latin KB/MB only in the
+                             technical session list of Diagnostics)
+     menu paths              written with ← (the way Arabic reads): «الإعدادات ← …»
+     buttons                 verbal nouns (حفظ، إلغاء); instructions in the imperative (اضغط، أدخل)
+     numbers                 a fixed number in the text is written as a word (عشرين ثانية), not
+                             in digits: the numbers the app inserts are in the phone's digits,
+                             Arabic-Indic or Latin by country, and one sentence must not mix them
+     Invisible direction marks, keep them when correcting: U+200E (LRM) before !FIPS,
+     .fips and .sha256 and after npub1… or a shortened npub, so the Latin text keeps its
+     punctuation; U+200F (RLM) at the start of a string that begins with Latin text or a
+     placeholder (DNSSEC…, %1$d sat…), so the line reads right to left. -->
+
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">شبكة FIPS المتشابكة</string>
+
+    <string name="nav_overview">نظرة عامة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_diagnostics">التشخيص</string>
+
+    <string name="title_mesh_apps">تطبيقات الشبكة المتشابكة</string>
+    <string name="title_internet_route">مسار الإنترنت</string>
+    <string name="title_buy_access">شراء وصول</string>
+    <string name="title_wallet">المحفظة</string>
+    <string name="title_nostr_relays">مرحّلات Nostr</string>
+    <string name="title_mesh_names">أسماء الشبكة المتشابكة</string>
+
+    <string name="ui_ok">حسنًا</string>
+    <string name="ui_cancel">إلغاء</string>
+
+    <string name="ui_bytes_kb">%1$s كيلوبايت</string>
+    <string name="ui_bytes_mb">%1$s ميغابايت</string>
+    <string name="ui_bytes_gb">%1$s غيغابايت</string>
+    <string name="ui_bytes_tb">%1$s تيرابايت</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="zero">%1$d بايت</item>
+        <item quantity="one">بايت واحد</item>
+        <item quantity="two">بايتان</item>
+        <item quantity="few">%1$d بايتات</item>
+        <item quantity="many">%1$d بايتًا</item>
+        <item quantity="other">%1$d بايت</item>
+    </plurals>
+
+    <string name="info_about">معلومات عن %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">غير متصل</string>
+    <string name="overview_status_connecting">جارٍ الاتصال…</string>
+    <string name="overview_status_reconnecting">جارٍ إعادة الاتصال…</string>
+    <string name="overview_status_connected">متصل</string>
+    <string name="overview_tap_to_connect">اضغط للاتصال بالشبكة المتشابكة</string>
+    <string name="overview_applying_changes">جارٍ تطبيق التغييرات — إعادة تشغيل العقدة</string>
+    <string name="overview_starting_tap_to_cancel">جارٍ تشغيل عقدة الشبكة المتشابكة — اضغط للإلغاء</string>
+    <string name="overview_tap_to_disconnect">اضغط لقطع الاتصال</string>
+    <string name="overview_connect_description">الاتصال بالشبكة المتشابكة</string>
+    <string name="overview_disconnect_description">قطع الاتصال بالشبكة المتشابكة</string>
+    <string name="overview_status_error">خطأ في الحالة: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">عُقد الشبكة</string>
+    <string name="overview_stat_links">الروابط</string>
+    <string name="overview_stat_role">الدور</string>
+    <string name="overview_role_leaf">طرفية</string>
+    <string name="overview_role_interior">داخلية</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">إبقاء الشبكة المتشابكة نشطة في الخلفية</string>
+    <string name="overview_battery_text">يجمّد تحسين البطارية في Android هذا التطبيق عند إطفاء الشاشة، فينقطع عن الشبكة المتشابكة حتى تفتحه مجددًا. استثناء FIPS من هذا التحسين يُبقي العقدة متصلة.</string>
+    <string name="overview_battery_not_now">ليس الآن</string>
+    <string name="overview_battery_allow">سماح</string>
+    <string name="overview_battery_settings_failed">تعذّر فتح إعدادات البطارية: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">لم يُختر أي تطبيق — لا يستطيع أي تطبيق الوصول إلى الشبكة المتشابكة بعد.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="zero">لا تطبيقات تمرّ عبر الشبكة المتشابكة.</item>
+        <item quantity="one">تطبيق واحد يمرّ عبر الشبكة المتشابكة.</item>
+        <item quantity="two">تطبيقان يمرّان عبر الشبكة المتشابكة.</item>
+        <item quantity="few">%1$d تطبيقات تمرّ عبر الشبكة المتشابكة.</item>
+        <item quantity="many">%1$d تطبيقًا تمرّ عبر الشبكة المتشابكة.</item>
+        <item quantity="other">%1$d تطبيق تمرّ عبر الشبكة المتشابكة.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">اختيار تطبيقات الشبكة المتشابكة</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">تغيير</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">تستخدم تطبيقات الشبكة المتشابكة اتصال هذا الهاتف.</string>
+    <string name="overview_route_exit_starting">عقدة الخروج %1$s — بانتظار تشغيل العقدة.</string>
+    <string name="overview_route_exit_offline">عقدة الخروج %1$s — تُستخدم أثناء الاتصال. وحتى ذلك الحين، تستخدم التطبيقات اتصال هذا الهاتف.</string>
+    <string name="overview_route_switching_to_exit">عبر عقدة الخروج %1$s — جارٍ التبديل إلى %2$s…</string>
+    <string name="overview_route_switching_to_phone">عبر عقدة الخروج %1$s — جارٍ التبديل إلى اتصال هذا الهاتف…</string>
+    <string name="overview_route_exit_no_apps">عقدة الخروج %1$s — لم يُختر أي تطبيق للشبكة المتشابكة، لذا لا يستخدمها أي تطبيق.</string>
+    <string name="overview_route_exit_unreachable">عبر عقدة الخروج %1$s — لا تستجيب الآن، لذا فحركة الإنترنت محظورة.</string>
+    <string name="overview_route_exit_large_packets_lost">عبر عقدة الخروج %1$s — تستجيب، لكن الحزم الكبيرة تضيع في الطريق، لذا لن تُحمَّل الصفحات. تحتاج عقدة الخروج، أو عقدة بينها وبين هذا الهاتف، إلى إصدار أحدث من fips.</string>
+    <string name="overview_route_exit_in_use">عبر عقدة الخروج %1$s — تُحظر الحركة إن تعذّر الوصول إليها.</string>
+    <string name="overview_route_exit_in_use_counted">عبر عقدة الخروج %1$s — تُحظر الحركة إن تعذّر الوصول إليها.\nمنذ %2$s: أُرسل عبرها %3$s، واستُقبل %4$s.</string>
+    <string name="overview_route_switching_from_phone">تستخدم تطبيقات الشبكة المتشابكة اتصال هذا الهاتف — جارٍ التبديل إلى عقدة الخروج %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">سمِّ عقدةً — استخدم home.fips بدلًا من عنوانها npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">تتصل المرحّلات عندما تعمل العقدة.</string>
+    <string name="overview_relays_connecting">جارٍ الاتصال بالمرحّلات…</string>
+    <string name="overview_relays_none_connected">لا مرحّل متصل بعد — لا يستطيع النظراء العثور على هذه العقدة عبر npub.</string>
+    <string name="overview_relays_purpose">حيث يبحث النظراء عن العنوان الحالي لهذه العقدة.</string>
+    <string name="overview_manage_relays">إدارة المرحّلات</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">مُهيّأ</string>
+    <string name="overview_relay_pending">قيد الانتظار</string>
+    <string name="overview_relay_connecting">جارٍ الاتصال</string>
+    <string name="overview_relay_connected">متصل</string>
+    <string name="overview_relay_disconnected">منقطع</string>
+    <string name="overview_relay_terminated">منتهٍ</string>
+    <string name="overview_relay_banned">محظور</string>
+    <string name="overview_relay_sleeping">خامل</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">هوية العقدة</string>
+    <string name="identity_summary">بها تعثر العقد الأخرى على هذا الجهاز. المفتاح السري الذي وراءها لا يغادر الهاتف أبدًا ما لم تنسخه احتياطيًا.</string>
+    <string name="identity_public_key">المفتاح العام</string>
+    <string name="identity_copy_public_key">نسخ المفتاح العام</string>
+    <string name="identity_public_key_copied">نُسخ المفتاح العام</string>
+    <string name="identity_mesh_address">عنوان الشبكة المتشابكة</string>
+    <string name="identity_copy_mesh_address">نسخ عنوان الشبكة المتشابكة</string>
+    <string name="identity_mesh_address_copied">نُسخ عنوان الشبكة المتشابكة</string>
+    <string name="identity_clip_address">عنوان fips</string>
+    <string name="identity_back_up">نسخ احتياطي</string>
+    <string name="identity_restore">استعادة</string>
+    <string name="identity_regenerate_button">إعادة إنشاء الهوية</string>
+
+    <string name="identity_backup_title">نسخ الهوية احتياطيًا</string>
+    <string name="identity_backup_warning">هذا هو المفتاح السري لعقدتك. يستطيع أي شخص يملكه انتحال صفة عقدتك على الشبكة المتشابكة. احفظه في مدير كلمات مرور — لا في تخزين سحابي عادي ولا في محادثة.</string>
+    <string name="identity_backup_npub">الهوية: %1$s</string>
+    <string name="identity_backup_copy">نسخ</string>
+    <string name="identity_backup_done">تم</string>
+    <string name="identity_secret_copied">نُسخ المفتاح السري — الصقه في مكان آمن، ثم امسح الحافظة</string>
+
+    <string name="identity_restore_title">استعادة الهوية</string>
+    <string name="identity_restore_text">الصق المفتاح السري (nsec) الذي نسخته احتياطيًا. سيحلّ محل الهوية الموجودة حاليًا على هذا الجهاز.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">أدخل مفتاحًا سريًا</string>
+    <string name="identity_no_key">لم يُعثر على مفتاح</string>
+    <string name="identity_invalid_title">مفتاح غير صالح</string>
+    <string name="identity_invalid_text">لا يبدو هذا مفتاح nsec صالحًا.</string>
+    <string name="identity_restore_confirm_title">استعادة هذه الهوية؟</string>
+    <string name="identity_restore_confirm_text">سيصبح هذا الجهاز:\n\n%1$s\n%2$s\n\nستُستبدل الهوية الموجودة حاليًا على هذا الجهاز نهائيًا. انسخها احتياطيًا أولًا إن كنت لا تزال تحتاج إليها.</string>
+    <string name="identity_restored">استُعيدت الهوية — اتصل لاستخدامها</string>
+    <string name="identity_disconnect_first_title">اقطع الاتصال أولًا</string>
+    <string name="identity_disconnect_first_text">اقطع الاتصال بالشبكة المتشابكة قبل تغيير هوية هذا الجهاز.</string>
+    <string name="identity_regenerate_title">إعادة إنشاء الهوية؟</string>
+    <string name="identity_regenerate_text">سيُنشئ هذا هوية عقدة جديدة (npub وعنوان ‎.fips). ستُستبدل الهوية الحالية نهائيًا — انسخها احتياطيًا أولًا إن كنت لا تزال تحتاج إليها.</string>
+    <string name="identity_regenerate">إعادة الإنشاء</string>
+</resources>

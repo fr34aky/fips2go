@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (keep these the same in every file):
+     mesh                    mesh ağı in running text (mesh ağına, mesh ağında);
+                             in compounds: mesh düğümü, mesh adresi, mesh rölesi
+     node                    düğüm
+     peer                    eş (eşler); bootstrap peer: başlangıç eşi
+     link (between nodes)    bağlantı
+     connection              bağlantı (the phone's own: bu telefonun bağlantısı)
+     connect / disconnect    bağlan / bağlantıyı kes; reconnect: yeniden bağlan
+     exit node, exit         çıkış düğümü, çıkış
+     relay                   röle (Nostr röleleri, mesh rölesi, genel röle)
+     hotspot                 erişim noktası; FIPS Hotspot: FIPS Erişim Noktası
+     Mesh names              Mesh adları (a name: ad)
+     Mesh apps               Mesh uygulamaları
+     Internet route          İnternet yolu
+     identity                kimlik; public / secret key: açık / gizli anahtar
+     npub with a suffix      npub anahtarı (npub anahtarını), never npub’u
+     domain (name)           alan adı; public domain names: genel alan adları
+     claim (Nostr)           beyan; verified domain (pin): doğrulanmış alan adı
+     witness                 tanık; attestation: tanıklık; vouch: kefil olmak
+     heartbeat               canlılık sinyali
+     mirror                  yansı
+     release / publisher     sürüm / yayıncı; checksum: sağlama toplamı;
+                             signing key: imzalama anahtarı
+     sync / upstream node    eşitleme, eşitle / kaynak düğüm
+     package                 paket (a network packet: ağ paketi)
+     order                   sipariş
+     wallet                  cüzdan; top up: bakiye yükle
+     mint (Cashu)            darphane; to mint: basmak
+     token                   token; redeem: tahsil etmek; take back: geri almak
+     invoice (Lightning)     fatura
+     channel (payment)       (ödeme) kanalı; lock: kilitlemek;
+                             pay as you go: kullandıkça öde
+     sat                     sat (kept)
+     logs                    loglar; log level: log düzeyi
+     since (a time)          (time) itibarıyla; by (a time): saat (time) geçmeden
+     Tabs                    Genel bakış, Ayarlar, Tanılama; Advanced: Gelişmiş;
+                             Connectivity: Bağlantı; Battery saver: Pil tasarrufu
+     Buttons                 Kaydet, İptal, Tamam, Ekle, Kaldır, Kopyala, Kapat, Geri
+     Placeholders            no suffix is ever put on a placeholder: a noun
+                             follows it (… adlı düğüm, … paketi) or it stands
+                             after a colon or in parentheses
+     Suffixes on names       typographic ’ (Nostr’da), avoided where a
+                             rephrase reads as well -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">FIPS Mesh</string>
+
+    <string name="nav_overview">Genel bakış</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="nav_diagnostics">Tanılama</string>
+
+    <string name="title_mesh_apps">Mesh uygulamaları</string>
+    <string name="title_internet_route">İnternet yolu</string>
+    <string name="title_buy_access">Erişim satın al</string>
+    <string name="title_wallet">Cüzdan</string>
+    <string name="title_nostr_relays">Nostr röleleri</string>
+    <string name="title_mesh_names">Mesh adları</string>
+
+    <string name="ui_ok">Tamam</string>
+    <string name="ui_cancel">İptal</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d bayt</item>
+        <item quantity="other">%1$d bayt</item>
+    </plurals>
+
+    <string name="info_about">%1$s hakkında</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Bağlı değil</string>
+    <string name="overview_status_connecting">Bağlanıyor…</string>
+    <string name="overview_status_reconnecting">Yeniden bağlanıyor…</string>
+    <string name="overview_status_connected">Bağlı</string>
+    <string name="overview_tap_to_connect">Mesh ağına bağlanmak için dokunun</string>
+    <string name="overview_applying_changes">Değişiklikler uygulanıyor — düğüm yeniden başlatılıyor</string>
+    <string name="overview_starting_tap_to_cancel">Mesh düğümü başlatılıyor — iptal etmek için dokunun</string>
+    <string name="overview_tap_to_disconnect">Bağlantıyı kesmek için dokunun</string>
+    <string name="overview_connect_description">Mesh ağına bağlan</string>
+    <string name="overview_disconnect_description">Mesh ağı bağlantısını kes</string>
+    <string name="overview_status_error">durum hatası: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Mesh düğümleri</string>
+    <string name="overview_stat_links">Bağlantılar</string>
+    <string name="overview_stat_role">Rol</string>
+    <string name="overview_role_leaf">Yaprak</string>
+    <string name="overview_role_interior">İç düğüm</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Mesh ağını arka planda canlı tutun</string>
+    <string name="overview_battery_text">Android’in pil optimizasyonu, ekran kapalıyken bu uygulamayı dondurur; mesh bağlantısı da siz uygulamayı yeniden açana kadar kopar. FIPS’i bu optimizasyondan muaf tutmak düğümün bağlı kalmasını sağlar.</string>
+    <string name="overview_battery_not_now">Şimdi değil</string>
+    <string name="overview_battery_allow">İzin ver</string>
+    <string name="overview_battery_settings_failed">Pil ayarları açılamadı: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Hiçbir uygulama seçilmedi — henüz hiçbir uygulama mesh ağına erişemiyor.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d uygulama mesh ağı üzerinden yönlendiriliyor.</item>
+        <item quantity="other">%1$d uygulama mesh ağı üzerinden yönlendiriliyor.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Mesh uygulamalarını seç</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Değiştir</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Mesh uygulamaları bu telefonun bağlantısını kullanıyor.</string>
+    <string name="overview_route_exit_starting">Çıkış düğümü %1$s — düğümün başlaması bekleniyor.</string>
+    <string name="overview_route_exit_offline">Çıkış düğümü %1$s — bağlıyken kullanılır. O zamana kadar uygulamalar bu telefonun bağlantısını kullanır.</string>
+    <string name="overview_route_switching_to_exit">Çıkış düğümü %1$s üzerinden — %2$s çıkış düğümüne geçiliyor…</string>
+    <string name="overview_route_switching_to_phone">Çıkış düğümü %1$s üzerinden — bu telefonun bağlantısına geçiliyor…</string>
+    <string name="overview_route_exit_no_apps">Çıkış düğümü %1$s — hiçbir mesh uygulaması seçilmediği için onu kullanan uygulama yok.</string>
+    <string name="overview_route_exit_unreachable">Çıkış düğümü %1$s üzerinden — şu anda yanıt vermiyor, bu yüzden internet trafiği engelleniyor.</string>
+    <string name="overview_route_exit_large_packets_lost">Çıkış düğümü %1$s üzerinden — yanıt veriyor ama büyük paketler yolda kayboluyor, bu yüzden sayfalar yüklenmeyecek. Çıkışın ya da onunla bu telefon arasındaki bir düğümün daha yeni bir fips sürümüne ihtiyacı var.</string>
+    <string name="overview_route_exit_in_use">Çıkış düğümü %1$s üzerinden — ona ulaşılamazsa trafik engellenir.</string>
+    <string name="overview_route_exit_in_use_counted">Çıkış düğümü %1$s üzerinden — ona ulaşılamazsa trafik engellenir.\n%2$s itibarıyla bu çıkış üzerinden %3$s gönderildi, %4$s alındı.</string>
+    <string name="overview_route_switching_from_phone">Mesh uygulamaları bu telefonun bağlantısını kullanıyor — %1$s çıkış düğümüne geçiliyor…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Bir düğüme ad verin — npub1….fips adresi yerine home.fips kullanın.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Röleler, düğüm çalışırken bağlanır.</string>
+    <string name="overview_relays_connecting">Rölelere bağlanılıyor…</string>
+    <string name="overview_relays_none_connected">Henüz bağlı röle yok — eşler bu düğümü npub ile bulamaz.</string>
+    <string name="overview_relays_purpose">Eşlerin bu düğümün güncel adresini aradığı yer.</string>
+    <string name="overview_manage_relays">Röleleri yönet</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">hazırlandı</string>
+    <string name="overview_relay_pending">beklemede</string>
+    <string name="overview_relay_connecting">bağlanıyor</string>
+    <string name="overview_relay_connected">bağlı</string>
+    <string name="overview_relay_disconnected">bağlantı kesik</string>
+    <string name="overview_relay_terminated">sonlandırıldı</string>
+    <string name="overview_relay_banned">yasaklandı</string>
+    <string name="overview_relay_sleeping">uykuda</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Düğüm kimliği</string>
+    <string name="identity_summary">Diğer düğümler bu cihazı bununla bulur. Arkasındaki gizli anahtar, siz yedeklemedikçe telefondan hiç çıkmaz.</string>
+    <string name="identity_public_key">Açık anahtar</string>
+    <string name="identity_copy_public_key">Açık anahtarı kopyala</string>
+    <string name="identity_public_key_copied">Açık anahtar kopyalandı</string>
+    <string name="identity_mesh_address">Mesh adresi</string>
+    <string name="identity_copy_mesh_address">Mesh adresini kopyala</string>
+    <string name="identity_mesh_address_copied">Mesh adresi kopyalandı</string>
+    <string name="identity_clip_address">fips adresi</string>
+    <string name="identity_back_up">Yedekle</string>
+    <string name="identity_restore">Geri yükle</string>
+    <string name="identity_regenerate_button">Kimliği yeniden oluştur</string>
+
+    <string name="identity_backup_title">Kimliği yedekle</string>
+    <string name="identity_backup_warning">Bu, düğümünüzün gizli anahtarıdır. Ona sahip olan herkes mesh ağında düğümünüzün kimliğine bürünebilir. Bir parola yöneticisinde saklayın — düz bir bulut depolama alanında ya da bir sohbette değil.</string>
+    <string name="identity_backup_npub">Kimlik: %1$s</string>
+    <string name="identity_backup_copy">Kopyala</string>
+    <string name="identity_backup_done">Bitti</string>
+    <string name="identity_secret_copied">Gizli anahtar kopyalandı — güvenli bir yere yapıştırın, ardından panoyu temizleyin</string>
+
+    <string name="identity_restore_title">Kimliği geri yükle</string>
+    <string name="identity_restore_text">Yedeklediğiniz gizli anahtarı (nsec) yapıştırın. Bu, şu anda bu cihazda bulunan kimliğin yerini alır.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Bir gizli anahtar girin</string>
+    <string name="identity_no_key">Anahtar bulunamadı</string>
+    <string name="identity_invalid_title">Geçerli bir anahtar değil</string>
+    <string name="identity_invalid_text">Bu, geçerli bir nsec gibi görünmüyor.</string>
+    <string name="identity_restore_confirm_title">Bu kimlik geri yüklensin mi?</string>
+    <string name="identity_restore_confirm_text">Bu cihaz şu kimliği alacak:\n\n%1$s\n%2$s\n\nŞu anda bu cihazda bulunan kimlik kalıcı olarak değiştirilir. Hâlâ ona ihtiyacınız varsa önce yedekleyin.</string>
+    <string name="identity_restored">Kimlik geri yüklendi — kullanmak için bağlanın</string>
+    <string name="identity_disconnect_first_title">Önce bağlantıyı kesin</string>
+    <string name="identity_disconnect_first_text">Bu cihazın kimliğini değiştirmeden önce mesh ağı bağlantısını kesin.</string>
+    <string name="identity_regenerate_title">Kimlik yeniden oluşturulsun mu?</string>
+    <string name="identity_regenerate_text">Bu, yeni bir düğüm kimliği (npub ve .fips adresi) oluşturur. Mevcut kimlik kalıcı olarak değiştirilir — hâlâ ona ihtiyacınız varsa önce yedekleyin.</string>
+    <string name="identity_regenerate">Yeniden oluştur</string>
+</resources>

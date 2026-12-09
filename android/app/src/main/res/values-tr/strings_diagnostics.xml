@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">npub çözümle / ping at</string>
+    <string name="diag_probe_summary">Bir npub anahtarını mesh adresine dönüştürün ya da çalışan düğüme, ona giden bir bağlantısı veya rotası olup olmadığını sorun.</string>
+    <string name="diag_probe_hint">npub1… veya bir mesh adı</string>
+    <string name="diag_resolve">Çözümle</string>
+    <string name="diag_check_reachability">Erişilebilirliği denetle</string>
+    <string name="diag_probe_resolved">"npub:   %1$s\nadres:  %2$s"</string>
+    <string name="diag_probe_not_running">"adres:  %1$s\n(düğüm çalışmıyor — önce bağlanın)"</string>
+    <string name="diag_probe_known">"adres:  %1$s\n✓ düğüm tarafından biliniyor (etkin bağlantı veya önbellekteki rota)"</string>
+    <string name="diag_probe_unknown">"adres:  %1$s\n• şu anda bilinmiyor (etkin bağlantı / önbellekteki rota yok)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">Oturumlar</string>
+    <string name="diag_sessions_summary">Eşlerle doğrudan bağlantılar (FMP) ve uçtan uca şifreli oturumlar (FSP). ▲ üst düğüm · ▼ alt düğüm.</string>
+    <string name="diag_node_not_running">(düğüm çalışmıyor)</string>
+    <string name="diag_sessions_unavailable">(oturumlar alınamadı: %1$s)</string>
+    <string name="diag_fmp_peers_heading">FMP eşleri (%1$d) — yönlendirme katmanı</string>
+    <string name="diag_fsp_sessions_heading">FSP oturumları (%1$d) — uçtan uca</string>
+    <string name="diag_none">(yok)</string>
+    <string name="diag_age_seconds">%1$d sn önce</string>
+    <string name="diag_age_minutes">%1$d dk önce</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">Yakındakiler (mDNS)</string>
+    <string name="diag_hotspot_connected">FIPS Erişim Noktası: bağlı (%1$s)</string>
+    <string name="diag_hotspot_waiting">FIPS Erişim Noktası: “!\u2060FIPS” ağının menzile girmesi bekleniyor</string>
+    <string name="diag_lan_off">Yerel ağ keşfi kapalı — Ayarlar bölümünde “Yerel ağ keşfi (mDNS)” seçeneğini açın ve yeniden bağlanın.</string>
+    <string name="diag_lan_nothing_yet">Henüz bir şey bulunmadı — bu Wi-Fi ağındaki fips eşleri burada görünür (bir iki dakika sürebilir).</string>
+    <string name="diag_lan_seen_just_now">%1$s · az önce görüldü</string>
+    <string name="diag_lan_seen_seconds">%1$s · %2$d sn önce görüldü</string>
+    <string name="diag_lan_seen_minutes">%1$s · %2$d dk önce görüldü</string>
+    <string name="diag_lan_connected">● bağlı</string>
+    <string name="diag_lan_connect">Bağlan</string>
+    <string name="diag_npub_copied">npub kopyalandı</string>
+    <string name="diag_connecting_to">%1$s düğümüne bağlanılıyor…</string>
+    <string name="diag_connect_no_engine">Bağlantı başarısız (motor yanıt vermiyor)</string>
+    <string name="diag_handshake_initiated">El sıkışma başlatıldı — yukarıdaki Oturumlar bölümünü izleyin</string>
+    <string name="diag_connect_failed">Bağlantı başarısız: %1$s</string>
+    <string name="diag_unknown_error">bilinmeyen hata</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">Loglar</string>
+    <string name="diag_logs_expand">Büyüt</string>
+    <string name="diag_copy">Kopyala</string>
+    <string name="diag_logs_refresh">Yenile</string>
+    <string name="diag_logs_clip_label">fips logları</string>
+    <string name="diag_logs_copied">Loglar kopyalandı</string>
+    <string name="diag_log_dialog_title">Düğüm logu</string>
+    <string name="diag_close">Kapat</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s (derleme %2$s, %3$s)</string>
+    <string name="diag_check_for_updates">Güncellemeleri denetle</string>
+    <string name="diag_share_app">Uygulamayı paylaş</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Güncellemeler denetleniyor…</string>
+    <string name="update_up_to_date">Güncel (v%1$s)</string>
+    <string name="update_check_failed">Güncelleme denetimi başarısız: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">Güncelleme var: v%1$s</string>
+    <string name="update_checked_nostr">İndirilen dosya, yayıncının Nostr üzerinde imzaladığı sağlama toplamına ve bu uygulamanın imzalama anahtarına göre denetlenir.</string>
+    <string name="update_checked_github">İndirilen dosya, GitHub üzerindeki sürüm sağlama toplamına ve bu uygulamanın imzalama anahtarına göre denetlenir.</string>
+    <string name="update_size">İndirme: %1$d MB.</string>
+    <string name="update_size_universal">İndirme: %1$d MB; her tür telefon için olan APK (bu telefon için daha küçüğü duyurulmamış).</string>
+    <string name="update_install_note">Yükleme kimliğinizi ve ayarlarınızı korur, ancak önce VPN bağlantısının kesilmesi gerekir.</string>
+    <string name="update_download_install">İndir ve yükle</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_downloading">v%1$s sürümü indiriliyor…</string>
+    <string name="update_downloading_mirror">v%1$s sürümü, mesh ağı üzerinden %2$s yansısından indiriliyor…</string>
+    <string name="update_failed">Güncelleme başarısız: %1$s</string>
+    <string name="update_disconnect_first_title">Önce bağlantıyı kesin</string>
+    <string name="update_disconnect_first_message">v%1$s sürümü indirildi ve doğrulandı. Uygulama değiştirilirken VPN kapalı olmalıdır: şimdi bağlantıyı kesip yükleyin ya da daha sonra, bağlantı kesikken güncellemeleri yeniden denetleyin (indirilen dosya saklanır).</string>
+    <string name="update_disconnect_install">Bağlantıyı kes ve yükle</string>
+    <string name="update_disconnecting">v%1$s sürümünü yüklemek için bağlantı kesiliyor…</string>
+    <string name="update_still_connected">Hâlâ bağlı — v%1$s sürümünü yüklemek için bağlantı kesikken güncellemeleri yeniden denetleyin</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <string name="update_error_odd_version">alışılmadık sürüm adı: %1$s</string>
+    <string name="update_error_no_sha256">v%1$s sürümünde bu cihaz için .sha256 yok — doğrulanmamış bir APK yüklenmiyor</string>
+    <string name="update_error_malformed_checksum">v%1$s sürümünün sağlama toplamı bozuk</string>
+    <string name="update_error_no_download">v%1$s sürümü hiçbir indirme belirtmiyor</string>
+    <string name="update_error_checksum_mismatch">%1$s kaynağından gelen dosyanın sağlama toplamı uyuşmuyor — yüklenmiyor</string>
+    <string name="update_error_connect_for_mirror">%1$s (mesh ağındaki bir yansıdan almak için bağlanın)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">%2$s kaynağından HTTP %1$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">%1$s kaynağı %2$d bayt gönderdi, %3$d değil</item>
+        <item quantity="other">%1$s kaynağı %2$d bayt gönderdi, %3$d değil</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="one">%1$s kaynağı %2$d bayttan fazla gönderdi</item>
+        <item quantity="other">%1$s kaynağı %2$d bayttan fazla gönderdi</item>
+    </plurals>
+    <string name="update_error_not_apk">indirilen dosya bir APK değil</string>
+    <string name="update_error_other_app">indirilen dosya başka bir uygulama (%1$s)</string>
+    <string name="update_error_version_code">indirilen dosyanın sürüm kodu %1$s, duyurulan ise %2$s</string>
+    <string name="update_error_not_newer">indirilen dosya bu uygulamadan daha yeni değil</string>
+    <string name="update_error_other_key">indirilen dosya bu uygulamadan farklı bir anahtarla imzalanmış, bu yüzden onun üzerine yüklenemez</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">fips2go uygulamasını paylaş</string>
+    <string name="share_message_intro">Bu uygulamayı başka bir telefona %1$s dosyası olarak (%2$d MB) gönderir. Quick Share ve Bluetooth internet gerektirmez. %3$s</string>
+    <string name="share_runs_everywhere">Her tür telefonda çalışır.</string>
+    <string name="share_runs_arm64">Bu, arm64-v8a telefonlar için derlemedir (son yıllarda çıkan telefonların neredeyse tamamı böyledir) ve diğerlerine yüklenmez.</string>
+    <string name="share_runs_on_abi">Bu yalnızca %1$s telefonlar için derlemedir ve diğerlerine yüklenmez.</string>
+    <string name="share_sha256_label">Dosyanın SHA-256 değeri:</string>
+    <string name="share_cert_unreadable">İmzalandığı anahtar okunamadı.</string>
+    <string name="share_cert_release">fips2go sürüm anahtarıyla imzalanmış, sertifika SHA-256:</string>
+    <string name="share_cert_other">Sürüm derlemesi değil: başka bir anahtarla imzalanmış, sertifika SHA-256:</string>
+    <string name="share_install_note">Diğer telefonun, dosyayı alan uygulamadan yüklemelere izin vermesi gerekir; Play Protect tanımadığı bir uygulama için uyarı verebilir. Kopyayı denetlemek için SHA-256 değerini sürüm için yayımlanan değerle karşılaştırın; yüklendikten sonra o telefondaki Uygulamayı paylaş, imzalandığı anahtarı gösterir.</string>
+    <string name="share_button">Paylaş</string>
+    <string name="share_copy_sha256">SHA-256 kopyala</string>
+    <string name="share_cancel">İptal</string>
+    <string name="share_sha256_copied">SHA-256 kopyalandı</string>
+    <string name="share_cannot">Uygulama paylaşılamıyor: %1$s</string>
+    <string name="share_error_split_apk">birden fazla dosya olarak yüklenmiş</string>
+</resources>

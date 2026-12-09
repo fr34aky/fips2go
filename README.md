@@ -71,8 +71,21 @@ How they fit together: [docs/ecosystem.md](docs/ecosystem.md).
 
 ## Languages
 
-English, Persian (فارسی), Russian (Русский) and Chinese, Simplified (简体中文). The app
-follows the phone's language, or the one chosen in Settings → Appearance →
+English, and in machine translation (see below):
+
+- Arabic (العربية)
+- Chinese, Simplified (简体中文)
+- French (Français)
+- German (Deutsch)
+- Indonesian (Bahasa Indonesia)
+- Persian (فارسی)
+- Portuguese, Brazil (Português do Brasil)
+- Russian (Русский)
+- Spanish (Español)
+- Turkish (Türkçe)
+- Ukrainian (Українська)
+
+The app follows the phone's language, or the one chosen in Settings → Appearance →
 Language (on Android 13 and later, the phone's own settings for the app offer
 the same choice).
 

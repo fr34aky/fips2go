@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Bootstrap-Peer</string>
+    <string name="settings_bootstrap_server_hint">Bootstrap-Server</string>
+    <string name="settings_bootstrap_server_info">Der öffentliche Server, mit dem sich dein Smartphone als Peer verbindet, um dem Mesh beizutreten. Jeder funktioniert – wähle einen in deiner Nähe. Wähle „eigener“, um selbst einen einzugeben.</string>
+    <string name="settings_bootstrap_custom">eigener</string>
+    <string name="settings_peer_npub_hint">Peer-npub</string>
+    <string name="settings_peer_endpoint_hint">Peer-Endpunkt (host:port)</string>
+    <string name="settings_peer_transport_hint">Transport</string>
+    <string name="settings_bootstrap_fallbacks">Ersatz-Bootstrap-Peers</string>
+    <string name="settings_bootstrap_fallbacks_info">Verbindet sich zusätzlich mit zwei weiteren öffentlichen Servern als Peers, damit das Mesh erreichbar bleibt, wenn dein Bootstrap-Server ausfällt. Jede zusätzliche Verbindung kostet alle 20 Sekunden ein kurzes Lebenszeichen (alle 10 bei ausgeschaltetem Akkusparmodus).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Sicherheit</string>
+    <string name="settings_inbound_filter">Unaufgeforderten Mesh-Verkehr blockieren</string>
+    <string name="settings_inbound_filter_info">Sonst können andere Mesh-Knoten jeden Port erreichen, auf dem deine ausgewählten Apps lauschen, wie in einem gemeinsamen LAN. Ist dies an, kommen nur Antworten auf Verbindungen, die dieses Smartphone geöffnet hat, Pings und die unter „Erweitert“ erlaubten Ports durch – alles andere wird verworfen (blockierte Ports erscheinen im Log unter „Diagnose“). fips selbst braucht keine eingehenden Ports.</string>
+    <string name="settings_inbound_filter_summary">Aus: Andere Mesh-Knoten können jeden Port erreichen, auf dem deine ausgewählten Apps lauschen.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Konnektivität</string>
+    <string name="settings_lan_mdns">LAN-Erkennung (mDNS)</string>
+    <string name="settings_lan_mdns_info">Findet fips-Peers in deinem WLAN für sofortige lokale Verbindungen. Solange dies an ist, filtert dein WLAN-Chip das Broadcast-Rauschen anderer Geräte (Fernseher, Lautsprecher, Drucker) nicht mehr heraus, und jede Nachricht weckt das Smartphone kurz auf – in einem belebten Heimnetz kostet das spürbar mehr Akku. Keine Wirkung, wenn aus oder bei mobilen Daten.</string>
+    <string name="settings_lan_mdns_summary">Kostet in einem belebten WLAN spürbar mehr Akku.</string>
+    <string name="settings_nostr_discovery">Peers über Nostr finden</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Versucht zusätzlich, sich mit Knoten zu verbinden, die sich auf den Nostr-Relays ankündigen, nicht nur mit den Bootstrap-Servern, damit das Mesh auch dann erreichbar bleiben kann, wenn alle Bootstrap-Server ausgefallen sind. Höchstens %1$d solche Verbindung, ein kurzes Lebenszeichen alle 20 Sekunden (alle 10 bei ausgeschaltetem Akkusparmodus) – und oft keine: Viele Ankündigungen stammen von Knoten, die nicht mehr antworten.</item>
+        <item quantity="other">Versucht zusätzlich, sich mit Knoten zu verbinden, die sich auf den Nostr-Relays ankündigen, nicht nur mit den Bootstrap-Servern, damit das Mesh auch dann erreichbar bleiben kann, wenn alle Bootstrap-Server ausgefallen sind. Höchstens %1$d solche Verbindungen, jede mit einem kurzen Lebenszeichen alle 20 Sekunden (alle 10 bei ausgeschaltetem Akkusparmodus) – und oft weniger: Viele Ankündigungen stammen von Knoten, die nicht mehr antworten.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Mesh-Relays für die Exit-Suche</string>
+    <string name="settings_exit_mesh_relays_info">Nostr-Relays auf fips-Knoten, eines pro Zeile: ws://npub1….fips[:port]. „Internet-Route → Exit-Knoten finden“ fragt sie über das Mesh, sodass Exit-Knoten auch ohne Internet gefunden werden. Sie sind erst erreichbar, wenn dieses Smartphone verbunden ist, und helfen ihm daher nicht, Peers zu finden. Das erste ist das Relay, auf dem Exit-Knoten standardmäßig veröffentlichen. Leer: keine.</string>
+    <string name="settings_mesh_relays_invalid">Kein ws://npub1….fips-Relay, ignoriert: %1$s</string>
+    <string name="settings_public_names">Öffentliche Domainnamen über fips</string>
+    <string name="settings_public_names_info">Eine Website wie www.example.ch kann ihren Namen mit einem DNS-Eintrag und einer signierten Nostr-Erklärung auf einen fips-Knoten zeigen lassen. Ist dies an, erreichen solche Namen den Knoten über das Mesh – nach einer ersten Verifizierung sogar ohne Internet – und alle anderen Namen funktionieren genau wie bisher. Namen werden vor der Nutzung verifiziert; allein aufgrund einer Erklärung wird nichts aufgelöst.</string>
+    <string name="settings_names_direct_servers">Direkt mit Servern genutzter Domains verbinden</string>
+    <string name="settings_names_direct_servers_info">Hält eine Direktverbindung zu den Servern der zwei öffentlichen Domains, die du zuletzt verifiziert hast, damit ihre Namen gleich nach dem Verbinden aufgelöst werden und nicht erst, wenn das Mesh den Server gefunden hat – was eine halbe Minute dauern kann. Der Betreiber jedes dieser Server sieht dann die öffentliche IP-Adresse dieses Smartphones und wann es online geht, und die öffentlichen Nostr-Relays sehen, mit welchen Servern es verbunden ist. Gilt ab der nächsten Verbindung.</string>
+    <string name="settings_names_direct_servers_summary">Der Betreiber jedes Servers sieht die IP-Adresse dieses Smartphones und wann es online ist.</string>
+    <string name="settings_names_mesh_relays_hint">Mesh-Relays für öffentliche Namen</string>
+    <string name="settings_names_mesh_relays_info">Nostr-Relays auf fips-Knoten, eines pro Zeile: ws://npub1….fips:port. Dieses Smartphone erreicht sie über das Mesh, sodass eine Domain, deren Erklärung einen DNSSEC-Nachweis enthält, dort auch ohne Internet verifiziert werden kann, selbst wenn sie noch nie gesehen wurde. Leer: keine.</string>
+    <string name="settings_names_witnesses_hint">Zeugen für öffentliche Namen</string>
+    <string name="settings_names_witnesses_info">Knoten, denen du zutraust, eine Domain online geprüft zu haben, eine npub1… pro Zeile – deine eigenen anderen Knoten oder die von Freunden. Ohne Internet wird eine noch nie gesehene Domain, deren Erklärung keinen DNSSEC-Nachweis enthält, genutzt, sobald genug von ihnen für ihren Server bürgen (die Zahl unten), über die Mesh-Relays oben. Es wird nur nach diesen Schlüsseln gefragt; leer: Bestätigungen werden nicht genutzt.</string>
+    <string name="settings_names_witnesses_invalid">Kein npub1…-Schlüssel, ignoriert: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Bestätigungen werden von den Mesh-Relays oben gelesen; füge eines hinzu</string>
+    <string name="settings_names_attestation_k_hint">Zeugen, die zustimmen müssen</string>
+    <string name="settings_names_attestation_k_info">Wie viele der Zeugen oben für den Server einer Domain bürgen müssen, bevor sie ohne Internet genutzt wird. 0 schaltet Bestätigungen aus.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Mehr als der eine eingetragene Zeuge: Bestätigungen können nie zählen</item>
+        <item quantity="other">Mehr als die %1$d eingetragenen Zeugen: Bestätigungen können nie zählen</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC ist aus: Ohne Zeugen verifiziert nichts eine neue Domain offline</string>
+    <string name="settings_names_witnesses_from_hosts">Meinen Mesh-Namen als Zeugen vertrauen</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Meinen Mesh-Namen als Zeugen vertrauen (fügt %1$d hinzu)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Zählt auch die Knoten in „Mesh-Namen“ – den Knoten, von dem die Namen synchronisiert werden, und den Knoten jedes Namens – als Zeugen, zusätzlich zu den oben eingetragenen. Standardmäßig aus: Einem Knoten, dem du einen Namen anvertraust, traust du damit nicht automatisch zu, für andere Domains zu bürgen. Ein Knoten zählt nie als Zeuge für seine eigene Domain. Gilt ab der nächsten Verbindung; später synchronisierte Namen zählen also erst ab dann.</string>
+    <string name="settings_names_dnssec">DNSSEC für öffentliche Namen</string>
+    <string name="settings_names_dnssec_info">Prüft den DNS-Eintrag einer Domain mit DNSSEC und akzeptiert den DNSSEC-Nachweis in ihrer Erklärung, wodurch sich eine noch nie gesehene Domain ohne Internet verifizieren lässt. Lass dies an. Ist es aus, wird der Eintrag aus einfachen DNS-Antworten übernommen, und ohne Internet bürgen nur die Zeugen oben – nützlich, um sie zu testen.</string>
+    <string name="settings_names_dnssec_summary">Lass dies an.</string>
+    <string name="settings_names_forget_pins">Verifizierte Domains vergessen</string>
+    <string name="settings_names_forget_pins_info">Verwirft alle bisher verifizierten Domains; jede wird bei ihrer nächsten Abfrage neu verifiziert – über ihren DNS-Eintrag, den Nachweis in ihrer Erklärung oder die Zeugen. Zum Übernehmen neu verbinden.</string>
+    <string name="settings_names_pins_forgotten">Verifizierte Domains vergessen; zum Übernehmen neu verbinden</string>
+    <string name="settings_names_no_pins">Keine verifizierten Domains gespeichert</string>
+    <string name="settings_hotspot">FIPS-Hotspot (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Solange du mit dem Mesh verbunden bist, verbindet sich die App automatisch mit offenen Hotspots namens „!\u2060FIPS“ in der Nähe – überall – und sucht dort nach fips-Peers. Das Internet bleibt in deinem normalen Netzwerk. Braucht die Standortberechtigung (wird beim Einschalten angefragt): Ohne sie verbirgt Android WLAN-Namen. Bist du schon in einem anderen WLAN, verbinden sich Smartphones mit Dual-WLAN zusätzlich mit „!\u2060FIPS“ als zweite, nur lokale Verbindung (einmalige Freigabe pro Hotspot). Erfordert Android 10+, vollständig automatisches Verbinden Android 12+.</string>
+    <string name="settings_hotspot_summary">Verbindet sich überall von selbst mit offenen „!\u2060FIPS“-WLAN-Netzen.</string>
+    <string name="settings_hotspot_location_denied">Ohne Standort verbindet sich die App pro Verbindungsaufbau nur einmal mit !\u2060FIPS-Hotspots</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Verbindet sich ganz ohne Netzwerk mit fips-Knoten in Bluetooth-Reichweite. Langsam: genug für Nachrichten und Namen, nicht zum Surfen. Um Akku zu sparen, sucht die App nur nach Nachbarn, solange das Mesh keine Verbindung hat oder diese App geöffnet ist. Solange du verbunden bist, kann jeder in Reichweite, der fips nutzt, sehen, dass dieses Smartphone das auch tut, sich mit ihm verbinden und seine npub erfahren. Braucht die Berechtigung „Geräte in der Nähe“ (wird beim Einschalten angefragt) und eingeschaltetes Bluetooth. Erfordert Android 10+. Zum Übernehmen neu verbinden.</string>
+    <string name="settings_ble_summary">Jeder in Reichweite, der fips nutzt, kann sehen, dass dieses Smartphone das auch tut.</string>
+    <string name="settings_ble_permission_denied">Ohne diese Berechtigung bleibt Bluetooth aus</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Energie &amp; Updates</string>
+    <string name="settings_battery_saver">Akkusparmodus (lockere Timer)</string>
+    <string name="settings_battery_saver_info">Verlangsamt die Hintergrund-Timer und Lebenszeichen des Mesh und spart so im Leerlauf Rechenzeit und Aufwachvorgänge des Funkmoduls. Peers bemerken eine abgebrochene Verbindung etwas später. Auf Smartphones empfohlen.</string>
+    <string name="settings_auto_update">Beim Start nach Updates suchen</string>
+    <string name="settings_auto_update_info">Sucht bei jedem Öffnen der App nach einer neuen Version und bietet an, sie zu installieren (oder das zu verschieben). Versionen werden aus der signierten Ankündigung des Herausgebers auf Nostr gelesen – bei bestehender Verbindung auch von den Mesh-Relays unter „Konnektivität“, also auch ohne Internet – und von GitHub, wenn kein Relay eine hat. Der Download wird mit der Prüfsumme abgeglichen, die die Ankündigung nennt, und mit dem Signaturschlüssel dieser App; die Installation behält deine Identität und Einstellungen. Ist dies aus, funktioniert „Diagnose → Nach Updates suchen“ trotzdem.</string>
+    <string name="settings_update_mirrors_hint">Update-Mirrors im Mesh</string>
+    <string name="settings_update_mirrors_info">Knoten, die Kopien der App bereithalten, einer pro Zeile: http://npub1….fips[:port][/path]. Sind die Orte, die ein Update nennt, nicht erreichbar, wird der Download über das Mesh bei diesen angefragt, anhand seiner Prüfsumme, sodass Updates auch ohne Internet funktionieren. Jede Kopie muss zur Prüfsumme passen, die der Herausgeber signiert hat, daher muss man einem Mirror nicht vertrauen; er erfährt, dass dieses Smartphone das Update herunterlädt. Der Mirror des Herausgebers, standardmäßig eingetragen, ist npub1tqyv…dtf7r.fips:3000. Leer: keine.</string>
+    <string name="settings_update_mirrors_invalid">Kein http://npub1….fips-Mirror, ignoriert: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Darstellung</string>
+    <string name="settings_language_hint">Sprache</string>
+    <string name="settings_language_system">Sprache des Smartphones</string>
+    <string name="settings_language_info">Die Sprache der App-Bildschirme. „Sprache des Smartphones“ folgt der Einstellung des Smartphones. Gilt sofort. Manche Meldungen kommen vom Mesh-Knoten selbst und bleiben auf Englisch. Unter Android 12 und älter behalten die Benachrichtigung und im Hintergrund erzeugte Meldungen, etwa der Synchronisierungsstatus der Mesh-Namen, die Sprache des Smartphones.</string>
+    <string name="settings_language_machine">Diese Übersetzung wurde maschinell erstellt und kann Fehler enthalten. Korrekturen sind willkommen unter github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Design</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_info">Dunkel ist die Voreinstellung. System folgt der Dunkelmodus-Einstellung des Smartphones. Gilt nach dem Speichern.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Erweitert</string>
+    <string name="settings_advanced_summary">Die Standardwerte passen für die normale Nutzung. Ändere sie nur, wenn du weißt, warum.</string>
+    <string name="settings_advanced_expand">Erweiterte Einstellungen aufklappen</string>
+    <string name="settings_advanced_collapse">Erweiterte Einstellungen zuklappen</string>
+    <string name="settings_inbound_firewall_subheader">Firewall (eingehend)</string>
+    <string name="settings_inbound_ports_hint">Erlaubte eingehende Ports</string>
+    <string name="settings_inbound_ports_summary">Durch Kommas getrennt, z. B. 22, 8080. Leer erlaubt keine.</string>
+    <string name="settings_performance_subheader">Leistung</string>
+    <string name="settings_forward_clearnet">Nicht-Mesh-Verkehr weiterleiten (Split-Tunnel)</string>
+    <string name="settings_forward_clearnet_info">Lässt das normale Internet in den ausgewählten Apps weiter funktionieren. Schaltest du dies aus, haben sie nur noch Zugang zum Mesh.</string>
+    <string name="settings_forward_clearnet_summary">Aus: Die ausgewählten Apps verlieren das normale Internet.</string>
+    <string name="settings_worker_threads_hint">Worker-Threads (Ver-/Entschlüsselung)</string>
+    <string name="settings_logging_subheader">Logging</string>
+    <string name="settings_log_level_hint">Log-Level</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Änderungen speichern</string>
+    <string name="settings_saved">Gespeichert</string>
+    <string name="settings_saved_reconnect">Gespeichert – zum Übernehmen neu verbinden</string>
+    <string name="settings_unsaved_title">Nicht gespeicherte Einstellungen</string>
+    <string name="settings_unsaved_message">Änderungen wirken erst, wenn sie gespeichert sind (und werden bei der nächsten Verbindung übernommen).</string>
+    <string name="settings_unsaved_save">Speichern</string>
+    <string name="settings_unsaved_discard">Verwerfen</string>
+    <string name="settings_unsaved_cancel">Abbrechen</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">FIPS-Hotspots in der Nähe finden?</string>
+    <string name="hotspot_location_message">FIPS kann sich automatisch mit offenen „!\u2060FIPS“-WLAN-Hotspots verbinden, um Peers in der Nähe zu erreichen. Android verlangt die Standortberechtigung, um WLAN-Namen zu sehen.\n\nDein Internet bleibt in deinem normalen Netzwerk, und dein Standort wird nie gespeichert oder irgendwohin gesendet. Du kannst dies in den Einstellungen ausschalten.</string>
+    <string name="hotspot_location_continue">Weiter</string>
+    <string name="hotspot_location_not_now">Nicht jetzt</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Nostr-Relays</string>
+    <string name="relays_back">Zurück</string>
+    <string name="relays_intro">Auf Relays veröffentlicht dieser Knoten seine aktuelle Adresse und schlägt andere Knoten nach. Zwei Knoten finden sich nur über ein Relay, das beide nutzen – die meisten Knoten nutzen die Standard-Relays, also überlege gut, bevor du alle entfernst.</string>
+    <string name="relays_add">Hinzufügen</string>
+    <string name="relays_reconnect_hint">Verbunden – das Mesh verbindet sich kurz neu, wenn du diesen Bildschirm verlässt, um deine Änderungen zu übernehmen.</string>
+    <string name="relays_default_list">Standard-Relays</string>
+    <string name="relays_your_list">Deine Relays</string>
+    <string name="relays_reset">Auf Standard zurücksetzen</string>
+    <string name="relays_remove">%1$s entfernen</string>
+    <string name="relays_error_empty">Gib eine Relay-Adresse ein</string>
+    <string name="relays_error_mesh_relay">Ein Relay im Mesh: fips erreicht es erst, wenn es verbunden ist, daher hilft es nicht, Peers zu finden. Es gehört in „Einstellungen → Mesh-Relays für die Exit-Suche“, als ws://npub1….fips.</string>
+    <string name="relays_error_invalid">Keine Relay-Adresse – erwartet wird wss://host oder ws://host</string>
+    <string name="relays_error_duplicate">Schon in der Liste</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">Höchstens %1$d Relay – jedes ist eine dauerhafte Verbindung</item>
+        <item quantity="other">Höchstens %1$d Relays – jedes ist eine dauerhafte Verbindung</item>
+    </plurals>
+</resources>

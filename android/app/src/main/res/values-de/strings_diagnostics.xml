@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">npub auflösen / anpingen</string>
+    <string name="diag_probe_summary">Wandle eine npub in ihre Mesh-Adresse um, oder frage den laufenden Knoten, ob er eine Verbindung oder eine Route zu ihr hat.</string>
+    <string name="diag_probe_hint">npub1… oder ein Mesh-Name</string>
+    <string name="diag_resolve">Auflösen</string>
+    <string name="diag_check_reachability">Erreichbarkeit prüfen</string>
+    <string name="diag_probe_resolved">"npub:  %1$s\nAdr.:  %2$s"</string>
+    <string name="diag_probe_not_running">"Adr.:  %1$s\n(Knoten läuft nicht – zuerst verbinden)"</string>
+    <string name="diag_probe_known">"Adr.:  %1$s\n✓ dem Knoten bekannt (aktive Verbindung oder gespeicherte Route)"</string>
+    <string name="diag_probe_unknown">"Adr.:  %1$s\n• derzeit nicht bekannt (keine aktive Verbindung / gespeicherte Route)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">Sitzungen</string>
+    <string name="diag_sessions_summary">Direkte Verbindungen zu Peers (FMP) und Ende-zu-Ende-verschlüsselte Sitzungen (FSP). ▲ Eltern · ▼ Kind.</string>
+    <string name="diag_node_not_running">(Knoten läuft nicht)</string>
+    <string name="diag_sessions_unavailable">(Sitzungen nicht verfügbar: %1$s)</string>
+    <string name="diag_fmp_peers_heading">FMP-Peers (%1$d) – Routing-Schicht</string>
+    <string name="diag_fsp_sessions_heading">FSP-Sitzungen (%1$d) – Ende-zu-Ende</string>
+    <string name="diag_none">(keine)</string>
+    <string name="diag_age_seconds">vor %1$d s</string>
+    <string name="diag_age_minutes">vor %1$d min</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dP ↓%3$s/%4$dP</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">In der Nähe (mDNS)</string>
+    <string name="diag_hotspot_connected">FIPS-Hotspot: verbunden (%1$s)</string>
+    <string name="diag_hotspot_waiting">FIPS-Hotspot: warte, bis „!\u2060FIPS“ in Reichweite kommt</string>
+    <string name="diag_lan_off">LAN-Erkennung ist aus – schalte „LAN-Erkennung (mDNS)“ in den Einstellungen ein und verbinde neu.</string>
+    <string name="diag_lan_nothing_yet">Noch nichts gefunden – fips-Peers in diesem WLAN erscheinen hier (kann ein, zwei Minuten dauern).</string>
+    <string name="diag_lan_seen_just_now">%1$s · gerade gesehen</string>
+    <string name="diag_lan_seen_seconds">%1$s · vor %2$d s gesehen</string>
+    <string name="diag_lan_seen_minutes">%1$s · vor %2$d min gesehen</string>
+    <string name="diag_lan_connected">● verbunden</string>
+    <string name="diag_lan_connect">Verbinden</string>
+    <string name="diag_npub_copied">npub kopiert</string>
+    <string name="diag_connecting_to">Verbindung zu %1$s wird hergestellt…</string>
+    <string name="diag_connect_no_engine">Verbinden fehlgeschlagen (Engine antwortet nicht)</string>
+    <string name="diag_handshake_initiated">Handshake gestartet – sieh oben unter „Sitzungen“ nach</string>
+    <string name="diag_connect_failed">Verbinden fehlgeschlagen: %1$s</string>
+    <string name="diag_unknown_error">unbekannter Fehler</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">Logs</string>
+    <string name="diag_logs_expand">Vollbild</string>
+    <string name="diag_copy">Kopieren</string>
+    <string name="diag_logs_refresh">Aktualisieren</string>
+    <string name="diag_logs_clip_label">fips-Logs</string>
+    <string name="diag_logs_copied">Logs kopiert</string>
+    <string name="diag_log_dialog_title">Knoten-Log</string>
+    <string name="diag_close">Schließen</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s (Build %2$s, %3$s)</string>
+    <string name="diag_check_for_updates">Nach Updates suchen</string>
+    <string name="diag_share_app">App teilen</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_up_to_date">Aktuell (v%1$s)</string>
+    <string name="update_check_failed">Update-Suche fehlgeschlagen: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">Update verfügbar: v%1$s</string>
+    <string name="update_checked_nostr">Der Download wird mit der Prüfsumme abgeglichen, die der Herausgeber auf Nostr signiert hat, und mit dem Signaturschlüssel dieser App.</string>
+    <string name="update_checked_github">Der Download wird mit der Prüfsumme der Version auf GitHub abgeglichen und mit dem Signaturschlüssel dieser App.</string>
+    <string name="update_size">Download: %1$d MB.</string>
+    <string name="update_size_universal">Download: %1$d MB, das APK für alle Arten von Smartphones (für dieses ist kein kleineres angekündigt).</string>
+    <string name="update_install_note">Die Installation behält deine Identität und Einstellungen, aber zuerst muss das VPN getrennt werden.</string>
+    <string name="update_download_install">Herunterladen &amp; installieren</string>
+    <string name="update_later">Später</string>
+    <string name="update_downloading">v%1$s wird heruntergeladen…</string>
+    <string name="update_downloading_mirror">v%1$s wird über das Mesh von %2$s heruntergeladen…</string>
+    <string name="update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="update_disconnect_first_title">Zuerst trennen</string>
+    <string name="update_disconnect_first_message">v%1$s ist heruntergeladen und geprüft. Während die App ersetzt wird, muss das VPN aus sein: Trenne jetzt und installiere, oder suche später erneut nach Updates, sobald du getrennt bist (der Download bleibt erhalten).</string>
+    <string name="update_disconnect_install">Trennen und installieren</string>
+    <string name="update_disconnecting">Trennen, um v%1$s zu installieren…</string>
+    <string name="update_still_connected">Noch verbunden – suche nach dem Trennen erneut nach Updates, um v%1$s zu installieren</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <string name="update_error_odd_version">seltsamer Versionsname %1$s</string>
+    <string name="update_error_no_sha256">Version v%1$s hat keine .sha256 für dieses Gerät – ein nicht geprüftes APK wird nicht installiert</string>
+    <string name="update_error_malformed_checksum">Version v%1$s hat eine fehlerhafte Prüfsumme</string>
+    <string name="update_error_no_download">Version v%1$s nennt keinen Download</string>
+    <string name="update_error_checksum_mismatch">Prüfsumme von %1$s stimmt nicht überein – Installation verweigert</string>
+    <string name="update_error_connect_for_mirror">%1$s (verbinde dich, um die Datei von einem Mirror im Mesh zu laden)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">HTTP %1$s von %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">%1$s hat %2$d Byte gesendet statt %3$d</item>
+        <item quantity="other">%1$s hat %2$d Byte gesendet statt %3$d</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="one">%1$s hat mehr als %2$d Byte gesendet</item>
+        <item quantity="other">%1$s hat mehr als %2$d Byte gesendet</item>
+    </plurals>
+    <string name="update_error_not_apk">der Download ist kein APK</string>
+    <string name="update_error_other_app">der Download ist eine andere App (%1$s)</string>
+    <string name="update_error_version_code">der Download hat den Versionscode %1$s, angekündigt war %2$s</string>
+    <string name="update_error_not_newer">der Download ist nicht neuer als diese App</string>
+    <string name="update_error_other_key">der Download ist mit einem anderen Schlüssel signiert als diese App und ließe sich daher nicht darüber installieren</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">fips2go teilen</string>
+    <string name="share_message_intro">Sendet diese App als Datei %1$s (%2$d MB) an ein anderes Smartphone. Quick Share und Bluetooth brauchen kein Internet. %3$s</string>
+    <string name="share_runs_everywhere">Sie läuft auf allen Arten von Smartphones.</string>
+    <string name="share_runs_arm64">Sie ist für arm64-v8a-Smartphones gebaut – das sind fast alle Smartphones der letzten Jahre – und lässt sich auf anderen nicht installieren.</string>
+    <string name="share_runs_on_abi">Sie ist nur für %1$s-Smartphones gebaut und lässt sich auf anderen nicht installieren.</string>
+    <string name="share_sha256_label">SHA-256 der Datei:</string>
+    <string name="share_cert_unreadable">Der Schlüssel, mit dem sie signiert ist, konnte nicht gelesen werden.</string>
+    <string name="share_cert_release">Signiert mit dem offiziellen Schlüssel der fips2go-Versionen, SHA-256 des Zertifikats:</string>
+    <string name="share_cert_other">Keine offizielle Version: mit einem anderen Schlüssel signiert, SHA-256 des Zertifikats:</string>
+    <string name="share_install_note">Das andere Smartphone muss Installationen aus der App erlauben, die die Datei empfangen hat, und Play Protect warnt eventuell vor einer App, die es nicht kennt. Um die Kopie zu prüfen, vergleiche ihren SHA-256-Wert mit dem, der für die Version veröffentlicht ist; nach der Installation zeigt „App teilen“ dort den Schlüssel, mit dem sie signiert ist.</string>
+    <string name="share_button">Teilen</string>
+    <string name="share_copy_sha256">SHA-256 kopieren</string>
+    <string name="share_cancel">Abbrechen</string>
+    <string name="share_sha256_copied">SHA-256 kopiert</string>
+    <string name="share_cannot">App kann nicht geteilt werden: %1$s</string>
+    <string name="share_error_split_apk">sie ist als mehrere Dateien installiert</string>
+</resources>

@@ -57,6 +57,7 @@
     <string name="sync_off">Синхронизация выключена</string>
 
     <string name="sync_just_now">только что</string>
+    <string name="sync_in_a_moment">менее чем через минуту</string>
     <string name="sync_status_running">Синхронизация…</string>
     <string name="sync_status_last">Последняя синхронизация %1$s: %2$s.</string>
     <string name="sync_status_last_skipped">Последняя синхронизация %1$s: %2$s (%3$s).</string>

@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brazilian Portuguese translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Voltar</string>
+    <string name="exits_title">Rota para a internet</string>
+    <string name="exits_summary">Por onde sai o tráfego de internet dos seus apps da mesh. Por um nó de saída, ele é levado pela mesh até esse nó, que o envia adiante como uma VPN faria. Endereços da mesh e nomes .fips sempre ficam na mesh.</string>
+    <string name="exits_warning">O operador de uma saída pode ver todo o tráfego de internet que você envia por ela, e os sites veem o endereço da saída em vez do seu. Só use saídas em que você confia. Se a saída não puder ser alcançada, o tráfego de internet é bloqueado — ele nunca passa a usar a conexão do celular. Só IPv4 passa por uma saída. Os nomes de domínio públicos via fips que este celular já verificou continuam funcionando; nomes novos não são consultados enquanto uma saída está selecionada.</string>
+    <string name="exits_header_route">Rotear o tráfego de internet por</string>
+    <string name="exits_route_phone">Conexão deste celular</string>
+    <string name="exits_route_phone_detail">Os apps da mesh acessam a internet como qualquer outro app</string>
+    <string name="exits_remove_named">Remover %1$s</string>
+    <string name="exits_buy_selected">Comprar acesso na saída selecionada</string>
+    <string name="exits_wallet">Carteira deste app</string>
+    <string name="exits_apply_hint">Conectado — a alteração vale quando você sair desta tela, sem derrubar a mesh.</string>
+
+    <string name="exits_header_add">Adicionar um nó de saída</string>
+    <string name="exits_name_hint">Nome (opcional)</string>
+    <string name="exits_add">Adicionar</string>
+    <string name="exits_error_empty">Digite o npub do nó de saída</string>
+    <string name="exits_error_not_npub">Não é um npub</string>
+    <string name="exits_error_own">Este é o próprio celular</string>
+    <string name="exits_error_known">Já está na lista</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">No máximo %d nó de saída</item>
+        <item quantity="many">No máximo %d de nós de saída</item>
+        <item quantity="other">No máximo %d nós de saída</item>
+    </plurals>
+
+    <string name="exits_header_find">Encontrar nós de saída</string>
+    <string name="exits_find_summary">As saídas podem se anunciar no Nostr e no Wi-Fi em que estão. A busca consulta os relays na mesh das Configurações e, enquanto você está online, os relays públicos, e escuta neste Wi-Fi — e todos eles ficam sabendo que este celular procurou uma saída. O que uma saída diz sobre si mesma é palavra do operador dela; adicionar uma não a seleciona.</string>
+    <string name="exits_country_hint">País, ex.: DE (opcional)</string>
+    <string name="exits_search">Buscar</string>
+    <string name="exits_country_two_letters">Duas letras, ex.: DE</string>
+    <string name="exits_country_unknown">Nenhum país tem esse código (o do Reino Unido é GB)</string>
+    <string name="exits_connect_first">Conecte-se à mesh primeiro: a busca passa pelo nó.</string>
+    <string name="exits_searching">Buscando…</string>
+    <string name="exits_search_failed">A busca falhou: %1$s</string>
+    <string name="exits_no_relay">Nenhum relay para consultar e nenhuma saída anunciada nesta rede. Este celular está sem internet agora e nenhum relay na mesh está configurado: adicione um em Configurações → Relays na mesh para encontrar saídas.</string>
+    <string name="exits_found_none">Nenhuma saída encontrada consultando %1$s, nem anunciada nesta rede.</string>
+    <string name="exits_found_none_in">%1$s: nenhuma saída encontrada consultando %2$s, nem anunciada nesta rede.</string>
+    <plurals name="exits_found">
+        <item quantity="one">%1$d saída encontrada.</item>
+        <item quantity="many">%1$d de saídas encontradas.</item>
+        <item quantity="other">%1$d saídas encontradas.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">%1$d saída encontrada; anunciadas nesta rede: %2$d.</item>
+        <item quantity="many">%1$d de saídas encontradas; anunciadas nesta rede: %2$d.</item>
+        <item quantity="other">%1$d saídas encontradas; anunciadas nesta rede: %2$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">%1$d saída encontrada consultando %2$s.</item>
+        <item quantity="many">%1$d de saídas encontradas consultando %2$s.</item>
+        <item quantity="other">%1$d saídas encontradas consultando %2$s.</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">%1$d saída encontrada consultando %2$s; anunciadas nesta rede: %3$d.</item>
+        <item quantity="many">%1$d de saídas encontradas consultando %2$s; anunciadas nesta rede: %3$d.</item>
+        <item quantity="other">%1$d saídas encontradas consultando %2$s; anunciadas nesta rede: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">%2$s: %1$d saída encontrada.</item>
+        <item quantity="many">%2$s: %1$d de saídas encontradas.</item>
+        <item quantity="other">%2$s: %1$d saídas encontradas.</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">%2$s: %1$d saída encontrada; anunciadas nesta rede: %3$d.</item>
+        <item quantity="many">%2$s: %1$d de saídas encontradas; anunciadas nesta rede: %3$d.</item>
+        <item quantity="other">%2$s: %1$d saídas encontradas; anunciadas nesta rede: %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">%2$s: %1$d saída encontrada consultando %3$s.</item>
+        <item quantity="many">%2$s: %1$d de saídas encontradas consultando %3$s.</item>
+        <item quantity="other">%2$s: %1$d saídas encontradas consultando %3$s.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">%2$s: %1$d saída encontrada consultando %3$s; anunciadas nesta rede: %4$d.</item>
+        <item quantity="many">%2$s: %1$d de saídas encontradas consultando %3$s; anunciadas nesta rede: %4$d.</item>
+        <item quantity="other">%2$s: %1$d saídas encontradas consultando %3$s; anunciadas nesta rede: %4$d.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d relay na mesh</item>
+        <item quantity="many">%d de relays na mesh</item>
+        <item quantity="other">%d relays na mesh</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d relay público</item>
+        <item quantity="many">%d de relays públicos</item>
+        <item quantity="other">%d relays públicos</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s e %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Diz estar aberta a qualquer pessoa</string>
+    <string name="exits_access_paid">Paga: “Comprar” mostra os pacotes dela e como pagar por um, ou o dono de um pacote pode adicionar o npub deste celular ao dele</string>
+    <string name="exits_access_allow_list">Lista de permissão: o operador dela precisa adicionar o npub deste celular</string>
+    <string name="exits_announced_here">Anunciada nesta rede</string>
+    <string name="exits_says_in_country">País declarado: %1$s</string>
+    <string name="exits_price_per_gb">%1$s sat por GB</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">pacotes a partir de %1$d sat (%2$s, %3$d dia)</item>
+        <item quantity="many">pacotes a partir de %1$d sat (%2$s, %3$d de dias)</item>
+        <item quantity="other">pacotes a partir de %1$d sat (%2$s, %3$d dias)</item>
+    </plurals>
+    <string name="exits_found_add">Adicionar</string>
+    <string name="exits_found_added">Adicionada</string>
+    <string name="exits_add_named">Adicionar %1$s</string>
+    <string name="exits_found_buy">Comprar</string>
+    <string name="exits_buy_at">Comprar acesso em %1$s</string>
+
+    <string name="exits_header_this_phone">Este celular</string>
+    <string name="exits_own_npub_summary">Uma saída que não é aberta só leva tráfego dos npubs que o operador dela permitiu. Envie a ele este aqui:</string>
+    <string name="exits_copy">Copiar</string>
+    <string name="exits_npub_copied">Chave pública copiada</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Voltar</string>
+    <string name="wallet_title">Carteira</string>
+
+    <string name="wallet_intro">Este app pode guardar um pouco de dinheiro numa carteira Cashu própria, para pagar saídas pagas: no máximo %1$d sat. Ela é abastecida a partir de outra carteira, via Lightning, e o que ela guarda sai de volta como token. O dinheiro dela são doze palavras, que você anota: elas não são a identidade fips deste celular, e qualquer carteira Cashu que restaure a partir de palavras encontra o dinheiro de novo com elas.</string>
+    <string name="wallet_make">Criar uma carteira</string>
+    <string name="wallet_restore_from_words">Restaurar a partir das palavras</string>
+    <string name="wallet_unreadable">Este celular tem uma carteira, mas as palavras dela não podem mais ser lidas aqui (a chave que as protegia se foi). O dinheiro dela não está perdido enquanto você tiver as palavras: digite-as e depois restaure nos mints em que ela estava.</string>
+    <string name="wallet_enter_words">Digitar as palavras</string>
+    <string name="wallet_start_new">Começar uma carteira nova</string>
+    <string name="wallet_failed">As palavras da carteira não puderam ser lidas agora (%1$s). Elas não estão perdidas: tente de novo.</string>
+    <string name="wallet_try_again">Tentar de novo</string>
+    <string name="wallet_asking">Consultando a carteira e os mints dela…</string>
+    <string name="wallet_read_error">Não foi possível ler a carteira: %1$s</string>
+
+    <string name="wallet_holds">Saldo</string>
+    <string name="wallet_total">%1$d sat, de no máximo %2$d.</string>
+    <string name="wallet_at_mint">%1$d sat em %2$s</string>
+    <string name="wallet_no_mint_yet">Ainda não passou por nenhum mint: uma recarga indica um.</string>
+    <string name="wallet_minted">%1$d sat de uma recarga paga antes acabaram de ser cunhados.</string>
+    <string name="wallet_unlisted">%1$d sat são de conjuntos de chaves que o mint deles não lista mais: não servem lá e ficam guardados à parte, não gastos.</string>
+    <string name="wallet_unheard">Sem resposta agora: %1$s.</string>
+    <string name="wallet_top_up">Recarregar</string>
+    <string name="wallet_receive_token">Receber um token</string>
+    <string name="wallet_send_token">Enviar como token</string>
+    <string name="wallet_restore_at_mint">Restaurar em um mint</string>
+
+    <string name="wallet_top_up_under_way">Recarga em andamento</string>
+    <string name="wallet_pay_invoice_by">Pague esta fatura de %1$d sat de uma carteira Lightning até %2$s. O mint %3$s a transforma em dinheiro aqui. Aguardando o pagamento…</string>
+    <string name="wallet_pay_invoice">Pague esta fatura de %1$d sat de uma carteira Lightning. O mint %2$s a transforma em dinheiro aqui. Aguardando o pagamento…</string>
+    <string name="wallet_qr_description">Código QR da fatura</string>
+    <string name="wallet_open_in_wallet">Abrir em uma carteira</string>
+    <string name="wallet_no_wallet_app">Nenhuma carteira neste celular abre isto: copie em vez disso</string>
+    <string name="wallet_copy">Copiar</string>
+    <string name="wallet_clip_invoice">fatura</string>
+    <string name="wallet_copied">Copiado</string>
+    <string name="wallet_forget_it">Esquecer</string>
+    <string name="wallet_forget_title">Parar de aguardar?</string>
+    <string name="wallet_forget_message">Ela deixa de contar no limite da carteira. Se for paga mesmo assim, não se perde: a carteira cunha o que foi pago sempre que é aberta, até um dia depois do vencimento da fatura.</string>
+    <string name="wallet_stop_waiting">Parar de aguardar</string>
+    <string name="wallet_forget_not_heard">O mint não respondeu (%1$s): a fatura continua sendo aguardada.</string>
+    <string name="wallet_forget_paid_already">Ela já foi paga: está sendo transformada em dinheiro aqui.</string>
+    <string name="wallet_mint_not_heard_retry">O mint não respondeu (%1$s); consultando de novo.</string>
+    <string name="wallet_topped_up">Recarregado: %1$d sat.</string>
+    <string name="wallet_issued_before">O mint diz que ela foi paga e transformada em dinheiro aqui antes: %1$d sat. Se a carteira não mostrar isso, restaure no mint.</string>
+    <string name="wallet_invoice_ended">A fatura venceu sem pagamento, pelo relógio deste celular. Se for paga mesmo assim, será cunhada na próxima vez que a carteira for aberta.</string>
+
+    <string name="wallet_given_out">Entregues, resgate não confirmado</string>
+    <string name="wallet_given_out_explained">Um token é dinheiro da carteira até que o destinatário o resgate. Um token cuja compra não se sabe se chegou pode ser enviado de novo pela tela da saída (o mesmo token é a mesma compra) ou recuperado aqui enquanto ninguém o resgatou.</string>
+    <string name="wallet_out_elsewhere">%1$d sat em %2$s, para você levar a outro lugar, desde %3$s</string>
+    <string name="wallet_out_channel">%1$d sat em %2$s, para um canal em %3$s, desde %4$s</string>
+    <string name="wallet_out_package">%1$d sat em %2$s, para o pacote %3$s em %4$s, desde %5$s</string>
+    <string name="wallet_copy_it">Copiar</string>
+    <string name="wallet_clip_token">token Cashu</string>
+    <string name="wallet_redeemed_q">Resgatado?</string>
+    <string name="wallet_redeemed">Foi resgatado: saiu da lista.</string>
+    <string name="wallet_gone">Nada dele está mais fora (resgatado ou recuperado): saiu da lista.</string>
+    <string name="wallet_under_way">A carteira ainda está cuidando dele: pergunte de novo daqui a pouco.</string>
+    <string name="wallet_not_redeemed">Ainda não resgatado.</string>
+    <string name="wallet_take_back">Recuperar</string>
+    <string name="wallet_take_back_title">Recuperar o token?</string>
+    <string name="wallet_take_back_message">Depois que ele voltar, quem o tiver não poderá mais resgatá-lo. Se ele comprou um pacote que não se sabe se chegou, esse pacote fica então sem pagamento.</string>
+    <string name="wallet_taking_back">Recuperando…</string>
+    <string name="wallet_taken_back">%1$d sat de volta na carteira, depois da taxa do mint.</string>
+    <string name="wallet_cancel">Cancelar</string>
+
+    <string name="wallet_its_words">As palavras dela</string>
+    <string name="wallet_words_explained">Doze palavras são o dinheiro desta carteira: quem as tiver tem o dinheiro. Anote-as e guarde longe deste celular.</string>
+    <string name="wallet_show_words">Mostrar as palavras</string>
+    <string name="wallet_write_down_title">Anote estas palavras</string>
+    <string name="wallet_words_title">As palavras da carteira</string>
+    <string name="wallet_made_message">A carteira foi criada. Estas doze palavras são o dinheiro dela: com elas, ela pode ser restaurada em outro celular ou em outra carteira Cashu. Sem elas, um celular perdido é dinheiro perdido.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Já anotei</string>
+    <string name="wallet_words_hint">doze palavras</string>
+    <string name="wallet_words_message">Depois, restaure em cada mint em que a carteira estava: as palavras encontram o que ela tinha lá.</string>
+    <string name="wallet_use_them">Usar</string>
+    <string name="wallet_words_kept">As palavras foram guardadas. Restaure em um mint para encontrar o dinheiro dela.</string>
+    <string name="wallet_start_over_title">Começar uma carteira nova?</string>
+    <string name="wallet_start_over_message">O dinheiro da carteira antiga então só poderá ser recuperado com as palavras dela, em outra carteira ou aqui. Sem elas, ele está perdido.</string>
+    <string name="wallet_start_new_one">Começar uma nova</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Recarregar</string>
+    <string name="wallet_top_up_message">Uma fatura do mint, para pagar de outra carteira Lightning. Escolha um mint que as saídas que você usa aceitam.</string>
+    <string name="wallet_ask_invoice">Pedir uma fatura</string>
+    <string name="wallet_asking_invoice">Pedindo uma fatura ao mint…</string>
+    <string name="wallet_receive_title">Receber um token</string>
+    <string name="wallet_receive_message">Cole um token de outra carteira. O mint dele passa a ser um dos mints desta carteira.</string>
+    <string name="wallet_receive">Receber</string>
+    <string name="wallet_receiving">Recebendo…</string>
+    <string name="wallet_received">%1$d sat recebidos em %2$s.</string>
+    <string name="wallet_send_title">Enviar como token</string>
+    <string name="wallet_send_message">Um token para colar em outra carteira: ele é dinheiro até aquela carteira resgatá-lo. Até lá, ele pode ser recuperado aqui.</string>
+    <string name="wallet_make_it">Criar</string>
+    <string name="wallet_sent_copied">Um token de %1$d sat foi copiado: cole-o na outra carteira.</string>
+    <string name="wallet_restore_title">Restaurar em um mint</string>
+    <string name="wallet_restore_message">Encontra, a partir das palavras, o que esta carteira tem em um mint: para depois de as palavras serem digitadas em um celular novo.</string>
+    <string name="wallet_restore">Restaurar</string>
+    <string name="wallet_restoring">Consultando o mint; isso pode demorar…</string>
+    <string name="wallet_restored">%1$d sat encontrados no mint; %2$d gastos antes, %3$d em andamento.</string>
+</resources>

@@ -35,7 +35,7 @@
 
     <string name="diag_nearby_title">در نزدیکی (mDNS)</string>
     <string name="diag_hotspot_connected">هات‌اسپات FIPS: متصل (%1$s)</string>
-    <string name="diag_hotspot_waiting">هات‌اسپات FIPS: در انتظار آمدن «‎!FIPS» به محدوده</string>
+    <string name="diag_hotspot_waiting">هات‌اسپات FIPS: در انتظار آمدن «‎!\u2060FIPS» به محدوده</string>
     <string name="diag_lan_off">کشف در شبکه محلی خاموش است — «کشف در شبکه محلی (mDNS)» را در «تنظیمات» روشن کنید و دوباره وصل شوید.</string>
     <string name="diag_lan_nothing_yet">هنوز چیزی پیدا نشده — همتاهای fips روی این Wi-Fi اینجا نمایش داده می‌شوند (ممکن است یکی دو دقیقه طول بکشد).</string>
     <string name="diag_lan_seen_just_now">\u200F%1$s · همین حالا دیده شد</string>

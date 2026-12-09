@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Peer bootstrap</string>
+    <string name="settings_bootstrap_server_hint">Server bootstrap</string>
+    <string name="settings_bootstrap_server_info">Server publik yang menjadi peer ponsel Anda untuk bergabung ke mesh. Mana pun bisa dipakai — pilih yang dekat dengan Anda. Pilih “kustom” untuk memasukkan server Anda sendiri.</string>
+    <string name="settings_bootstrap_custom">kustom</string>
+    <string name="settings_peer_npub_hint">npub peer</string>
+    <string name="settings_peer_endpoint_hint">Endpoint peer (host:port)</string>
+    <string name="settings_peer_transport_hint">Transport</string>
+    <string name="settings_bootstrap_fallbacks">Peer bootstrap cadangan</string>
+    <string name="settings_bootstrap_fallbacks_info">Juga menjadi peer dengan dua server publik lain, agar mesh tetap terjangkau saat server bootstrap Anda mati. Setiap sambungan tambahan berarti satu heartbeat singkat setiap 20 detik (10 jika Penghemat baterai nonaktif).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Keamanan</string>
+    <string name="settings_inbound_filter">Blokir lalu lintas mesh masuk tak diminta</string>
+    <string name="settings_inbound_filter_info">Tanpa ini, node mesh lain dapat menjangkau port mana pun yang didengarkan aplikasi pilihan Anda, seperti di LAN bersama. Jika aktif, hanya balasan atas koneksi yang dibuka ponsel ini, ping, dan port yang diizinkan di Lanjutan yang bisa masuk — selebihnya dibuang (port yang diblokir tampil di log Diagnostik). fips sendiri tidak memerlukan port masuk.</string>
+    <string name="settings_inbound_filter_summary">Nonaktif: node mesh lain dapat menjangkau port mana pun yang didengarkan aplikasi pilihan Anda.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Konektivitas</string>
+    <string name="settings_lan_mdns">Penemuan LAN (mDNS)</string>
+    <string name="settings_lan_mdns_info">Menemukan peer fips terdekat di Wi-Fi Anda untuk koneksi lokal seketika. Selama aktif, chip Wi-Fi Anda berhenti menyaring lalu lintas siaran dari perangkat lain (TV, speaker, printer), dan setiap pesan sesaat membangunkan ponsel — di jaringan rumah yang ramai, ini terasa lebih boros baterai. Tidak berpengaruh saat nonaktif atau saat memakai data seluler.</string>
+    <string name="settings_lan_mdns_summary">Terasa lebih boros baterai di Wi-Fi yang ramai.</string>
+    <string name="settings_nostr_discovery">Temukan peer via Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="other">Juga mencoba membuat sambungan ke node yang mengumumkan diri di relay Nostr, bukan hanya ke server bootstrap, agar mesh tetap terjangkau meski semua server bootstrap mati. Paling banyak %1$d sambungan seperti itu, masing-masing satu heartbeat singkat setiap 20 detik (10 jika Penghemat baterai nonaktif) — dan sering kali lebih sedikit: banyak pengumuman berasal dari node yang sudah tidak menjawab.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Relay mesh untuk mencari node keluar</string>
+    <string name="settings_exit_mesh_relays_info">Relay Nostr yang berjalan di node fips, satu per baris: ws://npub1….fips[:port]. Rute internet → Cari node keluar menanyai relay ini lewat mesh, sehingga node keluar dapat ditemukan bahkan tanpa internet. Relay ini baru terjangkau setelah ponsel ini terhubung, jadi tidak dapat membantunya menemukan peer. Yang pertama adalah relay tempat node keluar mengumumkan diri secara bawaan. Kosong: tidak ada.</string>
+    <string name="settings_mesh_relays_invalid">Bukan relay ws://npub1….fips, diabaikan: %1$s</string>
+    <string name="settings_public_names">Nama domain publik lewat fips</string>
+    <string name="settings_public_names_info">Situs web seperti www.example.ch dapat mengarahkan namanya ke node fips dengan catatan DNS dan klaim Nostr yang ditandatangani. Jika aktif, nama seperti itu menjangkau node tersebut lewat mesh — bahkan tanpa internet, setelah sekali diverifikasi — dan semua nama lain bekerja persis seperti sebelumnya. Nama diverifikasi sebelum dipakai; klaim saja tidak pernah cukup.</string>
+    <string name="settings_names_direct_servers">Sambung langsung ke server domain yang Anda pakai</string>
+    <string name="settings_names_direct_servers_info">Menjaga sambungan langsung ke server dua domain publik yang paling baru Anda verifikasi, sehingga namanya langsung berfungsi begitu Anda terhubung, bukan setelah mesh menemukan servernya — yang bisa memakan waktu setengah menit. Operator setiap server kemudian dapat melihat alamat IP publik ponsel ini dan kapan ponsel ini online, dan relay Nostr publik dapat melihat server mana saja yang tersambung dengannya. Berlaku pada koneksi berikutnya.</string>
+    <string name="settings_names_direct_servers_summary">Operator setiap server melihat alamat IP ponsel ini dan kapan ponsel ini online.</string>
+    <string name="settings_names_mesh_relays_hint">Relay mesh untuk nama publik</string>
+    <string name="settings_names_mesh_relays_info">Relay Nostr yang berjalan di node fips, satu per baris: ws://npub1….fips:port. Ponsel ini menjangkaunya lewat mesh, sehingga domain yang klaimnya membawa bukti DNSSEC dapat diverifikasi di sana bahkan tanpa internet dan tanpa pernah dilihat sebelumnya. Kosong: tidak ada.</string>
+    <string name="settings_names_witnesses_hint">Saksi untuk nama publik</string>
+    <string name="settings_names_witnesses_info">Node yang Anda percayai telah memeriksa suatu domain secara online, satu npub1… per baris — node Anda sendiri yang lain, atau milik teman. Tanpa internet, domain yang belum pernah dilihat dan klaimnya tidak membawa bukti DNSSEC baru dipakai setelah cukup banyak saksi menjamin servernya (jumlah di bawah), melalui relay mesh di atas. Hanya atestasi dari kunci-kunci ini yang diminta; kosong: atestasi tidak dipakai.</string>
+    <string name="settings_names_witnesses_invalid">Bukan kunci npub1…, diabaikan: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Atestasi dibaca dari relay mesh di atas; tambahkan satu</string>
+    <string name="settings_names_attestation_k_hint">Saksi yang harus setuju</string>
+    <string name="settings_names_attestation_k_info">Berapa banyak saksi di atas yang harus menjamin server suatu domain sebelum domain itu dipakai tanpa internet. 0 menonaktifkan atestasi.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="other">Lebih dari %1$d saksi yang terdaftar: atestasi tidak akan pernah cukup</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC nonaktif: tanpa saksi, tidak ada yang memverifikasi domain baru secara offline</string>
+    <string name="settings_names_witnesses_from_hosts">Percayai Nama mesh saya sebagai saksi</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Percayai Nama mesh saya sebagai saksi (menambah %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Juga hitung node di Nama mesh — node sumber sinkronisasi nama dan node setiap nama — sebagai saksi, selain yang diketik di atas. Nonaktif secara bawaan: node yang Anda percayai untuk melayani sebuah nama belum tentu Anda percayai untuk menjamin domain lain. Sebuah node tidak pernah dihitung sebagai saksi untuk domainnya sendiri. Berlaku pada koneksi berikutnya, jadi nama yang disinkronkan kemudian baru dihitung sejak saat itu.</string>
+    <string name="settings_names_dnssec">DNSSEC untuk nama publik</string>
+    <string name="settings_names_dnssec_info">Memvalidasi catatan DNS suatu domain dengan DNSSEC dan menerima bukti DNSSEC yang dibawa klaimnya, sehingga domain yang belum pernah dilihat dapat diverifikasi tanpa internet. Biarkan aktif. Jika nonaktif, catatan diambil dari jawaban DNS biasa, dan tanpa internet hanya saksi di atas yang menjamin — berguna untuk menguji mereka.</string>
+    <string name="settings_names_dnssec_summary">Biarkan aktif.</string>
+    <string name="settings_names_forget_pins">Lupakan domain terverifikasi</string>
+    <string name="settings_names_forget_pins_info">Menghapus semua domain yang sudah diverifikasi; masing-masing diverifikasi lagi saat dicari berikutnya — dari catatan DNS-nya, bukti dalam klaimnya, atau para saksi. Hubungkan ulang untuk menerapkan.</string>
+    <string name="settings_names_pins_forgotten">Domain terverifikasi dilupakan; hubungkan ulang untuk menerapkan</string>
+    <string name="settings_names_no_pins">Tidak ada domain terverifikasi yang tersimpan</string>
+    <string name="settings_hotspot">FIPS Hotspot (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Selama terhubung, otomatis bergabung ke hotspot terbuka terdekat bernama “!\u2060FIPS” — di mana pun — dan mencari peer fips di sana. Internet tetap memakai jaringan normal Anda. Memerlukan izin lokasi (diminta saat mengaktifkan): tanpanya Android menyembunyikan nama Wi-Fi. Jika Anda sudah terhubung ke Wi-Fi lain, ponsel dengan dual-Wi-Fi juga bergabung ke “!\u2060FIPS” sebagai koneksi kedua yang hanya lokal (persetujuan satu kali per hotspot). Memerlukan Android 10+, bergabung otomatis sepenuhnya Android 12+.</string>
+    <string name="settings_hotspot_summary">Bergabung sendiri ke jaringan Wi-Fi terbuka “!\u2060FIPS”, di mana pun.</string>
+    <string name="settings_hotspot_location_denied">Tanpa izin lokasi, hotspot !\u2060FIPS hanya dimasuki sekali per koneksi</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Membuat sambungan ke node fips dalam jangkauan Bluetooth, tanpa jaringan apa pun. Lambat: cukup untuk pesan dan nama, tidak untuk menjelajah web. Untuk menghemat baterai, fitur ini hanya mencari tetangga saat mesh tidak punya sambungan, atau saat aplikasi ini terbuka. Selama terhubung, siapa pun dalam jangkauan yang menjalankan fips dapat melihat bahwa ponsel ini juga menjalankannya, membuat sambungan dengannya, dan mengetahui npub-nya. Memerlukan izin Perangkat di sekitar (diminta saat mengaktifkan) dan Bluetooth yang dinyalakan. Memerlukan Android 10+. Hubungkan ulang untuk menerapkan.</string>
+    <string name="settings_ble_summary">Siapa pun dalam jangkauan yang menjalankan fips dapat melihat bahwa ponsel ini juga menjalankannya.</string>
+    <string name="settings_ble_permission_denied">Tanpa izin itu, Bluetooth tetap nonaktif</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Daya &amp; pembaruan</string>
+    <string name="settings_battery_saver">Penghemat baterai (timer longgar)</string>
+    <string name="settings_battery_saver_info">Memperlambat timer dan heartbeat mesh di latar belakang, sehingga mengurangi kerja CPU saat diam dan seberapa sering radio dibangunkan. Peer menyadari sambungan yang putus sedikit lebih lambat. Disarankan di ponsel.</string>
+    <string name="settings_auto_update">Periksa pembaruan saat dibuka</string>
+    <string name="settings_auto_update_info">Mencari rilis baru setiap kali aplikasi dibuka dan menawarkan untuk memasangnya (atau menundanya). Rilis dibaca dari pengumuman bertanda tangan penerbit di Nostr — saat terhubung juga dari relay mesh di Konektivitas, jadi tanpa internet pun bisa — dan dari GitHub jika tidak ada relay yang memilikinya. Unduhan diperiksa terhadap checksum yang disebut pengumuman dan terhadap kunci penandatanganan aplikasi ini; pemasangan mempertahankan identitas dan pengaturan Anda. Jika nonaktif, Diagnostik → Periksa pembaruan tetap berfungsi.</string>
+    <string name="settings_update_mirrors_hint">Mirror pembaruan di mesh</string>
+    <string name="settings_update_mirrors_info">Node yang menyimpan salinan aplikasi, satu per baris: http://npub1….fips[:port][/path]. Jika tempat-tempat yang disebut pembaruan tidak dapat dijangkau, unduhan diminta dari node ini lewat mesh, berdasarkan checksum-nya, sehingga pembaruan berfungsi tanpa internet. Setiap salinan diuji terhadap checksum yang ditandatangani penerbit, jadi mirror tidak perlu dipercaya; mirror mengetahui bahwa ponsel ini mengunduh pembaruan. Mirror milik penerbit sendiri, yang tercantum secara bawaan, adalah npub1tqyv…dtf7r.fips:3000. Kosong: tidak ada.</string>
+    <string name="settings_update_mirrors_invalid">Bukan mirror http://npub1….fips, diabaikan: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Tampilan</string>
+    <string name="settings_language_hint">Bahasa</string>
+    <string name="settings_language_system">Bahasa ponsel</string>
+    <string name="settings_language_info">Bahasa layar-layar aplikasi. Bahasa ponsel mengikuti pengaturan ponsel. Langsung berlaku. Beberapa pesan berasal dari node mesh itu sendiri dan tetap berbahasa Inggris. Di Android 12 dan yang lebih lama, notifikasi dan pesan yang dibuat di latar belakang, seperti status sinkronisasi Nama mesh, tetap memakai bahasa ponsel.</string>
+    <string name="settings_language_machine">Terjemahan ini dibuat oleh mesin dan mungkin mengandung kesalahan. Koreksi dengan senang hati kami terima di github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Tema</string>
+    <string name="settings_theme_dark">gelap</string>
+    <string name="settings_theme_light">terang</string>
+    <string name="settings_theme_system">sistem</string>
+    <string name="settings_theme_info">Gelap adalah bawaan. Sistem mengikuti pengaturan mode gelap ponsel. Berlaku setelah disimpan.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Lanjutan</string>
+    <string name="settings_advanced_summary">Nilai bawaan sudah cukup untuk penggunaan normal. Ubah ini hanya jika Anda tahu alasannya.</string>
+    <string name="settings_advanced_expand">Luaskan pengaturan lanjutan</string>
+    <string name="settings_advanced_collapse">Ciutkan pengaturan lanjutan</string>
+    <string name="settings_inbound_firewall_subheader">Firewall masuk</string>
+    <string name="settings_inbound_ports_hint">Port masuk yang diizinkan</string>
+    <string name="settings_inbound_ports_summary">Dipisahkan koma, mis. 22, 8080. Kosong: tidak ada yang diizinkan.</string>
+    <string name="settings_performance_subheader">Performa</string>
+    <string name="settings_forward_clearnet">Teruskan lalu lintas non-mesh (split tunnel)</string>
+    <string name="settings_forward_clearnet_info">Menjaga internet normal tetap berfungsi di aplikasi yang Anda pilih. Menonaktifkan ini membuat aplikasi itu hanya punya akses mesh.</string>
+    <string name="settings_forward_clearnet_summary">Nonaktif: aplikasi yang dipilih kehilangan internet normal.</string>
+    <string name="settings_worker_threads_hint">Thread pekerja (enkripsi/dekripsi)</string>
+    <string name="settings_logging_subheader">Pencatatan log</string>
+    <string name="settings_log_level_hint">Level log</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Simpan perubahan</string>
+    <string name="settings_saved">Tersimpan</string>
+    <string name="settings_saved_reconnect">Tersimpan — hubungkan ulang untuk menerapkan</string>
+    <string name="settings_unsaved_title">Pengaturan belum disimpan</string>
+    <string name="settings_unsaved_message">Perubahan baru berlaku setelah disimpan (dan diterapkan pada koneksi berikutnya).</string>
+    <string name="settings_unsaved_save">Simpan</string>
+    <string name="settings_unsaved_discard">Buang</string>
+    <string name="settings_unsaved_cancel">Batal</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">Cari hotspot FIPS terdekat?</string>
+    <string name="hotspot_location_message">FIPS dapat otomatis bergabung ke hotspot Wi-Fi terbuka “!\u2060FIPS” untuk menjangkau peer terdekat. Android mewajibkan izin lokasi untuk melihat nama Wi-Fi.\n\nInternet Anda tetap memakai jaringan normal Anda, dan lokasi Anda tidak pernah disimpan atau dikirim ke mana pun. Anda dapat menonaktifkan ini di Pengaturan.</string>
+    <string name="hotspot_location_continue">Lanjutkan</string>
+    <string name="hotspot_location_not_now">Lain kali</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Relay Nostr</string>
+    <string name="relays_back">Kembali</string>
+    <string name="relays_intro">Relay adalah tempat node ini memublikasikan alamat terkininya dan tempat ia mencari node lain. Dua node hanya dapat saling menemukan melalui relay yang sama-sama mereka pakai — kebanyakan node memakai relay bawaan, jadi pikirkan baik-baik sebelum menghapus semuanya.</string>
+    <string name="relays_add">Tambah</string>
+    <string name="relays_reconnect_hint">Terhubung — mesh terhubung ulang sebentar saat Anda meninggalkan layar ini, untuk menerapkan perubahan Anda.</string>
+    <string name="relays_default_list">Relay bawaan</string>
+    <string name="relays_your_list">Relay Anda</string>
+    <string name="relays_reset">Kembalikan ke bawaan</string>
+    <string name="relays_remove">Hapus %1$s</string>
+    <string name="relays_error_empty">Masukkan alamat relay</string>
+    <string name="relays_error_mesh_relay">Ini relay di mesh: fips baru dapat menjangkaunya setelah terhubung, jadi relay ini tidak dapat membantu menemukan peer. Tempatnya di Pengaturan → Relay mesh untuk mencari node keluar, sebagai ws://npub1….fips.</string>
+    <string name="relays_error_invalid">Bukan alamat relay — seharusnya wss://host atau ws://host</string>
+    <string name="relays_error_duplicate">Sudah ada di daftar</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="other">Paling banyak %1$d relay — masing-masing adalah koneksi yang terus terbuka</item>
+    </plurals>
+</resources>

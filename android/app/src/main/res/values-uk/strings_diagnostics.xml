@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">Адреса й пінг npub</string>
+    <string name="diag_probe_summary">Визначте меш-адресу npub або запитайте запущений вузол, чи має він зв’язок або маршрут до нього.</string>
+    <string name="diag_probe_hint">npub1… або меш-ім’я</string>
+    <string name="diag_resolve">Визначити адресу</string>
+    <string name="diag_check_reachability">Перевірити досяжність</string>
+    <string name="diag_probe_resolved">"npub:    %1$s\nадреса:  %2$s"</string>
+    <string name="diag_probe_not_running">"адреса:  %1$s\n(вузол не запущено — спершу під’єднайтеся)"</string>
+    <string name="diag_probe_known">"адреса:  %1$s\n✓ відомий вузлу (активний зв’язок або збережений маршрут)"</string>
+    <string name="diag_probe_unknown">"адреса:  %1$s\n• зараз невідомий (немає активного зв’язку / збереженого маршруту)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">Сеанси</string>
+    <string name="diag_sessions_summary">Прямі зв’язки з пірами (FMP) і наскрізно зашифровані сеанси (FSP). ▲ батьківський · ▼ дочірній.</string>
+    <string name="diag_node_not_running">(вузол не запущено)</string>
+    <string name="diag_sessions_unavailable">(сеанси недоступні: %1$s)</string>
+    <string name="diag_fmp_peers_heading">Піри FMP (%1$d) — рівень маршрутизації</string>
+    <string name="diag_fsp_sessions_heading">Сеанси FSP (%1$d) — наскрізні</string>
+    <string name="diag_none">(немає)</string>
+    <string name="diag_age_seconds">%1$d с тому</string>
+    <string name="diag_age_minutes">%1$d хв тому</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dп ↓%3$s/%4$dп</string>
+    <string name="diag_size_mb">%1$.1f МБ</string>
+    <string name="diag_size_kb">%1$.1f КБ</string>
+    <string name="diag_size_b">%1$d Б</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">Поруч (mDNS)</string>
+    <string name="diag_hotspot_connected">Точка доступу FIPS: під’єднано (%1$s)</string>
+    <string name="diag_hotspot_waiting">Точка доступу FIPS: очікування, доки «!\u2060FIPS» з’явиться в зоні дії</string>
+    <string name="diag_lan_off">Пошук у локальній мережі вимкнено — увімкніть «Пошук у локальній мережі (mDNS)» в «Налаштуваннях» і під’єднайтеся знову.</string>
+    <string name="diag_lan_nothing_yet">Поки нічого не знайдено — піри fips у цій Wi-Fi-мережі з’являться тут (це може тривати хвилину-дві).</string>
+    <string name="diag_lan_seen_just_now">%1$s · помічено щойно</string>
+    <string name="diag_lan_seen_seconds">%1$s · помічено %2$d с тому</string>
+    <string name="diag_lan_seen_minutes">%1$s · помічено %2$d хв тому</string>
+    <string name="diag_lan_connected">● під’єднано</string>
+    <string name="diag_lan_connect">З’єднатися</string>
+    <string name="diag_npub_copied">npub скопійовано</string>
+    <string name="diag_connecting_to">З’єднання з %1$s…</string>
+    <string name="diag_connect_no_engine">Не вдалося з’єднатися (рушій не відповідає)</string>
+    <string name="diag_handshake_initiated">Рукостискання розпочато — стежте за «Сеансами» вище</string>
+    <string name="diag_connect_failed">Не вдалося з’єднатися: %1$s</string>
+    <string name="diag_unknown_error">невідома помилка</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">Логи</string>
+    <string name="diag_logs_expand">Розгорнути</string>
+    <string name="diag_copy">Копіювати</string>
+    <string name="diag_logs_refresh">Оновити</string>
+    <string name="diag_logs_clip_label">логи fips</string>
+    <string name="diag_logs_copied">Логи скопійовано</string>
+    <string name="diag_log_dialog_title">Лог вузла</string>
+    <string name="diag_close">Закрити</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s (збірка %2$s, %3$s)</string>
+    <string name="diag_check_for_updates">Перевірити оновлення</string>
+    <string name="diag_share_app">Поділитися застосунком</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Перевірка оновлень…</string>
+    <string name="update_up_to_date">Актуальна версія (v%1$s)</string>
+    <string name="update_check_failed">Не вдалося перевірити оновлення: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">Доступне оновлення: v%1$s</string>
+    <string name="update_checked_nostr">Завантаження перевіряється за контрольною сумою, яку видавець підписав у Nostr, і за ключем підпису цього застосунку.</string>
+    <string name="update_checked_github">Завантаження перевіряється за контрольною сумою випуску на GitHub і за ключем підпису цього застосунку.</string>
+    <string name="update_size">Завантаження: %1$d МБ.</string>
+    <string name="update_size_universal">Завантаження: %1$d МБ, APK для всіх типів телефонів (меншого для цього телефона не оголошено).</string>
+    <string name="update_install_note">Встановлення зберігає вашу ідентичність і налаштування, але спершу треба від’єднати VPN.</string>
+    <string name="update_download_install">Завантажити та встановити</string>
+    <string name="update_later">Пізніше</string>
+    <string name="update_downloading">Завантаження v%1$s…</string>
+    <string name="update_downloading_mirror">Завантаження v%1$s через меш-мережу з %2$s…</string>
+    <string name="update_failed">Не вдалося оновити: %1$s</string>
+    <string name="update_disconnect_first_title">Спершу від’єднайтеся</string>
+    <string name="update_disconnect_first_message">v%1$s завантажено й перевірено. Поки застосунок замінюється, VPN має бути вимкнено: від’єднайтеся зараз і встановіть або пізніше, після від’єднання, знову перевірте оновлення (завантажений файл збережено).</string>
+    <string name="update_disconnect_install">Від’єднатися та встановити</string>
+    <string name="update_disconnecting">Від’єднання, щоб встановити v%1$s…</string>
+    <string name="update_still_connected">Досі під’єднано — після від’єднання знову перевірте оновлення, щоб встановити v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <string name="update_error_odd_version">дивна назва версії %1$s</string>
+    <string name="update_error_no_sha256">випуск v%1$s не має .sha256 для цього пристрою — неперевірений APK не буде встановлено</string>
+    <string name="update_error_malformed_checksum">випуск v%1$s має некоректну контрольну суму</string>
+    <string name="update_error_no_download">випуск v%1$s не вказує файлу для завантаження</string>
+    <string name="update_error_checksum_mismatch">контрольна сума файлу з %1$s не збігається — встановлення скасовано</string>
+    <string name="update_error_connect_for_mirror">%1$s (під’єднайтеся, щоб завантажити файл із дзеркала в меш-мережі)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">HTTP %1$s від %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">від %1$s отримано %2$d байт, а не %3$d</item>
+        <item quantity="few">від %1$s отримано %2$d байти, а не %3$d</item>
+        <item quantity="many">від %1$s отримано %2$d байтів, а не %3$d</item>
+        <item quantity="other">від %1$s отримано %2$d байтів, а не %3$d</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="one">від %1$s отримано понад %2$d байт</item>
+        <item quantity="few">від %1$s отримано понад %2$d байти</item>
+        <item quantity="many">від %1$s отримано понад %2$d байтів</item>
+        <item quantity="other">від %1$s отримано понад %2$d байтів</item>
+    </plurals>
+    <string name="update_error_not_apk">завантажений файл — не APK</string>
+    <string name="update_error_other_app">завантажений файл — інший застосунок (%1$s)</string>
+    <string name="update_error_version_code">завантажений файл має код версії %1$s, а оголошено %2$s</string>
+    <string name="update_error_not_newer">завантажений файл не новіший за цей застосунок</string>
+    <string name="update_error_other_key">завантажений файл підписано іншим ключем, ніж цей застосунок, тож він не встановиться поверх нього</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">Поділитися fips2go</string>
+    <string name="share_message_intro">Надсилає цей застосунок на інший телефон як файл %1$s (%2$d МБ). Quick Share і Bluetooth не потребують інтернету. %3$s</string>
+    <string name="share_runs_everywhere">Він працює на всіх типах телефонів.</string>
+    <string name="share_runs_arm64">Це збірка для телефонів arm64-v8a — а такі майже всі телефони останніх років, — і на інших вона не встановиться.</string>
+    <string name="share_runs_on_abi">Це збірка лише для телефонів %1$s, і на інших вона не встановиться.</string>
+    <string name="share_sha256_label">SHA-256 файлу:</string>
+    <string name="share_cert_unreadable">Не вдалося прочитати ключ, яким його підписано.</string>
+    <string name="share_cert_release">Підписано ключем випусків fips2go, SHA-256 сертифіката:</string>
+    <string name="share_cert_other">Не збірка випуску: підписано іншим ключем, SHA-256 сертифіката:</string>
+    <string name="share_install_note">Інший телефон має дозволити встановлення із застосунку, який отримав файл, а Play Protect може попередити про незнайомий йому застосунок. Щоб перевірити копію, порівняйте її SHA-256 з тим, що опубліковано для випуску; після встановлення кнопка «Поділитися застосунком» на тому телефоні покаже ключ, яким її підписано.</string>
+    <string name="share_button">Поділитися</string>
+    <string name="share_copy_sha256">Копіювати SHA-256</string>
+    <string name="share_cancel">Скасувати</string>
+    <string name="share_sha256_copied">SHA-256 скопійовано</string>
+    <string name="share_cannot">Неможливо поділитися застосунком: %1$s</string>
+    <string name="share_error_split_apk">його встановлено як кілька файлів</string>
+</resources>

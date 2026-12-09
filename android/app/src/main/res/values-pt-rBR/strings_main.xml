@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brazilian Portuguese translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossário (English → português), para manter as correções consistentes:
+     mesh → mesh (feminino: a mesh, na mesh, da mesh; a “rede mesh”)
+     node → nó (nós); peer → par (pares); link → link (o link, links)
+     exit node → nó de saída; exit (sozinho) → saída (feminino)
+     relay → relay (o relay, relays); mesh relay → relay na mesh
+     hotspot → hotspot; FIPS Hotspot (nome do recurso) fica como está
+     connect / disconnect → conectar / desconectar; Connected → Conectado
+     Mesh names → Nomes da mesh; Mesh apps → Apps da mesh
+     Internet route → Rota para a internet; Find exit nodes → Encontrar nós de saída
+     bootstrap peer / server → par / servidor de bootstrap
+     heartbeat → sinal de vida
+     witness → testemunha; attestation → atestado; claim → declaração
+     pin / verified domain → domínio verificado
+     mirror → espelho; checksum → soma de verificação; publisher → publicador
+     release → versão
+     wallet → carteira; mint → mint (o mint); token → token
+     invoice → fatura; top up → recarregar / recarga; redeem → resgatar
+     take back (a token) → recuperar; channel → canal; lock → bloquear
+     package → pacote; order → pedido; sat → sat
+     logs → logs; log → log
+     upstream node (sync) → nó de origem; viewer → visualizador
+     phone → celular; device → dispositivo; app → app; screen → tela
+     Overview / Settings / Diagnostics → Visão geral / Configurações / Diagnóstico
+     public key / secret key → chave pública / chave secreta
+     Back up / Restore → Fazer backup / Restaurar
+     Battery saver → Economia de bateria; Advanced → Avançado
+-->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">FIPS Mesh</string>
+
+    <string name="nav_overview">Visão geral</string>
+    <string name="nav_settings">Configurações</string>
+    <string name="nav_diagnostics">Diagnóstico</string>
+
+    <string name="title_mesh_apps">Apps da mesh</string>
+    <string name="title_internet_route">Rota para a internet</string>
+    <string name="title_buy_access">Comprar acesso</string>
+    <string name="title_wallet">Carteira</string>
+    <string name="title_nostr_relays">Relays Nostr</string>
+    <string name="title_mesh_names">Nomes da mesh</string>
+
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Cancelar</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="many">%1$d de bytes</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
+
+    <string name="info_about">Sobre %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Desconectado</string>
+    <string name="overview_status_connecting">Conectando…</string>
+    <string name="overview_status_reconnecting">Reconectando…</string>
+    <string name="overview_status_connected">Conectado</string>
+    <string name="overview_tap_to_connect">Toque para conectar à mesh</string>
+    <string name="overview_applying_changes">Aplicando alterações — reiniciando o nó</string>
+    <string name="overview_starting_tap_to_cancel">Iniciando o nó da mesh — toque para cancelar</string>
+    <string name="overview_tap_to_disconnect">Toque para desconectar</string>
+    <string name="overview_connect_description">Conectar à mesh</string>
+    <string name="overview_disconnect_description">Desconectar da mesh</string>
+    <string name="overview_status_error">erro de status: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Nós na mesh</string>
+    <string name="overview_stat_links">Links</string>
+    <string name="overview_stat_role">Função</string>
+    <string name="overview_role_leaf">Folha</string>
+    <string name="overview_role_interior">Interno</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Manter a mesh ativa em segundo plano</string>
+    <string name="overview_battery_text">A otimização de bateria do Android congela este app quando a tela está desligada, o que derruba a mesh até você abri-lo de novo. Isentar o FIPS mantém o nó conectado.</string>
+    <string name="overview_battery_not_now">Agora não</string>
+    <string name="overview_battery_allow">Permitir</string>
+    <string name="overview_battery_settings_failed">Não foi possível abrir as configurações de bateria: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Nenhum app selecionado — nenhum app consegue acessar a mesh ainda.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d app passa pela mesh.</item>
+        <item quantity="many">%1$d de apps passam pela mesh.</item>
+        <item quantity="other">%1$d apps passam pela mesh.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Selecionar apps da mesh</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Alterar</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Os apps da mesh usam a conexão deste celular.</string>
+    <string name="overview_route_exit_starting">Nó de saída %1$s — aguardando o nó iniciar.</string>
+    <string name="overview_route_exit_offline">Nó de saída %1$s — usado enquanto conectado. Até lá, os apps usam a conexão deste celular.</string>
+    <string name="overview_route_switching_to_exit">Pelo nó de saída %1$s — mudando para %2$s…</string>
+    <string name="overview_route_switching_to_phone">Pelo nó de saída %1$s — mudando para a conexão deste celular…</string>
+    <string name="overview_route_exit_no_apps">Nó de saída %1$s — nenhum app da mesh está selecionado, então nenhum app o usa.</string>
+    <string name="overview_route_exit_unreachable">Pelo nó de saída %1$s — ele não responde agora, então o tráfego de internet está bloqueado.</string>
+    <string name="overview_route_exit_large_packets_lost">Pelo nó de saída %1$s — ele responde, mas pacotes grandes se perdem no caminho, então as páginas não carregam. A saída, ou um nó entre ela e este celular, precisa de um fips mais recente.</string>
+    <string name="overview_route_exit_in_use">Pelo nó de saída %1$s — bloqueado se ele não puder ser alcançado.</string>
+    <string name="overview_route_exit_in_use_counted">Pelo nó de saída %1$s — bloqueado se ele não puder ser alcançado.\nDesde %2$s: %3$s enviados por ele, %4$s recebidos.</string>
+    <string name="overview_route_switching_from_phone">Os apps da mesh usam a conexão deste celular — mudando para o nó de saída %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Dê nome a um nó — use home.fips em vez do endereço npub1….fips dele.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Os relays se conectam quando o nó está em execução.</string>
+    <string name="overview_relays_connecting">Conectando aos relays…</string>
+    <string name="overview_relays_none_connected">Nenhum relay conectado ainda — os pares não conseguem encontrar este nó pelo npub.</string>
+    <string name="overview_relays_purpose">Onde os pares consultam o endereço atual deste nó.</string>
+    <string name="overview_manage_relays">Gerenciar relays</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">inicializado</string>
+    <string name="overview_relay_pending">pendente</string>
+    <string name="overview_relay_connecting">conectando</string>
+    <string name="overview_relay_connected">conectado</string>
+    <string name="overview_relay_disconnected">desconectado</string>
+    <string name="overview_relay_terminated">encerrado</string>
+    <string name="overview_relay_banned">banido</string>
+    <string name="overview_relay_sleeping">em espera</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Identidade do nó</string>
+    <string name="identity_summary">É como outros nós encontram este dispositivo. A chave secreta por trás dela nunca sai do celular, a menos que você faça backup dela.</string>
+    <string name="identity_public_key">Chave pública</string>
+    <string name="identity_copy_public_key">Copiar chave pública</string>
+    <string name="identity_public_key_copied">Chave pública copiada</string>
+    <string name="identity_mesh_address">Endereço na mesh</string>
+    <string name="identity_copy_mesh_address">Copiar endereço na mesh</string>
+    <string name="identity_mesh_address_copied">Endereço na mesh copiado</string>
+    <string name="identity_clip_address">endereço fips</string>
+    <string name="identity_back_up">Fazer backup</string>
+    <string name="identity_restore">Restaurar</string>
+    <string name="identity_regenerate_button">Gerar nova identidade</string>
+
+    <string name="identity_backup_title">Backup da identidade</string>
+    <string name="identity_backup_warning">Esta é a chave secreta do seu nó. Quem a tiver pode se passar pelo seu nó na mesh. Guarde-a em um gerenciador de senhas — não em um armazenamento em nuvem comum nem em um chat.</string>
+    <string name="identity_backup_npub">Identidade: %1$s</string>
+    <string name="identity_backup_copy">Copiar</string>
+    <string name="identity_backup_done">Concluído</string>
+    <string name="identity_secret_copied">Chave secreta copiada — cole-a em um lugar seguro e depois limpe a área de transferência</string>
+
+    <string name="identity_restore_title">Restaurar identidade</string>
+    <string name="identity_restore_text">Cole a chave secreta (nsec) de que você fez backup. Isso substitui a identidade atual deste dispositivo.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Digite uma chave secreta</string>
+    <string name="identity_no_key">Nenhuma chave encontrada</string>
+    <string name="identity_invalid_title">Chave inválida</string>
+    <string name="identity_invalid_text">Isso não parece ser um nsec válido.</string>
+    <string name="identity_restore_confirm_title">Restaurar esta identidade?</string>
+    <string name="identity_restore_confirm_text">Este dispositivo passará a ser:\n\n%1$s\n%2$s\n\nA identidade atual deste dispositivo será substituída permanentemente. Faça backup dela antes, se ainda precisar dela.</string>
+    <string name="identity_restored">Identidade restaurada — conecte-se para usá-la</string>
+    <string name="identity_disconnect_first_title">Desconecte primeiro</string>
+    <string name="identity_disconnect_first_text">Desconecte-se da mesh antes de mudar a identidade deste dispositivo.</string>
+    <string name="identity_regenerate_title">Gerar nova identidade?</string>
+    <string name="identity_regenerate_text">Isso cria uma nova identidade de nó (npub e endereço .fips). A identidade atual será substituída permanentemente — faça backup dela antes, se ainda precisar dela.</string>
+    <string name="identity_regenerate">Gerar nova</string>
+</resources>

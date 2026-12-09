@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">تحليل npub / اختبار الوصول إليه</string>
+    <string name="diag_probe_summary">حوّل npub إلى عنوانه على الشبكة المتشابكة، أو اسأل العقدة العاملة هل لديها رابط أو مسار إليه.</string>
+    <string name="diag_probe_hint">‏npub1…‎ أو اسم من أسمائك</string>
+    <string name="diag_resolve">تحليل</string>
+    <string name="diag_check_reachability">فحص الوصول</string>
+    <string name="diag_probe_resolved">"المفتاح:  %1$s\nالعنوان:  %2$s"</string>
+    <string name="diag_probe_not_running">"العنوان:  %1$s\n(العقدة لا تعمل — اتصل أولًا)"</string>
+    <string name="diag_probe_known">"العنوان:  %1$s\n✓ معروف للعقدة (رابط نشط أو مسار محفوظ)"</string>
+    <string name="diag_probe_unknown">"العنوان:  %1$s\n• غير معروف حاليًا (لا رابط نشط ولا مسار محفوظ)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">الجلسات</string>
+    <string name="diag_sessions_summary">روابط مباشرة بالنظراء (FMP) وجلسات مشفّرة من طرف إلى طرف (FSP). ▲ أصل · ▼ فرع.</string>
+    <string name="diag_node_not_running">(العقدة لا تعمل)</string>
+    <string name="diag_sessions_unavailable">(الجلسات غير متاحة: %1$s)</string>
+    <string name="diag_fmp_peers_heading">نظراء FMP ‏(%1$d) — طبقة التوجيه</string>
+    <string name="diag_fsp_sessions_heading">جلسات FSP ‏(%1$d) — من طرف إلى طرف</string>
+    <string name="diag_none">(لا شيء)</string>
+    <string name="diag_age_seconds">قبل %1$d ث</string>
+    <string name="diag_age_minutes">قبل %1$d د</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">بالجوار (mDNS)</string>
+    <string name="diag_hotspot_connected">نقطة اتصال FIPS: متصلة (%1$s)</string>
+    <string name="diag_hotspot_waiting">نقطة اتصال FIPS: بانتظار أن تصبح «‎!\u2060FIPS» في النطاق</string>
+    <string name="diag_lan_off">الاكتشاف في الشبكة المحلية متوقف — فعّل «الاكتشاف في الشبكة المحلية (mDNS)» في «الإعدادات» وأعد الاتصال.</string>
+    <string name="diag_lan_nothing_yet">لم يُكتشف شيء بعد — يظهر هنا نظراء fips على شبكة Wi-Fi هذه (قد يستغرق ذلك دقيقة أو دقيقتين).</string>
+    <string name="diag_lan_seen_just_now">‏%1$s · شوهد للتو</string>
+    <string name="diag_lan_seen_seconds">‏%1$s · شوهد قبل %2$d ث</string>
+    <string name="diag_lan_seen_minutes">‏%1$s · شوهد قبل %2$d د</string>
+    <string name="diag_lan_connected">● متصل</string>
+    <string name="diag_lan_connect">اتصال</string>
+    <string name="diag_npub_copied">نُسخ npub</string>
+    <string name="diag_connecting_to">جارٍ الاتصال بالعقدة %1$s‎…</string>
+    <string name="diag_connect_no_engine">فشل الاتصال (المحرك لا يستجيب)</string>
+    <string name="diag_handshake_initiated">بدأت المصافحة — راقب «الجلسات» أعلاه</string>
+    <string name="diag_connect_failed">فشل الاتصال: %1$s</string>
+    <string name="diag_unknown_error">خطأ غير معروف</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">السجلات</string>
+    <string name="diag_logs_expand">توسيع</string>
+    <string name="diag_copy">نسخ</string>
+    <string name="diag_logs_refresh">تحديث</string>
+    <string name="diag_logs_clip_label">سجلات fips</string>
+    <string name="diag_logs_copied">نُسخت السجلات</string>
+    <string name="diag_log_dialog_title">سجل العقدة</string>
+    <string name="diag_close">إغلاق</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">تطبيق fips2go %1$s (البناء %2$s، %3$s)</string>
+    <string name="diag_check_for_updates">البحث عن تحديثات</string>
+    <string name="diag_share_app">مشاركة التطبيق</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">جارٍ البحث عن تحديثات…</string>
+    <string name="update_up_to_date">التطبيق محدَّث (v%1$s)</string>
+    <string name="update_check_failed">فشل البحث عن تحديثات: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">يتوفر تحديث: v%1$s</string>
+    <string name="update_checked_nostr">يُفحص التنزيل مقابل المجموع الاختباري الذي وقّعه الناشر على Nostr، ومقابل مفتاح توقيع هذا التطبيق.</string>
+    <string name="update_checked_github">يُفحص التنزيل مقابل المجموع الاختباري للإصدار على GitHub، ومقابل مفتاح توقيع هذا التطبيق.</string>
+    <string name="update_size">حجم التنزيل: %1$d ميغابايت.</string>
+    <string name="update_size_universal">حجم التنزيل: %1$d ميغابايت، وهو ملف APK لكل أنواع الهواتف (لم يُعلَن عن ملف أصغر لهذا الهاتف).</string>
+    <string name="update_install_note">التثبيت يحافظ على هويتك وإعداداتك، لكن يجب قطع اتصال VPN أولًا.</string>
+    <string name="update_download_install">تنزيل وتثبيت</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_downloading">جارٍ تنزيل v%1$s…</string>
+    <string name="update_downloading_mirror">جارٍ تنزيل v%1$s عبر الشبكة المتشابكة من %2$s‎…</string>
+    <string name="update_failed">فشل التحديث: %1$s</string>
+    <string name="update_disconnect_first_title">اقطع الاتصال أولًا</string>
+    <string name="update_disconnect_first_message">نُزّل الإصدار v%1$s وتم التحقق منه. يجب أن يكون VPN متوقفًا أثناء استبدال التطبيق: اقطع الاتصال الآن وثبّت، أو ابحث عن تحديثات مجددًا لاحقًا بعد قطع الاتصال (يُحتفظ بالتنزيل).</string>
+    <string name="update_disconnect_install">قطع الاتصال والتثبيت</string>
+    <string name="update_disconnecting">جارٍ قطع الاتصال لتثبيت v%1$s…</string>
+    <string name="update_still_connected">لا يزال متصلًا — ابحث عن تحديثات مجددًا بعد قطع الاتصال لتثبيت v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <string name="update_error_odd_version">اسم إصدار غير مألوف %1$s</string>
+    <string name="update_error_no_sha256">الإصدار v%1$s ليس له ملف ‎.sha256 لهذا الجهاز — رُفض تثبيت ملف APK لم يُتحقق منه</string>
+    <string name="update_error_malformed_checksum">الإصدار v%1$s له مجموع اختباري مشوَّه</string>
+    <string name="update_error_no_download">الإصدار v%1$s لا يذكر أي تنزيل</string>
+    <string name="update_error_checksum_mismatch">عدم تطابق المجموع الاختباري من %1$s — رُفض التثبيت</string>
+    <string name="update_error_connect_for_mirror">%1$s (اتصل لجلبه من مرآة على الشبكة المتشابكة)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">خطأ HTTP %1$s من %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="zero">من %1$s: %2$d بايت بدلًا من %3$d</item>
+        <item quantity="one">من %1$s: بايت واحد بدلًا من %3$d</item>
+        <item quantity="two">من %1$s: بايتان بدلًا من %3$d</item>
+        <item quantity="few">من %1$s: %2$d بايتات بدلًا من %3$d</item>
+        <item quantity="many">من %1$s: %2$d بايتًا بدلًا من %3$d</item>
+        <item quantity="other">من %1$s: %2$d بايت بدلًا من %3$d</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="zero">من %1$s: أكثر من %2$d بايت</item>
+        <item quantity="one">من %1$s: أكثر من بايت واحد</item>
+        <item quantity="two">من %1$s: أكثر من بايتين</item>
+        <item quantity="few">من %1$s: أكثر من %2$d بايتات</item>
+        <item quantity="many">من %1$s: أكثر من %2$d بايتًا</item>
+        <item quantity="other">من %1$s: أكثر من %2$d بايت</item>
+    </plurals>
+    <string name="update_error_not_apk">التنزيل ليس ملف APK</string>
+    <string name="update_error_other_app">التنزيل تطبيق آخر (%1$s)</string>
+    <string name="update_error_version_code">رمز إصدار التنزيل %1$s، بينما المُعلَن %2$s</string>
+    <string name="update_error_not_newer">التنزيل ليس أحدث من هذا التطبيق</string>
+    <string name="update_error_other_key">التنزيل موقَّع بمفتاح غير مفتاح هذا التطبيق، لذا لن يُثبَّت فوقه</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">مشاركة fips2go</string>
+    <string name="share_message_intro">يرسل هذا التطبيق إلى هاتف آخر كملف %1$s ‏(%2$d ميغابايت). لا يحتاج Quick Share ولا Bluetooth إلى إنترنت. %3$s</string>
+    <string name="share_runs_everywhere">يعمل على كل أنواع الهواتف.</string>
+    <string name="share_runs_arm64">هذه النسخة مخصّصة لهواتف arm64-v8a، وهي تقريبًا كل هواتف السنوات الأخيرة، ولن تُثبَّت على غيرها.</string>
+    <string name="share_runs_on_abi">هذه النسخة مخصّصة لهواتف %1$s فقط، ولن تُثبَّت على غيرها.</string>
+    <string name="share_sha256_label">قيمة SHA-256 للملف:</string>
+    <string name="share_cert_unreadable">تعذّرت قراءة المفتاح الموقَّع به.</string>
+    <string name="share_cert_release">موقَّع بمفتاح إصدارات fips2go، وقيمة SHA-256 للشهادة:</string>
+    <string name="share_cert_other">ليس إصدارًا رسميًا: موقَّع بمفتاح آخر، وقيمة SHA-256 للشهادة:</string>
+    <string name="share_install_note">يجب أن يسمح الهاتف الآخر بالتثبيت من التطبيق الذي استلم الملف، وقد يحذّر Play Protect من تطبيق لا يعرفه. للتحقق من النسخة، قارن قيمة SHA-256 الخاصة بها بالقيمة المنشورة للإصدار؛ وبعد التثبيت، يعرض «مشاركة التطبيق» هناك المفتاح الموقَّع به.</string>
+    <string name="share_button">مشاركة</string>
+    <string name="share_copy_sha256">نسخ SHA-256</string>
+    <string name="share_cancel">إلغاء</string>
+    <string name="share_sha256_copied">نُسخت قيمة SHA-256</string>
+    <string name="share_cannot">تتعذّر مشاركة التطبيق: %1$s</string>
+    <string name="share_error_split_apk">إنه مثبَّت كعدة ملفات</string>
+</resources>

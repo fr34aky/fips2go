@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (the same word everywhere, so that corrections stay consistent):
+     mesh = меш-мережа; as a modifier меш- (меш-застосунки, меш-адреса,
+       меш-вузли, меш-ретранслятор, меш-імена)
+     node = вузол; peer = пір (піри, пірів); link = зв’язок;
+       connection = з’єднання; route = маршрут
+     exit node, exit = вихідний вузол; operator = оператор
+     relay = ретранслятор (Nostr relays = ретранслятори Nostr;
+       mesh relay = меш-ретранслятор); public relay = публічний ретранслятор
+     hotspot = точка доступу (FIPS Hotspot = Точка доступу FIPS)
+     connect / disconnect = під’єднатися / від’єднатися;
+       connected = під’єднано; reconnect = під’єднатися знову;
+       Connect (to a peer, Diagnostics) = з’єднатися
+     Mesh names = Меш-імена; Mesh apps = Меш-застосунки;
+       Internet route = Маршрут в інтернет; Find exit nodes = Знайти вихідні вузли
+     tabs: Overview = Огляд, Settings = Налаштування, Diagnostics = Діагностика
+     identity = ідентичність; public key = відкритий ключ;
+       secret key = секретний ключ; back up = зберегти копію
+     bootstrap peer / server = початковий пір / сервер; fallback = резервний
+     heartbeat = контрольний сигнал; Battery saver = Економія заряду
+     public domain names = публічні доменні імена; verify = перевірити;
+       claim = заява; proof = доказ; resolve (a name) = визначити адресу
+     witness = свідок; attestation = засвідчення; vouch = засвідчити
+     mirror = дзеркало; release = випуск; publisher = видавець;
+       checksum = контрольна сума; signing key = ключ підпису
+     package = пакет; order = замовлення; channel = (платіжний) канал;
+       pay as you go = оплата в міру використання
+     wallet = гаманець; mint = монетний двір; to mint = викарбувати;
+       token = токен; invoice = рахунок; top up = поповнити;
+       redeem = погасити; take back = забрати назад; fee = комісія;
+       on-chain = ончейн; sat stays sat
+     logs = логи (Logs = Логи, log level = рівень логування)
+     app = застосунок; phone = телефон (genitive телефона); device = пристрій
+     default = за замовчуванням; default relays = стандартні ретранслятори
+     Apostrophe: ’ (U+2019). Quotation marks: «…». -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">Меш-мережа FIPS</string>
+
+    <string name="nav_overview">Огляд</string>
+    <string name="nav_settings">Налаштування</string>
+    <string name="nav_diagnostics">Діагностика</string>
+
+    <string name="title_mesh_apps">Меш-застосунки</string>
+    <string name="title_internet_route">Маршрут в інтернет</string>
+    <string name="title_buy_access">Купити доступ</string>
+    <string name="title_wallet">Гаманець</string>
+    <string name="title_nostr_relays">Ретранслятори Nostr</string>
+    <string name="title_mesh_names">Меш-імена</string>
+
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Скасувати</string>
+
+    <string name="ui_bytes_kb">%1$s кБ</string>
+    <string name="ui_bytes_mb">%1$s МБ</string>
+    <string name="ui_bytes_gb">%1$s ГБ</string>
+    <string name="ui_bytes_tb">%1$s ТБ</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d байт</item>
+        <item quantity="few">%1$d байти</item>
+        <item quantity="many">%1$d байтів</item>
+        <item quantity="other">%1$d байтів</item>
+    </plurals>
+
+    <string name="info_about">Довідка: %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Від’єднано</string>
+    <string name="overview_status_connecting">Під’єднання…</string>
+    <string name="overview_status_reconnecting">Повторне під’єднання…</string>
+    <string name="overview_status_connected">Під’єднано</string>
+    <string name="overview_tap_to_connect">Натисніть, щоб під’єднатися до меш-мережі</string>
+    <string name="overview_applying_changes">Застосування змін — вузол перезапускається</string>
+    <string name="overview_starting_tap_to_cancel">Запуск вузла меш-мережі — натисніть, щоб скасувати</string>
+    <string name="overview_tap_to_disconnect">Натисніть, щоб від’єднатися</string>
+    <string name="overview_connect_description">Під’єднатися до меш-мережі</string>
+    <string name="overview_disconnect_description">Від’єднатися від меш-мережі</string>
+    <string name="overview_status_error">помилка стану: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Меш-вузли</string>
+    <string name="overview_stat_links">Зв’язки</string>
+    <string name="overview_stat_role">Роль</string>
+    <string name="overview_role_leaf">Листок</string>
+    <string name="overview_role_interior">Внутрішній</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Підтримувати меш-мережу у фоні</string>
+    <string name="overview_battery_text">Оптимізація батареї Android заморожує цей застосунок, коли екран вимкнено, і зв’язок із меш-мережею зникає, доки ви знову його не відкриєте. Виняток для FIPS залишає вузол під’єднаним.</string>
+    <string name="overview_battery_not_now">Не зараз</string>
+    <string name="overview_battery_allow">Дозволити</string>
+    <string name="overview_battery_settings_failed">Не вдалося відкрити налаштування батареї: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Застосунки не вибрано — поки жоден застосунок не має доступу до меш-мережі.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d застосунок працює через меш-мережу.</item>
+        <item quantity="few">%1$d застосунки працюють через меш-мережу.</item>
+        <item quantity="many">%1$d застосунків працюють через меш-мережу.</item>
+        <item quantity="other">%1$d застосунків працюють через меш-мережу.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Вибрати меш-застосунки</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Змінити</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Меш-застосунки користуються з’єднанням цього телефона.</string>
+    <string name="overview_route_exit_starting">Вихідний вузол %1$s — очікування запуску вузла.</string>
+    <string name="overview_route_exit_offline">Вихідний вузол %1$s — використовується, коли під’єднано. Доти застосунки користуються з’єднанням цього телефона.</string>
+    <string name="overview_route_switching_to_exit">Через вихідний вузол %1$s — перемикання на %2$s…</string>
+    <string name="overview_route_switching_to_phone">Через вихідний вузол %1$s — перемикання на з’єднання цього телефона…</string>
+    <string name="overview_route_exit_no_apps">Вихідний вузол %1$s — меш-застосунки не вибрано, тож жоден застосунок ним не користується.</string>
+    <string name="overview_route_exit_unreachable">Через вихідний вузол %1$s — зараз він не відповідає, тому інтернет-трафік заблоковано.</string>
+    <string name="overview_route_exit_large_packets_lost">Через вихідний вузол %1$s — він відповідає, але великі пакети губляться дорогою, тож сторінки не завантажуватимуться. Вихідному вузлу або вузлу між ним і цим телефоном потрібна новіша версія fips.</string>
+    <string name="overview_route_exit_in_use">Через вихідний вузол %1$s — якщо він недосяжний, трафік блокується.</string>
+    <string name="overview_route_exit_in_use_counted">Через вихідний вузол %1$s — якщо він недосяжний, трафік блокується.\nЗ %2$s: надіслано через нього %3$s, отримано %4$s.</string>
+    <string name="overview_route_switching_from_phone">Меш-застосунки користуються з’єднанням цього телефона — перемикання на вихідний вузол %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Дайте вузлу ім’я — і використовуйте home.fips замість його адреси npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Ретранслятори під’єднуються, коли вузол працює.</string>
+    <string name="overview_relays_connecting">Під’єднання до ретрансляторів…</string>
+    <string name="overview_relays_none_connected">Жодного ретранслятора ще не під’єднано — піри не можуть знайти цей вузол за npub.</string>
+    <string name="overview_relays_purpose">Тут піри дізнаються поточну адресу цього вузла.</string>
+    <string name="overview_manage_relays">Керувати ретрансляторами</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">ініціалізовано</string>
+    <string name="overview_relay_pending">у черзі</string>
+    <string name="overview_relay_connecting">під’єднання</string>
+    <string name="overview_relay_connected">під’єднано</string>
+    <string name="overview_relay_disconnected">від’єднано</string>
+    <string name="overview_relay_terminated">закрито</string>
+    <string name="overview_relay_banned">заблоковано</string>
+    <string name="overview_relay_sleeping">неактивний</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Ідентичність вузла</string>
+    <string name="identity_summary">Так інші вузли знаходять цей пристрій. Секретний ключ цієї ідентичності ніколи не залишає телефон, хіба що ви збережете його копію.</string>
+    <string name="identity_public_key">Відкритий ключ</string>
+    <string name="identity_copy_public_key">Копіювати відкритий ключ</string>
+    <string name="identity_public_key_copied">Відкритий ключ скопійовано</string>
+    <string name="identity_mesh_address">Меш-адреса</string>
+    <string name="identity_copy_mesh_address">Копіювати меш-адресу</string>
+    <string name="identity_mesh_address_copied">Меш-адресу скопійовано</string>
+    <string name="identity_clip_address">адреса fips</string>
+    <string name="identity_back_up">Зберегти копію</string>
+    <string name="identity_restore">Відновити</string>
+    <string name="identity_regenerate_button">Створити нову ідентичність</string>
+
+    <string name="identity_backup_title">Копія ідентичності</string>
+    <string name="identity_backup_warning">Це секретний ключ вашого вузла. Будь-хто, у кого він є, може видавати себе за ваш вузол у меш-мережі. Зберігайте його в менеджері паролів — не у звичайному хмарному сховищі й не в чаті.</string>
+    <string name="identity_backup_npub">Ідентичність: %1$s</string>
+    <string name="identity_backup_copy">Копіювати</string>
+    <string name="identity_backup_done">Готово</string>
+    <string name="identity_secret_copied">Секретний ключ скопійовано — вставте його в надійне місце, а потім очистьте буфер обміну</string>
+
+    <string name="identity_restore_title">Відновити ідентичність</string>
+    <string name="identity_restore_text">Вставте секретний ключ (nsec), копію якого ви зберегли. Він замінить ідентичність, яка зараз є на цьому пристрої.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Введіть секретний ключ</string>
+    <string name="identity_no_key">Ключ не знайдено</string>
+    <string name="identity_invalid_title">Недійсний ключ</string>
+    <string name="identity_invalid_text">Це не схоже на дійсний nsec.</string>
+    <string name="identity_restore_confirm_title">Відновити цю ідентичність?</string>
+    <string name="identity_restore_confirm_text">Цей пристрій матиме ідентичність:\n\n%1$s\n%2$s\n\nІдентичність, яка зараз є на цьому пристрої, буде замінено назавжди. Спершу збережіть її копію, якщо вона вам ще потрібна.</string>
+    <string name="identity_restored">Ідентичність відновлено — під’єднайтеся, щоб нею користуватися</string>
+    <string name="identity_disconnect_first_title">Спершу від’єднайтеся</string>
+    <string name="identity_disconnect_first_text">Від’єднайтеся від меш-мережі, перш ніж змінювати ідентичність цього пристрою.</string>
+    <string name="identity_regenerate_title">Створити нову ідентичність?</string>
+    <string name="identity_regenerate_text">Буде створено нову ідентичність вузла (npub та адресу .fips). Поточну ідентичність буде замінено назавжди — спершу збережіть її копію, якщо вона вам ще потрібна.</string>
+    <string name="identity_regenerate">Створити</string>
+</resources>

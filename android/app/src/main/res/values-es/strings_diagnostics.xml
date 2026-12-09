@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">Resolver / hacer ping a un npub</string>
+    <string name="diag_probe_summary">Convierte un npub en su dirección en la malla, o pregunta al nodo en marcha si tiene un enlace o una ruta hacia él.</string>
+    <string name="diag_probe_hint">npub1… o un nombre de malla</string>
+    <string name="diag_resolve">Resolver</string>
+    <string name="diag_check_reachability">Comprobar ruta</string>
+    <string name="diag_probe_resolved">"npub:  %1$s\ndir.:  %2$s"</string>
+    <string name="diag_probe_not_running">"dir.:  %1$s\n(el nodo no está en marcha: conéctate primero)"</string>
+    <string name="diag_probe_known">"dir.:  %1$s\n✓ conocido por el nodo (enlace activo o ruta en caché)"</string>
+    <string name="diag_probe_unknown">"dir.:  %1$s\n• desconocido por ahora (sin enlace activo ni ruta en caché)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">Sesiones</string>
+    <string name="diag_sessions_summary">Enlaces directos con pares (FMP) y sesiones cifradas de extremo a extremo (FSP). ▲ padre · ▼ hijo.</string>
+    <string name="diag_node_not_running">(el nodo no está en marcha)</string>
+    <string name="diag_sessions_unavailable">(sesiones no disponibles: %1$s)</string>
+    <string name="diag_fmp_peers_heading">Pares FMP (%1$d) — capa de enrutamiento</string>
+    <string name="diag_fsp_sessions_heading">Sesiones FSP (%1$d) — de extremo a extremo</string>
+    <string name="diag_none">(ninguno)</string>
+    <string name="diag_age_seconds">hace %1$d s</string>
+    <string name="diag_age_minutes">hace %1$d min</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">Cercanos (mDNS)</string>
+    <string name="diag_hotspot_connected">Punto de acceso FIPS: conectado (%1$s)</string>
+    <string name="diag_hotspot_waiting">Punto de acceso FIPS: esperando a que «!\u2060FIPS» esté al alcance</string>
+    <string name="diag_lan_off">La detección en red local está desactivada: activa «Detección en red local (mDNS)» en Ajustes y reconéctate.</string>
+    <string name="diag_lan_nothing_yet">Aún no se ha descubierto nada: los pares de fips de esta red Wi-Fi aparecen aquí (puede tardar uno o dos minutos).</string>
+    <string name="diag_lan_seen_just_now">%1$s · visto ahora mismo</string>
+    <string name="diag_lan_seen_seconds">%1$s · visto hace %2$d s</string>
+    <string name="diag_lan_seen_minutes">%1$s · visto hace %2$d min</string>
+    <string name="diag_lan_connected">● conectado</string>
+    <string name="diag_lan_connect">Conectar</string>
+    <string name="diag_npub_copied">npub copiado</string>
+    <string name="diag_connecting_to">Conectando con %1$s…</string>
+    <string name="diag_connect_no_engine">No se pudo conectar (el motor no responde)</string>
+    <string name="diag_handshake_initiated">Negociación iniciada: mira Sesiones, arriba</string>
+    <string name="diag_connect_failed">No se pudo conectar: %1$s</string>
+    <string name="diag_unknown_error">error desconocido</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">Logs</string>
+    <string name="diag_logs_expand">Ampliar</string>
+    <string name="diag_copy">Copiar</string>
+    <string name="diag_logs_refresh">Recargar</string>
+    <string name="diag_logs_clip_label">logs de fips</string>
+    <string name="diag_logs_copied">Logs copiados</string>
+    <string name="diag_log_dialog_title">Log del nodo</string>
+    <string name="diag_close">Cerrar</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s (compilación %2$s, %3$s)</string>
+    <string name="diag_check_for_updates">Buscar actualizaciones</string>
+    <string name="diag_share_app">Compartir app</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_up_to_date">Al día (v%1$s)</string>
+    <string name="update_check_failed">No se pudieron buscar actualizaciones: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">Actualización disponible: v%1$s</string>
+    <string name="update_checked_nostr">La descarga se comprueba con la suma de verificación que el editor firmó en Nostr y con la clave de firma de esta app.</string>
+    <string name="update_checked_github">La descarga se comprueba con la suma de verificación de la versión en GitHub y con la clave de firma de esta app.</string>
+    <string name="update_size">Descarga: %1$d MB.</string>
+    <string name="update_size_universal">Descarga: %1$d MB, el APK para todo tipo de teléfonos (no se anuncia uno más pequeño para este).</string>
+    <string name="update_install_note">Al instalarla se conservan tu identidad y tus ajustes, pero antes hay que desconectar la VPN.</string>
+    <string name="update_download_install">Descargar e instalar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_downloading">Descargando v%1$s…</string>
+    <string name="update_downloading_mirror">Descargando v%1$s a través de la malla desde %2$s…</string>
+    <string name="update_failed">No se pudo actualizar: %1$s</string>
+    <string name="update_disconnect_first_title">Desconéctate primero</string>
+    <string name="update_disconnect_first_message">La v%1$s está descargada y verificada. La VPN debe estar desconectada mientras se reemplaza la app: desconéctate ahora e instálala, o más tarde, ya desconectado, vuelve a buscar actualizaciones (la descarga se conserva).</string>
+    <string name="update_disconnect_install">Desconectar e instalar</string>
+    <string name="update_disconnecting">Desconectando para instalar la v%1$s…</string>
+    <string name="update_still_connected">Sigues conectado: vuelve a buscar actualizaciones cuando te desconectes para instalar la v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed -->
+
+    <string name="update_error_odd_version">nombre de versión extraño %1$s</string>
+    <string name="update_error_no_sha256">la versión %1$s no tiene .sha256 para este dispositivo: no se instalará un APK sin verificar</string>
+    <string name="update_error_malformed_checksum">la versión %1$s tiene una suma de verificación mal formada</string>
+    <string name="update_error_no_download">la versión %1$s no indica ninguna descarga</string>
+    <string name="update_error_checksum_mismatch">la suma de verificación de %1$s no coincide: no se instalará</string>
+    <string name="update_error_connect_for_mirror">%1$s (conéctate para descargarla de una réplica en la malla)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">HTTP %1$s de %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="one">%1$s envió %2$d bytes, no %3$d</item>
+        <item quantity="many">%1$s envió %2$d de bytes, no %3$d</item>
+        <item quantity="other">%1$s envió %2$d bytes, no %3$d</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="one">%1$s envió más de %2$d bytes</item>
+        <item quantity="many">%1$s envió más de %2$d de bytes</item>
+        <item quantity="other">%1$s envió más de %2$d bytes</item>
+    </plurals>
+    <string name="update_error_not_apk">la descarga no es un APK</string>
+    <string name="update_error_other_app">la descarga es otra app (%1$s)</string>
+    <string name="update_error_version_code">la descarga tiene el código de versión %1$s, pero se anunció el %2$s</string>
+    <string name="update_error_not_newer">la descarga no es más reciente que esta app</string>
+    <string name="update_error_other_key">la descarga está firmada con una clave distinta de la de esta app, así que no se instalaría encima</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">Compartir fips2go</string>
+    <string name="share_message_intro">Envía esta app a otro teléfono como el archivo %1$s (%2$d MB). Quick Share y Bluetooth no necesitan internet. %3$s</string>
+    <string name="share_runs_everywhere">Funciona en todo tipo de teléfonos.</string>
+    <string name="share_runs_arm64">Es la compilación para teléfonos arm64-v8a, que son casi todos los de los últimos años, y no se instala en otros.</string>
+    <string name="share_runs_on_abi">Es la compilación solo para teléfonos %1$s y no se instala en otros.</string>
+    <string name="share_sha256_label">SHA-256 del archivo:</string>
+    <string name="share_cert_unreadable">No se pudo leer la clave con la que está firmado.</string>
+    <string name="share_cert_release">Firmado con la clave de publicación de fips2go; SHA-256 del certificado:</string>
+    <string name="share_cert_other">No es una versión publicada: firmado con otra clave; SHA-256 del certificado:</string>
+    <string name="share_install_note">El otro teléfono tiene que permitir instalaciones desde la app que recibió el archivo, y Play Protect puede advertir sobre una app que no conoce. Para comprobar la copia, compara su SHA-256 con el publicado para esa versión; una vez instalada, Compartir app muestra allí la clave con la que está firmada.</string>
+    <string name="share_button">Compartir</string>
+    <string name="share_copy_sha256">Copiar SHA-256</string>
+    <string name="share_cancel">Cancelar</string>
+    <string name="share_sha256_copied">SHA-256 copiado</string>
+    <string name="share_cannot">No se puede compartir la app: %1$s</string>
+    <string name="share_error_split_apk">está instalada como varios archivos</string>
+</resources>

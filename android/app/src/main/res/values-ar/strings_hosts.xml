@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">أسماء الشبكة المتشابكة</string>
+    <string name="hosts_back">رجوع</string>
+    <string name="hosts_intro">امنح عقدةً اسمًا، فتستطيع تطبيقات الشبكة المتشابكة استخدام home.fips بدلًا من عنوانها npub1….fips. تبقى الأسماء على هذا الجهاز فقط — إنها دفتر عناوينك، لا شيء تراه العقد الأخرى. ويمكن أيضًا جلبها من عقدة تشغّلها باستخدام fips-ui (أدناه).</string>
+    <string name="hosts_name_hint">الاسم</string>
+    <string name="hosts_add">إضافة</string>
+    <string name="hosts_your_names">أسماؤك</string>
+    <string name="hosts_empty">لا أسماء بعد.</string>
+    <string name="hosts_synced_header">الأسماء المُزامَنة</string>
+
+    <string name="hosts_error_npub">ليس npub — المتوقع npub1…‎</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="zero">%1$d اسم على الأكثر</item>
+        <item quantity="one">اسم واحد على الأكثر</item>
+        <item quantity="two">اسمان على الأكثر</item>
+        <item quantity="few">%1$d أسماء على الأكثر</item>
+        <item quantity="many">%1$d اسمًا على الأكثر</item>
+        <item quantity="other">%1$d اسم على الأكثر</item>
+    </plurals>
+    <string name="hosts_repointed">أصبح %1$s.fips يشير الآن إلى %2$s‎</string>
+    <string name="hosts_error_save">تعذّر الحفظ: %1$s</string>
+    <string name="hosts_error_replace">تعذّر استبدال %1$s</string>
+    <string name="hosts_overridden_by_sync">‏%1$s · تتجاوزه المزامنة</string>
+    <string name="hosts_copy_name">نسخ %1$s</string>
+    <string name="hosts_remove_name">إزالة %1$s</string>
+    <string name="hosts_clip_label">اسم fips</string>
+    <string name="hosts_copied">نُسخ %1$s</string>
+    <string name="hosts_show_all">عرض الكل (%1$d)</string>
+
+    <string name="hosts_name_error_empty">أدخل اسمًا</string>
+    <string name="hosts_name_error_too_long">ثلاثة وستون حرفًا على الأكثر</string>
+    <string name="hosts_name_error_npub">لا يمكن أن يبدأ الاسم بـ npub1</string>
+    <string name="hosts_name_error_hyphen">لا يمكن أن يبدأ أو ينتهي بشَرطة</string>
+    <string name="hosts_name_error_chars">حروف لاتينية (a–z) وأرقام (0–9) وشَرطات فقط — دون نقاط أو مسافات</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">المزامنة من عقدة أخرى</string>
+    <string name="sync_enabled">مزامنة الأسماء من عقدة fips-ui</string>
+    <string name="sync_intro">اختياري. يحتاج إلى عقدة تشغّلها باستخدام fips-ui: فعّل فيها Access → Web UI over the mesh وأضف npub هذا الجهاز كمشاهد. تُجلب أسماؤها بعد ذلك عبر الشبكة المتشابكة كل ساعة (وعند «مزامنة الآن») ما دام fips2go متصلًا. تبقى أسماؤك الخاصة؛ ويتقدّم الاسم المُزامَن على اسم لك بالاسم نفسه.</string>
+    <string name="sync_from_hint">المزامنة من (npub1…‎ أو أحد أسمائك)</string>
+    <string name="sync_port_hint">منفذ الواجهة</string>
+    <string name="sync_interval_hint">التكرار (بالدقائق)</string>
+    <string name="sync_now">مزامنة الآن</string>
+    <string name="sync_save">حفظ</string>
+
+    <string name="sync_connect_first">اتصل أولًا — تُزامَن الأسماء ما دام fips2go متصلًا</string>
+    <string name="sync_from_error_missing">أدخل npub العقدة، أو اسمًا من قائمتك</string>
+    <string name="sync_from_error_self">هذا هو هذا الجهاز</string>
+    <string name="sync_saved_syncing">تم الحفظ — جارٍ المزامنة</string>
+    <string name="sync_saved_when_connected">تم الحفظ — تبدأ المزامنة حين يتصل fips2go</string>
+    <string name="sync_off_removed">المزامنة متوقفة — أُزيلت الأسماء المُزامَنة</string>
+    <string name="sync_off">المزامنة متوقفة</string>
+
+    <string name="sync_just_now">للتو</string>
+    <string name="sync_in_a_moment">بعد لحظات</string>
+    <string name="sync_status_running">جارٍ المزامنة…</string>
+    <string name="sync_status_last">آخر مزامنة %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">آخر مزامنة %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="zero">لا أسماء</item>
+        <item quantity="one">اسم واحد</item>
+        <item quantity="two">اسمان</item>
+        <item quantity="few">%1$d أسماء</item>
+        <item quantity="many">%1$d اسمًا</item>
+        <item quantity="other">%1$d اسم</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="zero">لم يُستبعد أي إدخال غير صالح</item>
+        <item quantity="one">استُبعد إدخال واحد غير صالح</item>
+        <item quantity="two">استُبعد إدخالان غير صالحين</item>
+        <item quantity="few">استُبعدت %1$d إدخالات غير صالحة</item>
+        <item quantity="many">استُبعد %1$d إدخالًا غير صالح</item>
+        <item quantity="other">استُبعد %1$d إدخال غير صالح</item>
+    </plurals>
+    <string name="sync_status_never">لم تتم المزامنة بعد.</string>
+    <string name="sync_status_chain">مصدر الأسماء: %1$s</string>
+    <string name="sync_status_next">المزامنة التالية %1$s.</string>
+    <string name="sync_chain_master">‏%1$s‎ (العقدة الرئيسية)</string>
+    <string name="sync_chain_this_device">هذا الجهاز</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync). -->
+
+    <string name="sync_error_unreachable">‏%1$s. على تلك العقدة، هل خيار «Web UI over the mesh» في fips-ui مفعّل على المنفذ %2$s، مع npub هذا الجهاز كمشاهد؟ تُعاد المحاولة مرة في اليوم، أو استخدم «مزامنة الآن»</string>
+    <string name="sync_error_refused">رفضت العقدة المصدر هذا الجهاز: أضف عليها %1$s كمشاهد ضمن Access → Web UI over the mesh، ثم استخدم «مزامنة الآن»</string>
+    <string name="sync_error_refused_reason">رفضت العقدة المصدر هذا الجهاز (%1$s): أضف عليها %2$s كمشاهد ضمن Access → Web UI over the mesh، ثم استخدم «مزامنة الآن»</string>
+    <string name="sync_error_refused_no_npub">رفضت العقدة المصدر هذا الجهاز: أضف عليها npub هذا الجهاز كمشاهد ضمن Access → Web UI over the mesh، ثم استخدم «مزامنة الآن»</string>
+    <string name="sync_error_refused_reason_no_npub">رفضت العقدة المصدر هذا الجهاز (%1$s): أضف عليها npub هذا الجهاز كمشاهد ضمن Access → Web UI over the mesh، ثم استخدم «مزامنة الآن»</string>
+    <string name="sync_error_answered">ردّت العقدة المصدر بالرمز %1$s</string>
+    <string name="sync_error_answered_reason">ردّت العقدة المصدر بالرمز %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">لا تستطيع العقدة المصدر قراءة ملف hosts لديها (%1$s)؛ يُحتفظ بالأسماء المُزامَنة آخر مرة</string>
+    <string name="sync_error_loop">حلقة مزامنة: العقدة المصدر تُزامن أسماءها من هذا الجهاز؛ يُحتفظ بالأسماء الحالية</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="zero">سلسلة العقد المصدر أطول من %1$d عقدة؛ يُحتفظ بالأسماء الحالية</item>
+        <item quantity="one">سلسلة العقد المصدر أطول من عقدة واحدة؛ يُحتفظ بالأسماء الحالية</item>
+        <item quantity="two">سلسلة العقد المصدر أطول من عقدتين؛ يُحتفظ بالأسماء الحالية</item>
+        <item quantity="few">سلسلة العقد المصدر أطول من %1$d عقد؛ يُحتفظ بالأسماء الحالية</item>
+        <item quantity="many">سلسلة العقد المصدر أطول من %1$d عقدة؛ يُحتفظ بالأسماء الحالية</item>
+        <item quantity="other">سلسلة العقد المصدر أطول من %1$d عقدة؛ يُحتفظ بالأسماء الحالية</item>
+    </plurals>
+    <string name="sync_error_remove">تعذّرت إزالة الأسماء المُزامَنة: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">تطبيقات الشبكة المتشابكة</string>
+    <string name="apps_back">رجوع</string>
+    <string name="apps_intro">تصل التطبيقات المختارة إلى الشبكة المتشابكة وتحتفظ بإنترنتها العادي. لا تتأثر التطبيقات الأخرى بشيء.</string>
+    <string name="apps_search_hint">البحث في التطبيقات</string>
+    <string name="apps_reconnect_hint">متصل — تُطبَّق تغييراتك عند مغادرة هذه الشاشة. تبقى الشبكة المتشابكة قائمة؛ ويُعاد اتصال التطبيقات التي أضفتها أو أزلتها.</string>
+    <string name="apps_no_match">لا يطابق أي تطبيق هذا البحث.</string>
+    <string name="apps_none_selected">لم يُختر أي تطبيق</string>
+    <plurals name="apps_selected">
+        <item quantity="zero">لم يُختر أي تطبيق</item>
+        <item quantity="one">تطبيق واحد مختار</item>
+        <item quantity="two">تطبيقان مختاران</item>
+        <item quantity="few">%1$d تطبيقات مختارة</item>
+        <item quantity="many">%1$d تطبيقًا مختارًا</item>
+        <item quantity="other">%1$d تطبيق مختار</item>
+    </plurals>
+</resources>

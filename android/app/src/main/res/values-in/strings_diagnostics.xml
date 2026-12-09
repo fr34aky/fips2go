@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_diagnostics.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Diagnostics: the "Resolve / ping an npub" card -->
+
+    <string name="diag_probe_title">Cari alamat / ping npub</string>
+    <string name="diag_probe_summary">Ubah npub menjadi alamat mesh-nya, atau tanyakan kepada node yang berjalan apakah ia punya sambungan atau rute ke npub itu.</string>
+    <string name="diag_probe_hint">npub1… atau nama mesh</string>
+    <string name="diag_resolve">Cari alamat</string>
+    <string name="diag_check_reachability">Cek keterjangkauan</string>
+    <string name="diag_probe_resolved">"npub:   %1$s\nalamat: %2$s"</string>
+    <string name="diag_probe_not_running">"alamat: %1$s\n(node tidak berjalan — hubungkan dulu)"</string>
+    <string name="diag_probe_known">"alamat: %1$s\n✓ dikenal oleh node (sambungan aktif atau rute tersimpan)"</string>
+    <string name="diag_probe_unknown">"alamat: %1$s\n• saat ini tidak dikenal (tidak ada sambungan aktif / rute tersimpan)"</string>
+
+    <!-- Diagnostics: the "Sessions" card -->
+
+    <string name="diag_sessions_title">Sesi</string>
+    <string name="diag_sessions_summary">Sambungan langsung ke peer (FMP) dan sesi terenkripsi ujung ke ujung (FSP). ▲ induk · ▼ anak.</string>
+    <string name="diag_node_not_running">(node tidak berjalan)</string>
+    <string name="diag_sessions_unavailable">(sesi tidak tersedia: %1$s)</string>
+    <string name="diag_fmp_peers_heading">Peer FMP (%1$d) — lapisan routing</string>
+    <string name="diag_fsp_sessions_heading">Sesi FSP (%1$d) — ujung ke ujung</string>
+    <string name="diag_none">(tidak ada)</string>
+    <string name="diag_age_seconds">%1$d dtk lalu</string>
+    <string name="diag_age_minutes">%1$d mnt lalu</string>
+    <string name="diag_session_traffic">↑%1$s/%2$dp ↓%3$s/%4$dp</string>
+    <string name="diag_size_mb">%1$.1fMB</string>
+    <string name="diag_size_kb">%1$.1fKB</string>
+    <string name="diag_size_b">%1$dB</string>
+
+    <!-- Diagnostics: the "Nearby (mDNS)" card, peers found on the local network -->
+
+    <string name="diag_nearby_title">Di sekitar (mDNS)</string>
+    <string name="diag_hotspot_connected">FIPS Hotspot: terhubung (%1$s)</string>
+    <string name="diag_hotspot_waiting">FIPS Hotspot: menunggu “!\u2060FIPS” masuk jangkauan</string>
+    <string name="diag_lan_off">Penemuan LAN nonaktif — aktifkan “Penemuan LAN (mDNS)” di Pengaturan lalu hubungkan ulang.</string>
+    <string name="diag_lan_nothing_yet">Belum ada yang ditemukan — peer fips di Wi-Fi ini muncul di sini (bisa memakan waktu satu atau dua menit).</string>
+    <string name="diag_lan_seen_just_now">%1$s · terlihat baru saja</string>
+    <string name="diag_lan_seen_seconds">%1$s · terlihat %2$d dtk lalu</string>
+    <string name="diag_lan_seen_minutes">%1$s · terlihat %2$d mnt lalu</string>
+    <string name="diag_lan_connected">● terhubung</string>
+    <string name="diag_lan_connect">Hubungkan</string>
+    <string name="diag_npub_copied">npub disalin</string>
+    <string name="diag_connecting_to">Menghubungkan ke %1$s…</string>
+    <string name="diag_connect_no_engine">Gagal terhubung (engine tidak merespons)</string>
+    <string name="diag_handshake_initiated">Handshake dimulai — pantau Sesi di atas</string>
+    <string name="diag_connect_failed">Gagal terhubung: %1$s</string>
+    <string name="diag_unknown_error">kesalahan tidak diketahui</string>
+
+    <!-- Diagnostics: the "Logs" card -->
+
+    <string name="diag_logs_title">Log</string>
+    <string name="diag_logs_expand">Perluas</string>
+    <string name="diag_copy">Salin</string>
+    <string name="diag_logs_refresh">Muat ulang</string>
+    <string name="diag_logs_clip_label">log fips</string>
+    <string name="diag_logs_copied">Log disalin</string>
+    <string name="diag_log_dialog_title">Log node</string>
+    <string name="diag_close">Tutup</string>
+
+    <!-- Diagnostics: the bottom of the page -->
+
+    <string name="diag_app_version">fips2go %1$s (build %2$s, %3$s)</string>
+    <string name="diag_check_for_updates">Periksa pembaruan</string>
+    <string name="diag_share_app">Bagikan aplikasi</string>
+
+    <!-- Update check -->
+
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_up_to_date">Sudah versi terbaru (v%1$s)</string>
+    <string name="update_check_failed">Pemeriksaan pembaruan gagal: %1$s</string>
+
+    <!-- Update offer -->
+
+    <string name="update_available_title">Pembaruan tersedia: v%1$s</string>
+    <string name="update_checked_nostr">Unduhan diperiksa terhadap checksum yang ditandatangani penerbit di Nostr, dan terhadap kunci penandatanganan aplikasi ini.</string>
+    <string name="update_checked_github">Unduhan diperiksa terhadap checksum rilis di GitHub, dan terhadap kunci penandatanganan aplikasi ini.</string>
+    <string name="update_size">Unduhan: %1$d MB.</string>
+    <string name="update_size_universal">Unduhan: %1$d MB, APK untuk semua jenis ponsel (tidak ada APK yang lebih kecil yang diumumkan untuk ponsel ini).</string>
+    <string name="update_install_note">Pemasangan mempertahankan identitas dan pengaturan Anda, tetapi VPN harus diputuskan terlebih dahulu.</string>
+    <string name="update_download_install">Unduh &amp; pasang</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_downloading">Mengunduh v%1$s…</string>
+    <string name="update_downloading_mirror">Mengunduh v%1$s lewat mesh dari %2$s…</string>
+    <string name="update_failed">Pembaruan gagal: %1$s</string>
+    <string name="update_disconnect_first_title">Putuskan dulu</string>
+    <string name="update_disconnect_first_message">v%1$s sudah diunduh dan diverifikasi. VPN harus mati selama aplikasi diganti: putuskan sekarang lalu pasang, atau nanti periksa pembaruan lagi setelah terputus (unduhan tetap disimpan).</string>
+    <string name="update_disconnect_install">Putuskan dan pasang</string>
+    <string name="update_disconnecting">Memutuskan untuk memasang v%1$s…</string>
+    <string name="update_still_connected">Masih terhubung — periksa pembaruan lagi setelah terputus untuk memasang v%1$s</string>
+
+    <!-- Why an update could not be fetched or installed: shown after "Update failed: " (update_failed) or "Update check failed: " (update_check_failed), so they start in lower case. -->
+
+    <string name="update_error_odd_version">nama versi %1$s tidak lazim</string>
+    <string name="update_error_no_sha256">rilis v%1$s tidak punya .sha256 untuk perangkat ini — menolak memasang APK yang belum diverifikasi</string>
+    <string name="update_error_malformed_checksum">rilis v%1$s memiliki checksum yang formatnya salah</string>
+    <string name="update_error_no_download">rilis v%1$s tidak menyebutkan unduhan apa pun</string>
+    <string name="update_error_checksum_mismatch">checksum tidak cocok dari %1$s — menolak memasang</string>
+    <string name="update_error_connect_for_mirror">%1$s (hubungkan untuk mengambilnya dari mirror di mesh)</string>
+    <string name="update_error_mirror">%1$s: %2$s</string>
+    <string name="update_error_http">HTTP %1$s dari %2$s</string>
+    <plurals name="update_error_wrong_size">
+        <item quantity="other">%1$s mengirim %2$d byte, bukan %3$d</item>
+    </plurals>
+    <plurals name="update_error_too_large">
+        <item quantity="other">%1$s mengirim lebih dari %2$d byte</item>
+    </plurals>
+    <string name="update_error_not_apk">unduhan bukan APK</string>
+    <string name="update_error_other_app">unduhan adalah aplikasi lain (%1$s)</string>
+    <string name="update_error_version_code">unduhan berkode versi %1$s, tetapi diumumkan sebagai %2$s</string>
+    <string name="update_error_not_newer">unduhan tidak lebih baru dari aplikasi ini</string>
+    <string name="update_error_other_key">unduhan ditandatangani dengan kunci yang berbeda dari aplikasi ini, jadi tidak akan terpasang di atasnya</string>
+
+    <!-- Share app: sends this app's installation file to another phone -->
+
+    <string name="share_title">Bagikan fips2go</string>
+    <string name="share_message_intro">Mengirim aplikasi ini ke ponsel lain sebagai file %1$s (%2$d MB). Quick Share dan Bluetooth tidak memerlukan internet. %3$s</string>
+    <string name="share_runs_everywhere">Aplikasi ini berjalan di semua jenis ponsel.</string>
+    <string name="share_runs_arm64">Ini adalah build untuk ponsel arm64-v8a, yang mencakup hampir semua ponsel beberapa tahun terakhir, dan tidak akan terpasang di ponsel lain.</string>
+    <string name="share_runs_on_abi">Ini adalah build khusus untuk ponsel %1$s dan tidak akan terpasang di ponsel lain.</string>
+    <string name="share_sha256_label">SHA-256 file:</string>
+    <string name="share_cert_unreadable">Kunci yang menandatanganinya tidak dapat dibaca.</string>
+    <string name="share_cert_release">Ditandatangani dengan kunci rilis fips2go, SHA-256 sertifikat:</string>
+    <string name="share_cert_other">Bukan build rilis: ditandatangani dengan kunci lain, SHA-256 sertifikat:</string>
+    <string name="share_install_note">Ponsel lain harus mengizinkan pemasangan dari aplikasi yang menerima file, dan Play Protect mungkin memperingatkan tentang aplikasi yang tidak dikenalnya. Untuk memeriksa salinannya, bandingkan SHA-256-nya dengan yang dipublikasikan untuk rilis tersebut; setelah terpasang, Bagikan aplikasi di ponsel itu menunjukkan kunci yang menandatanganinya.</string>
+    <string name="share_button">Bagikan</string>
+    <string name="share_copy_sha256">Salin SHA-256</string>
+    <string name="share_cancel">Batal</string>
+    <string name="share_sha256_copied">SHA-256 disalin</string>
+    <string name="share_cannot">Tidak dapat membagikan aplikasi: %1$s</string>
+    <string name="share_error_split_apk">aplikasi terpasang sebagai beberapa file</string>
+</resources>

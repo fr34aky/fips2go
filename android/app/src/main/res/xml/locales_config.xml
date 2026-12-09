@@ -2,10 +2,20 @@
 <!-- The languages fips2go has, one per res/values-<language> folder.
      Android 13 and later list them in the app's language setting, and
      Settings → Appearance → Language lists them (AppLanguage reads this
-     file), in this order. A new translation adds its line here. -->
+     file), in this order: by each language's own name, Latin script
+     first. A new translation adds its line here. Indonesian is id here and
+     values-in as a folder, Android's old code for it. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="de" />
     <locale android:name="en" />
-    <locale android:name="fa" />
+    <locale android:name="es" />
+    <locale android:name="fr" />
+    <locale android:name="id" />
+    <locale android:name="pt-BR" />
+    <locale android:name="tr" />
     <locale android:name="ru" />
+    <locale android:name="uk" />
+    <locale android:name="ar" />
+    <locale android:name="fa" />
     <locale android:name="zh-Hans" />
 </locale-config>

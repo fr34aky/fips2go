@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Noms du maillage</string>
+    <string name="hosts_back">Retour</string>
+    <string name="hosts_intro">Donnez un nom à un nœud et vos applis du maillage pourront utiliser home.fips au lieu de son adresse npub1….fips. Les noms restent uniquement sur cet appareil — c’est votre carnet d’adresses, pas quelque chose que les autres nœuds voient. Ils peuvent aussi être récupérés depuis un nœud que vous gérez avec fips-ui (ci-dessous).</string>
+    <string name="hosts_name_hint">Nom</string>
+    <string name="hosts_add">Ajouter</string>
+    <string name="hosts_your_names">Vos noms</string>
+    <string name="hosts_empty">Aucun nom pour l’instant.</string>
+    <string name="hosts_synced_header">Noms synchronisés</string>
+
+    <string name="hosts_error_npub">Pas un npub — npub1… attendu</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">%1$d nom au maximum</item>
+        <item quantity="many">%1$d de noms au maximum</item>
+        <item quantity="other">%1$d noms au maximum</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips pointe désormais vers %2$s</string>
+    <string name="hosts_error_save">Enregistrement impossible : %1$s</string>
+    <string name="hosts_error_replace">impossible de remplacer %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · remplacé par la synchronisation</string>
+    <string name="hosts_copy_name">Copier %1$s</string>
+    <string name="hosts_remove_name">Retirer %1$s</string>
+    <string name="hosts_clip_label">nom fips</string>
+    <string name="hosts_copied">%1$s copié</string>
+    <string name="hosts_show_all">Tout afficher (%1$d)</string>
+
+    <string name="hosts_name_error_empty">Saisissez un nom</string>
+    <string name="hosts_name_error_too_long">63 caractères au maximum</string>
+    <string name="hosts_name_error_npub">Un nom ne peut pas commencer par npub1</string>
+    <string name="hosts_name_error_hyphen">Ne peut ni commencer ni finir par un trait d’union</string>
+    <string name="hosts_name_error_chars">Lettres latines (a–z), chiffres et traits d’union uniquement — ni points ni espaces</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Synchroniser depuis un autre nœud</string>
+    <string name="sync_enabled">Synchroniser les noms d’un nœud fips-ui</string>
+    <string name="sync_intro">Facultatif. Nécessite un nœud que vous gérez avec fips-ui : sur celui-ci, activez Access → Web UI over the mesh et ajoutez le npub de cet appareil comme lecteur (viewer). Ses noms sont alors récupérés via le maillage toutes les heures (et avec « Synchroniser ») tant que fips2go est connecté. Vos propres noms restent ; un nom synchronisé l’emporte sur l’un des vôtres portant le même nom.</string>
+    <string name="sync_from_hint">Synchroniser depuis (npub1… ou un de vos noms)</string>
+    <string name="sync_port_hint">Port de l’UI</string>
+    <string name="sync_interval_hint">Toutes les (minutes)</string>
+    <string name="sync_now">Synchroniser</string>
+    <string name="sync_save">Enregistrer</string>
+
+    <string name="sync_connect_first">Connectez-vous d’abord — les noms se synchronisent tant que fips2go est connecté</string>
+    <string name="sync_from_error_missing">Saisissez le npub du nœud, ou un nom de votre liste</string>
+    <string name="sync_from_error_self">C’est cet appareil</string>
+    <string name="sync_saved_syncing">Enregistré — synchronisation en cours</string>
+    <string name="sync_saved_when_connected">Enregistré — synchronisation dès que fips2go sera connecté</string>
+    <string name="sync_off_removed">Synchronisation désactivée — noms synchronisés supprimés</string>
+    <string name="sync_off">Synchronisation désactivée</string>
+
+    <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
+    <string name="sync_just_now">à l’instant</string>
+    <string name="sync_in_a_moment">dans un instant</string>
+    <string name="sync_status_running">Synchronisation…</string>
+    <string name="sync_status_last">Dernière synchronisation %1$s : %2$s.</string>
+    <string name="sync_status_last_skipped">Dernière synchronisation %1$s : %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d nom</item>
+        <item quantity="many">%1$d de noms</item>
+        <item quantity="other">%1$d noms</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d entrée non valide écartée</item>
+        <item quantity="many">%1$d d’entrées non valides écartées</item>
+        <item quantity="other">%1$d entrées non valides écartées</item>
+    </plurals>
+    <string name="sync_status_never">Pas encore synchronisé.</string>
+    <string name="sync_status_chain">Origine des noms : %1$s</string>
+    <string name="sync_status_next">Prochaine synchronisation %1$s.</string>
+    <string name="sync_chain_master">%1$s (nœud maître)</string>
+    <string name="sync_chain_this_device">cet appareil</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync). -->
+    <string name="sync_error_unreachable">%1$s. Sur ce nœud, « Web UI over the mesh » de fips-ui est-il activé sur le port %2$s, avec le npub de cet appareil comme lecteur (viewer) ? Nouvel essai une fois par jour, ou utilisez « Synchroniser »</string>
+    <string name="sync_error_refused">Le nœud source a refusé cet appareil : sur celui-ci, ajoutez %1$s comme lecteur (viewer) dans Access → Web UI over the mesh, puis utilisez « Synchroniser »</string>
+    <string name="sync_error_refused_reason">Le nœud source a refusé cet appareil (%1$s) : sur celui-ci, ajoutez %2$s comme lecteur (viewer) dans Access → Web UI over the mesh, puis utilisez « Synchroniser »</string>
+    <string name="sync_error_refused_no_npub">Le nœud source a refusé cet appareil : sur celui-ci, ajoutez le npub de cet appareil comme lecteur (viewer) dans Access → Web UI over the mesh, puis utilisez « Synchroniser »</string>
+    <string name="sync_error_refused_reason_no_npub">Le nœud source a refusé cet appareil (%1$s) : sur celui-ci, ajoutez le npub de cet appareil comme lecteur (viewer) dans Access → Web UI over the mesh, puis utilisez « Synchroniser »</string>
+    <string name="sync_error_answered">Le nœud source a répondu %1$s</string>
+    <string name="sync_error_answered_reason">Le nœud source a répondu %1$s : %2$s</string>
+    <string name="sync_error_hosts_file">Le nœud source ne peut pas lire son fichier hosts (%1$s) ; les derniers noms synchronisés sont conservés</string>
+    <string name="sync_error_loop">Boucle de synchronisation : le nœud source synchronise ses noms depuis cet appareil ; les noms actuels sont conservés</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">La chaîne de nœuds sources dépasse %1$d nœud ; les noms actuels sont conservés</item>
+        <item quantity="many">La chaîne de nœuds sources dépasse %1$d de nœuds ; les noms actuels sont conservés</item>
+        <item quantity="other">La chaîne de nœuds sources dépasse %1$d nœuds ; les noms actuels sont conservés</item>
+    </plurals>
+    <string name="sync_error_remove">Impossible de supprimer les noms synchronisés : %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Applis du maillage</string>
+    <string name="apps_back">Retour</string>
+    <string name="apps_intro">Les applis sélectionnées atteignent le maillage et gardent leur accès Internet normal. Les autres applis ne sont pas touchées.</string>
+    <string name="apps_search_hint">Rechercher des applis</string>
+    <string name="apps_reconnect_hint">Connecté — vos modifications s’appliquent quand vous quittez cet écran. Le maillage reste actif ; les applis ajoutées ou retirées se reconnectent.</string>
+    <string name="apps_no_match">Aucune appli ne correspond à cette recherche.</string>
+    <string name="apps_none_selected">Aucune sélectionnée</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d sélectionnée</item>
+        <item quantity="many">%1$d sélectionnées</item>
+        <item quantity="other">%1$d sélectionnées</item>
+    </plurals>
+</resources>

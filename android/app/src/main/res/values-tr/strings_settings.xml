@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Başlangıç eşi</string>
+    <string name="settings_bootstrap_server_hint">Başlangıç sunucusu</string>
+    <string name="settings_bootstrap_server_info">Telefonunuzun mesh ağına katılmak için eş olarak bağlandığı genel sunucu. Hepsi iş görür — size yakın olanı seçin. Kendi sunucunuzu girmek için “özel” seçeneğini seçin.</string>
+    <string name="settings_bootstrap_custom">özel</string>
+    <string name="settings_peer_npub_hint">Eş npub</string>
+    <string name="settings_peer_endpoint_hint">Eş adresi (host:port)</string>
+    <string name="settings_peer_transport_hint">Taşıma protokolü</string>
+    <string name="settings_bootstrap_fallbacks">Yedek başlangıç eşleri</string>
+    <string name="settings_bootstrap_fallbacks_info">Başlangıç sunucunuz çalışmadığında da mesh ağına erişilebilsin diye iki genel sunucuyla daha eş olarak bağlanır. Her ek bağlantı, 20 saniyede bir kısa bir canlılık sinyaline mal olur (Pil tasarrufu kapalıyken 10 saniyede bir).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Güvenlik</string>
+    <string name="settings_inbound_filter">İstenmeyen gelen mesh trafiğini engelle</string>
+    <string name="settings_inbound_filter_info">Aksi halde diğer mesh düğümleri, seçtiğiniz uygulamaların dinlediği her porta ulaşabilir; tıpkı ortak bir yerel ağdaki gibi. Bu açıkken yalnızca bu telefonun açtığı bağlantılara gelen yanıtlar, ping istekleri ve Gelişmiş altında izin verilen portlar geçer — geri kalan her şey atılır (engellenen portlar Tanılama logunda görünür). fips’in kendisi hiçbir gelen port gerektirmez.</string>
+    <string name="settings_inbound_filter_summary">Kapalı: diğer mesh düğümleri, seçtiğiniz uygulamaların dinlediği her porta ulaşabilir.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Bağlantı</string>
+    <string name="settings_lan_mdns">Yerel ağ keşfi (mDNS)</string>
+    <string name="settings_lan_mdns_info">Anında yerel bağlantılar için Wi-Fi ağınızdaki yakın fips eşlerini bulur. Açıkken Wi-Fi yongası diğer cihazlardan (televizyonlar, hoparlörler, yazıcılar) gelen yayın trafiğini süzmeyi bırakır ve her ileti telefonu kısa süreliğine uyandırır — kalabalık bir ev ağında bu, belirgin biçimde daha fazla pil harcar. Kapalıyken ya da mobil verideyken etkisi yoktur.</string>
+    <string name="settings_lan_mdns_summary">Kalabalık bir Wi-Fi ağında belirgin biçimde daha fazla pil harcar.</string>
+    <string name="settings_nostr_discovery">Eşleri Nostr üzerinden keşfet</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Yalnızca başlangıç sunucularına değil, Nostr rölelerinde kendini duyuran düğümlere de bağlanmayı dener; böylece tüm başlangıç sunucuları çalışmadığında da mesh ağına erişilebilir. En fazla %1$d böyle bağlantı; 20 saniyede bir kısa bir canlılık sinyali (Pil tasarrufu kapalıyken 10 saniyede bir) — ve çoğu zaman hiç yok: duyuruların çoğu artık yanıt vermeyen düğümlerden gelir.</item>
+        <item quantity="other">Yalnızca başlangıç sunucularına değil, Nostr rölelerinde kendini duyuran düğümlere de bağlanmayı dener; böylece tüm başlangıç sunucuları çalışmadığında da mesh ağına erişilebilir. En fazla %1$d böyle bağlantı; her biri 20 saniyede bir kısa bir canlılık sinyali (Pil tasarrufu kapalıyken 10 saniyede bir) — ve çoğu zaman daha azı: duyuruların çoğu artık yanıt vermeyen düğümlerden gelir.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Çıkış bulmak için mesh röleleri</string>
+    <string name="settings_exit_mesh_relays_info">fips düğümlerinde çalışan Nostr röleleri, her satıra bir tane: ws://npub1….fips[:port]. İnternet yolu → Çıkış düğümü bul bunlara mesh ağı üzerinden sorar; böylece internet olmadan da çıkışlar bulunur. Bunlara ancak bu telefon bağlandıktan sonra ulaşılır, bu yüzden telefonun eş bulmasına yardım edemezler. İlki, çıkışların varsayılan olarak duyurularını yayımladığı röledir. Boş: hiçbiri.</string>
+    <string name="settings_mesh_relays_invalid">ws://npub1….fips rölesi değil, yok sayıldı: %1$s</string>
+    <string name="settings_public_names">fips üzerinden genel alan adları</string>
+    <string name="settings_public_names_info">www.example.ch gibi bir web sitesi, bir DNS kaydı ve imzalı bir Nostr beyanıyla adını bir fips düğümüne yönlendirebilir. Bu açıkken bu tür adlar düğüme mesh ağı üzerinden ulaşır — bir kez doğrulandıktan sonra internet olmadan bile — ve diğer tüm adlar tam olarak eskisi gibi çalışır. Adlar kullanılmadan önce doğrulanır; yalnızca bir beyana dayanarak hiçbir ad çözümlenmez.</string>
+    <string name="settings_names_direct_servers">Kullandığınız alan adlarının sunucularına doğrudan bağlan</string>
+    <string name="settings_names_direct_servers_info">En son doğruladığınız iki genel alan adının sunucularıyla doğrudan bir bağlantı tutar; böylece bu adlar, mesh ağının sunucuyu bulmasını beklemeden — ki bu yarım dakika sürebilir — bağlanır bağlanmaz çözümlenir. Bu durumda her sunucunun operatörü bu telefonun genel IP adresini ve ne zaman çevrimiçi olduğunu, genel Nostr röleleri de telefonun hangi sunuculara bağlandığını görebilir. Bir sonraki bağlantıda uygulanır.</string>
+    <string name="settings_names_direct_servers_summary">Her sunucunun operatörü bu telefonun IP adresini ve ne zaman çevrimiçi olduğunu görür.</string>
+    <string name="settings_names_mesh_relays_hint">Genel adlar için mesh röleleri</string>
+    <string name="settings_names_mesh_relays_info">fips düğümlerinde çalışan Nostr röleleri, her satıra bir tane: ws://npub1….fips:port. Bu telefon onlara mesh ağı üzerinden ulaşır; böylece beyanı bir DNSSEC kanıtı taşıyan bir alan adı, internet olmadan ve daha önce hiç görülmemiş olsa bile orada doğrulanabilir. Boş: hiçbiri.</string>
+    <string name="settings_names_witnesses_hint">Genel adlar için tanıklar</string>
+    <string name="settings_names_witnesses_info">Bir alan adını çevrimiçiyken denetlediğine güvendiğiniz düğümler, her satıra bir npub1… — kendi diğer düğümleriniz ya da bir arkadaşınızınkiler. İnternet yokken, daha önce hiç görülmemiş ve beyanı DNSSEC kanıtı taşımayan bir alan adı, bunlardan yeterli sayıda tanık (aşağıdaki sayı) yukarıdaki mesh röleleri aracılığıyla sunucusuna kefil olduğunda kullanılır. Yalnızca bu anahtarların tanıklıkları istenir; boş: tanıklıklar kullanılmaz.</string>
+    <string name="settings_names_witnesses_invalid">npub1… anahtarı değil, yok sayıldı: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Tanıklıklar yukarıdaki mesh rölelerinden okunur; bir tane ekleyin</string>
+    <string name="settings_names_attestation_k_hint">Onaylaması gereken tanık sayısı</string>
+    <string name="settings_names_attestation_k_info">Bir alan adının internet olmadan kullanılabilmesi için yukarıdaki tanıklardan kaçının o alan adının sunucusuna kefil olması gerektiği. 0, tanıklıkları kapatır.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Listelenen %1$d tanıktan fazla: tanıklıklar hiçbir zaman yeterli olamaz</item>
+        <item quantity="other">Listelenen %1$d tanıktan fazla: tanıklıklar hiçbir zaman yeterli olamaz</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC kapalı: tanıklar olmadan hiçbir şey yeni bir alan adını çevrimdışı doğrulayamaz</string>
+    <string name="settings_names_witnesses_from_hosts">Mesh adlarıma tanık olarak güven</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Mesh adlarıma tanık olarak güven (%1$d tanık ekler)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Yukarıya yazılanlara ek olarak Mesh adları listesindeki düğümleri de — adların eşitlendiği düğümü ve her adın düğümünü — tanık sayar. Varsayılan olarak kapalı: bir adı sunması için güvendiğiniz bir düğüm, başka alan adlarına kefil olması için de güvendiğiniz bir düğüm olmak zorunda değildir. Bir düğüm hiçbir zaman kendi alan adının tanığı sayılmaz. Bir sonraki bağlantıda uygulanır; bu yüzden daha sonra eşitlenen adlar o andan itibaren sayılır.</string>
+    <string name="settings_names_dnssec">Genel adlar için DNSSEC</string>
+    <string name="settings_names_dnssec_info">Bir alan adının DNS kaydını DNSSEC ile doğrular ve beyanında taşınan DNSSEC kanıtını kabul eder; bu sayede daha önce hiç görülmemiş bir alan adı internet olmadan doğrulanabilir. Bunu açık bırakın. Kapalıyken kayıt düz DNS yanıtlarından alınır ve internet olmadan yalnızca yukarıdaki tanıklar kefil olur — tanıkları denemek için yararlıdır.</string>
+    <string name="settings_names_dnssec_summary">Bunu açık bırakın.</string>
+    <string name="settings_names_forget_pins">Doğrulanmış alan adlarını unut</string>
+    <string name="settings_names_forget_pins_info">Şimdiye kadar doğrulanan tüm alan adlarını siler; her biri bir sonraki sorgusunda yeniden doğrulanır — DNS kaydından, beyanının kanıtından ya da tanıklardan. Uygulamak için yeniden bağlanın.</string>
+    <string name="settings_names_pins_forgotten">Doğrulanmış alan adları unutuldu; uygulamak için yeniden bağlanın</string>
+    <string name="settings_names_no_pins">Kayıtlı doğrulanmış alan adı yok</string>
+    <string name="settings_hotspot">FIPS Erişim Noktası (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Bağlıyken, yakındaki “!\u2060FIPS” adlı açık erişim noktalarına — her yerde — otomatik olarak katılır ve orada fips eşleri arar. İnternet normal ağınızda kalır. Konum izni gerekir (açarken istenir): Android, bu izin olmadan Wi-Fi adlarını gizler. Zaten başka bir Wi-Fi ağındayken, çift Wi-Fi destekleyen telefonlar “!\u2060FIPS” ağına ek olarak ikinci, yalnızca yerel bir bağlantıyla da katılır (erişim noktası başına bir kerelik onay). Android 10+ gerekir; tam otomatik katılım için Android 12+.</string>
+    <string name="settings_hotspot_summary">Açık “!\u2060FIPS” Wi-Fi ağlarına her yerde kendiliğinden katılır.</string>
+    <string name="settings_hotspot_location_denied">Konum izni olmadan !\u2060FIPS erişim noktalarına her bağlantıda yalnızca bir kez katılınır</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Hiçbir ağ olmadan, Bluetooth menzilindeki fips düğümlerine bağlanır. Yavaştır: iletiler ve adlar için yeterli, web sitelerinde gezinmek için değil. Pil tasarrufu için komşuları yalnızca mesh ağında hiç bağlantı yokken ya da bu uygulama açıkken arar. Bağlıyken menzilde fips çalıştıran herkes bu telefonun da fips çalıştırdığını görebilir, ona bağlanabilir ve npub anahtarını öğrenebilir. “Yakındaki cihazlar” izni (açarken istenir) ve Bluetooth’un açık olması gerekir. Android 10+ gerekir. Uygulamak için yeniden bağlanın.</string>
+    <string name="settings_ble_summary">Menzilde fips çalıştıran herkes bu telefonun da fips çalıştırdığını görebilir.</string>
+    <string name="settings_ble_permission_denied">Bu izin olmadan Bluetooth kapalı kalır</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Güç ve güncellemeler</string>
+    <string name="settings_battery_saver">Pil tasarrufu (seyrek zamanlayıcılar)</string>
+    <string name="settings_battery_saver_info">Mesh ağının arka plan zamanlayıcılarını ve canlılık sinyallerini yavaşlatarak boştayken işlemci ve radyo uyanmalarını azaltır. Eşler kopan bir bağlantıyı biraz daha geç fark eder. Telefonlarda önerilir.</string>
+    <string name="settings_auto_update">Açılışta güncellemeleri denetle</string>
+    <string name="settings_auto_update_info">Uygulama her açıldığında yeni bir sürüm arar ve yüklemeyi (ya da ertelemeyi) önerir. Sürümler, yayıncının Nostr üzerindeki imzalı duyurusundan okunur — bağlıyken Bağlantı altındaki mesh rölelerinden de, yani internet olmadan da — ve hiçbir rölede yoksa GitHub’dan. İndirilen dosya, duyurunun belirttiği sağlama toplamına ve bu uygulamanın imzalama anahtarına göre denetlenir; yükleme, kimliğinizi ve ayarlarınızı korur. Kapalıyken Tanılama → Güncellemeleri denetle yine çalışır.</string>
+    <string name="settings_update_mirrors_hint">Mesh ağındaki güncelleme yansıları</string>
+    <string name="settings_update_mirrors_info">Uygulamanın kopyalarını tutan düğümler, her satıra bir tane: http://npub1….fips[:port][/path]. Bir güncellemenin belirttiği yerlere ulaşılamadığında indirme, sağlama toplamıyla bunlardan mesh ağı üzerinden istenir; böylece güncellemeler internet olmadan da çalışır. Her kopya yayıncının imzaladığı sağlama toplamına göre denetlenir, bu yüzden bir yansıya güvenmek gerekmez; yansı, bu telefonun güncellemeyi indirdiğini öğrenir. Yayıncının varsayılan olarak listelenen kendi yansısı npub1tqyv…dtf7r.fips:3000 adresindedir. Boş: hiçbiri.</string>
+    <string name="settings_update_mirrors_invalid">http://npub1….fips yansısı değil, yok sayıldı: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Görünüm</string>
+    <string name="settings_language_hint">Dil</string>
+    <string name="settings_language_system">Telefonun dili</string>
+    <string name="settings_language_info">Uygulama ekranlarının dili. Telefonun dili, telefonun ayarını izler. Hemen uygulanır. Bazı iletiler doğrudan mesh düğümünden gelir ve İngilizce kalır. Android 12 ve öncesinde bildirim ile Mesh adları eşitleme durumu gibi arka planda oluşturulan iletiler telefonun dilinde kalır.</string>
+    <string name="settings_language_machine">Bu çeviri makine tarafından yapılmıştır ve hatalar içerebilir. Düzeltmeler github.com/fr34aky/fips2go adresinde memnuniyetle karşılanır</string>
+    <string name="settings_theme_hint">Tema</string>
+    <string name="settings_theme_dark">koyu</string>
+    <string name="settings_theme_light">açık</string>
+    <string name="settings_theme_system">sistem</string>
+    <string name="settings_theme_info">Varsayılan tema koyu. Sistem, telefonun koyu mod ayarını izler. Kaydedilince uygulanır.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Gelişmiş</string>
+    <string name="settings_advanced_summary">Normal kullanım için varsayılanlar yeterlidir. Bunları yalnızca nedenini biliyorsanız değiştirin.</string>
+    <string name="settings_advanced_expand">Gelişmiş ayarları genişlet</string>
+    <string name="settings_advanced_collapse">Gelişmiş ayarları daralt</string>
+    <string name="settings_inbound_firewall_subheader">Gelen trafik güvenlik duvarı</string>
+    <string name="settings_inbound_ports_hint">İzin verilen gelen portlar</string>
+    <string name="settings_inbound_ports_summary">Virgülle ayrılmış, ör. 22, 8080. Boş bırakılırsa hiçbirine izin verilmez.</string>
+    <string name="settings_performance_subheader">Performans</string>
+    <string name="settings_forward_clearnet">Mesh dışı trafiği ilet (bölünmüş tünel)</string>
+    <string name="settings_forward_clearnet_info">Seçtiğiniz uygulamalarda normal internetin çalışmaya devam etmesini sağlar. Bunu kapatmak onlara yalnızca mesh erişimi bırakır.</string>
+    <string name="settings_forward_clearnet_summary">Kapalı: seçilen uygulamalar normal internet erişimini kaybeder.</string>
+    <string name="settings_worker_threads_hint">İş parçacıkları (şifreleme/şifre çözme)</string>
+    <string name="settings_logging_subheader">Loglama</string>
+    <string name="settings_log_level_hint">Log düzeyi</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Değişiklikleri kaydet</string>
+    <string name="settings_saved">Kaydedildi</string>
+    <string name="settings_saved_reconnect">Kaydedildi — uygulamak için yeniden bağlanın</string>
+    <string name="settings_unsaved_title">Kaydedilmemiş ayarlar</string>
+    <string name="settings_unsaved_message">Düzenlemeler ancak kaydedildikten sonra geçerli olur (ve bir sonraki bağlantıda uygulanır).</string>
+    <string name="settings_unsaved_save">Kaydet</string>
+    <string name="settings_unsaved_discard">Kaydetme</string>
+    <string name="settings_unsaved_cancel">İptal</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the location permission -->
+
+    <string name="hotspot_location_title">Yakındaki FIPS erişim noktaları bulunsun mu?</string>
+    <string name="hotspot_location_message">FIPS, yakındaki eşlere ulaşmak için açık “!\u2060FIPS” Wi-Fi erişim noktalarına otomatik olarak katılabilir. Android, Wi-Fi adlarını görmek için konum izni ister.\n\nİnternetiniz normal ağınızda kalır ve konumunuz hiçbir zaman saklanmaz ya da hiçbir yere gönderilmez. Bunu Ayarlar bölümünden kapatabilirsiniz.</string>
+    <string name="hotspot_location_continue">Devam</string>
+    <string name="hotspot_location_not_now">Şimdi değil</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Nostr röleleri</string>
+    <string name="relays_back">Geri</string>
+    <string name="relays_intro">Röleler, bu düğümün güncel adresini yayımladığı ve diğer düğümleri aradığı yerlerdir. İki düğüm birbirini ancak ikisinin de kullandığı bir röle aracılığıyla bulabilir — çoğu düğüm varsayılanları kullanır, bu yüzden hepsini kaldırmadan önce iki kez düşünün.</string>
+    <string name="relays_add">Ekle</string>
+    <string name="relays_reconnect_hint">Bağlı — değişikliklerinizi uygulamak için bu ekrandan çıktığınızda mesh bağlantısı bir an yeniden kurulur.</string>
+    <string name="relays_default_list">Varsayılan röleler</string>
+    <string name="relays_your_list">Röleleriniz</string>
+    <string name="relays_reset">Varsayılanlara sıfırla</string>
+    <string name="relays_remove">%1$s rölesini kaldır</string>
+    <string name="relays_error_empty">Bir röle adresi girin</string>
+    <string name="relays_error_mesh_relay">Mesh ağındaki bir röle: fips ona ancak bağlandıktan sonra ulaşır, bu yüzden eş bulmaya yardım edemez. Bunun yeri Ayarlar → Çıkış bulmak için mesh röleleri; ws://npub1….fips biçiminde.</string>
+    <string name="relays_error_invalid">Röle adresi değil — wss://host ya da ws://host bekleniyor</string>
+    <string name="relays_error_duplicate">Zaten listede</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">En fazla %1$d röle — her biri sürekli açık bir bağlantıdır</item>
+        <item quantity="other">En fazla %1$d röle — her biri sürekli açık bir bağlantıdır</item>
+    </plurals>
+</resources>

@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">Retour</string>
+    <string name="exits_title">Accès Internet</string>
+    <string name="exits_summary">Par où sort le trafic Internet de vos applis du maillage. Via un nœud de sortie, il est acheminé par le maillage jusqu’à ce nœud, qui le transmet comme le ferait un VPN. Les adresses du maillage et les noms .fips restent toujours sur le maillage.</string>
+    <string name="exits_warning">L’opérateur d’une sortie peut voir tout le trafic Internet que vous y faites passer, et les sites web voient l’adresse de la sortie au lieu de la vôtre. N’utilisez que des sorties de confiance. Si la sortie est injoignable, le trafic Internet est bloqué — il ne se rabat jamais sur la connexion du téléphone. Seul l’IPv4 passe par une sortie. Les noms de domaine publics via fips déjà vérifiés par ce téléphone continuent de fonctionner ; les nouveaux ne sont pas recherchés tant qu’une sortie est sélectionnée.</string>
+    <string name="exits_header_route">Faire passer le trafic Internet par</string>
+    <string name="exits_route_phone">La connexion de ce téléphone</string>
+    <string name="exits_route_phone_detail">Les applis du maillage accèdent à Internet comme les autres</string>
+    <string name="exits_remove_named">Retirer %1$s</string>
+    <string name="exits_buy_selected">Acheter un accès à la sortie sélectionnée</string>
+    <string name="exits_wallet">Portefeuille de l’appli</string>
+    <string name="exits_apply_hint">Connecté — le changement s’applique quand vous quittez cet écran, sans couper le maillage.</string>
+
+    <string name="exits_header_add">Ajouter un nœud de sortie</string>
+    <string name="exits_name_hint">Nom (facultatif)</string>
+    <string name="exits_add">Ajouter</string>
+    <string name="exits_error_empty">Saisissez le npub du nœud de sortie</string>
+    <string name="exits_error_not_npub">Pas un npub</string>
+    <string name="exits_error_own">C’est ce téléphone</string>
+    <string name="exits_error_known">Déjà dans la liste</string>
+    <plurals name="exits_error_full">
+        <item quantity="one">%d nœud de sortie au maximum</item>
+        <item quantity="many">%d de nœuds de sortie au maximum</item>
+        <item quantity="other">%d nœuds de sortie au maximum</item>
+    </plurals>
+
+    <string name="exits_header_find">Trouver des nœuds de sortie</string>
+    <string name="exits_find_summary">Les sorties peuvent s’annoncer sur Nostr, et sur le Wi-Fi où elles se trouvent. La recherche interroge les relais du maillage définis dans Paramètres et, quand vous êtes en ligne, les relais publics, et écoute sur ce Wi-Fi — tous apprennent alors que ce téléphone a cherché une sortie. Ce qu’une sortie dit d’elle-même n’est que la parole de son opérateur ; en ajouter une ne la sélectionne pas.</string>
+    <string name="exits_country_hint">Pays, ex. DE (facultatif)</string>
+    <string name="exits_search">Rechercher</string>
+    <string name="exits_country_two_letters">Deux lettres, ex. DE</string>
+    <string name="exits_country_unknown">Aucun pays n’a ce code (le Royaume-Uni est GB)</string>
+    <string name="exits_connect_first">Connectez-vous d’abord au maillage : la recherche passe par le nœud.</string>
+    <string name="exits_searching">Recherche…</string>
+    <string name="exits_search_failed">Échec de la recherche : %1$s</string>
+    <string name="exits_no_relay">Aucun relais à interroger, et aucune sortie annoncée sur ce réseau. Ce téléphone n’a pas Internet pour l’instant et aucun relais du maillage n’est défini : ajoutez-en un dans Paramètres → Relais du maillage pour trouver des sorties.</string>
+    <string name="exits_found_none">Aucune sortie ne s’annonce sur les relais interrogés (%1$s), ni sur ce réseau.</string>
+    <string name="exits_found_none_in">Aucune sortie ne s’annonce (pays : %1$s) sur les relais interrogés (%2$s), ni sur ce réseau.</string>
+    <plurals name="exits_found">
+        <item quantity="one">%1$d sortie trouvée.</item>
+        <item quantity="many">%1$d de sorties trouvées.</item>
+        <item quantity="other">%1$d sorties trouvées.</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="one">%1$d sortie trouvée ; annoncées sur ce réseau : %2$d.</item>
+        <item quantity="many">%1$d de sorties trouvées ; annoncées sur ce réseau : %2$d.</item>
+        <item quantity="other">%1$d sorties trouvées ; annoncées sur ce réseau : %2$d.</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="one">%1$d sortie trouvée sur les relais interrogés (%2$s).</item>
+        <item quantity="many">%1$d de sorties trouvées sur les relais interrogés (%2$s).</item>
+        <item quantity="other">%1$d sorties trouvées sur les relais interrogés (%2$s).</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="one">%1$d sortie trouvée sur les relais interrogés (%2$s) ; annoncées sur ce réseau : %3$d.</item>
+        <item quantity="many">%1$d de sorties trouvées sur les relais interrogés (%2$s) ; annoncées sur ce réseau : %3$d.</item>
+        <item quantity="other">%1$d sorties trouvées sur les relais interrogés (%2$s) ; annoncées sur ce réseau : %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="one">%1$d sortie trouvée (pays : %2$s).</item>
+        <item quantity="many">%1$d de sorties trouvées (pays : %2$s).</item>
+        <item quantity="other">%1$d sorties trouvées (pays : %2$s).</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="one">%1$d sortie trouvée (pays : %2$s) ; annoncées sur ce réseau : %3$d.</item>
+        <item quantity="many">%1$d de sorties trouvées (pays : %2$s) ; annoncées sur ce réseau : %3$d.</item>
+        <item quantity="other">%1$d sorties trouvées (pays : %2$s) ; annoncées sur ce réseau : %3$d.</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="one">%1$d sortie trouvée (pays : %2$s) sur les relais interrogés (%3$s).</item>
+        <item quantity="many">%1$d de sorties trouvées (pays : %2$s) sur les relais interrogés (%3$s).</item>
+        <item quantity="other">%1$d sorties trouvées (pays : %2$s) sur les relais interrogés (%3$s).</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="one">%1$d sortie trouvée (pays : %2$s) sur les relais interrogés (%3$s) ; annoncées sur ce réseau : %4$d.</item>
+        <item quantity="many">%1$d de sorties trouvées (pays : %2$s) sur les relais interrogés (%3$s) ; annoncées sur ce réseau : %4$d.</item>
+        <item quantity="other">%1$d sorties trouvées (pays : %2$s) sur les relais interrogés (%3$s) ; annoncées sur ce réseau : %4$d.</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="one">%d relais du maillage</item>
+        <item quantity="many">%d de relais du maillage</item>
+        <item quantity="other">%d relais du maillage</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="one">%d relais public</item>
+        <item quantity="many">%d de relais publics</item>
+        <item quantity="other">%d relais publics</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s et %2$s</string>
+    <string name="exits_country_with_code">%1$s (%2$s)</string>
+
+    <string name="exits_access_open">Se dit ouverte à tous</string>
+    <string name="exits_access_paid">Payante : « Acheter » montre ses forfaits et comment en payer un, ou le propriétaire d’un forfait peut ajouter le npub de ce téléphone au sien</string>
+    <string name="exits_access_allow_list">Liste d’autorisation : son opérateur doit ajouter le npub de ce téléphone</string>
+    <string name="exits_announced_here">Annoncée sur ce réseau</string>
+    <string name="exits_says_in_country">Pays déclaré : %1$s</string>
+    <string name="exits_price_per_gb">%1$s sat par Go</string>
+    <plurals name="exits_packages_from">
+        <item quantity="one">forfaits à partir de %1$d sat (%2$s, %3$d jour)</item>
+        <item quantity="many">forfaits à partir de %1$d sat (%2$s, %3$d de jours)</item>
+        <item quantity="other">forfaits à partir de %1$d sat (%2$s, %3$d jours)</item>
+    </plurals>
+    <string name="exits_found_add">Ajouter</string>
+    <string name="exits_found_added">Ajoutée</string>
+    <string name="exits_add_named">Ajouter %1$s</string>
+    <string name="exits_found_buy">Acheter</string>
+    <string name="exits_buy_at">Acheter un accès chez %1$s</string>
+
+    <string name="exits_header_this_phone">Ce téléphone</string>
+    <string name="exits_own_npub_summary">Une sortie qui n’est pas ouverte ne transporte que le trafic des npub que son opérateur a autorisés. Envoyez-lui celui-ci :</string>
+    <string name="exits_copy">Copier</string>
+    <string name="exits_npub_copied">Clé publique copiée</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">Retour</string>
+    <string name="wallet_title">Portefeuille</string>
+
+    <string name="wallet_intro">Cette appli peut contenir un peu d’argent dans son propre portefeuille Cashu, pour payer les sorties payantes : au plus %1$d sat. Il se remplit depuis un autre portefeuille, par Lightning, et ce qu’il contient en ressort sous forme de jeton. Son argent, ce sont douze mots, que vous notez : ces mots ne sont pas l’identité fips de ce téléphone, et tout portefeuille Cashu capable de restaurer à partir de mots retrouve l’argent avec eux.</string>
+    <string name="wallet_make">Créer un portefeuille</string>
+    <string name="wallet_restore_from_words">Restaurer avec des mots</string>
+    <string name="wallet_unreadable">Ce téléphone a un portefeuille, mais ses mots ne peuvent plus être lus ici (la clé qui les scellait a disparu). Son argent n’est pas perdu tant que vous avez les mots : saisissez-les, puis restaurez auprès des mints où il se trouvait.</string>
+    <string name="wallet_enter_words">Saisir ses mots</string>
+    <string name="wallet_start_new">Créer un nouveau portefeuille</string>
+    <string name="wallet_failed">Les mots du portefeuille n’ont pas pu être lus à l’instant (%1$s). Ils ne sont pas perdus : réessayez.</string>
+    <string name="wallet_try_again">Réessayer</string>
+    <string name="wallet_asking">Interrogation du portefeuille et de ses mints…</string>
+    <string name="wallet_read_error">Le portefeuille n’a pas pu être lu : %1$s</string>
+
+    <string name="wallet_holds">Solde</string>
+    <string name="wallet_total">%1$d sat, sur %2$d au maximum.</string>
+    <string name="wallet_at_mint">%1$d sat chez %2$s</string>
+    <string name="wallet_no_mint_yet">Il n’a encore été chez aucun mint : une recharge en désigne un.</string>
+    <string name="wallet_minted">%1$d sat d’une recharge payée auparavant viennent d’être émis.</string>
+    <string name="wallet_unlisted">%1$d sat appartiennent à des jeux de clés que leur mint ne liste plus : ils n’y servent plus à rien, et sont mis de côté, pas dépensés.</string>
+    <string name="wallet_unheard">Pas de réponse à l’instant : %1$s.</string>
+    <string name="wallet_top_up">Recharger</string>
+    <string name="wallet_receive_token">Recevoir un jeton</string>
+    <string name="wallet_send_token">Envoyer en jeton</string>
+    <string name="wallet_restore_at_mint">Restaurer auprès d’un mint</string>
+
+    <string name="wallet_top_up_under_way">Recharge en cours</string>
+    <string name="wallet_pay_invoice_by">Payez cette facture de %1$d sat depuis un portefeuille Lightning, avant %2$s. Le mint %3$s la convertit en argent ici. En attente du paiement…</string>
+    <string name="wallet_pay_invoice">Payez cette facture de %1$d sat depuis un portefeuille Lightning. Le mint %2$s la convertit en argent ici. En attente du paiement…</string>
+    <string name="wallet_qr_description">Code QR de la facture</string>
+    <string name="wallet_open_in_wallet">Ouvrir dans un portefeuille</string>
+    <string name="wallet_no_wallet_app">Aucun portefeuille de ce téléphone ne l’ouvre : copiez-la plutôt</string>
+    <string name="wallet_copy">Copier</string>
+    <string name="wallet_clip_invoice">facture</string>
+    <string name="wallet_copied">Copié</string>
+    <string name="wallet_forget_it">Abandonner</string>
+    <string name="wallet_forget_title">Ne plus l’attendre ?</string>
+    <string name="wallet_forget_message">Elle ne compte plus dans le plafond du portefeuille. Si elle est payée malgré tout, rien n’est perdu : le portefeuille fait émettre ce qui a été payé à chacune de ses ouvertures, jusqu’à un jour après l’échéance de la facture.</string>
+    <string name="wallet_stop_waiting">Ne plus attendre</string>
+    <string name="wallet_forget_not_heard">Le mint n’a pas répondu (%1$s) : la facture est toujours attendue.</string>
+    <string name="wallet_forget_paid_already">Elle était déjà payée : elle est convertie en argent ici.</string>
+    <string name="wallet_mint_not_heard_retry">Le mint n’a pas répondu (%1$s) ; nouvelle demande envoyée.</string>
+    <string name="wallet_topped_up">Rechargé : %1$d sat.</string>
+    <string name="wallet_issued_before">Le mint indique qu’elle a déjà été payée et convertie en argent ici : %1$d sat. Si le portefeuille ne l’affiche pas, restaurez auprès du mint.</string>
+    <string name="wallet_invoice_ended">La facture a expiré sans être payée, selon l’horloge de ce téléphone. Si elle est payée malgré tout, elle sera émise à la prochaine ouverture du portefeuille.</string>
+
+    <string name="wallet_given_out">Émis, sans encaissement connu</string>
+    <string name="wallet_given_out_explained">Un jeton reste l’argent du portefeuille jusqu’à ce que son destinataire l’encaisse. Un jeton dont l’achat n’est pas confirmé comme arrivé peut être renvoyé depuis l’écran de la sortie (le même jeton correspond au même achat), ou repris ici tant que personne ne l’a encaissé.</string>
+    <string name="wallet_out_elsewhere">%1$d sat chez %2$s, à transférer vous-même ailleurs, depuis %3$s</string>
+    <string name="wallet_out_channel">%1$d sat chez %2$s, pour un canal chez %3$s, depuis %4$s</string>
+    <string name="wallet_out_package">%1$d sat chez %2$s, pour le forfait %3$s chez %4$s, depuis %5$s</string>
+    <string name="wallet_copy_it">Le copier</string>
+    <string name="wallet_clip_token">jeton Cashu</string>
+    <string name="wallet_redeemed_q">Encaissé ?</string>
+    <string name="wallet_redeemed">Il a été encaissé : il est rayé de la liste.</string>
+    <string name="wallet_gone">Il n’en reste plus rien en circulation (encaissé ou repris) : rayé de la liste.</string>
+    <string name="wallet_under_way">Le portefeuille s’en occupe encore : redemandez dans un instant.</string>
+    <string name="wallet_not_redeemed">Pas encore encaissé.</string>
+    <string name="wallet_take_back">Reprendre</string>
+    <string name="wallet_take_back_title">Reprendre le jeton ?</string>
+    <string name="wallet_take_back_message">Une fois repris, son détenteur ne peut plus l’encaisser. S’il a acheté un forfait dont l’arrivée n’est pas confirmée, ce forfait n’est alors pas payé.</string>
+    <string name="wallet_taking_back">Reprise en cours…</string>
+    <string name="wallet_taken_back">%1$d sat de retour dans le portefeuille, après les frais du mint.</string>
+    <string name="wallet_cancel">Annuler</string>
+
+    <string name="wallet_its_words">Ses mots</string>
+    <string name="wallet_words_explained">Douze mots sont l’argent de ce portefeuille : qui les a, l’a. Notez-les, loin de ce téléphone.</string>
+    <string name="wallet_show_words">Afficher ses mots</string>
+    <string name="wallet_write_down_title">Notez ces mots</string>
+    <string name="wallet_words_title">Les mots du portefeuille</string>
+    <string name="wallet_made_message">Le portefeuille est créé. Ces douze mots sont son argent : avec eux, il peut être restauré sur un autre téléphone, ou dans un autre portefeuille Cashu. Sans eux, un téléphone perdu, c’est de l’argent perdu.\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">Je les ai notés</string>
+    <string name="wallet_words_hint">douze mots</string>
+    <string name="wallet_words_message">Ensuite, restaurez auprès de chaque mint où se trouvait le portefeuille : les mots retrouvent ce qu’il y avait.</string>
+    <string name="wallet_use_them">Les utiliser</string>
+    <string name="wallet_words_kept">Les mots sont conservés. Restaurez auprès d’un mint pour retrouver son argent.</string>
+    <string name="wallet_start_over_title">Créer un nouveau portefeuille ?</string>
+    <string name="wallet_start_over_message">L’argent de l’ancien portefeuille ne pourra alors être récupéré qu’avec ses mots, dans un autre portefeuille ou ici. Sans eux, il est perdu.</string>
+    <string name="wallet_start_new_one">En créer un nouveau</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">Recharger</string>
+    <string name="wallet_top_up_message">Une facture du mint, à payer depuis un autre portefeuille Lightning. Choisissez un mint accepté par les sorties que vous utilisez.</string>
+    <string name="wallet_ask_invoice">Demander une facture</string>
+    <string name="wallet_asking_invoice">Demande d’une facture au mint…</string>
+    <string name="wallet_receive_title">Recevoir un jeton</string>
+    <string name="wallet_receive_message">Collez un jeton venant d’un autre portefeuille. Son mint devient l’un de ceux de ce portefeuille.</string>
+    <string name="wallet_receive">Recevoir</string>
+    <string name="wallet_receiving">Réception…</string>
+    <string name="wallet_received">%1$d sat reçus chez %2$s.</string>
+    <string name="wallet_send_title">Envoyer en jeton</string>
+    <string name="wallet_send_message">Un jeton à coller dans un autre portefeuille : c’est de l’argent, jusqu’à ce que ce portefeuille l’encaisse. D’ici là, il peut être repris ici.</string>
+    <string name="wallet_make_it">Le créer</string>
+    <string name="wallet_sent_copied">Un jeton de %1$d sat est copié : collez-le dans l’autre portefeuille.</string>
+    <string name="wallet_restore_title">Restaurer auprès d’un mint</string>
+    <string name="wallet_restore_message">Retrouve, à partir des mots, ce que ce portefeuille possède chez un mint : utile après avoir saisi les mots sur un nouveau téléphone.</string>
+    <string name="wallet_restore">Restaurer</string>
+    <string name="wallet_restoring">Interrogation du mint ; cela peut prendre un moment…</string>
+    <string name="wallet_restored">%1$d sat trouvés chez le mint ; %2$d dépensés auparavant, %3$d en cours.</string>
+</resources>

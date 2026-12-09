@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (keep these the same in every file):
+     mesh                    Mesh (das Mesh); Mesh-Knoten, Mesh-Adresse, Mesh-Apps, Mesh-Namen
+     node                    Knoten
+     peer                    Peer (der Peer, die Peers); bootstrap peer: Bootstrap-Peer
+     link (between nodes)    Verbindung; direct link: Direktverbindung
+     connection              Verbindung (this phone's connection: Verbindung dieses Smartphones)
+     connect / disconnect    verbinden / trennen; reconnect: neu verbinden;
+                             Connected: Verbunden; Disconnected: Getrennt
+     phone / device          Smartphone / Gerät
+     exit node, exit         Exit-Knoten (never "Ausgangsknoten", which reads as "start node")
+     Internet route          Internet-Route
+     relay                   Relay (das Relay, die Relays); Nostr-Relays, Mesh-Relay,
+                             öffentliches Relay
+     hotspot                 Hotspot; FIPS Hotspot: FIPS-Hotspot
+     Wi-Fi                   WLAN (as German Android says it)
+     Mesh names / Mesh apps  Mesh-Namen / Mesh-Apps
+     identity                Identität; public key / secret key: öffentlicher / geheimer Schlüssel
+     witness                 Zeuge; attestation: Bestätigung; vouch: bürgen
+     claim (Nostr)           Erklärung (signierte Nostr-Erklärung)
+     verify                  verifizieren; verified domains: verifizierte Domains
+     heartbeat               Lebenszeichen
+     operator                Betreiber
+     announce (an exit)      sich ankündigen; announced here: in diesem Netzwerk angekündigt
+     mirror                  Mirror (der Mirror)
+     release / publisher     Version / Herausgeber; checksum: Prüfsumme;
+                             signing key: Signaturschlüssel
+     upstream node (sync)    Quellknoten; viewer (fips-ui): Viewer; sync: synchronisieren
+     package (bought)        Paket; a network packet: Paket / Netzwerkpaket
+     order                   Bestellung
+     wallet                  Wallet (die Wallet); top up: aufladen
+     mint (Cashu)            Mint (die Mint)
+     token                   Token (das Token); redeem: einlösen; take back: zurückholen
+     invoice (Lightning)     Rechnung
+     channel (payment)       Kanal (Zahlungskanal); lock (funds): sperren
+     sat                     sat (kept)
+     log(s)                  Log / Logs; log level: Log-Level
+     Tabs                    Übersicht, Einstellungen, Diagnose; Advanced: Erweitert;
+                             Battery saver: Akkusparmodus; Save: Speichern; Cancel: Abbrechen
+     Address                 du (lower case); buttons as infinitives; quotes „…“; dash –  -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">FIPS-Mesh</string>
+
+    <string name="nav_overview">Übersicht</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_diagnostics">Diagnose</string>
+
+    <string name="title_mesh_apps">Mesh-Apps</string>
+    <string name="title_internet_route">Internet-Route</string>
+    <string name="title_buy_access">Zugang kaufen</string>
+    <string name="title_wallet">Wallet</string>
+    <string name="title_nostr_relays">Nostr-Relays</string>
+    <string name="title_mesh_names">Mesh-Namen</string>
+
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Abbrechen</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d Byte</item>
+        <item quantity="other">%1$d Byte</item>
+    </plurals>
+
+    <string name="info_about">Info zu %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Getrennt</string>
+    <string name="overview_status_connecting">Wird verbunden…</string>
+    <string name="overview_status_reconnecting">Wird neu verbunden…</string>
+    <string name="overview_status_connected">Verbunden</string>
+    <string name="overview_tap_to_connect">Tippe, um dich mit dem Mesh zu verbinden</string>
+    <string name="overview_applying_changes">Änderungen werden übernommen – der Knoten startet neu</string>
+    <string name="overview_starting_tap_to_cancel">Mesh-Knoten startet – tippe zum Abbrechen</string>
+    <string name="overview_tap_to_disconnect">Tippe zum Trennen</string>
+    <string name="overview_connect_description">Mit dem Mesh verbinden</string>
+    <string name="overview_disconnect_description">Vom Mesh trennen</string>
+    <string name="overview_status_error">Statusfehler: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Mesh-Knoten</string>
+    <string name="overview_stat_links">Verbindungen</string>
+    <string name="overview_stat_role">Rolle</string>
+    <string name="overview_role_leaf">Blatt</string>
+    <string name="overview_role_interior">Zweig</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Mesh im Hintergrund aktiv halten</string>
+    <string name="overview_battery_text">Die Akkuoptimierung von Android friert diese App ein, wenn der Bildschirm aus ist, und die Verbindung zum Mesh bricht ab, bis du die App wieder öffnest. Nimmst du FIPS davon aus, bleibt der Knoten verbunden.</string>
+    <string name="overview_battery_not_now">Nicht jetzt</string>
+    <string name="overview_battery_allow">Erlauben</string>
+    <string name="overview_battery_settings_failed">Akku-Einstellungen konnten nicht geöffnet werden: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Keine Apps ausgewählt – noch kann keine App das Mesh erreichen.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d App läuft über das Mesh.</item>
+        <item quantity="other">%1$d Apps laufen über das Mesh.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Mesh-Apps auswählen</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Ändern</string>
+
+    <!-- ==== Overview: Internet route card ====
+         An exit node is a mesh node that carries the mesh apps' internet traffic. -->
+
+    <string name="overview_route_phone">Mesh-Apps nutzen die Verbindung dieses Smartphones.</string>
+    <string name="overview_route_exit_starting">Exit-Knoten %1$s – wartet auf den Start des Knotens.</string>
+    <string name="overview_route_exit_offline">Exit-Knoten %1$s – wird genutzt, während du verbunden bist. Bis dahin nutzen Apps die Verbindung dieses Smartphones.</string>
+    <string name="overview_route_switching_to_exit">Über Exit-Knoten %1$s – Wechsel zu %2$s…</string>
+    <string name="overview_route_switching_to_phone">Über Exit-Knoten %1$s – Wechsel zur Verbindung dieses Smartphones…</string>
+    <string name="overview_route_exit_no_apps">Exit-Knoten %1$s – es sind keine Mesh-Apps ausgewählt, also nutzt ihn keine App.</string>
+    <string name="overview_route_exit_unreachable">Über Exit-Knoten %1$s – er antwortet gerade nicht, daher ist der Internetverkehr blockiert.</string>
+    <string name="overview_route_exit_large_packets_lost">Über Exit-Knoten %1$s – er antwortet, aber große Pakete gehen unterwegs verloren, daher laden keine Seiten. Der Exit-Knoten oder ein Knoten zwischen ihm und diesem Smartphone braucht eine neuere fips-Version.</string>
+    <string name="overview_route_exit_in_use">Über Exit-Knoten %1$s – blockiert, wenn er nicht erreichbar ist.</string>
+    <string name="overview_route_exit_in_use_counted">Über Exit-Knoten %1$s – blockiert, wenn er nicht erreichbar ist.\nSeit %2$s: %3$s darüber gesendet, %4$s empfangen.</string>
+    <string name="overview_route_switching_from_phone">Mesh-Apps nutzen die Verbindung dieses Smartphones – Wechsel zu Exit-Knoten %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Gib einem Knoten einen Namen – nutze home.fips statt seiner Adresse npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Relays verbinden sich, wenn der Knoten läuft.</string>
+    <string name="overview_relays_connecting">Verbindung zu den Relays wird hergestellt…</string>
+    <string name="overview_relays_none_connected">Noch kein Relay verbunden – Peers können diesen Knoten nicht über seine npub finden.</string>
+    <string name="overview_relays_purpose">Hier schlagen Peers die aktuelle Adresse dieses Knotens nach.</string>
+    <string name="overview_manage_relays">Relays verwalten</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">initialisiert</string>
+    <string name="overview_relay_pending">ausstehend</string>
+    <string name="overview_relay_connecting">verbindet</string>
+    <string name="overview_relay_connected">verbunden</string>
+    <string name="overview_relay_disconnected">getrennt</string>
+    <string name="overview_relay_terminated">beendet</string>
+    <string name="overview_relay_banned">gesperrt</string>
+    <string name="overview_relay_sleeping">ruhend</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Knotenidentität</string>
+    <string name="identity_summary">So finden andere Knoten dieses Gerät. Der geheime Schlüssel dahinter verlässt das Smartphone nie, außer du sicherst ihn.</string>
+    <string name="identity_public_key">Öffentlicher Schlüssel</string>
+    <string name="identity_copy_public_key">Öffentlichen Schlüssel kopieren</string>
+    <string name="identity_public_key_copied">Öffentlicher Schlüssel kopiert</string>
+    <string name="identity_mesh_address">Mesh-Adresse</string>
+    <string name="identity_copy_mesh_address">Mesh-Adresse kopieren</string>
+    <string name="identity_mesh_address_copied">Mesh-Adresse kopiert</string>
+    <string name="identity_clip_address">fips-Adresse</string>
+    <string name="identity_back_up">Sichern</string>
+    <string name="identity_restore">Wiederherstellen</string>
+    <string name="identity_regenerate_button">Identität neu erzeugen</string>
+
+    <string name="identity_backup_title">Identität sichern</string>
+    <string name="identity_backup_warning">Das ist der geheime Schlüssel deines Knotens. Wer ihn hat, kann sich im Mesh als dein Knoten ausgeben. Bewahre ihn in einem Passwort-Manager auf – nicht in einem gewöhnlichen Cloud-Speicher oder einem Chat.</string>
+    <string name="identity_backup_npub">Identität: %1$s</string>
+    <string name="identity_backup_copy">Kopieren</string>
+    <string name="identity_backup_done">Fertig</string>
+    <string name="identity_secret_copied">Geheimer Schlüssel kopiert – füge ihn an einem sicheren Ort ein und leere dann die Zwischenablage</string>
+
+    <string name="identity_restore_title">Identität wiederherstellen</string>
+    <string name="identity_restore_text">Füge den geheimen Schlüssel (nsec) ein, den du gesichert hast. Er ersetzt die Identität, die gerade auf diesem Gerät ist.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Gib einen geheimen Schlüssel ein</string>
+    <string name="identity_no_key">Kein Schlüssel gefunden</string>
+    <string name="identity_invalid_title">Kein gültiger Schlüssel</string>
+    <string name="identity_invalid_text">Das sieht nicht nach einem gültigen nsec aus.</string>
+    <string name="identity_restore_confirm_title">Diese Identität wiederherstellen?</string>
+    <string name="identity_restore_confirm_text">Dieses Gerät wird zu:\n\n%1$s\n%2$s\n\nDie Identität, die gerade auf diesem Gerät ist, wird endgültig ersetzt. Sichere sie vorher, falls du sie noch brauchst.</string>
+    <string name="identity_restored">Identität wiederhergestellt – verbinde dich, um sie zu nutzen</string>
+    <string name="identity_disconnect_first_title">Zuerst trennen</string>
+    <string name="identity_disconnect_first_text">Trenne die Verbindung zum Mesh, bevor du die Identität dieses Geräts änderst.</string>
+    <string name="identity_regenerate_title">Identität neu erzeugen?</string>
+    <string name="identity_regenerate_text">Dadurch entsteht eine neue Knotenidentität (npub und .fips-Adresse). Die aktuelle Identität wird endgültig ersetzt – sichere sie vorher, falls du sie noch brauchst.</string>
+    <string name="identity_regenerate">Neu erzeugen</string>
+</resources>

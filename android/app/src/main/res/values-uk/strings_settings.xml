@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukrainian translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Початковий пір</string>
+    <string name="settings_bootstrap_server_hint">Початковий сервер</string>
+    <string name="settings_bootstrap_server_info">Публічний сервер, з яким ваш телефон встановлює зв’язок, щоб приєднатися до меш-мережі. Підійде будь-який — виберіть найближчий до вас. Виберіть «власний», щоб ввести свій.</string>
+    <string name="settings_bootstrap_custom">власний</string>
+    <string name="settings_peer_npub_hint">npub піра</string>
+    <string name="settings_peer_endpoint_hint">Адреса піра (host:port)</string>
+    <string name="settings_peer_transport_hint">Транспорт</string>
+    <string name="settings_bootstrap_fallbacks">Резервні початкові піри</string>
+    <string name="settings_bootstrap_fallbacks_info">Також встановлювати зв’язок із двома іншими публічними серверами, щоб меш-мережа залишалася досяжною, коли ваш початковий сервер не працює. Кожен додатковий зв’язок — це короткий контрольний сигнал кожні 20 секунд (кожні 10, якщо «Економію заряду» вимкнено).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Безпека</string>
+    <string name="settings_inbound_filter">Блокувати непрошений вхідний меш-трафік</string>
+    <string name="settings_inbound_filter_info">Інакше інші вузли меш-мережі можуть дістатися до будь-якого порту, який слухають вибрані вами застосунки, як у спільній локальній мережі. Коли це ввімкнено, проходять лише відповіді на з’єднання, відкриті цим телефоном, пінги та порти, дозволені в розділі «Додатково», — усе інше відкидається (заблоковані порти видно в логах на вкладці «Діагностика»). Самому fips вхідні порти не потрібні.</string>
+    <string name="settings_inbound_filter_summary">Вимкнено: інші вузли меш-мережі можуть дістатися до будь-якого порту, який слухають вибрані вами застосунки.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">З’єднання</string>
+    <string name="settings_lan_mdns">Пошук у локальній мережі (mDNS)</string>
+    <string name="settings_lan_mdns_info">Знаходить піри fips поблизу у вашій Wi-Fi-мережі для миттєвих локальних з’єднань. Поки це ввімкнено, Wi-Fi-модуль телефона перестає відфільтровувати широкомовний «шум» інших пристроїв (телевізорів, колонок, принтерів), і кожне таке повідомлення ненадовго пробуджує телефон — у завантаженій домашній мережі це помітно збільшує витрату батареї. Не діє, коли вимкнено або коли телефон працює через мобільний інтернет.</string>
+    <string name="settings_lan_mdns_summary">Помітно збільшує витрату батареї в завантаженій Wi-Fi-мережі.</string>
+    <string name="settings_nostr_discovery">Шукати піри через Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Також намагатися встановлювати зв’язок із вузлами, що оголошують себе на ретрансляторах Nostr, а не лише з початковими серверами, щоб меш-мережа залишалася досяжною, навіть коли всі початкові сервери не працюють. Щонайбільше %1$d такий зв’язок, на кожен — короткий контрольний сигнал кожні 20 секунд (кожні 10, якщо «Економію заряду» вимкнено), — а часто й менше: багато оголошень надходять від вузлів, які вже не відповідають.</item>
+        <item quantity="few">Також намагатися встановлювати зв’язок із вузлами, що оголошують себе на ретрансляторах Nostr, а не лише з початковими серверами, щоб меш-мережа залишалася досяжною, навіть коли всі початкові сервери не працюють. Щонайбільше %1$d такі зв’язки, кожен — короткий контрольний сигнал кожні 20 секунд (кожні 10, якщо «Економію заряду» вимкнено), — а часто й менше: багато оголошень надходять від вузлів, які вже не відповідають.</item>
+        <item quantity="many">Також намагатися встановлювати зв’язок із вузлами, що оголошують себе на ретрансляторах Nostr, а не лише з початковими серверами, щоб меш-мережа залишалася досяжною, навіть коли всі початкові сервери не працюють. Щонайбільше %1$d таких зв’язків, кожен — короткий контрольний сигнал кожні 20 секунд (кожні 10, якщо «Економію заряду» вимкнено), — а часто й менше: багато оголошень надходять від вузлів, які вже не відповідають.</item>
+        <item quantity="other">Також намагатися встановлювати зв’язок із вузлами, що оголошують себе на ретрансляторах Nostr, а не лише з початковими серверами, щоб меш-мережа залишалася досяжною, навіть коли всі початкові сервери не працюють. Щонайбільше %1$d таких зв’язків, кожен — короткий контрольний сигнал кожні 20 секунд (кожні 10, якщо «Економію заряду» вимкнено), — а часто й менше: багато оголошень надходять від вузлів, які вже не відповідають.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Меш-ретранслятори для пошуку вихідних вузлів</string>
+    <string name="settings_exit_mesh_relays_info">Ретранслятори Nostr, що працюють на вузлах fips, по одному в рядку: ws://npub1….fips[:port]. «Маршрут в інтернет → Знайти вихідні вузли» опитує їх через меш-мережу, тож вихідні вузли знаходяться навіть без інтернету. Вони досяжні лише після того, як цей телефон під’єднається, тож не можуть допомогти йому знайти піри. Перший — ретранслятор, на якому вихідні вузли публікуються за замовчуванням. Порожнє поле: жодного.</string>
+    <string name="settings_mesh_relays_invalid">Не ретранслятор ws://npub1….fips, пропущено: %1$s</string>
+    <string name="settings_public_names">Публічні доменні імена через fips</string>
+    <string name="settings_public_names_info">Вебсайт, наприклад www.example.ch, може спрямувати своє ім’я на вузол fips за допомогою запису DNS і підписаної заяви в Nostr. Коли це ввімкнено, такі імена ведуть до вузла через меш-мережу — після першої перевірки навіть без інтернету, — а всі інші імена працюють точно так, як раніше. Імена перевіряються перед використанням; на підставі самої лише заяви жодне ім’я не працює.</string>
+    <string name="settings_names_direct_servers">Прямий зв’язок із серверами доменів, якими ви користуєтеся</string>
+    <string name="settings_names_direct_servers_info">Підтримує прямий зв’язок із серверами двох публічних доменів, які ви перевірили останніми, щоб їхні імена працювали одразу після під’єднання, а не тоді, коли меш-мережа знайде сервер, — на це може піти пів хвилини. Тоді оператор кожного сервера може бачити публічну IP-адресу цього телефона і те, коли він з’являється в мережі, а публічні ретранслятори Nostr — з якими серверами в нього зв’язок. Набуває чинності під час наступного під’єднання.</string>
+    <string name="settings_names_direct_servers_summary">Оператор кожного сервера бачить IP-адресу цього телефона і те, коли він у мережі.</string>
+    <string name="settings_names_mesh_relays_hint">Ретранслятори публічних імен</string>
+    <string name="settings_names_mesh_relays_info">Ретранслятори Nostr, що працюють на вузлах fips, по одному в рядку: ws://npub1….fips:port. Цей телефон досягає їх через меш-мережу, тож домен, заява якого містить доказ DNSSEC, можна перевірити там навіть без інтернету і навіть якщо телефон ще ніколи не бачив цього домену. Порожнє поле: жодного.</string>
+    <string name="settings_names_witnesses_hint">Свідки для публічних імен</string>
+    <string name="settings_names_witnesses_info">Вузли, яким ви довіряєте перевірку доменів онлайн, по одному npub1… в рядку — ваші інші вузли або вузли друга. Без інтернету домен, якого телефон ще не бачив і заява якого не містить доказу DNSSEC, використовується, щойно достатньо цих свідків (кількість нижче) засвідчать його сервер — через меш-ретранслятори, указані вище. Засвідчення запитуються лише від цих ключів; порожнє поле: засвідчення не використовуються.</string>
+    <string name="settings_names_witnesses_invalid">Не ключ npub1…, пропущено: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Засвідчення читаються з меш-ретрансляторів, указаних вище; додайте хоча б один</string>
+    <string name="settings_names_attestation_k_hint">Потрібна кількість свідків</string>
+    <string name="settings_names_attestation_k_info">Скільки зі свідків, указаних вище, мають засвідчити сервер домену, перш ніж його буде використано без інтернету. 0 вимикає засвідчення.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Більше, ніж є свідків: у списку лише %1$d свідок — засвідчень ніколи не вистачить</item>
+        <item quantity="few">Більше, ніж є свідків: у списку лише %1$d свідки — засвідчень ніколи не вистачить</item>
+        <item quantity="many">Більше, ніж є свідків: у списку лише %1$d свідків — засвідчень ніколи не вистачить</item>
+        <item quantity="other">Більше, ніж є свідків: у списку лише %1$d свідків — засвідчень ніколи не вистачить</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC вимкнено: без свідків ніщо не перевіряє новий домен офлайн</string>
+    <string name="settings_names_witnesses_from_hosts">Довіряти вузлам із «Меш-імен» як свідкам</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Довіряти вузлам із «Меш-імен» як свідкам (додає %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Також зараховувати як свідків вузли з «Меш-імен» — вузол, з якого синхронізуються імена, і вузол кожного імені — на додачу до введених вище. За замовчуванням вимкнено: вузол, якому ви довіряєте обслуговувати ім’я, — не обов’язково той, кому ви довіряєте засвідчувати інші домени. Вузол ніколи не вважається свідком для власного домену. Набуває чинності під час наступного під’єднання, тож імена, синхронізовані пізніше, враховуються лише відтоді.</string>
+    <string name="settings_names_dnssec">DNSSEC для публічних імен</string>
+    <string name="settings_names_dnssec_info">Перевіряти запис DNS домену за допомогою DNSSEC і приймати доказ DNSSEC, що міститься в заяві домену, — це дає змогу перевірити без інтернету домен, якого телефон ще не бачив. Залиште ввімкненим. Якщо вимкнено, запис береться зі звичайних відповідей DNS, а без інтернету домен засвідчують лише свідки, указані вище, — це корисно, щоб їх випробувати.</string>
+    <string name="settings_names_dnssec_summary">Залиште ввімкненим.</string>
+    <string name="settings_names_forget_pins">Забути перевірені домени</string>
+    <string name="settings_names_forget_pins_info">Видаляє всі домени, перевірені досі; кожен буде перевірено знову під час наступного запиту — за його записом DNS, доказом у його заяві або свідками. Під’єднайтеся знову, щоб застосувати.</string>
+    <string name="settings_names_pins_forgotten">Перевірені домени забуто; під’єднайтеся знову, щоб застосувати</string>
+    <string name="settings_names_no_pins">Немає збережених перевірених доменів</string>
+    <string name="settings_hotspot">Точка доступу FIPS (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Під час під’єднання автоматично приєднується до відкритих точок доступу з назвою «!\u2060FIPS» поблизу — будь-де — і шукає там піри fips. Інтернет залишається у вашій звичайній мережі. Потрібен дозвіл на доступ до геоданих (запитується під час увімкнення): без нього Android приховує назви Wi-Fi-мереж. Якщо ви вже під’єднані до іншої Wi-Fi-мережі, телефони з подвійним Wi-Fi додатково приєднуються до «!\u2060FIPS» як до другого, лише локального з’єднання (з одноразовим схваленням для кожної точки доступу). Потрібен Android 10+, повне автоматичне приєднання — Android 12+.</string>
+    <string name="settings_hotspot_summary">Телефон сам приєднується до відкритих Wi-Fi-мереж «!\u2060FIPS», будь-де.</string>
+    <string name="settings_hotspot_location_denied">Без доступу до геоданих телефон приєднується до точок доступу !\u2060FIPS лише раз за під’єднання</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Встановлює зв’язок із вузлами fips у зоні дії Bluetooth, зовсім без мережі. Повільно: достатньо для повідомлень та імен, але не для перегляду вебсторінок. Щоб заощадити батарею, шукає сусідів лише тоді, коли в меш-мережі немає жодного зв’язку, або коли цей застосунок відкрито. Поки телефон під’єднано, будь-хто в зоні дії, у кого працює fips, може побачити, що на цьому телефоні він теж працює, встановити з ним зв’язок і дізнатися його npub. Потрібен дозвіл «Пристрої поблизу» (запитується під час увімкнення) і ввімкнений Bluetooth. Потрібен Android 10+. Під’єднайтеся знову, щоб застосувати.</string>
+    <string name="settings_ble_summary">Будь-хто в зоні дії, у кого працює fips, може побачити, що на цьому телефоні він теж працює.</string>
+    <string name="settings_ble_permission_denied">Без цього дозволу Bluetooth залишається вимкненим</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Живлення та оновлення</string>
+    <string name="settings_battery_saver">Економія заряду (повільніші таймери)</string>
+    <string name="settings_battery_saver_info">Сповільнює фонові таймери й контрольні сигнали меш-мережі, зменшуючи кількість пробуджень процесора й радіомодуля в режимі очікування. Піри помічають розірваний зв’язок трохи пізніше. Рекомендовано для телефонів.</string>
+    <string name="settings_auto_update">Перевіряти оновлення під час запуску</string>
+    <string name="settings_auto_update_info">Шукає новий випуск щоразу, коли відкривається застосунок, і пропонує його встановити (або відкласти). Випуски читаються з підписаного оголошення видавця в Nostr — поки телефон під’єднано, також із меш-ретрансляторів у розділі «З’єднання», тож і без інтернету, — а з GitHub, коли жоден ретранслятор його не має. Завантаження перевіряється за контрольною сумою, вказаною в оголошенні, і за ключем підпису цього застосунку; встановлення зберігає вашу ідентичність і налаштування. Коли вимкнено, «Діагностика → Перевірити оновлення» все одно працює.</string>
+    <string name="settings_update_mirrors_hint">Дзеркала оновлень у меш-мережі</string>
+    <string name="settings_update_mirrors_info">Вузли, що зберігають копії застосунку, по одному в рядку: http://npub1….fips[:port][/path]. Коли місця, вказані в оновленні, недосяжні, завантаження запитується в цих вузлів через меш-мережу за контрольною сумою, тож оновлення працюють без інтернету. Будь-яку копію звіряють із контрольною сумою, яку підписав видавець, тож дзеркалу не треба довіряти; воно дізнається, що цей телефон завантажує оновлення. Власне дзеркало видавця, указане за замовчуванням, — npub1tqyv…dtf7r.fips:3000. Порожнє поле: жодного.</string>
+    <string name="settings_update_mirrors_invalid">Не дзеркало http://npub1….fips, пропущено: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Оформлення</string>
+    <string name="settings_language_hint">Мова</string>
+    <string name="settings_language_system">Мова телефона</string>
+    <string name="settings_language_info">Мова екранів застосунку. «Мова телефона» відповідає налаштуванню телефона. Застосовується одразу. Деякі повідомлення надходять від самого вузла меш-мережі й залишаються англійською. На Android 12 і старіших версіях сповіщення та повідомлення, створені у фоні, як-от стан синхронізації «Меш-імен», залишаються мовою телефона.</string>
+    <string name="settings_language_machine">Цей переклад зроблено машиною, тож у ньому можуть бути помилки. Виправлення вітаються на github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Тема</string>
+    <string name="settings_theme_dark">темна</string>
+    <string name="settings_theme_light">світла</string>
+    <string name="settings_theme_system">системна</string>
+    <string name="settings_theme_info">Темна — за замовчуванням. Системна відповідає налаштуванню темного режиму телефона. Застосовується після збереження.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Додатково</string>
+    <string name="settings_advanced_summary">Значення за замовчуванням підходять для звичайного використання. Змінюйте їх, лише якщо знаєте навіщо.</string>
+    <string name="settings_advanced_expand">Розгорнути додаткові налаштування</string>
+    <string name="settings_advanced_collapse">Згорнути додаткові налаштування</string>
+    <string name="settings_inbound_firewall_subheader">Вхідний брандмауер</string>
+    <string name="settings_inbound_ports_hint">Дозволені вхідні порти</string>
+    <string name="settings_inbound_ports_summary">Через кому, напр. 22, 8080. Порожнє поле — жодного.</string>
+    <string name="settings_performance_subheader">Продуктивність</string>
+    <string name="settings_forward_clearnet">Пересилати трафік поза меш-мережею (роздільний тунель)</string>
+    <string name="settings_forward_clearnet_info">Зберігає звичайний інтернет у вибраних вами застосунках. Якщо це вимкнути, у них залишиться лише доступ до меш-мережі.</string>
+    <string name="settings_forward_clearnet_summary">Вимкнено: вибрані застосунки втрачають звичайний інтернет.</string>
+    <string name="settings_worker_threads_hint">Робочі потоки (шифрування/розшифрування)</string>
+    <string name="settings_logging_subheader">Логування</string>
+    <string name="settings_log_level_hint">Рівень логування</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Зберегти зміни</string>
+    <string name="settings_saved">Збережено</string>
+    <string name="settings_saved_reconnect">Збережено — під’єднайтеся знову, щоб застосувати</string>
+    <string name="settings_unsaved_title">Незбережені налаштування</string>
+    <string name="settings_unsaved_message">Зміни діють лише після збереження (і застосовуються під час наступного під’єднання).</string>
+    <string name="settings_unsaved_save">Зберегти</string>
+    <string name="settings_unsaved_discard">Відкинути</string>
+    <string name="settings_unsaved_cancel">Скасувати</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">Шукати точки доступу FIPS поблизу?</string>
+    <string name="hotspot_location_message">FIPS може автоматично приєднуватися до відкритих точок доступу Wi-Fi «!\u2060FIPS», щоб дістатися до пірів поблизу. Щоб бачити назви Wi-Fi-мереж, Android вимагає дозвіл на доступ до геоданих.\n\nВаш інтернет залишається у вашій звичайній мережі, а ваше місцезнаходження ніколи не зберігається і нікуди не надсилається. Це можна вимкнути в «Налаштуваннях».</string>
+    <string name="hotspot_location_continue">Продовжити</string>
+    <string name="hotspot_location_not_now">Не зараз</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Ретранслятори Nostr</string>
+    <string name="relays_back">Назад</string>
+    <string name="relays_intro">Ретранслятори — це місця, де цей вузол публікує свою поточну адресу і де шукає інші вузли. Два вузли можуть знайти один одного лише через ретранслятор, яким користуються обидва, — більшість вузлів користується стандартними, тож добре подумайте, перш ніж вилучати їх усі.</string>
+    <string name="relays_add">Додати</string>
+    <string name="relays_reconnect_hint">Під’єднано — коли ви залишите цей екран, меш-мережа на мить під’єднається знову, щоб застосувати ваші зміни.</string>
+    <string name="relays_default_list">Стандартні ретранслятори</string>
+    <string name="relays_your_list">Ваші ретранслятори</string>
+    <string name="relays_reset">Скинути до стандартних</string>
+    <string name="relays_remove">Вилучити %1$s</string>
+    <string name="relays_error_empty">Введіть адресу ретранслятора</string>
+    <string name="relays_error_mesh_relay">Це ретранслятор у меш-мережі: fips досягає його лише після під’єднання, тож він не може допомогти знайти піри. Додайте його в Налаштування → Меш-ретранслятори для пошуку вихідних вузлів, у вигляді ws://npub1….fips.</string>
+    <string name="relays_error_invalid">Це не адреса ретранслятора — очікується wss://host або ws://host</string>
+    <string name="relays_error_duplicate">Уже є в списку</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">Щонайбільше %1$d ретранслятор — кожен означає постійне з’єднання</item>
+        <item quantity="few">Щонайбільше %1$d ретранслятори — кожен означає постійне з’єднання</item>
+        <item quantity="many">Щонайбільше %1$d ретрансляторів — кожен означає постійне з’єднання</item>
+        <item quantity="other">Щонайбільше %1$d ретрансляторів — кожен означає постійне з’єднання</item>
+    </plurals>
+</resources>
