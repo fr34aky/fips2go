@@ -32,6 +32,7 @@
      invoice (Lightning)     счёт
      channel (payment)       (платёжный) канал; lock (funds): заблокировать
      sat                     sat (kept)
+     log(s)                  логи (the app's and the node's)
      Tabs                    Обзор, Настройки, Диагностика; Advanced: Дополнительно;
                              Battery saver: Экономия заряда -->
 <resources>

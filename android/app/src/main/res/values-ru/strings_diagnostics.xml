@@ -52,13 +52,13 @@
 
     <!-- Diagnostics: the "Logs" card -->
 
-    <string name="diag_logs_title">Журнал</string>
+    <string name="diag_logs_title">Логи</string>
     <string name="diag_logs_expand">Развернуть</string>
     <string name="diag_copy">Копировать</string>
     <string name="diag_logs_refresh">Обновить</string>
-    <string name="diag_logs_clip_label">журнал fips</string>
-    <string name="diag_logs_copied">Журнал скопирован</string>
-    <string name="diag_log_dialog_title">Журнал узла</string>
+    <string name="diag_logs_clip_label">логи fips</string>
+    <string name="diag_logs_copied">Логи скопированы</string>
+    <string name="diag_log_dialog_title">Логи узла</string>
     <string name="diag_close">Закрыть</string>
 
     <!-- Diagnostics: the bottom of the page -->

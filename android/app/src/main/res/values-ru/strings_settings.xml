@@ -19,7 +19,7 @@
 
     <string name="settings_security_header">Безопасность</string>
     <string name="settings_inbound_filter">Блокировать незапрошенный входящий трафик mesh-сети</string>
-    <string name="settings_inbound_filter_info">Без этого другие узлы mesh-сети могут достучаться до любого порта, который слушают выбранные вами приложения, как в общей локальной сети. Когда включено, проходят только ответы на соединения, открытые этим телефоном, пинги и порты, разрешённые в разделе «Дополнительно», — всё остальное отбрасывается (заблокированные порты видны в журнале на вкладке «Диагностика»). Самому fips входящие порты не нужны.</string>
+    <string name="settings_inbound_filter_info">Без этого другие узлы mesh-сети могут достучаться до любого порта, который слушают выбранные вами приложения, как в общей локальной сети. Когда включено, проходят только ответы на соединения, открытые этим телефоном, пинги и порты, разрешённые в разделе «Дополнительно», — всё остальное отбрасывается (заблокированные порты видны в логах на вкладке «Диагностика»). Самому fips входящие порты не нужны.</string>
     <string name="settings_inbound_filter_summary">Выключено: другие узлы mesh-сети могут достучаться до любого порта, который слушают выбранные вами приложения.</string>
 
     <!-- Settings: Connectivity -->
@@ -115,8 +115,8 @@
     <string name="settings_forward_clearnet_info">Сохраняет обычный интернет в выбранных вами приложениях. Если выключить, у них останется только доступ к mesh-сети.</string>
     <string name="settings_forward_clearnet_summary">Выключено: выбранные приложения теряют обычный интернет.</string>
     <string name="settings_worker_threads_hint">Рабочие потоки (шифрование/расшифровка)</string>
-    <string name="settings_logging_subheader">Журнал</string>
-    <string name="settings_log_level_hint">Уровень журнала</string>
+    <string name="settings_logging_subheader">Логи</string>
+    <string name="settings_log_level_hint">Уровень логов</string>
 
     <!-- Settings: saving -->
 
