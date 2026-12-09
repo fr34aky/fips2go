@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brazilian Portuguese translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Buy access screen (ShopActivity) ===== -->
+
+    <string name="shop_back">Voltar</string>
+    <string name="shop_title">Comprar acesso</string>
+    <string name="shop_title_buy_at">Comprar em %1$s</string>
+    <string name="shop_qr_description">Código QR do que deve ser pago</string>
+    <string name="shop_open_in_wallet">Abrir em uma carteira</string>
+    <string name="shop_copy">Copiar</string>
+    <string name="shop_packages_header">Pacotes</string>
+    <string name="shop_packages_about">O que a saída vende, segundo ela mesma, consultado pela mesh. Pago com um token Cashu de um mint que ela aceita, ou com Lightning ou bitcoin de uma carteira sua: este app não guarda dinheiro. Entregar o que foi comprado cabe à saída; não há reembolsos.</string>
+    <string name="shop_packages_about_wallet">O que a saída vende, segundo ela mesma, consultado pela mesh. Pago com um token Cashu de um mint que ela aceita (da carteira deste app ou colado de outra), ou com Lightning ou bitcoin de uma carteira sua. Entregar o que foi comprado cabe à saída; não há reembolsos.</string>
+    <string name="shop_your_package_header">Seu pacote</string>
+    <string name="shop_use_on_this_phone">Usar neste celular</string>
+    <string name="shop_take_phone_out">Tirar este celular</string>
+    <string name="shop_show_key">Mostrar a chave</string>
+
+    <!-- Status -->
+
+    <string name="shop_connect_first">Conecte-se à mesh primeiro: a saída é consultada por ela.</string>
+    <string name="shop_asking_exit">Consultando a saída…</string>
+    <string name="shop_exit_not_asked">Não foi possível consultar a saída: %1$s</string>
+
+    <!-- About the exit and this phone's package -->
+
+    <string name="shop_exit_says_country">%1$s, país declarado: %2$s</string>
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <string name="shop_price_per_gb">%1$s sat por GB, segundo ela mesma.</string>
+    <string name="shop_phone_in_no_package">Este celular não está em nenhum pacote aqui.</string>
+    <string name="shop_phone_in_package">Este celular está no pacote %1$s: %2$s, restam %3$s</string>
+    <string name="shop_phone_in_package_until">Este celular está no pacote %1$s: %2$s, restam %3$s, até %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s. Levado só por IPv6: outro cliente tem o endereço interno deste celular</string>
+    <string name="shop_meter">Desde %1$s, a saída contou %2$s usados do pacote, e este celular, %3$s enviados e recebidos pela saída.</string>
+    <string name="shop_meter_shared">Desde %1$s, a saída contou %2$s usados do pacote, incluindo os outros membros dele, e este celular, %3$s enviados e recebidos pela saída.</string>
+    <string name="shop_meter_note">O número da saída pode estar alguns segundos atrasado; dados perdidos no caminho, e o que a saída recusa depois que o pacote se esgota, fazem os dois diferirem um pouco.</string>
+    <string name="shop_sells_nothing_now">Ela não vende nenhum pacote no momento (o mint dela pode estar fora do ar).</string>
+    <string name="shop_sells_nothing">Ela não vende nenhum pacote.</string>
+    <plurals name="shop_package_offer">
+        <item quantity="one">%1$s — %2$s por %3$d sat, %4$d dia</item>
+        <item quantity="many">%1$s — %2$s por %3$d sat, %4$d de dias</item>
+        <item quantity="other">%1$s — %2$s por %3$d sat, %4$d dias</item>
+    </plurals>
+    <string name="shop_pay_wallet">Carteira</string>
+    <string name="shop_pay_token">Token</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">On-chain</string>
+
+    <!-- Paying as you go, through a payment channel -->
+
+    <string name="shop_channel_asking">Pagar conforme o uso: consultando a saída…</string>
+    <string name="shop_channel_error">Pagar conforme o uso: %1$s</string>
+    <string name="shop_channel_none">Pagar conforme o uso: esta saída não aceita canal de pagamento no momento.</string>
+    <string name="shop_channel_offer">Pagar conforme o uso: bloqueie até %1$d sat da carteira deste app em um canal com esta saída, por %2$d a %3$d horas. Ele paga os bytes à medida que são usados, um pouco adiantado; o que ele não pagou volta para a carteira quando ele é fechado, ou tudo volta quando ele expira, faça a saída o que fizer.</string>
+    <string name="shop_channel_open_action">Abrir um canal</string>
+    <string name="shop_channel_state_open">Um canal em %1$s: aberto. Expira em %2$s.</string>
+    <string name="shop_channel_state_locked">Um canal em %1$s: bloqueado no mint e ainda não aceito pela saída. Expira em %2$s.</string>
+    <string name="shop_channel_state_locking">Um canal em %1$s: sendo bloqueado no mint. Expira em %2$s.</string>
+    <string name="shop_channel_paid_bought">Pagos %1$d de %2$d sat, que compraram %3$s.</string>
+    <string name="shop_channel_package_left">Pacote %1$s: restam %2$s (%3$s).</string>
+    <string name="shop_channel_paid">Pagos %1$d de %2$d sat.</string>
+    <string name="shop_channel_not_heard">A saída não respondeu: %1$s</string>
+    <string name="shop_channel_keeping">Pagando conforme o uso: uma verificação a cada meio minuto, enquanto o app está em execução.</string>
+    <string name="shop_channel_pay_more">Pagar mais</string>
+    <string name="shop_channel_keep_stop">Parar de pagar conforme o uso</string>
+    <string name="shop_channel_keep_start">Pagar conforme o uso</string>
+    <string name="shop_channel_go_on">Continuar</string>
+    <string name="shop_close">Fechar</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">Quanto da carteira bloquear nele, no máximo %1$d sat. As taxas do mint para bloqueá-lo e encerrá-lo saem desse valor.</string>
+    <string name="shop_open">Abrir</string>
+    <string name="shop_cancel">Cancelar</string>
+    <string name="shop_making_token">Criando um token na carteira deste app…</string>
+    <string name="shop_channel_locking_offering">Bloqueando no mint e oferecendo à saída…</string>
+    <string name="shop_token_back">%1$s O token voltou para a carteira.</string>
+    <string name="shop_channel_opened">O canal está aberto: ele já pode pagar por bytes.</string>
+    <string name="shop_channel_pay_title">Pagar mais pelo canal</string>
+    <string name="shop_channel_pay_message">Ainda restam %1$d sat para pagar nele. O que for pago compra bytes ao preço da saída.</string>
+    <string name="shop_pay">Pagar</string>
+    <string name="shop_channel_paid_more">Mais %1$d sat pagos.</string>
+    <string name="shop_channel_close_title">Fechar o canal?</string>
+    <string name="shop_channel_close_message">A saída resgata no mint o que foi pago, e o que não foi volta para a carteira. Outro canal pode ser aberto depois.</string>
+    <string name="shop_channel_closing">Pedindo à saída para fechá-lo…</string>
+    <string name="shop_channel_over">O canal terminou: %1$d sat voltaram.</string>
+    <string name="shop_channel_over_bringing">O canal terminou: %1$d sat voltaram. Trazendo-os para a carteira…</string>
+    <string name="shop_channel_aside_title">Deixar o canal de lado?</string>
+    <string name="shop_channel_aside_message">Não foi possível encerrá-lo: %1$s\n\nDeixado de lado, nada mais pergunta por ele, e outro pode ser aberto. A chave dele e o que ele bloqueou continuam guardados neste celular, com o que dele não foi gasto; ele não é trazido de volta sozinho.</string>
+    <string name="shop_channel_aside_confirm">Deixar de lado</string>
+    <string name="shop_channel_aside_done">O canal foi deixado de lado.</string>
+    <string name="shop_leave_it">Deixar como está</string>
+    <string name="shop_channel_home">%1$d sat de um canal voltaram para a carteira.</string>
+    <string name="shop_channel_home_failed">O que voltou de um canal não entrou na carteira: %1$s</string>
+
+    <!-- Buying a package -->
+
+    <string name="shop_add_title">Adicionar ao seu pacote?</string>
+    <string name="shop_add_message">Os bytes dele podem ir para o pacote cuja chave este celular guarda, ou formar um pacote próprio.</string>
+    <string name="shop_add_to_it">Adicionar a ele</string>
+    <string name="shop_add_new">Um novo</string>
+    <string name="shop_token_title">Pagar com um token Cashu</string>
+    <string name="shop_token_message">Cole um token da sua carteira, de um mint que a saída aceita, no valor do preço do pacote. O mesmo token de novo é a mesma compra.</string>
+    <string name="shop_paying_token">Pagando com o token…</string>
+    <string name="shop_paid">Pago: %1$d sat chegaram.</string>
+    <string name="shop_paid_fee">Pago: %1$d sat chegaram, depois da taxa de %2$d sat do mint.</string>
+    <string name="shop_paid_again">Pago: %1$d sat chegaram (este token já comprou isto antes).</string>
+    <string name="shop_paid_fee_again">Pago: %1$d sat chegaram, depois da taxa de %2$d sat do mint (este token já comprou isto antes).</string>
+    <string name="shop_wallet_paid">Pago com a carteira deste app: %1$d sat chegaram.</string>
+    <string name="shop_wallet_paid_fee">Pago com a carteira deste app: %1$d sat chegaram, depois da taxa de %2$d sat do mint.</string>
+    <string name="shop_wallet_paid_again">Pago com a carteira deste app: %1$d sat chegaram (este token já comprou isto antes).</string>
+    <string name="shop_wallet_paid_fee_again">Pago com a carteira deste app: %1$d sat chegaram, depois da taxa de %2$d sat do mint (este token já comprou isto antes).</string>
+    <string name="shop_added_to_package">Adicionado ao pacote %1$s.</string>
+    <string name="shop_new_package">Pacote %1$s.</string>
+    <string name="shop_key_not_kept">A CHAVE DELE NÃO FOI GUARDADA (%1$s): %2$s — anote-a.</string>
+    <string name="shop_key_kept">A chave dele está guardada neste celular.</string>
+    <string name="shop_key_not_had">A chave dele não foi obtida (%1$s).</string>
+    <string name="shop_key_none_kept">Nenhuma chave dele está guardada neste celular.</string>
+
+    <!-- This app's own wallet -->
+
+    <string name="shop_wallet_loading">Carteira deste app…</string>
+    <string name="shop_wallet_open">Abrir a carteira</string>
+    <string name="shop_wallet_none">Carteira deste app: nenhuma ainda. Criada na tela da carteira, ela paga aqui com um token de um mint que esta saída aceita.</string>
+    <string name="shop_wallet_unreadable">Não foi possível ler a carteira deste app: %1$s</string>
+    <string name="shop_wallet_holds">A carteira deste app tem %1$d sat, dos quais %2$d em mints que esta saída aceita.</string>
+    <string name="shop_wallet_token_unknown">Não se sabe se um token de %1$d sat para o pacote %2$s chegou. O mesmo token de novo é a mesma compra; ou recupere-o na tela da carteira.</string>
+    <string name="shop_wallet_send_again">Enviar de novo</string>
+    <string name="shop_wallet_pay_title">Pagar com a carteira deste app?</string>
+    <string name="shop_wallet_pay_message">%1$d sat por %2$s, como um token de um mint que esta saída aceita, mais a taxa do mint para resgatá-lo. Não há reembolsos.</string>
+    <string name="shop_sending_again">Enviando o token de novo…</string>
+    <string name="shop_resend_add_message">Se o token não chegou da primeira vez, os bytes dele podem ir para o pacote cuja chave este celular guarda, ou formar um pacote próprio. Se chegou, ele comprou o que comprou naquela vez.</string>
+    <string name="shop_paying_wallet_token">Pagando com o token da carteira…</string>
+    <string name="shop_token_kept">%1$s Ele fica guardado na carteira: envie-o de novo daqui.</string>
+    <string name="shop_refused_not_taken_back">Recusado: %1$s. O token não foi recuperado (%2$s): veja a tela da carteira.</string>
+    <string name="shop_refused_taken_back">Recusado: %1$s. O token foi recuperado para a carteira: %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address -->
+
+    <string name="shop_asking_invoice">Pedindo uma fatura…</string>
+    <string name="shop_asking_address">Pedindo um endereço…</string>
+    <plurals name="shop_order_title">
+        <item quantity="one">%1$s: %2$s, %3$d dia, por %4$d sat</item>
+        <item quantity="many">%1$s: %2$s, %3$d de dias, por %4$d sat</item>
+        <item quantity="other">%1$s: %2$s, %3$d dias, por %4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">Envie %1$d sat para este endereço. O que for confirmado compra por esse preço, seja qual for a parte que chegar.</string>
+    <string name="shop_order_onchain_by">Envie %1$d sat para este endereço. O que for confirmado compra por esse preço, seja qual for a parte que chegar até %2$s.</string>
+    <string name="shop_order_invoice">Pague esta fatura de %1$d sat de uma carteira Lightning.</string>
+    <string name="shop_order_invoice_by">Pague esta fatura de %1$d sat de uma carteira Lightning até %2$s.</string>
+    <string name="shop_order_late">Pelo relógio deste celular, o pedido já venceu: um dos dois relógios está errado.</string>
+    <string name="shop_order_waiting">Aguardando o pagamento…</string>
+    <string name="shop_order_checking">Não pode mais ser pago. O que foi pago a tempo ainda está sendo procurado…</string>
+    <string name="shop_order_expired">O pedido venceu e nada foi pago por ele.</string>
+    <string name="shop_no_wallet_app">Nenhuma carteira neste celular abre isto: copie em vez disso</string>
+    <string name="shop_clip_address">endereço</string>
+    <string name="shop_clip_invoice">fatura</string>
+    <string name="shop_copied">Copiado</string>
+
+    <!-- The package whose key this phone keeps -->
+
+    <string name="shop_package_status">Pacote %1$s: %2$s, restam %3$s. Quem tem a chave dele vê quem está nele, remove membros e o recarrega.</string>
+    <string name="shop_package_status_until">Pacote %1$s: %2$s, restam %3$s, até %4$s. Quem tem a chave dele vê quem está nele, remove membros e o recarrega.</string>
+    <string name="shop_package_empty">Ninguém está nele.</string>
+    <string name="shop_remove">Remover</string>
+    <string name="shop_key_title">Pacote %1$s</string>
+    <string name="shop_key_message">A chave dele:\n\n%1$s\n\nQuem a tiver vê quem está no pacote, remove membros dele e o recarrega. Dê a chave a outro dispositivo seu para colocá-lo no pacote também.</string>
+    <string name="shop_clip_package_key">chave do pacote</string>
+    <string name="shop_key_copied">Chave copiada</string>
+</resources>

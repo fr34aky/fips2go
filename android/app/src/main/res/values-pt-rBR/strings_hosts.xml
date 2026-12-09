@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brazilian Portuguese translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Nomes da mesh</string>
+    <string name="hosts_back">Voltar</string>
+    <string name="hosts_intro">Dê um nome a um nó e seus apps da mesh poderão usar home.fips em vez do endereço npub1….fips dele. Os nomes ficam só neste dispositivo — são a sua agenda de endereços, não algo que outros nós veem. Eles também podem ser puxados de um nó seu que rode o fips-ui (abaixo).</string>
+    <string name="hosts_name_hint">Nome</string>
+    <string name="hosts_add">Adicionar</string>
+    <string name="hosts_your_names">Seus nomes</string>
+    <string name="hosts_empty">Nenhum nome ainda.</string>
+    <string name="hosts_synced_header">Nomes sincronizados</string>
+
+    <string name="hosts_error_npub">Não é um npub — esperado npub1…</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">No máximo %1$d nome</item>
+        <item quantity="many">No máximo %1$d de nomes</item>
+        <item quantity="other">No máximo %1$d nomes</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips agora aponta para %2$s</string>
+    <string name="hosts_error_save">Não foi possível salvar: %1$s</string>
+    <string name="hosts_error_replace">não foi possível substituir %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · substituído pela sincronização</string>
+    <string name="hosts_copy_name">Copiar %1$s</string>
+    <string name="hosts_remove_name">Remover %1$s</string>
+    <string name="hosts_clip_label">nome fips</string>
+    <string name="hosts_copied">%1$s copiado</string>
+    <string name="hosts_show_all">Mostrar todos os %1$d</string>
+
+    <string name="hosts_name_error_empty">Digite um nome</string>
+    <string name="hosts_name_error_too_long">No máximo 63 caracteres</string>
+    <string name="hosts_name_error_npub">Um nome não pode começar com npub1</string>
+    <string name="hosts_name_error_hyphen">Não pode começar nem terminar com hífen</string>
+    <string name="hosts_name_error_chars">Só letras latinas sem acento (a–z), algarismos e hífens — sem pontos nem espaços</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Sincronizar de outro nó</string>
+    <string name="sync_enabled">Sincronizar nomes de um nó fips-ui</string>
+    <string name="sync_intro">Opcional. Precisa de um nó seu que rode o fips-ui: nele, ative Access → Web UI over the mesh e adicione o npub deste dispositivo como visualizador (viewer). Os nomes dele passam então a ser puxados pela mesh a cada hora (e em Sincronizar agora) enquanto o fips2go está conectado. Seus próprios nomes continuam; um nome sincronizado prevalece sobre um nome seu igual.</string>
+    <string name="sync_from_hint">Sincronizar de (npub1… ou um dos seus nomes)</string>
+    <string name="sync_port_hint">Porta da UI</string>
+    <string name="sync_interval_hint">A cada (minutos)</string>
+    <string name="sync_now">Sincronizar agora</string>
+    <string name="sync_save">Salvar</string>
+
+    <string name="sync_connect_first">Conecte primeiro — os nomes são sincronizados enquanto o fips2go está conectado</string>
+    <string name="sync_from_error_missing">Digite o npub do nó ou um nome da sua lista</string>
+    <string name="sync_from_error_self">Este é o próprio dispositivo</string>
+    <string name="sync_saved_syncing">Salvo — sincronizando</string>
+    <string name="sync_saved_when_connected">Salvo — sincroniza quando o fips2go estiver conectado</string>
+    <string name="sync_off_removed">Sincronização desligada — nomes sincronizados removidos</string>
+    <string name="sync_off">Sincronização desligada</string>
+
+    <!-- Sync status, under the sync settings -->
+
+    <string name="sync_just_now">agora mesmo</string>
+    <string name="sync_in_a_moment">em instantes</string>
+    <string name="sync_status_running">Sincronizando…</string>
+    <string name="sync_status_last">Última sincronização %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Última sincronização %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d nome</item>
+        <item quantity="many">%1$d de nomes</item>
+        <item quantity="other">%1$d nomes</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d entrada inválida omitida</item>
+        <item quantity="many">%1$d de entradas inválidas omitidas</item>
+        <item quantity="other">%1$d entradas inválidas omitidas</item>
+    </plurals>
+    <string name="sync_status_never">Ainda não sincronizado.</string>
+    <string name="sync_status_chain">Os nomes vêm de: %1$s</string>
+    <string name="sync_status_next">Próxima sincronização %1$s.</string>
+    <string name="sync_chain_master">%1$s (nó principal)</string>
+    <string name="sync_chain_this_device">este dispositivo</string>
+
+    <!-- Sync errors, shown in the sync status -->
+
+    <string name="sync_error_unreachable">%1$s. Nesse nó, o “Web UI over the mesh” do fips-ui está ativo na porta %2$s, com o npub deste dispositivo como visualizador? Nova tentativa uma vez por dia, ou use Sincronizar agora</string>
+    <string name="sync_error_refused">O nó de origem recusou este dispositivo: nele, adicione %1$s como visualizador em Access → Web UI over the mesh e depois use Sincronizar agora</string>
+    <string name="sync_error_refused_reason">O nó de origem recusou este dispositivo (%1$s): nele, adicione %2$s como visualizador em Access → Web UI over the mesh e depois use Sincronizar agora</string>
+    <string name="sync_error_refused_no_npub">O nó de origem recusou este dispositivo: nele, adicione o npub deste dispositivo como visualizador em Access → Web UI over the mesh e depois use Sincronizar agora</string>
+    <string name="sync_error_refused_reason_no_npub">O nó de origem recusou este dispositivo (%1$s): nele, adicione o npub deste dispositivo como visualizador em Access → Web UI over the mesh e depois use Sincronizar agora</string>
+    <string name="sync_error_answered">O nó de origem respondeu %1$s</string>
+    <string name="sync_error_answered_reason">O nó de origem respondeu %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">O nó de origem não consegue ler o arquivo hosts dele (%1$s); mantendo os nomes da última sincronização</string>
+    <string name="sync_error_loop">Ciclo de sincronização: o nó de origem sincroniza os nomes dele a partir deste dispositivo; mantendo os nomes atuais</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">A cadeia de nós de origem tem mais de %1$d nó; mantendo os nomes atuais</item>
+        <item quantity="many">A cadeia de nós de origem tem mais de %1$d de nós; mantendo os nomes atuais</item>
+        <item quantity="other">A cadeia de nós de origem tem mais de %1$d nós; mantendo os nomes atuais</item>
+    </plurals>
+    <string name="sync_error_remove">Não foi possível remover os nomes sincronizados: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Apps da mesh</string>
+    <string name="apps_back">Voltar</string>
+    <string name="apps_intro">Os apps selecionados acessam a mesh e mantêm a internet normal. Todos os outros apps ficam como estão.</string>
+    <string name="apps_search_hint">Buscar apps</string>
+    <string name="apps_reconnect_hint">Conectado — suas alterações valem quando você sair desta tela. A mesh continua ativa; os apps que você adicionou ou removeu se reconectam.</string>
+    <string name="apps_no_match">Nenhum app corresponde a essa busca.</string>
+    <string name="apps_none_selected">Nenhum selecionado</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="many">%1$d selecionados</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+</resources>
