@@ -93,7 +93,7 @@
     <string name="settings_appearance_header">Оформление</string>
     <string name="settings_language_hint">Язык</string>
     <string name="settings_language_system">Язык телефона</string>
-    <string name="settings_language_info">Язык экранов приложения. «Язык телефона» следует настройке телефона. Применяется сразу. Некоторые сообщения приходят от самого узла mesh-сети и остаются на английском. На Android 12 и более ранних версиях уведомление остаётся на языке телефона.</string>
+    <string name="settings_language_info">Язык экранов приложения. «Язык телефона» следует настройке телефона. Применяется сразу. Некоторые сообщения приходят от самого узла mesh-сети и остаются на английском. На Android 12 и более ранних версиях уведомление и сообщения, созданные в фоне (например, статус синхронизации Mesh-имён), остаются на языке телефона.</string>
     <string name="settings_language_machine">Этот перевод выполнен машиной и может содержать ошибки. Исправления приветствуются на github.com/fr34aky/fips2go</string>
     <string name="settings_theme_hint">Тема</string>
     <string name="settings_theme_dark">Тёмная</string>

@@ -37,7 +37,8 @@ QUANTITIES = {
 # Scripts without spaces between words join sentences with nothing.
 NO_SPACE = {"zh", "ja"}
 
-PH = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])")
+# Java's format conversions; no space flag, so "50% off" holds none.
+PH = re.compile(r"%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([sSdfxXoceEgGbBhHn%])")
 KEEP = re.compile(
     r"fips2go|FIPS|fips|Nostr|npub|nsec|\.fips|https?://|wss?://|"
     r"IPv[46]|UDP|TCP|DNS|mDNS|VPN|Wi-Fi|Bluetooth|Cashu|Lightning|GitHub|"
@@ -54,24 +55,27 @@ def placeholders(text):
     return out
 
 
+def text(el):
+    """All of an element's text, inline markup (<b>, <xliff:g>) included."""
+    return "".join(el.itertext())
+
+
 def load(folder):
-    """name -> (file, kind, text or {quantity: text})"""
+    """name -> (file, kind, text or {quantity: text}), from every XML file of the folder."""
     out = {}
-    for f in sorted(Path(folder).glob("strings_*.xml")):
+    for f in sorted(Path(folder).glob("*.xml")):
         root = ET.parse(f).getroot()
         for el in root:
-            if not isinstance(el.tag, str):
+            if not isinstance(el.tag, str) or el.get("translatable") == "false":
                 continue
             name = el.get("name")
             if el.tag == "string":
-                if el.get("translatable") == "false":
-                    continue
-                out[name] = (f.name, "string", el.text or "")
+                out[name] = (f.name, "string", text(el))
             elif el.tag == "plurals":
-                items = {i.get("quantity"): (i.text or "") for i in el if i.tag == "item"}
+                items = {i.get("quantity"): text(i) for i in el if i.tag == "item"}
                 out[name] = (f.name, "plurals", items)
             elif el.tag == "string-array":
-                out[name] = (f.name, "array", [i.text or "" for i in el])
+                out[name] = (f.name, "array", [text(i) for i in el])
     return out
 
 
@@ -102,6 +106,8 @@ def check(res, qual):
     tr = load(tr_dir)
     want_q = QUANTITIES.get(lang)
     errors, warnings = [], []
+    if want_q is None:
+        errors.append(f"{lang}: its plural quantities are not known here; add them to QUANTITIES (CLDR)")
 
     for name, (f, kind, val) in en.items():
         if name not in tr:
@@ -177,9 +183,8 @@ def main():
     quals = sys.argv[2:]
     errors = 0
     if not quals:
-        quals = sorted(
-            d.name[len("values-"):] for d in res.glob("values-*") if any(d.glob("strings_*.xml"))
-        )
+        # Any folder with text in it, whatever its files are called.
+        quals = sorted(d.name[len("values-"):] for d in res.glob("values-*") if load(d))
         config = res / "xml" / "locales_config.xml"
         ns = "{http://schemas.android.com/apk/res/android}name"
         listed = {qualifier(el.get(ns)) for el in ET.parse(config).getroot() if el.tag == "locale"}

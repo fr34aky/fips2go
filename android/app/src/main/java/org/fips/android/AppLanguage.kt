@@ -2,6 +2,7 @@ package org.fips.android
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import android.icu.util.ULocale
 import androidx.core.os.LocaleListCompat
 import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
@@ -33,7 +34,9 @@ object AppLanguage {
     /**
      * The entry of [tags] the app is set to, or "" when it follows the phone.
      * A choice made elsewhere that is not in the list exactly (Android 13's
-     * settings may hold `fa-IR`) maps to the entry of its language.
+     * settings may hold `fa-IR`) maps to the entry of its language and
+     * script: `zh-TW` is written in another script than `zh-Hans`, gets no
+     * translation, and is not shown as it.
      */
     fun chosen(tags: List<String>): String {
         val locales = AppCompatDelegate.getApplicationLocales()
@@ -41,8 +44,13 @@ object AppLanguage {
         val set = locales[0] ?: return ""
         val known = tags.filter { it.isNotEmpty() }
         known.firstOrNull { Locale.forLanguageTag(it) == set }?.let { return it }
-        return known.firstOrNull { Locale.forLanguageTag(it).language == set.language } ?: ""
+        val want = likely(set)
+        return known.firstOrNull { likely(Locale.forLanguageTag(it)) == want } ?: ""
     }
+
+    /** Language and script, the script filled in when not given (fa → fa-Arab, zh-TW → zh-Hant). */
+    private fun likely(locale: Locale): Pair<String, String> =
+        ULocale.addLikelySubtags(ULocale.forLocale(locale)).let { it.language to it.script }
 
     /** Sets the app's language; "" follows the phone. Activities are recreated in it. */
     fun choose(tag: String) {

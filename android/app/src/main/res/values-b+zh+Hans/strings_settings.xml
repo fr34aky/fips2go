@@ -87,7 +87,7 @@
     <string name="settings_appearance_header">外观</string>
     <string name="settings_language_hint">语言</string>
     <string name="settings_language_system">手机语言</string>
-    <string name="settings_language_info">应用界面所用的语言。“手机语言”跟随手机的设置。立即生效。部分消息来自网状网络节点本身，仍为英文。在 Android 12 及更早版本上，通知保持手机的语言。</string>
+    <string name="settings_language_info">应用界面所用的语言。“手机语言”跟随手机的设置。立即生效。部分消息来自网状网络节点本身，仍为英文。在 Android 12 及更早版本上，通知和在后台生成的消息（例如网状网络名称的同步状态）保持手机的语言。</string>
     <string name="settings_language_machine">此译文由机器翻译，可能有错误。欢迎在 github.com/fr34aky/fips2go 提出更正</string>
     <string name="settings_theme_hint">主题</string>
     <string name="settings_theme_dark">深色</string>

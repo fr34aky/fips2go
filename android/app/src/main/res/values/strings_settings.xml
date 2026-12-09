@@ -192,7 +192,7 @@
     <!-- First entry of the Language dropdown: the app uses the phone's language -->
     <string name="settings_language_system">Phone\'s language</string>
     <!-- Explanation of the Language dropdown -->
-    <string name="settings_language_info">The language of the app\'s screens. Phone\'s language follows the phone\'s setting. Applies at once. Some messages come from the mesh node itself and stay in English. On Android 12 and older, the notification keeps the phone\'s language.</string>
+    <string name="settings_language_info">The language of the app\'s screens. Phone\'s language follows the phone\'s setting. Applies at once. Some messages come from the mesh node itself and stay in English. On Android 12 and older, the notification and messages made in the background, such as the Mesh names sync status, keep the phone\'s language.</string>
     <!-- Shown under the Language dropdown in every translation, never in English. Say that this translation was made by a machine and may have mistakes, and that corrections are welcome. Keep the address -->
     <string name="settings_language_machine">This translation was made by a machine and may have mistakes. Corrections are welcome at github.com/fr34aky/fips2go</string>
     <!-- Label of the colour scheme dropdown -->

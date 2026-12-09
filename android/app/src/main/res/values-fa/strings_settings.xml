@@ -89,7 +89,7 @@
     <string name="settings_appearance_header">ظاهر</string>
     <string name="settings_language_hint">زبان</string>
     <string name="settings_language_system">زبان گوشی</string>
-    <string name="settings_language_info">زبان صفحه‌های برنامه. «زبان گوشی» از تنظیم گوشی پیروی می‌کند. بلافاصله اعمال می‌شود. برخی پیام‌ها از خود گره مش می‌آیند و به انگلیسی می‌مانند. در اندروید ۱۲ و قدیمی‌تر، اعلان به زبان گوشی می‌ماند.</string>
+    <string name="settings_language_info">زبان صفحه‌های برنامه. «زبان گوشی» از تنظیم گوشی پیروی می‌کند. بلافاصله اعمال می‌شود. برخی پیام‌ها از خود گره مش می‌آیند و به انگلیسی می‌مانند. در اندروید ۱۲ و قدیمی‌تر، اعلان و پیام‌هایی که در پس‌زمینه ساخته می‌شوند (مانند وضعیت همگام‌سازی نام‌های مش) به زبان گوشی می‌مانند.</string>
     <string name="settings_language_machine">این ترجمه با ماشین انجام شده و ممکن است اشتباه داشته باشد. از اصلاحات شما در github.com/fr34aky/fips2go استقبال می‌شود</string>
     <string name="settings_theme_hint">زمینه</string>
     <string name="settings_theme_dark">تیره</string>

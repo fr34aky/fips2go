@@ -94,10 +94,11 @@ class SettingsFragment : Fragment() {
         load(view)
         savedInstanceState?.getString(STATE_THEME)?.let { showTheme(view, it) }
         // Applied at once, not with Save: AppCompat keeps it, not our settings.
+        // Always passed on (a choice that changes nothing changes nothing):
+        // an app locale with no translation (zh-TW) shows as the phone's
+        // language, and choosing that must still clear it.
         drop(view, R.id.language).setOnItemClickListener { _, _, position, _ ->
-            val tags = languageTags()
-            val tag = tags.getOrNull(position) ?: return@setOnItemClickListener
-            if (tag != AppLanguage.chosen(tags)) AppLanguage.choose(tag)
+            languageTags().getOrNull(position)?.let { AppLanguage.choose(it) }
         }
         // After load: a switch it disabled keeps its explanation showing.
         InfoTips.attach(view)

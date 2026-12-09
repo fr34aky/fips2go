@@ -178,8 +178,12 @@ object InfoTips {
         val inner = width - content.paddingLeft - content.paddingRight
         val arrowWidth = dp(ctx, 16)
         val centre = at[0] + anchor.width / 2 - frame.left - margin - content.paddingLeft
+        val fromLeft = (centre - arrowWidth / 2).coerceIn(dp(ctx, 12), inner - arrowWidth - dp(ctx, 12))
+        // Measured from the left on the screen; a right-to-left balloon counts
+        // its start margin from the right.
         (arrow.layoutParams as LinearLayout.LayoutParams).marginStart =
-            (centre - arrowWidth / 2).coerceIn(dp(ctx, 12), inner - arrowWidth - dp(ctx, 12))
+            if (anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL) inner - arrowWidth - fromLeft
+            else fromLeft
 
         val popup = PopupWindow(content, width,
             if (height < natural) height else ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {

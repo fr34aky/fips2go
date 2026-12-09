@@ -116,6 +116,9 @@ object ConfigStore {
     const val BLE = "ble_enabled"
     const val INBOUND_FILTER = "inbound_filter"
     const val INBOUND_PORTS = "inbound_ports"
+
+    /** Between two allowed inbound ports: any space, or a comma or semicolon of any script. */
+    private val PORT_SEPARATORS = Regex("[\\s\\p{Z},;،؛，、；]+")
     const val LOG_LEVEL = "log_level"
     /** `dark` (the default), `light` or `system`: the app's colour scheme. */
     const val THEME = "theme"
@@ -794,9 +797,9 @@ object ConfigStore {
         selectedExit(context)?.let { config.put("exit_node", it.npub) }
 
         val inboundPorts = JSONArray()
-        // Persian and Chinese keyboards type their own comma (، ， 、); toIntOrNull
-        // reads their digits (۸۰۸۰) as well.
-        (p.getString(INBOUND_PORTS, "") ?: "").split('\n', ',', ' ', '،', '，', '、')
+        // Persian and Chinese keyboards type their own commas (، ， 、) and
+        // spaces (U+3000); toIntOrNull reads their digits (۸۰۸۰) as well.
+        (p.getString(INBOUND_PORTS, "") ?: "").split(PORT_SEPARATORS)
             .mapNotNull { it.trim().toIntOrNull() }
             .filter { it in 1..65535 }
             .forEach { inboundPorts.put(it) }
