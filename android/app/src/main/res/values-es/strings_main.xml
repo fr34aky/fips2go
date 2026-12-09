@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!--
+    Glossary (neutral international Spanish, tú; buttons as infinitives):
+
+    mesh                    malla (la malla)
+    mesh node               nodo (de la malla)
+    peer                    par (pl. pares)
+    link                    enlace
+    exit node               nodo de salida (salida where the English says only "exit")
+    relay                   relé; Nostr relays = relés de Nostr; mesh relay = relé en la malla
+    hotspot                 punto de acceso; FIPS Hotspot = Punto de acceso FIPS
+    connect / disconnect    conectar(se) / desconectar(se)
+    bootstrap peer/server   par / servidor de arranque
+    upstream node           nodo de origen
+    Mesh names              Nombres de malla
+    Mesh apps               Apps de malla
+    Internet route          Ruta a internet
+    public domain names     nombres de dominio públicos
+    witness                 testigo; attestation = atestación; vouch = avalar
+    pin / verified domain   dominio verificado
+    mirror                  réplica
+    package (sold by exit)  paquete; network packet = paquete (de red)
+    order                   pedido
+    invoice                 factura
+    wallet                  billetera
+    mint (Cashu)            mint (el mint, los mints)
+    token                   token
+    channel                 canal (de pago)
+    top up                  recargar; redeem = canjear
+    logs                    logs (log del nodo, nivel de log)
+    identity                identidad; public key = clave pública; secret key = clave secreta
+    back up / restore       respaldar / restaurar
+    app                     app (la app, las apps)
+    phone / device          teléfono / dispositivo
+    Tabs                    Resumen, Ajustes, Diagnóstico
+    Settings sections       Par de arranque, Seguridad, Conectividad, Energía y actualizaciones,
+                            Apariencia, Avanzado
+    Buttons                 Guardar, Cancelar, Aceptar, Copiar, Añadir, Quitar, Comprar
+    Quotation marks         « »
+-->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">Malla FIPS</string>
+
+    <string name="nav_overview">Resumen</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="nav_diagnostics">Diagnóstico</string>
+
+    <string name="title_mesh_apps">Apps de malla</string>
+    <string name="title_internet_route">Ruta a internet</string>
+    <string name="title_buy_access">Comprar acceso</string>
+    <string name="title_wallet">Billetera</string>
+    <string name="title_nostr_relays">Relés de Nostr</string>
+    <string name="title_mesh_names">Nombres de malla</string>
+
+    <string name="ui_ok">Aceptar</string>
+    <string name="ui_cancel">Cancelar</string>
+
+    <string name="ui_bytes_kb">%1$s kB</string>
+    <string name="ui_bytes_mb">%1$s MB</string>
+    <string name="ui_bytes_gb">%1$s GB</string>
+    <string name="ui_bytes_tb">%1$s TB</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="many">%1$d de bytes</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
+
+    <string name="info_about">Información sobre %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Desconectado</string>
+    <string name="overview_status_connecting">Conectando…</string>
+    <string name="overview_status_reconnecting">Reconectando…</string>
+    <string name="overview_status_connected">Conectado</string>
+    <string name="overview_tap_to_connect">Toca para conectarte a la malla</string>
+    <string name="overview_applying_changes">Aplicando cambios: se reinicia el nodo</string>
+    <string name="overview_starting_tap_to_cancel">Iniciando el nodo de la malla: toca para cancelar</string>
+    <string name="overview_tap_to_disconnect">Toca para desconectarte</string>
+    <string name="overview_connect_description">Conectarse a la malla</string>
+    <string name="overview_disconnect_description">Desconectarse de la malla</string>
+    <string name="overview_status_error">error de estado: %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Nodos</string>
+    <string name="overview_stat_links">Enlaces</string>
+    <string name="overview_stat_role">Rol</string>
+    <string name="overview_role_leaf">Hoja</string>
+    <string name="overview_role_interior">Interior</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Mantener la malla activa en segundo plano</string>
+    <string name="overview_battery_text">La optimización de batería de Android congela esta app cuando la pantalla está apagada, y la malla se cae hasta que vuelves a abrirla. Si eximes a FIPS, el nodo sigue conectado.</string>
+    <string name="overview_battery_not_now">Ahora no</string>
+    <string name="overview_battery_allow">Permitir</string>
+    <string name="overview_battery_settings_failed">No se pudieron abrir los ajustes de batería: %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">No hay apps seleccionadas: todavía ninguna app puede llegar a la malla.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d app pasa por la malla.</item>
+        <item quantity="many">%1$d de apps pasan por la malla.</item>
+        <item quantity="other">%1$d apps pasan por la malla.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Seleccionar apps de malla</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Cambiar</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Las apps de malla usan la conexión de este teléfono.</string>
+    <string name="overview_route_exit_starting">Nodo de salida %1$s: esperando a que se inicie el nodo.</string>
+    <string name="overview_route_exit_offline">Nodo de salida %1$s: se usa mientras estés conectado. Hasta entonces, las apps usan la conexión de este teléfono.</string>
+    <string name="overview_route_switching_to_exit">A través del nodo de salida %1$s: cambiando a %2$s…</string>
+    <string name="overview_route_switching_to_phone">A través del nodo de salida %1$s: cambiando a la conexión de este teléfono…</string>
+    <string name="overview_route_exit_no_apps">Nodo de salida %1$s: no hay apps de malla seleccionadas, así que ninguna app lo usa.</string>
+    <string name="overview_route_exit_unreachable">A través del nodo de salida %1$s: ahora mismo no responde, así que el tráfico de internet está bloqueado.</string>
+    <string name="overview_route_exit_large_packets_lost">A través del nodo de salida %1$s: responde, pero los paquetes grandes se pierden por el camino, así que las páginas no cargarán. El nodo de salida, o algún nodo entre él y este teléfono, necesita un fips más reciente.</string>
+    <string name="overview_route_exit_in_use">A través del nodo de salida %1$s: si no se puede alcanzar, el tráfico se bloquea.</string>
+    <string name="overview_route_exit_in_use_counted">A través del nodo de salida %1$s: si no se puede alcanzar, el tráfico se bloquea.\nDesde %2$s: %3$s enviados a través de él, %4$s recibidos.</string>
+    <string name="overview_route_switching_from_phone">Las apps de malla usan la conexión de este teléfono: cambiando al nodo de salida %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Ponle nombre a un nodo: usa home.fips en lugar de su dirección npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Los relés se conectan cuando el nodo está en marcha.</string>
+    <string name="overview_relays_connecting">Conectando con los relés…</string>
+    <string name="overview_relays_none_connected">Todavía no hay ningún relé conectado: los pares no pueden encontrar este nodo por su npub.</string>
+    <string name="overview_relays_purpose">Donde los pares buscan la dirección actual de este nodo.</string>
+    <string name="overview_manage_relays">Administrar relés</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">inicializado</string>
+    <string name="overview_relay_pending">pendiente</string>
+    <string name="overview_relay_connecting">conectando</string>
+    <string name="overview_relay_connected">conectado</string>
+    <string name="overview_relay_disconnected">desconectado</string>
+    <string name="overview_relay_terminated">terminado</string>
+    <string name="overview_relay_banned">vetado</string>
+    <string name="overview_relay_sleeping">en reposo</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Identidad del nodo</string>
+    <string name="identity_summary">Así encuentran otros nodos este dispositivo. La clave secreta que hay detrás nunca sale del teléfono, salvo que la respaldes.</string>
+    <string name="identity_public_key">Clave pública</string>
+    <string name="identity_copy_public_key">Copiar clave pública</string>
+    <string name="identity_public_key_copied">Clave pública copiada</string>
+    <string name="identity_mesh_address">Dirección en la malla</string>
+    <string name="identity_copy_mesh_address">Copiar dirección en la malla</string>
+    <string name="identity_mesh_address_copied">Dirección en la malla copiada</string>
+    <string name="identity_clip_address">dirección de fips</string>
+    <string name="identity_back_up">Respaldar</string>
+    <string name="identity_restore">Restaurar</string>
+    <string name="identity_regenerate_button">Regenerar identidad</string>
+
+    <string name="identity_backup_title">Respaldar identidad</string>
+    <string name="identity_backup_warning">Esta es la clave secreta de tu nodo. Quien la tenga puede hacerse pasar por tu nodo en la malla. Guárdala en un gestor de contraseñas, no en la nube sin cifrar ni en un chat.</string>
+    <string name="identity_backup_npub">Identidad: %1$s</string>
+    <string name="identity_backup_copy">Copiar</string>
+    <string name="identity_backup_done">Listo</string>
+    <string name="identity_secret_copied">Clave secreta copiada: pégala en un lugar seguro y luego borra el portapapeles</string>
+
+    <string name="identity_restore_title">Restaurar identidad</string>
+    <string name="identity_restore_text">Pega la clave secreta (nsec) que respaldaste. Esto reemplaza la identidad que tiene ahora este dispositivo.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Escribe una clave secreta</string>
+    <string name="identity_no_key">No se encontró ninguna clave</string>
+    <string name="identity_invalid_title">Clave no válida</string>
+    <string name="identity_invalid_text">Eso no parece un nsec válido.</string>
+    <string name="identity_restore_confirm_title">¿Restaurar esta identidad?</string>
+    <string name="identity_restore_confirm_text">Este dispositivo pasará a ser:\n\n%1$s\n%2$s\n\nLa identidad que tiene ahora este dispositivo se reemplaza para siempre. Respáldala antes si todavía la necesitas.</string>
+    <string name="identity_restored">Identidad restaurada: conéctate para usarla</string>
+    <string name="identity_disconnect_first_title">Desconéctate primero</string>
+    <string name="identity_disconnect_first_text">Desconéctate de la malla antes de cambiar la identidad de este dispositivo.</string>
+    <string name="identity_regenerate_title">¿Regenerar identidad?</string>
+    <string name="identity_regenerate_text">Esto crea una nueva identidad de nodo (npub y dirección .fips). La identidad actual se reemplaza para siempre: respáldala antes si todavía la necesitas.</string>
+    <string name="identity_regenerate">Regenerar</string>
+</resources>

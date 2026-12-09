@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Par de arranque</string>
+    <string name="settings_bootstrap_server_hint">Servidor de arranque</string>
+    <string name="settings_bootstrap_server_info">El servidor público con el que tu teléfono se enlaza para unirse a la malla. Cualquiera sirve: elige uno cercano. Elige «personalizado» para escribir el tuyo.</string>
+    <string name="settings_bootstrap_custom">personalizado</string>
+    <string name="settings_peer_npub_hint">npub del par</string>
+    <string name="settings_peer_endpoint_hint">Dirección del par (host:puerto)</string>
+    <string name="settings_peer_transport_hint">Transporte</string>
+    <string name="settings_bootstrap_fallbacks">Pares de arranque de reserva</string>
+    <string name="settings_bootstrap_fallbacks_info">También se enlaza con otros dos servidores públicos, para que la malla siga accesible cuando tu servidor de arranque esté caído. Cada enlace extra cuesta un breve latido cada 20 segundos (10 con Ahorro de batería desactivado).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Seguridad</string>
+    <string name="settings_inbound_filter">Bloquear tráfico entrante no solicitado de la malla</string>
+    <string name="settings_inbound_filter_info">De lo contrario, otros nodos de la malla pueden llegar a cualquier puerto en el que escuchen tus apps seleccionadas, como en una red local compartida. Con esto activado, solo pasan las respuestas a conexiones que abrió este teléfono, los pings y los puertos permitidos en Avanzado; todo lo demás se descarta (los puertos bloqueados aparecen en el log de Diagnóstico). fips en sí no necesita puertos de entrada.</string>
+    <string name="settings_inbound_filter_summary">Desactivado: otros nodos de la malla pueden llegar a cualquier puerto en el que escuchen tus apps seleccionadas.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Conectividad</string>
+    <string name="settings_lan_mdns">Detección en red local (mDNS)</string>
+    <string name="settings_lan_mdns_info">Encuentra pares de fips cercanos en tu red Wi-Fi para conexiones locales al instante. Mientras está activado, el chip Wi-Fi deja de filtrar el tráfico de difusión de otros dispositivos (televisores, altavoces, impresoras) y cada mensaje despierta brevemente el teléfono: en una red doméstica con mucho tráfico, esto gasta notablemente más batería. No tiene efecto si está desactivado o con datos móviles.</string>
+    <string name="settings_lan_mdns_summary">Gasta notablemente más batería en una red Wi-Fi con mucho tráfico.</string>
+    <string name="settings_nostr_discovery">Descubrir pares vía Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">También intenta enlazarse con nodos que se anuncian en los relés de Nostr, no solo con los servidores de arranque, para que la malla pueda seguir accesible aunque todos los servidores de arranque estén caídos. Como máximo %1$d enlace así, con un breve latido cada 20 segundos (10 con Ahorro de batería desactivado), y a menudo ninguno: muchos anuncios son de nodos que ya no responden.</item>
+        <item quantity="many">También intenta enlazarse con nodos que se anuncian en los relés de Nostr, no solo con los servidores de arranque, para que la malla pueda seguir accesible aunque todos los servidores de arranque estén caídos. Como máximo %1$d de enlaces así, cada uno con un breve latido cada 20 segundos (10 con Ahorro de batería desactivado), y a menudo menos: muchos anuncios son de nodos que ya no responden.</item>
+        <item quantity="other">También intenta enlazarse con nodos que se anuncian en los relés de Nostr, no solo con los servidores de arranque, para que la malla pueda seguir accesible aunque todos los servidores de arranque estén caídos. Como máximo %1$d enlaces así, cada uno con un breve latido cada 20 segundos (10 con Ahorro de batería desactivado), y a menudo menos: muchos anuncios son de nodos que ya no responden.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Relés en la malla para buscar salidas</string>
+    <string name="settings_exit_mesh_relays_info">Relés de Nostr que funcionan en nodos de fips, uno por línea: ws://npub1….fips[:port]. Ruta a internet → Buscar nodos de salida los consulta a través de la malla, así que los nodos de salida se encuentran incluso sin internet. Solo se alcanzan una vez que este teléfono está conectado, así que no pueden ayudarle a encontrar pares. El primero es el relé en el que publican los nodos de salida por defecto. En blanco: ninguno.</string>
+    <string name="settings_mesh_relays_invalid">No es un relé ws://npub1….fips, se ignora: %1$s</string>
+    <string name="settings_public_names">Nombres de dominio públicos por fips</string>
+    <string name="settings_public_names_info">Un sitio web como www.example.ch puede apuntar su nombre a un nodo de fips con un registro DNS y una declaración firmada en Nostr. Con esto activado, esos nombres llegan al nodo a través de la malla (incluso sin internet, tras verificarlos una vez) y todos los demás nombres funcionan exactamente igual que antes. Los nombres se verifican antes de usarse; nada se resuelve solo con una declaración.</string>
+    <string name="settings_names_direct_servers">Enlazar directamente con los servidores de los dominios que usas</string>
+    <string name="settings_names_direct_servers_info">Mantiene un enlace directo con los servidores de los dos dominios públicos que verificaste más recientemente, para que sus nombres se resuelvan nada más conectarte y no cuando la malla encuentre el servidor, lo que puede tardar medio minuto. Así, el operador de cada servidor puede ver la dirección IP pública de este teléfono y cuándo se conecta, y los relés públicos de Nostr, con qué servidores se enlaza. Se aplica en la próxima conexión.</string>
+    <string name="settings_names_direct_servers_summary">El operador de cada servidor ve la dirección IP de este teléfono y cuándo está en línea.</string>
+    <string name="settings_names_mesh_relays_hint">Relés para nombres públicos</string>
+    <string name="settings_names_mesh_relays_info">Relés de Nostr que funcionan en nodos de fips, uno por línea: ws://npub1….fips:port. Este teléfono los alcanza a través de la malla, así que un dominio cuya declaración incluye una prueba DNSSEC puede verificarse ahí incluso sin internet y sin haberlo visto antes. En blanco: ninguno.</string>
+    <string name="settings_names_witnesses_hint">Testigos para nombres públicos</string>
+    <string name="settings_names_witnesses_info">Nodos en los que confías para comprobar un dominio en línea, un npub1… por línea: otros nodos tuyos o el de un amigo. Sin internet, un dominio nunca visto cuya declaración no incluye una prueba DNSSEC se usa en cuanto suficientes testigos (el número de abajo) avalan su servidor, a través de los relés en la malla de arriba. Solo se piden atestaciones de estas claves; en blanco: no se usan atestaciones.</string>
+    <string name="settings_names_witnesses_invalid">No es una clave npub1…, se ignora: %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Las atestaciones se leen de los relés en la malla de arriba; añade uno</string>
+    <string name="settings_names_attestation_k_hint">Testigos que deben coincidir</string>
+    <string name="settings_names_attestation_k_info">Cuántos de los testigos de arriba deben avalar el servidor de un dominio antes de usarlo sin internet. 0 desactiva las atestaciones.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Supera el número de testigos de la lista (%1$d): las atestaciones nunca podrán contar</item>
+        <item quantity="many">Supera el número de testigos de la lista (%1$d): las atestaciones nunca podrán contar</item>
+        <item quantity="other">Supera el número de testigos de la lista (%1$d): las atestaciones nunca podrán contar</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC está desactivado: sin testigos, nada verifica un dominio nuevo sin conexión</string>
+    <string name="settings_names_witnesses_from_hosts">Confiar en mis Nombres de malla como testigos</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Confiar en mis Nombres de malla como testigos (añade %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Cuenta también como testigos los nodos de Nombres de malla (el nodo desde el que se sincronizan los nombres y el nodo de cada nombre), además de los escritos arriba. Desactivado por defecto: un nodo en el que confías para servir un nombre no es automáticamente uno en el que confíes para avalar otros dominios. Un nodo nunca cuenta como testigo de su propio dominio. Se aplica en la próxima conexión, así que los nombres sincronizados después cuentan a partir de entonces.</string>
+    <string name="settings_names_dnssec">DNSSEC para nombres públicos</string>
+    <string name="settings_names_dnssec_info">Valida el registro DNS de un dominio con DNSSEC y acepta la prueba DNSSEC incluida en su declaración, lo que permite verificar sin internet un dominio nunca visto. Déjalo activado. Si está desactivado, el registro se toma de respuestas DNS sin validar y, sin internet, solo avalan los testigos de arriba: útil para probarlos.</string>
+    <string name="settings_names_dnssec_summary">Déjalo activado.</string>
+    <string name="settings_names_forget_pins">Olvidar dominios verificados</string>
+    <string name="settings_names_forget_pins_info">Descarta todos los dominios verificados hasta ahora; cada uno se vuelve a verificar en su próxima consulta, a partir de su registro DNS, de la prueba de su declaración o de los testigos. Reconéctate para aplicarlo.</string>
+    <string name="settings_names_pins_forgotten">Dominios verificados olvidados; reconéctate para aplicarlo</string>
+    <string name="settings_names_no_pins">No hay dominios verificados guardados</string>
+    <string name="settings_hotspot">Punto de acceso FIPS (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Mientras estás conectado, se une automáticamente a los puntos de acceso abiertos cercanos llamados «!\u2060FIPS», en cualquier lugar, y busca allí pares de fips. La conexión a internet sigue en tu red habitual. Necesita el permiso de ubicación (se pide al activarlo): sin él, Android oculta los nombres de las redes Wi-Fi. Si ya estás en otra red Wi-Fi, los teléfonos con doble Wi-Fi se unen además a «!\u2060FIPS» como segunda conexión, solo local (con una aprobación única por punto de acceso). Requiere Android 10 o posterior; la unión automática completa, Android 12 o posterior.</string>
+    <string name="settings_hotspot_summary">Se une por sí solo a redes Wi-Fi abiertas «!\u2060FIPS», en cualquier lugar.</string>
+    <string name="settings_hotspot_location_denied">Sin ubicación, solo se une a los puntos de acceso !\u2060FIPS una vez por conexión</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Se enlaza con nodos de fips al alcance del Bluetooth, sin ninguna red. Es lento: basta para mensajes y nombres, no para navegar. Para ahorrar batería, solo busca vecinos mientras la malla no tiene ningún enlace o mientras esta app está abierta. Mientras estás conectado, cualquiera al alcance que use fips puede ver que este teléfono también lo usa, enlazarse con él y conocer su npub. Necesita el permiso Dispositivos cercanos (se pide al activarlo) y el Bluetooth encendido. Requiere Android 10 o posterior. Reconéctate para aplicarlo.</string>
+    <string name="settings_ble_summary">Cualquiera al alcance que use fips puede ver que este teléfono también lo usa.</string>
+    <string name="settings_ble_permission_denied">Sin ese permiso, el Bluetooth sigue desactivado</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Energía y actualizaciones</string>
+    <string name="settings_battery_saver">Ahorro de batería (temporizadores relajados)</string>
+    <string name="settings_battery_saver_info">Ralentiza los temporizadores y latidos de la malla en segundo plano, lo que reduce el uso de CPU en reposo y las veces que se despierta la radio. Los pares notan un enlace caído un poco más tarde. Recomendado en teléfonos.</string>
+    <string name="settings_auto_update">Buscar actualizaciones al iniciar</string>
+    <string name="settings_auto_update_info">Busca una nueva versión cada vez que se abre la app y ofrece instalarla (o posponerla). Las versiones se leen del anuncio firmado del editor en Nostr (mientras estás conectado, también de los relés en la malla de Conectividad, así que también sin internet) y de GitHub cuando ningún relé tiene uno. La descarga se comprueba con la suma de verificación que indica el anuncio y con la clave de firma de esta app; al instalarla se conservan tu identidad y tus ajustes. Si está desactivado, Diagnóstico → Buscar actualizaciones sigue funcionando.</string>
+    <string name="settings_update_mirrors_hint">Réplicas de actualizaciones en la malla</string>
+    <string name="settings_update_mirrors_info">Nodos que guardan copias de la app, uno por línea: http://npub1….fips[:port][/path]. Cuando no se puede llegar a los lugares que indica una actualización, la descarga se pide a estos a través de la malla, por su suma de verificación, así que las actualizaciones funcionan sin internet. Toda copia debe coincidir con la suma de verificación que firmó el editor, así que no hace falta confiar en una réplica; la réplica sí sabe que este teléfono descarga la actualización. La del propio editor, incluida por defecto, es npub1tqyv…dtf7r.fips:3000. En blanco: ninguna.</string>
+    <string name="settings_update_mirrors_invalid">No es una réplica http://npub1….fips, se ignora: %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Apariencia</string>
+    <string name="settings_language_hint">Idioma</string>
+    <string name="settings_language_system">Idioma del teléfono</string>
+    <string name="settings_language_info">El idioma de las pantallas de la app. «Idioma del teléfono» sigue el ajuste del teléfono. Se aplica al momento. Algunos mensajes vienen del propio nodo de la malla y se quedan en inglés. En Android 12 y anteriores, la notificación y los mensajes creados en segundo plano, como el estado de la sincronización de Nombres de malla, mantienen el idioma del teléfono.</string>
+    <string name="settings_language_machine">Esta traducción la hizo una máquina y puede tener errores. Las correcciones son bienvenidas en github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Tema</string>
+    <string name="settings_theme_dark">oscuro</string>
+    <string name="settings_theme_light">claro</string>
+    <string name="settings_theme_system">sistema</string>
+    <string name="settings_theme_info">Oscuro es el predeterminado. Sistema sigue el ajuste de modo oscuro del teléfono. Se aplica al guardar.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Avanzado</string>
+    <string name="settings_advanced_summary">Los valores predeterminados sirven para un uso normal. Cámbialos solo si sabes por qué.</string>
+    <string name="settings_advanced_expand">Mostrar ajustes avanzados</string>
+    <string name="settings_advanced_collapse">Ocultar ajustes avanzados</string>
+    <string name="settings_inbound_firewall_subheader">Cortafuegos de entrada</string>
+    <string name="settings_inbound_ports_hint">Puertos de entrada permitidos</string>
+    <string name="settings_inbound_ports_summary">Separados por comas, p. ej. 22, 8080. En blanco no permite ninguno.</string>
+    <string name="settings_performance_subheader">Rendimiento</string>
+    <string name="settings_forward_clearnet">Reenviar tráfico ajeno a la malla (túnel dividido)</string>
+    <string name="settings_forward_clearnet_info">Mantiene el acceso normal a internet en las apps que seleccionaste. Si lo desactivas, solo tendrán acceso a la malla.</string>
+    <string name="settings_forward_clearnet_summary">Desactivado: las apps seleccionadas pierden el acceso normal a internet.</string>
+    <string name="settings_worker_threads_hint">Hilos de trabajo (cifrar/descifrar)</string>
+    <string name="settings_logging_subheader">Logs</string>
+    <string name="settings_log_level_hint">Nivel de log</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Guardar cambios</string>
+    <string name="settings_saved">Guardado</string>
+    <string name="settings_saved_reconnect">Guardado: reconéctate para aplicarlo</string>
+    <string name="settings_unsaved_title">Ajustes sin guardar</string>
+    <string name="settings_unsaved_message">Los cambios solo tienen efecto una vez guardados (y se aplican en la próxima conexión).</string>
+    <string name="settings_unsaved_save">Guardar</string>
+    <string name="settings_unsaved_discard">Descartar</string>
+    <string name="settings_unsaved_cancel">Cancelar</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">¿Buscar puntos de acceso FIPS cercanos?</string>
+    <string name="hotspot_location_message">FIPS puede unirse automáticamente a puntos de acceso Wi-Fi abiertos «!\u2060FIPS» para llegar a pares cercanos. Android exige el permiso de ubicación para ver los nombres de las redes Wi-Fi.\n\nTu conexión a internet sigue en tu red habitual, y tu ubicación nunca se guarda ni se envía a ningún sitio. Puedes desactivarlo en Ajustes.</string>
+    <string name="hotspot_location_continue">Continuar</string>
+    <string name="hotspot_location_not_now">Ahora no</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Relés de Nostr</string>
+    <string name="relays_back">Atrás</string>
+    <string name="relays_intro">Los relés son donde este nodo publica su dirección actual y donde busca a otros nodos. Dos nodos solo pueden encontrarse a través de un relé que usen ambos: la mayoría de los nodos usan los predeterminados, así que piénsalo bien antes de quitarlos todos.</string>
+    <string name="relays_add">Añadir</string>
+    <string name="relays_reconnect_hint">Conectado: la malla se reconecta un momento cuando sales de esta pantalla, para aplicar tus cambios.</string>
+    <string name="relays_default_list">Relés predeterminados</string>
+    <string name="relays_your_list">Tus relés</string>
+    <string name="relays_reset">Restablecer predeterminados</string>
+    <string name="relays_remove">Quitar %1$s</string>
+    <string name="relays_error_empty">Escribe la dirección de un relé</string>
+    <string name="relays_error_mesh_relay">Un relé en la malla: fips solo lo alcanza una vez conectado, así que no puede ayudar a encontrar pares. Va en Ajustes → Relés en la malla para buscar salidas, como ws://npub1….fips.</string>
+    <string name="relays_error_invalid">No es la dirección de un relé: se esperaba wss://host o ws://host</string>
+    <string name="relays_error_duplicate">Ya está en la lista</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">Como máximo %1$d relé: cada uno es una conexión permanente</item>
+        <item quantity="many">Como máximo %1$d de relés: cada uno es una conexión permanente</item>
+        <item quantity="other">Como máximo %1$d relés: cada uno es una conexión permanente</item>
+    </plurals>
+</resources>
