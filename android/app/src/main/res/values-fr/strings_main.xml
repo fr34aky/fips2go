@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_main.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<!-- Glossary (keep these the same in every file):
+     mesh                    maillage (le maillage; Applis du maillage, Noms du maillage,
+                             Nœuds du maillage, relais du maillage, adresse dans le maillage)
+     node / peer             nœud / pair; bootstrap peer, server: pair, serveur d’amorçage
+     link (between nodes)    lien; to link to: se relier à
+     connection              connexion; connect / disconnect / reconnect: se connecter /
+                             se déconnecter / se reconnecter (buttons: Connecter, Déconnecter)
+     tap                     appuyer
+     app                     appli
+     exit node, exit         nœud de sortie, sortie (feminine)
+     relay                   relais (invariable); Nostr relays: Relais Nostr; mesh relay:
+                             relais du maillage; public relay: relais public
+     hotspot                 point d’accès; FIPS Hotspot: Point d’accès FIPS
+     Mesh names / Mesh apps  Noms du maillage / Applis du maillage
+     Internet route          Accès Internet
+     identity                identité; public / secret key: clé publique / secrète
+     npub, nsec              kept, masculine (un npub)
+     witness                 témoin; attestation: attestation; vouch: se porter garant
+     claim (Nostr)           déclaration
+     verified domain (pin)   domaine vérifié
+     heartbeat               signal de présence
+     mirror                  miroir
+     release / publisher     version / éditeur; checksum: somme de contrôle; signing key:
+                             clé de signature; release key: clé officielle
+     upstream node (sync)    nœud source; viewer (fips-ui): lecteur (viewer)
+     package (exit)          forfait
+     order                   commande
+     wallet                  portefeuille; top up: recharger
+     mint (Cashu)            mint (kept, masculine: le mint, chez le mint)
+     token                   jeton; redeem: encaisser; take back: reprendre
+     invoice (Lightning)     facture
+     channel (payment)       canal (de paiement); lock (funds): bloquer
+     sat                     sat (kept, invariable)
+     log(s)                  journal (the app’s and the node’s)
+     data units              octet, ko, Mo, Go, To
+     Tabs                    Aperçu, Paramètres, Diagnostic; Advanced: Paramètres avancés;
+                             Battery saver: Économiseur de batterie
+     Typography              narrow no-break space (U+202F) before ; : ? ! and inside « »;
+                             elision with ’ (U+2019), never an ASCII apostrophe -->
+<resources>
+
+    <!-- ==== App shell ==== -->
+
+    <string name="app_name">fips2go</string>
+    <string name="app_toolbar_title">Maillage FIPS</string>
+
+    <string name="nav_overview">Aperçu</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_diagnostics">Diagnostic</string>
+
+    <string name="title_mesh_apps">Applis du maillage</string>
+    <string name="title_internet_route">Accès Internet</string>
+    <string name="title_buy_access">Acheter un accès</string>
+    <string name="title_wallet">Portefeuille</string>
+    <string name="title_nostr_relays">Relais Nostr</string>
+    <string name="title_mesh_names">Noms du maillage</string>
+
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Annuler</string>
+
+    <string name="ui_bytes_kb">%1$s ko</string>
+    <string name="ui_bytes_mb">%1$s Mo</string>
+    <string name="ui_bytes_gb">%1$s Go</string>
+    <string name="ui_bytes_tb">%1$s To</string>
+    <string name="ui_sentence_space">" "</string>
+    <plurals name="ui_bytes">
+        <item quantity="one">%1$d octet</item>
+        <item quantity="many">%1$d d’octets</item>
+        <item quantity="other">%1$d octets</item>
+    </plurals>
+
+    <string name="info_about">À propos de %1$s</string>
+
+    <!-- ==== Overview: connection card ==== -->
+
+    <string name="overview_status_disconnected">Déconnecté</string>
+    <string name="overview_status_connecting">Connexion…</string>
+    <string name="overview_status_reconnecting">Reconnexion…</string>
+    <string name="overview_status_connected">Connecté</string>
+    <string name="overview_tap_to_connect">Appuyez pour vous connecter au maillage</string>
+    <string name="overview_applying_changes">Application des modifications — redémarrage du nœud</string>
+    <string name="overview_starting_tap_to_cancel">Démarrage du nœud du maillage — appuyez pour annuler</string>
+    <string name="overview_tap_to_disconnect">Appuyez pour vous déconnecter</string>
+    <string name="overview_connect_description">Se connecter au maillage</string>
+    <string name="overview_disconnect_description">Se déconnecter du maillage</string>
+    <string name="overview_status_error">erreur d’état : %1$s</string>
+
+    <string name="overview_stat_mesh_nodes">Nœuds du maillage</string>
+    <string name="overview_stat_links">Liens</string>
+    <string name="overview_stat_role">Rôle</string>
+    <string name="overview_role_leaf">Feuille</string>
+    <string name="overview_role_interior">Interne</string>
+
+    <!-- ==== Overview: battery card ==== -->
+
+    <string name="overview_battery_title">Garder le maillage actif en arrière-plan</string>
+    <string name="overview_battery_text">L’optimisation de la batterie d’Android fige cette appli quand l’écran est éteint, ce qui coupe le maillage jusqu’à ce que vous la rouvriez. Exempter FIPS garde le nœud connecté.</string>
+    <string name="overview_battery_not_now">Pas maintenant</string>
+    <string name="overview_battery_allow">Autoriser</string>
+    <string name="overview_battery_settings_failed">Impossible d’ouvrir les paramètres de batterie : %1$s</string>
+
+    <!-- ==== Overview: Mesh apps card ==== -->
+
+    <string name="overview_mesh_apps_none">Aucune appli sélectionnée — aucune appli ne peut encore atteindre le maillage.</string>
+    <plurals name="overview_mesh_apps_count">
+        <item quantity="one">%1$d appli passe par le maillage.</item>
+        <item quantity="many">%1$d d’applis passent par le maillage.</item>
+        <item quantity="other">%1$d applis passent par le maillage.</item>
+    </plurals>
+    <string name="overview_select_mesh_apps">Choisir les applis du maillage</string>
+    <string name="overview_mesh_apps_more">+%1$d</string>
+    <string name="overview_change_mesh_apps">Modifier</string>
+
+    <!-- ==== Overview: Internet route card ==== -->
+
+    <string name="overview_route_phone">Les applis du maillage utilisent la connexion de ce téléphone.</string>
+    <string name="overview_route_exit_starting">Nœud de sortie %1$s — en attente du démarrage du nœud.</string>
+    <string name="overview_route_exit_offline">Nœud de sortie %1$s — utilisé une fois connecté. D’ici là, les applis utilisent la connexion de ce téléphone.</string>
+    <string name="overview_route_switching_to_exit">Via le nœud de sortie %1$s — passage à %2$s…</string>
+    <string name="overview_route_switching_to_phone">Via le nœud de sortie %1$s — passage à la connexion de ce téléphone…</string>
+    <string name="overview_route_exit_no_apps">Nœud de sortie %1$s — aucune appli du maillage n’est sélectionnée, donc aucune appli ne l’utilise.</string>
+    <string name="overview_route_exit_unreachable">Via le nœud de sortie %1$s — il ne répond pas pour l’instant, donc le trafic Internet est bloqué.</string>
+    <string name="overview_route_exit_large_packets_lost">Via le nœud de sortie %1$s — il répond, mais les gros paquets se perdent en route, donc les pages ne se chargeront pas. La sortie, ou un nœud entre elle et ce téléphone, a besoin d’une version plus récente de fips.</string>
+    <string name="overview_route_exit_in_use">Via le nœud de sortie %1$s — le trafic est bloqué s’il est injoignable.</string>
+    <string name="overview_route_exit_in_use_counted">Via le nœud de sortie %1$s — le trafic est bloqué s’il est injoignable.\nDepuis %2$s : %3$s envoyés via cette sortie, %4$s reçus.</string>
+    <string name="overview_route_switching_from_phone">Les applis du maillage utilisent la connexion de ce téléphone — passage au nœud de sortie %1$s…</string>
+
+    <!-- ==== Overview: Mesh names card ==== -->
+
+    <string name="overview_names_empty">Nommez un nœud — utilisez home.fips au lieu de son adresse npub1….fips.</string>
+
+    <!-- ==== Overview: Nostr relays card ==== -->
+
+    <string name="overview_relays_not_running">Les relais se connectent quand le nœud est en marche.</string>
+    <string name="overview_relays_connecting">Connexion aux relais…</string>
+    <string name="overview_relays_none_connected">Aucun relais connecté pour l’instant — les pairs ne peuvent pas trouver ce nœud par son npub.</string>
+    <string name="overview_relays_purpose">Là où les pairs cherchent l’adresse actuelle de ce nœud.</string>
+    <string name="overview_manage_relays">Gérer les relais</string>
+    <string name="overview_relays_count">%1$d/%2$d</string>
+    <string name="overview_relay_initialized">initialisé</string>
+    <string name="overview_relay_pending">en attente</string>
+    <string name="overview_relay_connecting">connexion en cours</string>
+    <string name="overview_relay_connected">connecté</string>
+    <string name="overview_relay_disconnected">déconnecté</string>
+    <string name="overview_relay_terminated">terminé</string>
+    <string name="overview_relay_banned">banni</string>
+    <string name="overview_relay_sleeping">en veille</string>
+
+    <!-- ==== Overview: Node identity card ==== -->
+
+    <string name="identity_title">Identité du nœud</string>
+    <string name="identity_summary">Ce qui permet aux autres nœuds de trouver cet appareil. La clé secrète qui en est à l’origine ne quitte jamais le téléphone, sauf si vous la sauvegardez.</string>
+    <string name="identity_public_key">Clé publique</string>
+    <string name="identity_copy_public_key">Copier la clé publique</string>
+    <string name="identity_public_key_copied">Clé publique copiée</string>
+    <string name="identity_mesh_address">Adresse dans le maillage</string>
+    <string name="identity_copy_mesh_address">Copier l’adresse dans le maillage</string>
+    <string name="identity_mesh_address_copied">Adresse dans le maillage copiée</string>
+    <string name="identity_clip_address">adresse fips</string>
+    <string name="identity_back_up">Sauvegarder</string>
+    <string name="identity_restore">Restaurer</string>
+    <string name="identity_regenerate_button">Régénérer l’identité</string>
+
+    <string name="identity_backup_title">Sauvegarder l’identité</string>
+    <string name="identity_backup_warning">Voici la clé secrète de votre nœud. Quiconque la possède peut se faire passer pour votre nœud sur le maillage. Conservez-la dans un gestionnaire de mots de passe — pas dans un simple stockage cloud ni dans une conversation.</string>
+    <string name="identity_backup_npub">Identité : %1$s</string>
+    <string name="identity_backup_copy">Copier</string>
+    <string name="identity_backup_done">Terminé</string>
+    <string name="identity_secret_copied">Clé secrète copiée — collez-la en lieu sûr, puis videz le presse-papiers</string>
+
+    <string name="identity_restore_title">Restaurer l’identité</string>
+    <string name="identity_restore_text">Collez la clé secrète (nsec) que vous avez sauvegardée. Elle remplace l’identité actuellement présente sur cet appareil.</string>
+    <string name="identity_restore_hint">nsec…</string>
+    <string name="identity_enter_secret_key">Saisissez une clé secrète</string>
+    <string name="identity_no_key">Aucune clé trouvée</string>
+    <string name="identity_invalid_title">Clé non valide</string>
+    <string name="identity_invalid_text">Cela ne ressemble pas à un nsec valide.</string>
+    <string name="identity_restore_confirm_title">Restaurer cette identité ?</string>
+    <string name="identity_restore_confirm_text">Cet appareil deviendra :\n\n%1$s\n%2$s\n\nL’identité actuellement présente sur cet appareil sera définitivement remplacée. Sauvegardez-la d’abord si vous en avez encore besoin.</string>
+    <string name="identity_restored">Identité restaurée — connectez-vous pour l’utiliser</string>
+    <string name="identity_disconnect_first_title">Déconnectez-vous d’abord</string>
+    <string name="identity_disconnect_first_text">Déconnectez-vous du maillage avant de changer l’identité de cet appareil.</string>
+    <string name="identity_regenerate_title">Régénérer l’identité ?</string>
+    <string name="identity_regenerate_text">Cela crée une nouvelle identité de nœud (npub et adresse .fips). L’identité actuelle est définitivement remplacée — sauvegardez-la d’abord si vous en avez encore besoin.</string>
+    <string name="identity_regenerate">Régénérer</string>
+</resources>

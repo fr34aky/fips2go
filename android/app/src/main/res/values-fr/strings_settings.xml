@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">Pair d’amorçage</string>
+    <string name="settings_bootstrap_server_hint">Serveur d’amorçage</string>
+    <string name="settings_bootstrap_server_info">Le serveur public auquel votre téléphone se relie pour rejoindre le maillage. N’importe lequel fonctionne — choisissez-en un proche de vous. Choisissez « personnalisé » pour saisir le vôtre.</string>
+    <string name="settings_bootstrap_custom">personnalisé</string>
+    <string name="settings_peer_npub_hint">npub du pair</string>
+    <string name="settings_peer_endpoint_hint">Adresse du pair (hôte:port)</string>
+    <string name="settings_peer_transport_hint">Transport</string>
+    <string name="settings_bootstrap_fallbacks">Pairs d’amorçage de secours</string>
+    <string name="settings_bootstrap_fallbacks_info">Se relie aussi à deux autres serveurs publics, pour que le maillage reste joignable quand votre serveur d’amorçage est en panne. Chaque lien supplémentaire coûte un bref signal de présence toutes les 20 secondes (10 avec Économiseur de batterie désactivé).</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">Sécurité</string>
+    <string name="settings_inbound_filter">Bloquer le trafic entrant non sollicité du maillage</string>
+    <string name="settings_inbound_filter_info">Sans cela, les autres nœuds du maillage peuvent joindre n’importe quel port sur lequel vos applis sélectionnées écoutent, comme sur un réseau local partagé. Activé, seuls passent les réponses aux connexions ouvertes par ce téléphone, les pings et les ports autorisés dans Paramètres avancés — tout le reste est rejeté (les ports bloqués apparaissent dans le journal de Diagnostic). fips lui-même n’a besoin d’aucun port entrant.</string>
+    <string name="settings_inbound_filter_summary">Désactivé : les autres nœuds du maillage peuvent joindre tout port sur lequel vos applis sélectionnées écoutent.</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">Connectivité</string>
+    <string name="settings_lan_mdns">Découverte locale (mDNS)</string>
+    <string name="settings_lan_mdns_info">Trouve les pairs fips proches sur votre Wi-Fi pour des connexions locales instantanées. Tant qu’elle est activée, la puce Wi-Fi cesse de filtrer le trafic de diffusion des autres appareils (téléviseurs, enceintes, imprimantes), et chaque message réveille brièvement le téléphone — sur un réseau domestique chargé, cela consomme nettement plus de batterie. Sans effet si elle est désactivée ou en données mobiles.</string>
+    <string name="settings_lan_mdns_summary">Consomme nettement plus de batterie sur un Wi-Fi chargé.</string>
+    <string name="settings_nostr_discovery">Découvrir des pairs via Nostr</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="one">Essaie aussi de se relier aux nœuds qui s’annoncent sur les relais Nostr, pas seulement aux serveurs d’amorçage, pour que le maillage reste joignable même si tous les serveurs d’amorçage sont en panne. Au plus %1$d lien de ce type, avec un bref signal de présence toutes les 20 secondes (10 avec Économiseur de batterie désactivé) — et souvent aucun : beaucoup d’annonces viennent de nœuds qui ne répondent plus.</item>
+        <item quantity="many">Essaie aussi de se relier aux nœuds qui s’annoncent sur les relais Nostr, pas seulement aux serveurs d’amorçage, pour que le maillage reste joignable même si tous les serveurs d’amorçage sont en panne. Au plus %1$d de liens de ce type, chacun avec un bref signal de présence toutes les 20 secondes (10 avec Économiseur de batterie désactivé) — et souvent moins : beaucoup d’annonces viennent de nœuds qui ne répondent plus.</item>
+        <item quantity="other">Essaie aussi de se relier aux nœuds qui s’annoncent sur les relais Nostr, pas seulement aux serveurs d’amorçage, pour que le maillage reste joignable même si tous les serveurs d’amorçage sont en panne. Au plus %1$d liens de ce type, chacun avec un bref signal de présence toutes les 20 secondes (10 avec Économiseur de batterie désactivé) — et souvent moins : beaucoup d’annonces viennent de nœuds qui ne répondent plus.</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">Relais du maillage pour trouver des sorties</string>
+    <string name="settings_exit_mesh_relays_info">Des relais Nostr fonctionnant sur des nœuds fips, un par ligne : ws://npub1….fips[:port]. « Accès Internet → Trouver des nœuds de sortie » les interroge via le maillage, si bien que des sorties sont trouvées même sans Internet. Joignables seulement une fois ce téléphone connecté, ils ne peuvent pas l’aider à trouver des pairs. Le premier est le relais où les sorties publient par défaut. Vide : aucun.</string>
+    <string name="settings_mesh_relays_invalid">Pas un relais ws://npub1….fips, ignoré : %1$s</string>
+    <string name="settings_public_names">Noms de domaine publics via fips</string>
+    <string name="settings_public_names_info">Un site web comme www.example.ch peut faire pointer son nom vers un nœud fips grâce à un enregistrement DNS et une déclaration Nostr signée. Activé, ces noms atteignent le nœud via le maillage — même sans Internet, une fois vérifiés une première fois — et tous les autres noms fonctionnent exactement comme avant. Les noms sont vérifiés avant usage ; rien n’est résolu sur la seule foi d’une déclaration.</string>
+    <string name="settings_names_direct_servers">Se relier directement aux serveurs des domaines que vous utilisez</string>
+    <string name="settings_names_direct_servers_info">Garde un lien direct avec les serveurs des deux domaines publics que vous avez vérifiés le plus récemment, pour que leurs noms soient résolus dès la connexion au lieu d’attendre que le maillage trouve le serveur — ce qui peut prendre une demi-minute. L’opérateur de chaque serveur peut alors voir l’adresse IP publique de ce téléphone et quand il se met en ligne, et les relais Nostr publics peuvent voir à quels serveurs il se relie. S’applique à la prochaine connexion.</string>
+    <string name="settings_names_direct_servers_summary">L’opérateur de chaque serveur voit l’adresse IP de ce téléphone et quand il est en ligne.</string>
+    <string name="settings_names_mesh_relays_hint">Relais pour les noms publics</string>
+    <string name="settings_names_mesh_relays_info">Des relais Nostr fonctionnant sur des nœuds fips, un par ligne : ws://npub1….fips:port. Ce téléphone les joint via le maillage, si bien qu’un domaine dont la déclaration porte une preuve DNSSEC peut y être vérifié même sans Internet et sans avoir jamais été vu. Vide : aucun.</string>
+    <string name="settings_names_witnesses_hint">Témoins pour les noms publics</string>
+    <string name="settings_names_witnesses_info">Des nœuds auxquels vous faites confiance pour avoir vérifié un domaine en ligne, un npub1… par ligne — vos autres nœuds, ou ceux d’un ami. Sans Internet, un domaine jamais vu dont la déclaration ne porte aucune preuve DNSSEC est utilisé dès que suffisamment d’entre eux se portent garants de son serveur (le nombre ci-dessous), via les relais du maillage ci-dessus. Seules les attestations de ces clés sont demandées ; vide : les attestations ne sont pas utilisées.</string>
+    <string name="settings_names_witnesses_invalid">Pas une clé npub1…, ignorée : %1$s</string>
+    <string name="settings_names_witnesses_no_relay">Les attestations sont lues sur les relais du maillage ci-dessus ; ajoutez-en un</string>
+    <string name="settings_names_attestation_k_hint">Témoins devant concorder</string>
+    <string name="settings_names_attestation_k_info">Combien des témoins ci-dessus doivent se porter garants du serveur d’un domaine avant qu’il soit utilisé sans Internet. 0 désactive les attestations.</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="one">Plus que le nombre de témoins listés (%1$d) : les attestations ne pourront jamais suffire</item>
+        <item quantity="many">Plus que le nombre de témoins listés (%1$d) : les attestations ne pourront jamais suffire</item>
+        <item quantity="other">Plus que le nombre de témoins listés (%1$d) : les attestations ne pourront jamais suffire</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC est désactivé : sans témoins, rien ne vérifie un nouveau domaine hors ligne</string>
+    <string name="settings_names_witnesses_from_hosts">Faire confiance à mes Noms du maillage comme témoins</string>
+    <string name="settings_names_witnesses_from_hosts_adds">Faire confiance à mes Noms du maillage comme témoins (en ajoute %1$d)</string>
+    <string name="settings_names_witnesses_from_hosts_info">Compte aussi comme témoins les nœuds des Noms du maillage — le nœud depuis lequel les noms se synchronisent et le nœud de chaque nom — en plus de ceux saisis ci-dessus. Désactivé par défaut : un nœud à qui vous faites confiance pour servir un nom n’est pas forcément un nœud à qui vous faites confiance pour se porter garant d’autres domaines. Un nœud ne compte jamais comme témoin pour son propre domaine. S’applique à la prochaine connexion, donc les noms synchronisés plus tard comptent à partir de ce moment.</string>
+    <string name="settings_names_dnssec">DNSSEC pour les noms publics</string>
+    <string name="settings_names_dnssec_info">Valide l’enregistrement DNS d’un domaine avec DNSSEC et accepte la preuve DNSSEC portée par sa déclaration, ce qui permet de vérifier sans Internet un domaine jamais vu. Laissez activé. Désactivé, l’enregistrement est pris dans des réponses DNS ordinaires, et sans Internet seuls les témoins ci-dessus se portent garants — utile pour les tester.</string>
+    <string name="settings_names_dnssec_summary">Laissez activé.</string>
+    <string name="settings_names_forget_pins">Oublier les domaines vérifiés</string>
+    <string name="settings_names_forget_pins_info">Supprime tous les domaines vérifiés jusqu’ici ; chacun est vérifié à nouveau lors de sa prochaine recherche — par son enregistrement DNS, la preuve de sa déclaration ou les témoins. Reconnectez-vous pour appliquer.</string>
+    <string name="settings_names_pins_forgotten">Domaines vérifiés oubliés ; reconnectez-vous pour appliquer</string>
+    <string name="settings_names_no_pins">Aucun domaine vérifié enregistré</string>
+    <string name="settings_hotspot">Point d’accès FIPS (!\u2060FIPS)</string>
+    <string name="settings_hotspot_info">Une fois connecté, rejoint automatiquement les points d’accès ouverts proches nommés « !\u2060FIPS » — où que ce soit — et y cherche des pairs fips. Internet reste sur votre réseau habituel. Nécessite l’autorisation de localisation (demandée à l’activation) : sans elle, Android masque les noms des réseaux Wi-Fi. Si vous êtes déjà sur un autre Wi-Fi, les téléphones double Wi-Fi rejoignent en plus « !\u2060FIPS » comme seconde connexion, uniquement locale (approbation unique par point d’accès). Nécessite Android 10+ ; connexion automatique complète à partir d’Android 12.</string>
+    <string name="settings_hotspot_summary">Rejoint de lui-même les réseaux Wi-Fi ouverts « !\u2060FIPS », où que ce soit.</string>
+    <string name="settings_hotspot_location_denied">Sans la localisation, les points d’accès !\u2060FIPS ne sont rejoints qu’une fois par connexion</string>
+    <string name="settings_ble">Bluetooth</string>
+    <string name="settings_ble_info">Se relie aux nœuds fips à portée Bluetooth, sans aucun réseau. Lent : suffisant pour des messages et des noms, pas pour naviguer. Pour économiser la batterie, il ne cherche des voisins que tant que le maillage n’a aucun lien, ou tant que cette appli est ouverte. Une fois connecté, toute personne à portée qui utilise fips peut voir que ce téléphone l’utilise aussi, se relier à lui et apprendre son npub. Nécessite l’autorisation Appareils à proximité (demandée à l’activation) et le Bluetooth activé. Nécessite Android 10+. Reconnectez-vous pour appliquer.</string>
+    <string name="settings_ble_summary">Toute personne à portée qui utilise fips peut voir que ce téléphone l’utilise aussi.</string>
+    <string name="settings_ble_permission_denied">Sans cette autorisation, le Bluetooth reste désactivé</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">Énergie et mises à jour</string>
+    <string name="settings_battery_saver">Économiseur de batterie (minuteries ralenties)</string>
+    <string name="settings_battery_saver_info">Ralentit les minuteries et les signaux de présence du maillage en arrière-plan, ce qui réduit les réveils du processeur et de la radio au repos. Les pairs remarquent un lien perdu un peu plus tard. Recommandé sur les téléphones.</string>
+    <string name="settings_auto_update">Rechercher les mises à jour au démarrage</string>
+    <string name="settings_auto_update_info">Cherche une nouvelle version à chaque ouverture de l’appli et propose de l’installer (ou de reporter). Les versions sont lues dans l’annonce signée de l’éditeur sur Nostr — une fois connecté, aussi sur les relais du maillage définis sous Connectivité, donc également sans Internet — et sur GitHub quand aucun relais n’en a. Le téléchargement est vérifié avec la somme de contrôle indiquée par l’annonce et avec la clé de signature de cette appli ; l’installation conserve votre identité et vos paramètres. Désactivé, Diagnostic → Rechercher des mises à jour fonctionne toujours.</string>
+    <string name="settings_update_mirrors_hint">Miroirs de mise à jour sur le maillage</string>
+    <string name="settings_update_mirrors_info">Des nœuds qui gardent des copies de l’appli, un par ligne : http://npub1….fips[:port][/path]. Quand les emplacements indiqués par une mise à jour sont injoignables, le téléchargement leur est demandé via le maillage, par sa somme de contrôle, si bien que les mises à jour fonctionnent sans Internet. Toute copie est vérifiée avec la somme de contrôle signée par l’éditeur, donc un miroir n’a pas besoin d’être digne de confiance ; il apprend que ce téléphone télécharge la mise à jour. Celui de l’éditeur, présent par défaut, est npub1tqyv…dtf7r.fips:3000. Vide : aucun.</string>
+    <string name="settings_update_mirrors_invalid">Pas un miroir http://npub1….fips, ignoré : %1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">Apparence</string>
+    <string name="settings_language_hint">Langue</string>
+    <string name="settings_language_system">Langue du téléphone</string>
+    <string name="settings_language_info">La langue des écrans de l’appli. « Langue du téléphone » suit le réglage du téléphone. S’applique immédiatement. Certains messages viennent du nœud du maillage lui-même et restent en anglais. Sur Android 12 et versions antérieures, la notification et les messages produits en arrière-plan, comme l’état de synchronisation des Noms du maillage, gardent la langue du téléphone.</string>
+    <string name="settings_language_machine">Cette traduction a été faite par une machine et peut contenir des erreurs. Les corrections sont les bienvenues sur github.com/fr34aky/fips2go</string>
+    <string name="settings_theme_hint">Thème</string>
+    <string name="settings_theme_dark">sombre</string>
+    <string name="settings_theme_light">clair</string>
+    <string name="settings_theme_system">système</string>
+    <string name="settings_theme_info">« Sombre » est le thème par défaut. « Système » suit le réglage de mode sombre du téléphone. S’applique une fois enregistré.</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">Paramètres avancés</string>
+    <string name="settings_advanced_summary">Les valeurs par défaut conviennent pour un usage normal. Ne les modifiez que si vous savez pourquoi.</string>
+    <string name="settings_advanced_expand">Développer les paramètres avancés</string>
+    <string name="settings_advanced_collapse">Réduire les paramètres avancés</string>
+    <string name="settings_inbound_firewall_subheader">Pare-feu entrant</string>
+    <string name="settings_inbound_ports_hint">Ports entrants autorisés</string>
+    <string name="settings_inbound_ports_summary">Séparés par des virgules, p. ex. 22, 8080. Vide : aucun n’est autorisé.</string>
+    <string name="settings_performance_subheader">Performances</string>
+    <string name="settings_forward_clearnet">Transférer le trafic hors maillage (tunnel fractionné)</string>
+    <string name="settings_forward_clearnet_info">Garde l’accès Internet normal dans les applis que vous avez sélectionnées. Le désactiver ne leur laisse que l’accès au maillage.</string>
+    <string name="settings_forward_clearnet_summary">Désactivé : les applis sélectionnées perdent l’accès Internet normal.</string>
+    <string name="settings_worker_threads_hint">Threads de travail (chiffrement/déchiffrement)</string>
+    <string name="settings_logging_subheader">Journalisation</string>
+    <string name="settings_log_level_hint">Niveau de journalisation</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">Enregistrer les modifications</string>
+    <string name="settings_saved">Enregistré</string>
+    <string name="settings_saved_reconnect">Enregistré — reconnectez-vous pour appliquer</string>
+    <string name="settings_unsaved_title">Paramètres non enregistrés</string>
+    <string name="settings_unsaved_message">Les modifications ne prennent effet qu’une fois enregistrées (et sont appliquées à la prochaine connexion).</string>
+    <string name="settings_unsaved_save">Enregistrer</string>
+    <string name="settings_unsaved_discard">Ignorer</string>
+    <string name="settings_unsaved_cancel">Annuler</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">Trouver les points d’accès FIPS proches ?</string>
+    <string name="hotspot_location_message">FIPS peut rejoindre automatiquement les points d’accès Wi-Fi ouverts « !\u2060FIPS » pour atteindre des pairs proches. Android exige l’autorisation de localisation pour voir les noms des réseaux Wi-Fi.\n\nVotre Internet reste sur votre réseau habituel, et votre position n’est jamais enregistrée ni envoyée nulle part. Vous pouvez désactiver cette option dans Paramètres.</string>
+    <string name="hotspot_location_continue">Continuer</string>
+    <string name="hotspot_location_not_now">Pas maintenant</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Relais Nostr</string>
+    <string name="relays_back">Retour</string>
+    <string name="relays_intro">Les relais sont l’endroit où ce nœud publie son adresse actuelle et où il cherche les autres nœuds. Deux nœuds ne peuvent se trouver que par un relais qu’ils utilisent tous les deux — la plupart des nœuds utilisent ceux par défaut, alors réfléchissez bien avant de tous les retirer.</string>
+    <string name="relays_add">Ajouter</string>
+    <string name="relays_reconnect_hint">Connecté — le maillage se reconnecte un instant quand vous quittez cet écran, pour appliquer vos modifications.</string>
+    <string name="relays_default_list">Relais par défaut</string>
+    <string name="relays_your_list">Vos relais</string>
+    <string name="relays_reset">Rétablir par défaut</string>
+    <string name="relays_remove">Retirer %1$s</string>
+    <string name="relays_error_empty">Saisissez une adresse de relais</string>
+    <string name="relays_error_mesh_relay">Un relais sur le maillage : fips ne le joint qu’une fois connecté, il ne peut donc pas aider à trouver des pairs. Sa place est dans Paramètres → Relais du maillage pour trouver des sorties, sous la forme ws://npub1….fips.</string>
+    <string name="relays_error_invalid">Pas une adresse de relais — wss://hôte ou ws://hôte attendu</string>
+    <string name="relays_error_duplicate">Déjà dans la liste</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="one">%1$d relais au maximum — chacun est une connexion permanente</item>
+        <item quantity="many">%1$d de relais au maximum — chacun est une connexion permanente</item>
+        <item quantity="other">%1$d relais au maximum — chacun est une connexion permanente</item>
+    </plurals>
+</resources>
