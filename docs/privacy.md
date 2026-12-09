@@ -37,16 +37,24 @@ fips repository).
 **Your network provider** (the Wi-Fi's owner, your mobile carrier) sees
 the mesh traffic as encrypted packets between your IP address and your
 peers' addresses, with their timing and size. It does not see what is in
-them, or which node a peer forwards them to. The apps' internet traffic,
-when no exit is selected, it sees as it would without fips2go.
+them, or which node a peer forwards them to. It also sees:
+- the internet traffic of the apps you select, when no exit is selected,
+  as it would without fips2go;
+- their DNS lookups, and the `_fips-dns` lookups the app makes for
+  domains you use, when no exit is selected. These leave the phone as
+  plain DNS to Cloudflare (1.1.1.1) and Quad9 (9.9.9.9), which the
+  provider can read, even if you set up Private DNS on the phone;
+- the app's own connections, exit or not: to the Nostr relays, the
+  bootstrap servers, and for update checks and downloads. The app itself
+  never goes through its own tunnel.
 
 **Your direct peers** see your IP address, when you are online, your
 npub, and the timing and volume of everything you send through them. As
 routers they also see both node addresses of each packet they forward.
 They cannot read what is in it. Your direct peers are:
 - the bootstrap server you picked and, by default, two fallback servers;
-- by default, the servers of the public domains you use (Settings → Link
-  directly to the servers of domains you use);
+- by default, the servers of the two public domains verified most
+  recently (Settings → Link directly to the servers of domains you use);
 - nodes found on the same Wi-Fi (LAN discovery, on by default) or on a
   `!FIPS` hotspot (on by default), and in Bluetooth range (off by
   default);
@@ -54,8 +62,10 @@ They cannot read what is in it. Your direct peers are:
   themselves on the Nostr relays.
 
 **Nodes further along a path** see both node addresses of the packets they
-forward, with their timing and size. They do not see your IP address or
-what is in the packets.
+forward, with their timing and size. Some packets, and the lookups that
+find a route, also carry your place in the mesh's tree: the addresses of
+the nodes you are attached through. Lookups pass nodes that are not on
+the path too. None of them see your IP address or what is in the packets.
 
 **The node you reach** (a server, a friend's phone, an exit) knows your
 npub, always. That is mutual authentication.
@@ -70,25 +80,47 @@ like a VPN provider. A Tor exit does not know who you are.
 fips2go does not hide you from them at all. With an exit, they see the
 exit's address.
 
+**Cloudflare and Quad9**, the DNS resolvers the app uses, see from your IP
+address the names the selected apps look up and the `_fips-dns` records
+the app asks for, when no exit is selected. With an exit, the selected
+apps' lookups go to the exit, and a name under a domain the phone has
+already verified is answered from what it stored.
+
 **The public Nostr relays** fips uses see your IP address and your npub,
-since the node asks them for messages addressed to it. They also see
-what it looks up there: the adverts of your bootstrap servers and of the
-servers of the domains you use, and those domains' claims. The phone
-publishes no advert of its own address. When
-you search for exits, the relays asked learn that this address looks for
-one (only when you tap Search). When the app checks for updates, the
-relays it asks learn that this phone checks.
+since the node asks them for messages addressed to it. The phone
+publishes no advert of its own address. But at every connect, and once a
+day while connected, it publishes the list of relays it takes messages
+on, signed with your key: anyone who reads those relays can see that
+your npub runs fips, and when it connected. The relays also see what the
+node looks up there: the adverts of your bootstrap servers and of the
+servers of the domains you use, and those domains' claims.
 
-**The DNS resolvers** the app uses see the names your apps look up when no
-exit is selected, and the `_fips-dns` records it asks for the domains you
-use. With an exit selected, all of that goes to the exit instead.
+**When the app looks for an update,** which it does at every start unless
+you turn that off in Settings, it asks Zapstore's relay, nos.lol and
+relay.primal.net from your IP address. It asks GitHub too when there is a
+new release, or none on those relays. The download comes from GitHub or
+Zapstore's server, and as a last resort from an update mirror on the
+mesh, which learns that you download it.
 
-**Everyone on your local network** can see that a fips node with your
-npub is there, while LAN discovery is on. **Anyone in Bluetooth range**
-can see that a fips user is near, while Bluetooth is on. The owner of a
-`!FIPS` hotspot sees your phone join it.
+**When you search for exits** (only when you tap Search), the public
+relays asked learn that your IP address looks for an exit. That happens
+only while the phone has a working internet connection.
 
-**An update mirror** on the mesh learns that you download the update.
+**The relays on the mesh** in your Settings are reached from your node, so
+they learn your npub, not your IP address. The app lists one by default,
+on the publisher's exit node: it learns when you search for exits and
+when the app looks for an update while connected. Relays you list for
+public names also learn when the phone checks a name without the
+internet.
+
+**Everyone on your local network** sees your npub, which the phone
+announces there while LAN discovery is on. On a `!FIPS` hotspot it always
+announces it, whatever that setting: the phone joins one by itself while
+the FIPS Hotspot setting is on, which it is by default. The hotspot's
+owner sees your phone join.
+
+**Anyone in Bluetooth range**, while Bluetooth is on, sees that a fips
+node is there. Any device that connects to it is sent your npub first.
 
 ## What it does give you
 
