@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_settings.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- Settings: Bootstrap peer -->
+
+    <string name="settings_bootstrap_header">引导节点</string>
+    <string name="settings_bootstrap_server_hint">引导服务器</string>
+    <string name="settings_bootstrap_server_info">你的手机为加入网状网络而与之建立对等连接的公共服务器。任何一台都可以，选一台离你近的。选择“自定义”可输入你自己的服务器。</string>
+    <string name="settings_bootstrap_custom">自定义</string>
+    <string name="settings_peer_npub_hint">对等节点 npub</string>
+    <string name="settings_peer_endpoint_hint">对等节点地址（主机:端口）</string>
+    <string name="settings_peer_transport_hint">传输协议</string>
+    <string name="settings_bootstrap_fallbacks">备用引导节点</string>
+    <string name="settings_bootstrap_fallbacks_info">同时与另外两台公共服务器建立对等连接，这样即使你的引导服务器宕机，网状网络仍可访问。每条额外的链路每 20 秒发送一次简短的心跳（关闭“省电模式”时为 10 秒）。</string>
+
+    <!-- Settings: Security -->
+
+    <string name="settings_security_header">安全</string>
+    <string name="settings_inbound_filter">阻止未经请求的网状网络入站流量</string>
+    <string name="settings_inbound_filter_info">否则，其他网状网络节点可以访问你所选应用监听的任何端口，就像在共享的局域网中一样。开启后，只有对本机发起的连接的回复、ping，以及在“高级”中允许的端口能够通过，其余一律丢弃（被阻止的端口会显示在“诊断”的日志中）。fips 本身不需要任何入站端口。</string>
+    <string name="settings_inbound_filter_summary">关闭时：其他网状网络节点可以访问你所选应用监听的任何端口。</string>
+
+    <!-- Settings: Connectivity -->
+
+    <string name="settings_connectivity_header">网络连接</string>
+    <string name="settings_lan_mdns">局域网发现（mDNS）</string>
+    <string name="settings_lan_mdns_info">在你的 Wi-Fi 上发现附近的 fips 对等节点，实现即时的本地连接。开启期间，你的 Wi-Fi 芯片不再过滤其他设备（电视、音箱、打印机）的广播消息，每条消息都会短暂唤醒手机；在设备繁多的家庭网络中，这会明显增加耗电。关闭时或使用移动数据时没有影响。</string>
+    <string name="settings_lan_mdns_summary">在繁忙的 Wi-Fi 上会明显增加耗电。</string>
+    <string name="settings_nostr_discovery">通过 Nostr 发现对等节点</string>
+    <plurals name="settings_nostr_discovery_info">
+        <item quantity="other">除引导服务器外，还尝试与在 Nostr 中继上发布公告的节点建立链路，这样即使所有引导服务器都宕机，网状网络仍可访问。此类链路最多 %1$d 条，每条每 20 秒发送一次简短的心跳（关闭“省电模式”时为 10 秒）；实际往往更少，因为许多公告来自已不再响应的节点。</item>
+    </plurals>
+    <string name="settings_exit_mesh_relays_hint">用于查找出口节点的网状网络中继</string>
+    <string name="settings_exit_mesh_relays_info">运行在 fips 节点上的 Nostr 中继，每行一个：ws://npub1….fips[:port]。“上网线路 → 查找出口节点”会通过网状网络向它们查询，因此即使没有互联网也能找到出口节点。只有在本机连接后才能访问它们，所以它们无法帮助本机寻找对等节点。第一个是出口节点默认发布公告的中继。留空：不使用。</string>
+    <string name="settings_mesh_relays_invalid">不是 ws://npub1….fips 中继，已忽略：%1$s</string>
+    <string name="settings_public_names">通过 fips 访问公共域名</string>
+    <string name="settings_public_names_info">像 www.example.ch 这样的网站，可以通过一条 DNS 记录和一份签名的 Nostr 声明，把自己的域名指向某个 fips 节点。开启后，这类域名会经由网状网络到达该节点（只要验证过一次，即使没有互联网也可以），其他域名的工作方式与以前完全相同。域名在使用前都会经过验证；仅凭声明不会解析任何域名。</string>
+    <string name="settings_names_direct_servers">直连你所用域名的服务器</string>
+    <string name="settings_names_direct_servers_info">与你最近验证的两个公共域名的服务器保持直接链路，这样连接后它们的域名可以立即解析，而不必等网状网络找到服务器（这可能需要半分钟）。这样一来，每台服务器的运营者都能看到本机的公网 IP 地址以及本机何时上线，公共 Nostr 中继也能看到本机与哪些服务器建立了链路。下次连接时生效。</string>
+    <string name="settings_names_direct_servers_summary">每台服务器的运营者都能看到本机的 IP 地址以及本机何时在线。</string>
+    <string name="settings_names_mesh_relays_hint">用于公共域名的网状网络中继</string>
+    <string name="settings_names_mesh_relays_info">运行在 fips 节点上的 Nostr 中继，每行一个：ws://npub1….fips:port。本机经由网状网络访问它们，因此，只要域名的声明带有 DNSSEC 证明，即使没有互联网、即使从未见过该域名，也能在那里完成验证。留空：不使用。</string>
+    <string name="settings_names_witnesses_hint">公共域名的见证人</string>
+    <string name="settings_names_witnesses_info">你相信已联网检查过域名的节点，每行一个 npub1…，可以是你自己的其他节点，也可以是朋友的节点。没有互联网时，对于从未见过、且声明不带 DNSSEC 证明的域名，只要有足够多的见证人（下方的数字）通过上方的网状网络中继为其服务器担保，就会使用该域名。只会获取这些密钥的见证声明；留空：不使用见证声明。</string>
+    <string name="settings_names_witnesses_invalid">不是 npub1… 密钥，已忽略：%1$s</string>
+    <string name="settings_names_witnesses_no_relay">见证声明从上方的网状网络中继读取；请添加一个</string>
+    <string name="settings_names_attestation_k_hint">需同意的见证人数</string>
+    <string name="settings_names_attestation_k_info">在没有互联网时使用某个域名之前，上方的见证人中必须有多少位为其服务器担保。0 表示不使用见证声明。</string>
+    <plurals name="settings_names_attestation_k_too_high">
+        <item quantity="other">超过了所列的 %1$d 位见证人：见证声明永远无法生效</item>
+    </plurals>
+    <string name="settings_names_attestation_k_no_dnssec">DNSSEC 已关闭：没有见证人，就无法离线验证任何新域名</string>
+    <string name="settings_names_witnesses_from_hosts">把我的网状网络名称作为可信见证人</string>
+    <string name="settings_names_witnesses_from_hosts_adds">把我的网状网络名称作为可信见证人（新增 %1$d 位）</string>
+    <string name="settings_names_witnesses_from_hosts_info">在上方手动输入的见证人之外，还把“网状网络名称”中的节点（名称的同步来源节点，以及每个名称对应的节点）计为见证人。默认关闭：你信任某个节点提供某个名称，并不意味着你信任它为其他域名担保。节点永远不会被计为其自身域名的见证人。下次连接时生效，因此之后同步的名称要从下次连接起才计入。</string>
+    <string name="settings_names_dnssec">公共域名的 DNSSEC</string>
+    <string name="settings_names_dnssec_info">用 DNSSEC 验证域名的 DNS 记录，并接受其声明中携带的 DNSSEC 证明，这让从未见过的域名在没有互联网时也能完成验证。请保持开启。关闭时，记录取自普通的 DNS 应答，没有互联网时只有上方的见证人能够担保，可用于测试见证人。</string>
+    <string name="settings_names_dnssec_summary">请保持开启。</string>
+    <string name="settings_names_forget_pins">忘记已验证的域名</string>
+    <string name="settings_names_forget_pins_info">清除目前已验证的所有域名；每个域名会在下次查询时重新验证，依据其 DNS 记录、其声明中的证明或见证人。重新连接后生效。</string>
+    <string name="settings_names_pins_forgotten">已忘记已验证的域名；重新连接后生效</string>
+    <string name="settings_names_no_pins">没有存储任何已验证的域名</string>
+    <string name="settings_hotspot">FIPS 热点（!FIPS）</string>
+    <string name="settings_hotspot_info">连接期间，在任何地方自动加入附近名为“!FIPS”的开放热点，并在其中寻找 fips 对等节点。互联网流量仍走你平常的网络。需要位置权限（开启时会请求）：没有该权限，Android 会隐藏 Wi-Fi 名称。如果你已连接到其他 Wi-Fi，支持双 Wi-Fi 的手机还会将“!FIPS”作为第二个仅限本地的连接加入（每个热点需批准一次）。需要 Android 10 及以上版本，完整的自动加入需要 Android 12 及以上版本。</string>
+    <string name="settings_hotspot_summary">会在任何地方自行加入开放的“!FIPS” Wi-Fi 网络。</string>
+    <string name="settings_hotspot_location_denied">没有位置权限时，每次连接只会加入一次 !FIPS 热点</string>
+    <string name="settings_ble">蓝牙</string>
+    <string name="settings_ble_info">与蓝牙范围内的 fips 节点建立链路，完全不需要网络。速度慢：足以收发消息和名称，但不适合浏览网页。为节省电量，只有在网状网络没有任何链路时，或本应用打开时，才会寻找邻近节点。连接期间，范围内任何运行 fips 的人都能看到本机也在运行 fips，能与本机建立链路并获知其 npub。需要“附近的设备”权限（开启时会请求）并打开蓝牙。需要 Android 10 及以上版本。重新连接后生效。</string>
+    <string name="settings_ble_summary">范围内任何运行 fips 的人都能看到本机也在运行 fips。</string>
+    <string name="settings_ble_permission_denied">没有该权限，蓝牙将保持关闭</string>
+
+    <!-- Settings: Power & updates -->
+
+    <string name="settings_power_header">电源与更新</string>
+    <string name="settings_battery_saver">省电模式（放宽定时器）</string>
+    <string name="settings_battery_saver_info">放慢网状网络的后台定时器和心跳，减少空闲时的 CPU 和无线电唤醒。对等节点察觉链路断开会稍晚一些。建议在手机上开启。</string>
+    <string name="settings_auto_update">启动时检查更新</string>
+    <string name="settings_auto_update_info">每次打开应用时查找新版本，并提供安装（或推迟）。版本信息读取自发布者在 Nostr 上签名的公告（连接期间也会从“网络连接”下的网状网络中继读取，因此没有互联网也可以）；如果没有任何中继提供，则从 GitHub 读取。下载的文件会按公告中指明的校验和以及本应用的签名密钥进行检查；安装会保留你的身份和设置。关闭时，“诊断 → 检查更新”仍然可用。</string>
+    <string name="settings_update_mirrors_hint">网状网络上的更新镜像</string>
+    <string name="settings_update_mirrors_info">保存本应用副本的节点，每行一个：http://npub1….fips[:port][/path]。当更新所指明的下载位置无法访问时，会通过网状网络、按校验和向这些节点请求下载，因此没有互联网也能更新。任何副本都必须符合发布者签名的校验和，所以镜像无需信任；镜像会得知本机下载了该更新。默认列出的是发布者自己的镜像：npub1tqyv…dtf7r.fips:3000。留空：不使用。</string>
+    <string name="settings_update_mirrors_invalid">不是 http://npub1….fips 镜像，已忽略：%1$s</string>
+
+    <!-- Settings: Appearance -->
+
+    <string name="settings_appearance_header">外观</string>
+    <string name="settings_language_hint">语言</string>
+    <string name="settings_language_system">手机语言</string>
+    <string name="settings_language_info">应用界面所用的语言。“手机语言”跟随手机的设置。立即生效。部分消息来自网状网络节点本身，仍为英文。在 Android 12 及更早版本上，通知保持手机的语言。</string>
+    <string name="settings_language_machine">此译文由机器翻译，可能有错误。欢迎在 github.com/fr34aky/fips2go 提出更正</string>
+    <string name="settings_theme_hint">主题</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_info">默认为深色。“跟随系统”按照手机的深色模式设置切换。保存后生效。</string>
+
+    <!-- Settings: Advanced (a collapsed group) -->
+
+    <string name="settings_advanced_title">高级</string>
+    <string name="settings_advanced_summary">默认值适合日常使用。除非你清楚原因，否则不要更改这些设置。</string>
+    <string name="settings_advanced_expand">展开高级设置</string>
+    <string name="settings_advanced_collapse">收起高级设置</string>
+    <string name="settings_inbound_firewall_subheader">入站防火墙</string>
+    <string name="settings_inbound_ports_hint">允许的入站端口</string>
+    <string name="settings_inbound_ports_summary">以逗号分隔，例如 22, 8080。留空则不允许任何端口。</string>
+    <string name="settings_performance_subheader">性能</string>
+    <string name="settings_forward_clearnet">转发非网状网络流量（分流）</string>
+    <string name="settings_forward_clearnet_info">让你所选的应用保持正常的互联网访问。关闭后，它们只能访问网状网络。</string>
+    <string name="settings_forward_clearnet_summary">关闭时：所选应用将失去正常的互联网访问。</string>
+    <string name="settings_worker_threads_hint">工作线程（加密/解密）</string>
+    <string name="settings_logging_subheader">日志</string>
+    <string name="settings_log_level_hint">日志级别</string>
+
+    <!-- Settings: saving -->
+
+    <string name="settings_save_changes">保存更改</string>
+    <string name="settings_saved">已保存</string>
+    <string name="settings_saved_reconnect">已保存，重新连接后生效</string>
+    <string name="settings_unsaved_title">设置未保存</string>
+    <string name="settings_unsaved_message">修改只有在保存后才会生效（并在下次连接时应用）。</string>
+    <string name="settings_unsaved_save">保存</string>
+    <string name="settings_unsaved_discard">放弃</string>
+    <string name="settings_unsaved_cancel">取消</string>
+
+    <!-- FIPS Hotspot: the explanation shown once before Android asks for the
+         location permission -->
+
+    <string name="hotspot_location_title">查找附近的 FIPS 热点？</string>
+    <string name="hotspot_location_message">FIPS 可以自动加入开放的“!FIPS” Wi-Fi 热点，以连接附近的对等节点。Android 需要位置权限才能看到 Wi-Fi 名称。\n\n你的互联网流量仍走平常的网络，你的位置绝不会被存储或发送到任何地方。你可以在“设置”中关闭此功能。</string>
+    <string name="hotspot_location_continue">继续</string>
+    <string name="hotspot_location_not_now">暂不</string>
+
+    <!-- Nostr relay editor (opened from the Nostr relays card on Overview) -->
+
+    <string name="relays_title">Nostr 中继</string>
+    <string name="relays_back">返回</string>
+    <string name="relays_intro">中继是本节点发布其当前地址、以及查找其他节点的地方。两个节点只能通过双方都使用的中继找到彼此。大多数节点使用默认中继，因此在全部移除之前请三思。</string>
+    <string name="relays_add">添加</string>
+    <string name="relays_reconnect_hint">已连接：离开此界面时，网状网络会短暂重新连接，以应用你的更改。</string>
+    <string name="relays_default_list">默认中继</string>
+    <string name="relays_your_list">你的中继</string>
+    <string name="relays_reset">恢复默认</string>
+    <string name="relays_remove">移除 %1$s</string>
+    <string name="relays_error_empty">请输入中继地址</string>
+    <string name="relays_error_mesh_relay">这是网状网络上的中继：fips 只有在连接后才能访问它，所以它无法帮助寻找对等节点。请把它填在“设置 → 用于查找出口节点的网状网络中继”中，格式为 ws://npub1….fips。</string>
+    <string name="relays_error_invalid">不是中继地址，应为 wss://host 或 ws://host</string>
+    <string name="relays_error_duplicate">已在列表中</string>
+    <plurals name="relays_error_too_many">
+        <item quantity="other">最多 %1$d 个中继，每个都是一条常驻连接</item>
+    </plurals>
+</resources>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_exits.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Internet route screen (activity_exits.xml, ExitsActivity) ===== -->
+
+    <string name="exits_back">返回</string>
+    <string name="exits_title">上网线路</string>
+    <string name="exits_summary">你的网状网络应用的互联网流量从哪里出去。经由出口节点时，流量会通过网状网络送到该节点，再由它像 VPN 一样转发出去。网状网络地址和 .fips 名称始终留在网状网络内。</string>
+    <string name="exits_warning">出口节点的运营者能看到你经由它发送的所有互联网流量，网站看到的是出口节点的地址，而不是你的地址。只使用你信任的出口节点。如果无法连接到出口节点，互联网流量会被阻断，绝不会退回到本机的网络连接。只有 IPv4 流量经由出口节点。通过 fips 访问的公共域名中，本机已验证过的仍可使用；选中出口节点期间，不会查询新的域名。</string>
+    <string name="exits_header_route">互联网流量经由</string>
+    <string name="exits_route_phone">本机的网络连接</string>
+    <string name="exits_route_phone_detail">网状网络应用像其他应用一样上网</string>
+    <string name="exits_remove_named">移除 %1$s</string>
+    <string name="exits_buy_selected">在所选出口节点购买接入</string>
+    <string name="exits_wallet">本应用的钱包</string>
+    <string name="exits_apply_hint">已连接：离开此界面时更改生效，不会中断网状网络。</string>
+
+    <string name="exits_header_add">添加出口节点</string>
+    <string name="exits_name_hint">名称（可选）</string>
+    <string name="exits_add">添加</string>
+    <string name="exits_error_empty">请输入出口节点的 npub</string>
+    <string name="exits_error_not_npub">不是 npub</string>
+    <string name="exits_error_own">这就是本机</string>
+    <string name="exits_error_known">已在列表中</string>
+    <plurals name="exits_error_full">
+        <item quantity="other">最多 %d 个出口节点</item>
+    </plurals>
+
+    <string name="exits_header_find">查找出口节点</string>
+    <string name="exits_find_summary">出口节点可以在 Nostr 上发布公告，也可以在它所在的 Wi-Fi 上发布公告。搜索时会查询“设置”中的网状网络中继，在你联网时还会查询公共中继，并在此 Wi-Fi 上监听，之后这些地方都会知道本机查找过出口节点。出口节点对自身的描述只是其运营者的一面之词；添加出口节点并不会选中它。</string>
+    <string name="exits_country_hint">国家/地区，例如 DE（可选）</string>
+    <string name="exits_search">搜索</string>
+    <string name="exits_country_two_letters">两个字母，例如 DE</string>
+    <string name="exits_country_unknown">没有国家/地区使用此代码（英国是 GB）</string>
+    <string name="exits_connect_first">请先连接到网状网络：搜索要经由节点进行。</string>
+    <string name="exits_searching">正在搜索…</string>
+    <string name="exits_search_failed">搜索失败：%1$s</string>
+    <string name="exits_no_relay">没有可查询的中继，此网络上也没有出口节点发布公告。本机目前没有互联网，也没有设置网状网络中继：请在“设置 → 用于查找出口节点的网状网络中继”中添加一个。</string>
+    <string name="exits_found_none">在所查询的 %1$s 上以及此网络上，都没有出口节点发布公告。</string>
+    <string name="exits_found_none_in">在所查询的 %2$s 上以及此网络上，都没有公告位于%1$s的出口节点。</string>
+    <plurals name="exits_found">
+        <item quantity="other">找到 %1$d 个。</item>
+    </plurals>
+    <plurals name="exits_found_here">
+        <item quantity="other">找到 %1$d 个，其中 %2$d 个在此网络上发布了公告。</item>
+    </plurals>
+    <plurals name="exits_found_relays">
+        <item quantity="other">在所查询的 %2$s 上找到 %1$d 个。</item>
+    </plurals>
+    <plurals name="exits_found_relays_here">
+        <item quantity="other">在所查询的 %2$s 上找到 %1$d 个，其中 %3$d 个在此网络上发布了公告。</item>
+    </plurals>
+    <plurals name="exits_found_in">
+        <item quantity="other">在%2$s找到 %1$d 个。</item>
+    </plurals>
+    <plurals name="exits_found_in_here">
+        <item quantity="other">在%2$s找到 %1$d 个，其中 %3$d 个在此网络上发布了公告。</item>
+    </plurals>
+    <plurals name="exits_found_in_relays">
+        <item quantity="other">在所查询的 %3$s 上找到 %1$d 个位于%2$s的出口节点。</item>
+    </plurals>
+    <plurals name="exits_found_in_relays_here">
+        <item quantity="other">在所查询的 %3$s 上找到 %1$d 个位于%2$s的出口节点，其中 %4$d 个在此网络上发布了公告。</item>
+    </plurals>
+    <plurals name="exits_mesh_relays">
+        <item quantity="other">%d 个网状网络中继</item>
+    </plurals>
+    <plurals name="exits_public_relays">
+        <item quantity="other">%d 个公共中继</item>
+    </plurals>
+    <string name="exits_relays_and">%1$s和 %2$s</string>
+    <string name="exits_country_with_code">%1$s（%2$s）</string>
+
+    <string name="exits_access_open">声称对所有人开放</string>
+    <string name="exits_access_paid">付费：点“购买”可查看其套餐及付款方式，或者由某个套餐的所有者把本机的 npub 加入其套餐</string>
+    <string name="exits_access_allow_list">允许列表：其运营者需要添加本机的 npub</string>
+    <string name="exits_announced_here">在此网络上发布了公告</string>
+    <string name="exits_says_in_country">声称位于%1$s</string>
+    <string name="exits_price_per_gb">每 GB %1$s sat</string>
+    <plurals name="exits_packages_from">
+        <item quantity="other">套餐 %1$d sat 起（%2$s，%3$d 天）</item>
+    </plurals>
+    <string name="exits_found_add">添加</string>
+    <string name="exits_found_added">已添加</string>
+    <string name="exits_add_named">添加 %1$s</string>
+    <string name="exits_found_buy">购买</string>
+    <string name="exits_buy_at">在 %1$s 购买接入</string>
+
+    <string name="exits_header_this_phone">本机</string>
+    <string name="exits_own_npub_summary">非开放的出口节点只为其运营者允许的 npub 转发流量。请把下面这个发给运营者：</string>
+    <string name="exits_copy">复制</string>
+    <string name="exits_npub_copied">已复制公钥</string>
+
+    <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->
+
+    <string name="wallet_back">返回</string>
+    <string name="wallet_title">钱包</string>
+
+    <string name="wallet_intro">本应用可以在自己的 Cashu 钱包里存放少量资金，用来支付付费出口节点：最多 %1$d sat。它通过 Lightning 从另一个钱包充值，所存的钱以代币形式转出。它的钱就是十二个助记词，需要你抄写下来：它们不是本机的 fips 身份，任何支持用助记词恢复的 Cashu 钱包都能凭它们找回这笔钱。</string>
+    <string name="wallet_make">创建钱包</string>
+    <string name="wallet_restore_from_words">用助记词恢复</string>
+    <string name="wallet_unreadable">本机上有一个钱包，但这里已无法读取它的助记词（加密它们的密钥已不存在）。只要你还有这些助记词，钱就没有丢失：输入助记词，然后在它曾使用过的铸币厂进行恢复。</string>
+    <string name="wallet_enter_words">输入它的助记词</string>
+    <string name="wallet_start_new">新建钱包</string>
+    <string name="wallet_failed">暂时无法读取钱包的助记词（%1$s）。它们并没有丢失：请重试。</string>
+    <string name="wallet_try_again">重试</string>
+    <string name="wallet_asking">正在询问钱包及其铸币厂…</string>
+    <string name="wallet_read_error">无法读取钱包：%1$s</string>
+
+    <string name="wallet_holds">余额</string>
+    <string name="wallet_total">%1$d sat，上限为 %2$d sat。</string>
+    <string name="wallet_at_mint">%1$d sat，位于 %2$s</string>
+    <string name="wallet_no_mint_yet">尚未使用过任何铸币厂：充值时会指定一个。</string>
+    <string name="wallet_minted">之前已支付的一笔充值中，有 %1$d sat 刚刚完成铸造。</string>
+    <string name="wallet_unlisted">有 %1$d sat 属于其铸币厂已不再列出的密钥集：它们在那里已无用处，因此被单独保留，不会被花费。</string>
+    <string name="wallet_unheard">暂时没有回应：%1$s。</string>
+    <string name="wallet_top_up">充值</string>
+    <string name="wallet_receive_token">接收代币</string>
+    <string name="wallet_send_token">以代币形式发送</string>
+    <string name="wallet_restore_at_mint">在铸币厂恢复</string>
+
+    <string name="wallet_top_up_under_way">充值进行中</string>
+    <string name="wallet_pay_invoice_by">请在 %2$s 之前，用 Lightning 钱包支付这张 %1$d sat 的发票。铸币厂 %3$s 会把它铸造成本钱包中的钱。正在等待付款…</string>
+    <string name="wallet_pay_invoice">请用 Lightning 钱包支付这张 %1$d sat 的发票。铸币厂 %2$s 会把它铸造成本钱包中的钱。正在等待付款…</string>
+    <string name="wallet_qr_description">发票的二维码</string>
+    <string name="wallet_open_in_wallet">在钱包中打开</string>
+    <string name="wallet_no_wallet_app">本机上没有能打开它的钱包：请改为复制</string>
+    <string name="wallet_copy">复制</string>
+    <string name="wallet_clip_invoice">发票</string>
+    <string name="wallet_copied">已复制</string>
+    <string name="wallet_forget_it">不再等待</string>
+    <string name="wallet_forget_title">不再等待这笔充值？</string>
+    <string name="wallet_forget_message">它将不再计入钱包的上限。即使之后仍被支付，钱也不会丢失：在发票到期后一天内，每次打开钱包时，钱包都会铸造已支付的金额。</string>
+    <string name="wallet_stop_waiting">停止等待</string>
+    <string name="wallet_forget_not_heard">铸币厂没有回应（%1$s）：仍在等待这笔充值。</string>
+    <string name="wallet_forget_paid_already">它已经被支付：正在铸造到本钱包中。</string>
+    <string name="wallet_mint_not_heard_retry">铸币厂没有回应（%1$s）；已再次询问。</string>
+    <string name="wallet_topped_up">已充值：%1$d sat。</string>
+    <string name="wallet_issued_before">铸币厂表示这笔已经支付，并且之前已在这里铸造：%1$d sat。如果钱包中没有显示，请在该铸币厂恢复。</string>
+    <string name="wallet_invoice_ended">按本机的时钟，这张发票已到期且未被支付。即使之后仍被支付，也会在下次打开钱包时铸造。</string>
+
+    <string name="wallet_given_out">已发出，尚不知是否已兑换</string>
+    <string name="wallet_given_out_explained">在收款方兑换之前，代币仍是钱包里的钱。如果某个代币所做的购买不确定是否已送达，可以从出口节点的界面再次发送（同一个代币就是同一笔购买），或者在无人兑换之前在这里收回。</string>
+    <string name="wallet_out_elsewhere">%1$d sat，位于 %2$s，供你在别处使用，自 %3$s 起</string>
+    <string name="wallet_out_channel">%1$d sat，位于 %2$s，用于与 %3$s 之间的通道，自 %4$s 起</string>
+    <string name="wallet_out_package">%1$d sat，位于 %2$s，用于 %4$s 上的套餐 %3$s，自 %5$s 起</string>
+    <string name="wallet_copy_it">复制</string>
+    <string name="wallet_clip_token">Cashu 代币</string>
+    <string name="wallet_redeemed_q">已兑换？</string>
+    <string name="wallet_redeemed">已被兑换：已从列表中划除。</string>
+    <string name="wallet_gone">它已没有任何部分在外（已被兑换或已收回）：已划除。</string>
+    <string name="wallet_under_way">钱包仍在处理它：请稍后再查询。</string>
+    <string name="wallet_not_redeemed">尚未被兑换。</string>
+    <string name="wallet_take_back">收回</string>
+    <string name="wallet_take_back_title">收回这个代币？</string>
+    <string name="wallet_take_back_message">收回之后，持有它的人就无法再兑换它。如果它购买了一个尚不确定是否已送达的套餐，那么该套餐届时将不再算作已支付。</string>
+    <string name="wallet_taking_back">正在收回…</string>
+    <string name="wallet_taken_back">扣除铸币厂的手续费后，%1$d sat 已回到钱包。</string>
+    <string name="wallet_cancel">取消</string>
+
+    <string name="wallet_its_words">助记词</string>
+    <string name="wallet_words_explained">十二个助记词就是这个钱包的钱：谁拥有它们，谁就拥有这笔钱。请把它们抄写下来，并与本机分开存放。</string>
+    <string name="wallet_show_words">显示助记词</string>
+    <string name="wallet_write_down_title">请抄下这些助记词</string>
+    <string name="wallet_words_title">钱包的助记词</string>
+    <string name="wallet_made_message">钱包已创建。这十二个助记词就是它的钱：有了它们，就能在另一部手机上或另一个 Cashu 钱包中恢复它。没有它们，丢了手机就是丢了钱。\n\n%1$s</string>
+    <string name="wallet_wrote_them_down">我已抄下</string>
+    <string name="wallet_words_hint">十二个助记词</string>
+    <string name="wallet_words_message">然后在钱包曾使用过的每个铸币厂进行恢复：助记词会找回它在那里的资金。</string>
+    <string name="wallet_use_them">使用</string>
+    <string name="wallet_words_kept">助记词已保存。在铸币厂恢复，即可找回它的资金。</string>
+    <string name="wallet_start_over_title">新建钱包？</string>
+    <string name="wallet_start_over_message">之后，旧钱包里的钱只能凭它的助记词取回，无论是在另一个钱包中还是在这里。没有助记词，这些钱就丢了。</string>
+    <string name="wallet_start_new_one">新建</string>
+
+    <string name="wallet_sat_hint">sat</string>
+    <string name="wallet_top_up_title">充值</string>
+    <string name="wallet_top_up_message">由铸币厂开具一张发票，用另一个 Lightning 钱包支付。请选择你所用的出口节点接受的铸币厂。</string>
+    <string name="wallet_ask_invoice">获取发票</string>
+    <string name="wallet_asking_invoice">正在向铸币厂获取发票…</string>
+    <string name="wallet_receive_title">接收代币</string>
+    <string name="wallet_receive_message">粘贴来自另一个钱包的代币。它的铸币厂将成为本钱包使用的铸币厂之一。</string>
+    <string name="wallet_receive">接收</string>
+    <string name="wallet_receiving">正在接收…</string>
+    <string name="wallet_received">已在 %2$s 收到 %1$d sat。</string>
+    <string name="wallet_send_title">以代币形式发送</string>
+    <string name="wallet_send_message">生成一个可粘贴到另一个钱包的代币：在那个钱包兑换之前，它就是钱。在此之前，可以在这里收回。</string>
+    <string name="wallet_make_it">生成</string>
+    <string name="wallet_sent_copied">已复制一个 %1$d sat 的代币：请把它粘贴到另一个钱包中。</string>
+    <string name="wallet_restore_title">在铸币厂恢复</string>
+    <string name="wallet_restore_message">根据助记词，找回本钱包在某个铸币厂的资金：用于在新手机上输入助记词之后。</string>
+    <string name="wallet_restore">恢复</string>
+    <string name="wallet_restoring">正在询问铸币厂，这可能需要一些时间…</string>
+    <string name="wallet_restored">在铸币厂找到 %1$d sat；之前已花费 %2$d，正在处理中 %3$d。</string>
+</resources>

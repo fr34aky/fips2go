@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">网状网络名称</string>
+    <string name="hosts_back">返回</string>
+    <string name="hosts_intro">给节点起个名字，你的网状网络应用就可以用 home.fips 代替它的 npub1….fips 地址。名称只保存在本设备上：它们是你的通讯录，其他节点看不到。也可以从你运行 fips-ui 的节点拉取名称（见下方）。</string>
+    <string name="hosts_name_hint">名称</string>
+    <string name="hosts_add">添加</string>
+    <string name="hosts_your_names">你的名称</string>
+    <string name="hosts_empty">还没有名称。</string>
+    <string name="hosts_synced_header">已同步的名称</string>
+
+    <string name="hosts_error_npub">不是 npub，应以 npub1… 开头</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="other">最多 %1$d 个名称</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips 现在指向 %2$s</string>
+    <string name="hosts_error_save">无法保存：%1$s</string>
+    <string name="hosts_error_replace">无法替换 %1$s</string>
+    <string name="hosts_overridden_by_sync">%1$s · 已被同步的名称覆盖</string>
+    <string name="hosts_copy_name">复制 %1$s</string>
+    <string name="hosts_remove_name">移除 %1$s</string>
+    <string name="hosts_clip_label">fips 名称</string>
+    <string name="hosts_copied">已复制 %1$s</string>
+    <string name="hosts_show_all">显示全部 %1$d 个</string>
+
+    <string name="hosts_name_error_empty">请输入名称</string>
+    <string name="hosts_name_error_too_long">最多 63 个字符</string>
+    <string name="hosts_name_error_npub">名称不能以 npub1 开头</string>
+    <string name="hosts_name_error_hyphen">不能以连字符开头或结尾</string>
+    <string name="hosts_name_error_chars">只能使用拉丁字母（a–z）、数字和连字符，不能有点或空格</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">从另一个节点同步</string>
+    <string name="sync_enabled">从 fips-ui 节点同步名称</string>
+    <string name="sync_intro">可选。需要一个你运行 fips-ui 的节点：在该节点上启用 Access → Web UI over the mesh，并把本设备的 npub 添加为查看者（viewer）。之后，在 fips2go 连接期间，会每小时（以及点按“立即同步”时）通过网状网络拉取它的名称。你自己的名称会保留；如果同步的名称与你的某个名称同名，以同步的为准。</string>
+    <string name="sync_from_hint">同步来源（npub1… 或你的某个名称）</string>
+    <string name="sync_port_hint">UI 端口</string>
+    <string name="sync_interval_hint">间隔（分钟）</string>
+    <string name="sync_now">立即同步</string>
+    <string name="sync_save">保存</string>
+
+    <string name="sync_connect_first">请先连接：名称在 fips2go 连接期间同步</string>
+    <string name="sync_from_error_missing">请输入该节点的 npub，或你列表中的某个名称</string>
+    <string name="sync_from_error_self">这就是本设备</string>
+    <string name="sync_saved_syncing">已保存，正在同步</string>
+    <string name="sync_saved_when_connected">已保存，fips2go 连接后开始同步</string>
+    <string name="sync_off_removed">同步已关闭，已移除同步的名称</string>
+    <string name="sync_off">同步已关闭</string>
+
+    <string name="sync_just_now">刚刚</string>
+    <string name="sync_status_running">正在同步…</string>
+    <string name="sync_status_last">上次同步：%1$s，获得 %2$s。</string>
+    <string name="sync_status_last_skipped">上次同步：%1$s，获得 %2$s（%3$s）。</string>
+    <plurals name="sync_status_names">
+        <item quantity="other">%1$d 个名称</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="other">略去 %1$d 个无效条目</item>
+    </plurals>
+    <string name="sync_status_never">尚未同步。</string>
+    <string name="sync_status_chain">名称来源：%1$s</string>
+    <string name="sync_status_next">下次同步：%1$s。</string>
+    <string name="sync_chain_master">%1$s（主节点）</string>
+    <string name="sync_chain_this_device">本设备</string>
+
+    <string name="sync_error_unreachable">%1$s。该节点上的 fips-ui 是否在端口 %2$s 上开启了“Web UI over the mesh”，并把本设备的 npub 添加为查看者？将每天重试一次，你也可以使用“立即同步”</string>
+    <string name="sync_error_refused">上游节点拒绝了本设备：请在该节点的 Access → Web UI over the mesh 下把 %1$s 添加为查看者，然后使用“立即同步”</string>
+    <string name="sync_error_refused_reason">上游节点拒绝了本设备（%1$s）：请在该节点的 Access → Web UI over the mesh 下把 %2$s 添加为查看者，然后使用“立即同步”</string>
+    <string name="sync_error_refused_no_npub">上游节点拒绝了本设备：请在该节点的 Access → Web UI over the mesh 下把本设备的 npub 添加为查看者，然后使用“立即同步”</string>
+    <string name="sync_error_refused_reason_no_npub">上游节点拒绝了本设备（%1$s）：请在该节点的 Access → Web UI over the mesh 下把本设备的 npub 添加为查看者，然后使用“立即同步”</string>
+    <string name="sync_error_answered">上游节点返回了 %1$s</string>
+    <string name="sync_error_answered_reason">上游节点返回了 %1$s：%2$s</string>
+    <string name="sync_error_hosts_file">上游节点无法读取它的 hosts 文件（%1$s）；保留上次同步的名称</string>
+    <string name="sync_error_loop">同步循环：上游节点从本设备同步名称；保留当前的名称</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="other">上游节点链超过了 %1$d 个节点；保留当前的名称</item>
+    </plurals>
+    <string name="sync_error_remove">无法移除同步的名称：%1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">网状网络应用</string>
+    <string name="apps_back">返回</string>
+    <string name="apps_intro">所选应用可以访问网状网络，同时保留正常的互联网访问。其他应用不受任何影响。</string>
+    <string name="apps_search_hint">搜索应用</string>
+    <string name="apps_reconnect_hint">已连接：离开此界面时你的更改才会生效。网状网络保持在线；你添加或移除的应用会重新连接。</string>
+    <string name="apps_no_match">没有与搜索匹配的应用。</string>
+    <string name="apps_none_selected">未选择</string>
+    <plurals name="apps_selected">
+        <item quantity="other">已选择 %1$d 个</item>
+    </plurals>
+</resources>
