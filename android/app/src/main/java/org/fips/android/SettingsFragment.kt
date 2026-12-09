@@ -394,8 +394,14 @@ class SettingsFragment : Fragment() {
     /** Each language by its own name, so it can be found from any other. */
     private fun showLanguage(view: View) {
         val tags = languageTags()
+        // Each name runs in the screen's direction, isolated: on its own, a
+        // name in another script aligns to its side (فارسی to the right in
+        // English) and, on a right-to-left screen, "中文 (…)" loses its ")".
+        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val mark = if (rtl) "\u200F" else "\u200E"
         val labels = tags.map {
-            if (it.isEmpty()) getString(R.string.settings_language_system) else AppLanguage.name(it)
+            if (it.isEmpty()) getString(R.string.settings_language_system)
+            else "$mark\u2068${AppLanguage.name(it)}\u2069"
         }
         drop(view, R.id.language).setSimpleItems(labels.toTypedArray())
         drop(view, R.id.language).setText(labels[tags.indexOf(AppLanguage.chosen(tags))], false)

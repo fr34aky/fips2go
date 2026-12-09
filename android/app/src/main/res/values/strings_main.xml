@@ -114,6 +114,8 @@
     </plurals>
     <!-- Button, when no app is selected yet -->
     <string name="overview_select_mesh_apps">Select mesh apps</string>
+    <!-- After the first few app icons: how many more apps are selected, e.g. "+3" -->
+    <string name="overview_mesh_apps_more">+%1$d</string>
     <!-- Button: change which apps are selected -->
     <string name="overview_change_mesh_apps">Change</string>
 

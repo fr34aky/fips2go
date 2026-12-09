@@ -794,7 +794,9 @@ object ConfigStore {
         selectedExit(context)?.let { config.put("exit_node", it.npub) }
 
         val inboundPorts = JSONArray()
-        (p.getString(INBOUND_PORTS, "") ?: "").split('\n', ',', ' ')
+        // Persian and Chinese keyboards type their own comma (، ， 、); toIntOrNull
+        // reads their digits (۸۰۸۰) as well.
+        (p.getString(INBOUND_PORTS, "") ?: "").split('\n', ',', ' ', '،', '，', '、')
             .mapNotNull { it.trim().toIntOrNull() }
             .filter { it in 1..65535 }
             .forEach { inboundPorts.put(it) }

@@ -25,12 +25,14 @@
 
         <TextView
             android:id="@+id/app_label"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         <TextView
             android:id="@+id/app_pkg"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"

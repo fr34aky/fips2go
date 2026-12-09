@@ -94,7 +94,7 @@
     <!-- Label of a text field holding one relay address per line -->
     <string name="settings_names_mesh_relays_hint">Mesh relays for public names</string>
     <!-- Explanation of the Mesh relays for public names field -->
-    <string name="settings_names_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. They reach this phone over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none.</string>
+    <string name="settings_names_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips:port. This phone reaches them over the mesh, so a domain whose claim carries a DNSSEC proof can be verified there even without internet and without having seen it before. Blank: none.</string>
     <!-- Label of a text field holding one public key per line: nodes that
          vouch for a domain -->
     <string name="settings_names_witnesses_hint">Witnesses for public names</string>

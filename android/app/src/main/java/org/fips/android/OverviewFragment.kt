@@ -502,7 +502,7 @@ class OverviewFragment : Fragment() {
         if (n > shown && shown > 0) {
             icons.addView(
                 TextView(requireContext()).apply {
-                    text = "+${n - shown}"
+                    text = getString(R.string.overview_mesh_apps_more, n - shown)
                     setTextAppearance(
                         com.google.android.material.R.style.TextAppearance_Material3_LabelLarge
                     )

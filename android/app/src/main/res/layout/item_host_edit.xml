@@ -21,6 +21,7 @@
 
         <TextView
             android:id="@+id/host_row_name"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"
@@ -30,6 +31,7 @@
 
         <TextView
             android:id="@+id/host_row_npub"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"

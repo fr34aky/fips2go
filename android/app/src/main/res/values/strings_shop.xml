@@ -63,9 +63,9 @@
     <string name="shop_phone_ipv6_only">%1$s. Carried over IPv6 only: another client has this phone\'s inner address</string>
     <!-- The exit's count of data used beside this phone's own count. %1$s: a time
          or date and time; %2$s, %3$s: amounts of data, e.g. "1.2 GB". -->
-    <string name="shop_meter">Since %1$s the exit counted %2$s used of it, this phone %3$s sent and received through it.</string>
+    <string name="shop_meter">Since %1$s, the exit counted %2$s of it used, and this phone %3$s sent and received through the exit.</string>
     <!-- As shop_meter, when other devices are in the same package. -->
-    <string name="shop_meter_shared">Since %1$s the exit counted %2$s used of it, this phone %3$s sent and received through it (the package\'s other members count too).</string>
+    <string name="shop_meter_shared">Since %1$s, the exit counted %2$s of it used, the package\'s other members included, and this phone %3$s sent and received through the exit.</string>
     <!-- Follows shop_meter. -->
     <string name="shop_meter_note">The exit\'s figure can be a few seconds behind; packets lost on the way, and what the exit refuses once the package is used up, make the two differ a little.</string>
     <string name="shop_sells_nothing_now">It sells no package just now (its mint may be away).</string>
