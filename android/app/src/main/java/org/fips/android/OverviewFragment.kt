@@ -655,7 +655,7 @@ class OverviewFragment : Fragment() {
         }
         relaysList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         relaysCount.visibility = if (running && rows.isNotEmpty()) View.VISIBLE else View.GONE
-        relaysCount.text = "$connected/${rows.size}"
+        relaysCount.text = getString(R.string.overview_relays_count, connected, rows.size)
         relaysSummary.text = getString(
             when {
                 !running -> R.string.overview_relays_not_running
@@ -673,7 +673,8 @@ class OverviewFragment : Fragment() {
         for ((host, state, up) in rows) {
             val row = layoutInflater.inflate(R.layout.item_relay, relaysList, false)
             row.findViewById<TextView>(R.id.relay_host).text = host
-            row.findViewById<TextView>(R.id.relay_state).text = state
+            row.findViewById<TextView>(R.id.relay_state).text =
+                RELAY_STATES[state]?.let { getString(it) } ?: state
             row.findViewById<View>(R.id.relay_dot).backgroundTintList = ColorStateList.valueOf(
                 requireContext().getColor(
                     when {
@@ -707,5 +708,17 @@ class OverviewFragment : Fragment() {
 
         /** nostr-sdk relay states that are on their way up, not down. */
         val RELAY_PENDING_STATES = setOf("initialized", "pending", "connecting")
+
+        /** nostr-sdk's relay states (`RelayStatus`), in the user's language; another shows as it comes. */
+        val RELAY_STATES = mapOf(
+            "initialized" to R.string.overview_relay_initialized,
+            "pending" to R.string.overview_relay_pending,
+            "connecting" to R.string.overview_relay_connecting,
+            "connected" to R.string.overview_relay_connected,
+            "disconnected" to R.string.overview_relay_disconnected,
+            "terminated" to R.string.overview_relay_terminated,
+            "banned" to R.string.overview_relay_banned,
+            "sleeping" to R.string.overview_relay_sleeping,
+        )
     }
 }

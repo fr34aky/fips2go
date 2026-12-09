@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- True in a machine translation: Settings then shows
+         settings_language_machine under the Language dropdown. -->
+    <bool name="translation_by_machine">false</bool>
+</resources>
