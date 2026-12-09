@@ -1,9 +1,9 @@
 # Privacy: why fips2go is not Tor
 
-fips2go encrypts everything it carries and always knows who it is talking
-to. It does not hide *that* you talk, or to whom, from the nodes that carry
-your traffic. It is not an anonymity network, and it does not try to be.
-If you need anonymity, use Tor.
+fips2go encrypts everything it carries over the mesh and always knows who
+it is talking to. It does not hide *that* you talk, or to whom, from the
+nodes that carry your traffic. It is not an anonymity network, and it does
+not try to be. If you need anonymity, use Tor.
 
 ## Why not
 
