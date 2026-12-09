@@ -6,6 +6,7 @@
      first. A new translation adds its line here. Indonesian is id here and
      values-in as a folder, Android's old code for it. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="de" />
     <locale android:name="en" />
     <locale android:name="ru" />
     <locale android:name="ar" />

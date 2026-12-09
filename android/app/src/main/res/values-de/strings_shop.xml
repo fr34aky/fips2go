@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_shop.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <string name="shop_back">Zurück</string>
+    <string name="shop_title">Zugang kaufen</string>
+    <string name="shop_title_buy_at">Kaufen bei %1$s</string>
+    <string name="shop_qr_description">QR-Code für die Zahlung</string>
+    <string name="shop_open_in_wallet">In einer Wallet öffnen</string>
+    <string name="shop_copy">Kopieren</string>
+    <string name="shop_packages_header">Pakete</string>
+    <string name="shop_packages_about">Was der Exit-Knoten anbietet, nach seinen eigenen Angaben, über das Mesh abgefragt. Bezahlt wird mit einem Cashu-Token einer Mint, die er akzeptiert, oder mit Lightning oder Bitcoin aus einer Wallet von dir: Diese App hält kein Geld. Das Gekaufte zu liefern, liegt in der Hand des Exit-Knotens; es gibt keine Erstattungen.</string>
+    <string name="shop_packages_about_wallet">Was der Exit-Knoten anbietet, nach seinen eigenen Angaben, über das Mesh abgefragt. Bezahlt wird mit einem Cashu-Token einer Mint, die er akzeptiert (aus der Wallet dieser App oder aus einer anderen eingefügt), oder mit Lightning oder Bitcoin aus einer Wallet von dir. Das Gekaufte zu liefern, liegt in der Hand des Exit-Knotens; es gibt keine Erstattungen.</string>
+    <string name="shop_your_package_header">Dein Paket</string>
+    <string name="shop_use_on_this_phone">Hier nutzen</string>
+    <string name="shop_take_phone_out">Smartphone austragen</string>
+    <string name="shop_show_key">Schlüssel zeigen</string>
+
+    <string name="shop_connect_first">Verbinde dich zuerst mit dem Mesh: Der Exit-Knoten wird darüber gefragt.</string>
+    <string name="shop_asking_exit">Exit-Knoten wird gefragt…</string>
+    <string name="shop_exit_not_asked">Der Exit-Knoten konnte nicht gefragt werden: %1$s</string>
+
+    <string name="shop_exit_says_country">%1$s, gibt als Standort %2$s an</string>
+    <string name="shop_country_name_code">%1$s (%2$s)</string>
+    <string name="shop_price_per_gb">%1$s sat pro GB, nach eigener Angabe.</string>
+    <string name="shop_phone_in_no_package">Dieses Smartphone ist hier in keinem Paket.</string>
+    <string name="shop_phone_in_package">Dieses Smartphone ist in Paket %1$s: %2$s, %3$s übrig</string>
+    <string name="shop_phone_in_package_until">Dieses Smartphone ist in Paket %1$s: %2$s, %3$s übrig, bis %4$s</string>
+    <string name="shop_phone_ipv6_only">%1$s. Nur über IPv6: Ein anderer Client hat die innere Adresse dieses Smartphones</string>
+    <string name="shop_meter">Seit %1$s hat der Exit-Knoten %2$s davon als verbraucht gezählt, und dieses Smartphone hat %3$s über den Exit-Knoten gesendet und empfangen.</string>
+    <string name="shop_meter_shared">Seit %1$s hat der Exit-Knoten %2$s davon als verbraucht gezählt, die anderen Mitglieder des Pakets eingeschlossen, und dieses Smartphone hat %3$s über den Exit-Knoten gesendet und empfangen.</string>
+    <string name="shop_meter_note">Die Zahl des Exit-Knotens kann ein paar Sekunden hinterherhinken; unterwegs verlorene Netzwerkpakete und das, was der Exit-Knoten nach Verbrauch des Pakets ablehnt, lassen die beiden Zahlen etwas voneinander abweichen.</string>
+    <string name="shop_sells_nothing_now">Der Exit-Knoten bietet gerade kein Paket an (seine Mint ist vielleicht nicht erreichbar).</string>
+    <string name="shop_sells_nothing">Der Exit-Knoten bietet kein Paket an.</string>
+    <plurals name="shop_package_offer">
+        <item quantity="one">%1$s – %2$s für %3$d sat, %4$d Tag</item>
+        <item quantity="other">%1$s – %2$s für %3$d sat, %4$d Tage</item>
+    </plurals>
+    <string name="shop_pay_wallet">Wallet</string>
+    <string name="shop_pay_token">Token</string>
+    <string name="shop_pay_lightning">Lightning</string>
+    <string name="shop_pay_onchain">On-Chain</string>
+
+    <!-- Paying as you go, through a payment channel. -->
+    <string name="shop_channel_asking">Zahlung nach Verbrauch: Exit-Knoten wird gefragt…</string>
+    <string name="shop_channel_error">Zahlung nach Verbrauch: %1$s</string>
+    <string name="shop_channel_none">Zahlung nach Verbrauch: Dieser Exit-Knoten akzeptiert gerade keinen Zahlungskanal.</string>
+    <string name="shop_channel_offer">Zahlung nach Verbrauch: Sperre bis zu %1$d sat aus der Wallet dieser App in einem Kanal zu diesem Exit-Knoten, für %2$d bis %3$d Stunden. Der Kanal bezahlt Bytes, während sie verbraucht werden, ein wenig im Voraus; was er nicht bezahlt hat, kommt beim Schließen in die Wallet zurück, oder alles, sobald er abläuft – was auch immer der Exit-Knoten tut.</string>
+    <string name="shop_channel_open_action">Kanal öffnen</string>
+    <string name="shop_channel_state_open">Ein Kanal bei %1$s: offen. Ablauf: %2$s.</string>
+    <string name="shop_channel_state_locked">Ein Kanal bei %1$s: bei der Mint gesperrt, vom Exit-Knoten noch nicht angenommen. Ablauf: %2$s.</string>
+    <string name="shop_channel_state_locking">Ein Kanal bei %1$s: wird bei der Mint gesperrt. Ablauf: %2$s.</string>
+    <string name="shop_channel_paid_bought">%1$d von %2$d sat bezahlt, dafür gab es %3$s.</string>
+    <string name="shop_channel_package_left">Paket %1$s: %2$s übrig (%3$s).</string>
+    <string name="shop_channel_paid">%1$d von %2$d sat bezahlt.</string>
+    <string name="shop_channel_not_heard">Der Exit-Knoten hat nicht geantwortet: %1$s</string>
+    <string name="shop_channel_keeping">Zahlt nach Verbrauch: Prüfung jede halbe Minute, solange die App läuft.</string>
+    <string name="shop_channel_pay_more">Mehr zahlen</string>
+    <string name="shop_channel_keep_stop">Auto-Zahlung stoppen</string>
+    <string name="shop_channel_keep_start">Auto-Zahlung starten</string>
+    <string name="shop_channel_go_on">Fortsetzen</string>
+    <string name="shop_close">Schließen</string>
+    <string name="shop_hint_sat">sat</string>
+    <string name="shop_channel_open_message">Wie viel der Wallet darin gesperrt werden soll, höchstens %1$d sat. Die Gebühren der Mint für das Sperren und das Beenden werden davon abgezogen.</string>
+    <string name="shop_open">Öffnen</string>
+    <string name="shop_cancel">Abbrechen</string>
+    <string name="shop_making_token">Token wird in der Wallet dieser App erstellt…</string>
+    <string name="shop_channel_locking_offering">Wird bei der Mint gesperrt und dem Exit-Knoten angeboten…</string>
+    <string name="shop_token_back">%1$s Das Token ist zurück in der Wallet.</string>
+    <string name="shop_channel_opened">Der Kanal ist offen: Er kann jetzt Bytes bezahlen.</string>
+    <string name="shop_channel_pay_title">Mehr über den Kanal zahlen</string>
+    <string name="shop_channel_pay_message">Im Kanal sind noch %1$d sat zum Zahlen übrig. Das Bezahlte kauft Bytes zum Preis des Exit-Knotens.</string>
+    <string name="shop_pay">Zahlen</string>
+    <string name="shop_channel_paid_more">%1$d sat mehr bezahlt.</string>
+    <string name="shop_channel_close_title">Kanal schließen?</string>
+    <string name="shop_channel_close_message">Der Exit-Knoten holt sich bei der Mint, was bezahlt wurde, und der Rest kommt in die Wallet zurück. Danach kann ein neuer geöffnet werden.</string>
+    <string name="shop_channel_closing">Exit-Knoten wird gebeten, ihn zu schließen…</string>
+    <string name="shop_channel_over">Der Kanal ist beendet: %1$d sat sind zurückgekommen.</string>
+    <string name="shop_channel_over_bringing">Der Kanal ist beendet: %1$d sat sind zurückgekommen. Sie werden in die Wallet übernommen…</string>
+    <string name="shop_channel_aside_title">Kanal beiseitelegen?</string>
+    <string name="shop_channel_aside_message">Er konnte nicht beendet werden: %1$s\n\nIst er beiseitegelegt, fragt nichts mehr nach ihm, und ein neuer kann geöffnet werden. Sein Schlüssel und was er gesperrt hat, bleiben auf diesem Smartphone gespeichert, mit allem, was davon nicht ausgegeben ist; es wird nicht von selbst zurückgeholt.</string>
+    <string name="shop_channel_aside_confirm">Beiseitelegen</string>
+    <string name="shop_channel_aside_done">Der Kanal ist beiseitegelegt.</string>
+    <string name="shop_leave_it">So lassen</string>
+    <string name="shop_channel_home">%1$d sat aus einem Kanal sind zurück in der Wallet.</string>
+    <string name="shop_channel_home_failed">Was aus einem Kanal zurückkam, ging nicht in die Wallet: %1$s</string>
+
+    <!-- Buying a package. -->
+    <string name="shop_add_title">Zu deinem Paket hinzufügen?</string>
+    <string name="shop_add_message">Seine Bytes können in das Paket gehen, dessen Schlüssel dieses Smartphone hat, oder ein eigenes Paket bilden.</string>
+    <string name="shop_add_to_it">Hinzufügen</string>
+    <string name="shop_add_new">Ein neues</string>
+    <string name="shop_token_title">Mit einem Cashu-Token bezahlen</string>
+    <string name="shop_token_message">Füge ein Token aus deiner Wallet ein, von einer Mint, die der Exit-Knoten akzeptiert, im Wert des Paketpreises. Dasselbe Token noch einmal ist derselbe Kauf.</string>
+    <string name="shop_paying_token">Zahlung mit dem Token…</string>
+    <string name="shop_paid">Bezahlt: %1$d sat sind angekommen.</string>
+    <string name="shop_paid_fee">Bezahlt: %1$d sat sind nach der Gebühr der Mint von %2$d sat angekommen.</string>
+    <string name="shop_paid_again">Bezahlt: %1$d sat sind angekommen (dieses Token hat es schon früher gekauft).</string>
+    <string name="shop_paid_fee_again">Bezahlt: %1$d sat sind nach der Gebühr der Mint von %2$d sat angekommen (dieses Token hat es schon früher gekauft).</string>
+    <string name="shop_wallet_paid">Aus der Wallet dieser App bezahlt: %1$d sat sind angekommen.</string>
+    <string name="shop_wallet_paid_fee">Aus der Wallet dieser App bezahlt: %1$d sat sind nach der Gebühr der Mint von %2$d sat angekommen.</string>
+    <string name="shop_wallet_paid_again">Aus der Wallet dieser App bezahlt: %1$d sat sind angekommen (dieses Token hat es schon früher gekauft).</string>
+    <string name="shop_wallet_paid_fee_again">Aus der Wallet dieser App bezahlt: %1$d sat sind nach der Gebühr der Mint von %2$d sat angekommen (dieses Token hat es schon früher gekauft).</string>
+    <string name="shop_added_to_package">Zu Paket %1$s hinzugefügt.</string>
+    <string name="shop_new_package">Paket %1$s.</string>
+    <string name="shop_key_not_kept">SEIN SCHLÜSSEL IST NICHT GESPEICHERT (%1$s): %2$s – schreib ihn auf.</string>
+    <string name="shop_key_kept">Sein Schlüssel ist auf diesem Smartphone gespeichert.</string>
+    <string name="shop_key_not_had">Sein Schlüssel konnte nicht abgerufen werden (%1$s).</string>
+    <string name="shop_key_none_kept">Auf diesem Smartphone ist kein Schlüssel dafür gespeichert.</string>
+
+    <!-- This app's own wallet. -->
+    <string name="shop_wallet_loading">Wallet dieser App…</string>
+    <string name="shop_wallet_open">Wallet öffnen</string>
+    <string name="shop_wallet_none">Wallet dieser App: noch keine. Im Wallet-Bildschirm erstellt, zahlt sie hier mit einem Token einer Mint, die dieser Exit-Knoten akzeptiert.</string>
+    <string name="shop_wallet_unreadable">Die Wallet dieser App konnte nicht gelesen werden: %1$s</string>
+    <string name="shop_wallet_holds">Die Wallet dieser App hält %1$d sat, davon %2$d bei Mints, die dieser Exit-Knoten akzeptiert.</string>
+    <string name="shop_wallet_token_unknown">Bei einem Token über %1$d sat für Paket %2$s ist nicht bekannt, ob es angekommen ist. Dasselbe Token noch einmal ist derselbe Kauf; oder hole es im Wallet-Bildschirm zurück.</string>
+    <string name="shop_wallet_send_again">Erneut senden</string>
+    <string name="shop_wallet_pay_title">Aus der Wallet dieser App bezahlen?</string>
+    <string name="shop_wallet_pay_message">%1$d sat für %2$s, als Token einer Mint, die dieser Exit-Knoten akzeptiert, zuzüglich der Gebühr der Mint fürs Einlösen. Es gibt keine Erstattungen.</string>
+    <string name="shop_sending_again">Token wird erneut gesendet…</string>
+    <string name="shop_resend_add_message">Ist das Token beim ersten Mal nicht angekommen, können seine Bytes in das Paket gehen, dessen Schlüssel dieses Smartphone hat, oder ein eigenes Paket bilden. Ist es angekommen, hat es damals gekauft, was es gekauft hat.</string>
+    <string name="shop_paying_wallet_token">Zahlung mit dem Token der Wallet…</string>
+    <string name="shop_token_kept">%1$s Es bleibt in der Wallet: Sende es von hier aus erneut.</string>
+    <string name="shop_refused_not_taken_back">Abgelehnt: %1$s. Das Token wurde nicht zurückgeholt (%2$s): Sieh im Wallet-Bildschirm nach.</string>
+    <string name="shop_refused_taken_back">Abgelehnt: %1$s. Das Token wurde in die Wallet zurückgeholt: %2$d sat.</string>
+
+    <!-- Paying an order: a Lightning invoice or a bitcoin address. -->
+    <string name="shop_asking_invoice">Rechnung wird angefordert…</string>
+    <string name="shop_asking_address">Adresse wird angefordert…</string>
+    <plurals name="shop_order_title">
+        <item quantity="one">%1$s: %2$s, %3$d Tag, für %4$d sat</item>
+        <item quantity="other">%1$s: %2$s, %3$d Tage, für %4$d sat</item>
+    </plurals>
+    <string name="shop_order_onchain">Sende %1$d sat an diese Adresse. Was bestätigt wird, kauft zu diesem Satz, auch wenn nur ein Teil davon ankommt.</string>
+    <string name="shop_order_onchain_by">Sende %1$d sat an diese Adresse. Was bestätigt wird, kauft zu diesem Satz, auch wenn bis %2$s nur ein Teil davon ankommt.</string>
+    <string name="shop_order_invoice">Bezahle diese Rechnung über %1$d sat aus einer Lightning-Wallet.</string>
+    <string name="shop_order_invoice_by">Bezahle diese Rechnung über %1$d sat bis %2$s aus einer Lightning-Wallet.</string>
+    <string name="shop_order_late">Laut der Uhr dieses Smartphones ist sie schon abgelaufen: Eine der beiden Uhren geht falsch.</string>
+    <string name="shop_order_waiting">Warten auf die Zahlung…</string>
+    <string name="shop_order_checking">Sie kann nicht mehr bezahlt werden. Was rechtzeitig bezahlt wurde, wird noch gesucht…</string>
+    <string name="shop_order_expired">Die Bestellung ist abgelaufen, und es wurde nichts dafür bezahlt.</string>
+    <string name="shop_no_wallet_app">Keine Wallet auf diesem Smartphone öffnet das: Kopiere es stattdessen</string>
+    <string name="shop_clip_address">Adresse</string>
+    <string name="shop_clip_invoice">Rechnung</string>
+    <string name="shop_copied">Kopiert</string>
+
+    <!-- The package whose key this phone keeps. -->
+    <string name="shop_package_status">Paket %1$s: %2$s, %3$s übrig. Wer seinen Schlüssel hat, sieht, wer darin ist, nimmt Mitglieder heraus und stockt es auf.</string>
+    <string name="shop_package_status_until">Paket %1$s: %2$s, %3$s übrig, bis %4$s. Wer seinen Schlüssel hat, sieht, wer darin ist, nimmt Mitglieder heraus und stockt es auf.</string>
+    <string name="shop_package_empty">Niemand ist darin.</string>
+    <string name="shop_remove">Entfernen</string>
+    <string name="shop_key_title">Paket %1$s</string>
+    <string name="shop_key_message">Sein Schlüssel:\n\n%1$s\n\nWer ihn hat, sieht, wer im Paket ist, nimmt Mitglieder heraus und stockt es auf. Gib ihn einem anderen deiner Geräte, um auch dieses ins Paket aufzunehmen.</string>
+    <string name="shop_clip_package_key">Paketschlüssel</string>
+    <string name="shop_key_copied">Schlüssel kopiert</string>
+</resources>

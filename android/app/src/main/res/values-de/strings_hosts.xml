@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_hosts.xml, made by machine.
+     Corrections are welcome: https://github.com/fr34aky/fips2go -->
+<resources>
+
+    <!-- ===== Mesh names screen ===== -->
+
+    <string name="hosts_title">Mesh-Namen</string>
+    <string name="hosts_back">Zurück</string>
+    <string name="hosts_intro">Gib einem Knoten einen Namen, dann können deine Mesh-Apps home.fips statt seiner Adresse npub1….fips nutzen. Namen gibt es nur auf diesem Gerät – sie sind dein Adressbuch, nichts, was andere Knoten sehen. Sie lassen sich auch von einem Knoten abrufen, den du mit fips-ui betreibst (unten).</string>
+    <string name="hosts_name_hint">Name</string>
+    <string name="hosts_add">Hinzufügen</string>
+    <string name="hosts_your_names">Deine Namen</string>
+    <string name="hosts_empty">Noch keine Namen.</string>
+    <string name="hosts_synced_header">Synchronisierte Namen</string>
+
+    <string name="hosts_error_npub">Keine npub – erwartet wird npub1…</string>
+    <plurals name="hosts_error_too_many">
+        <item quantity="one">Höchstens %1$d Name</item>
+        <item quantity="other">Höchstens %1$d Namen</item>
+    </plurals>
+    <string name="hosts_repointed">%1$s.fips zeigt jetzt auf %2$s</string>
+    <string name="hosts_error_save">Speichern fehlgeschlagen: %1$s</string>
+    <string name="hosts_error_replace">%1$s konnte nicht ersetzt werden</string>
+    <string name="hosts_overridden_by_sync">%1$s · durch Synchronisierung ersetzt</string>
+    <string name="hosts_copy_name">%1$s kopieren</string>
+    <string name="hosts_remove_name">%1$s entfernen</string>
+    <string name="hosts_clip_label">fips-Name</string>
+    <string name="hosts_copied">%1$s kopiert</string>
+    <string name="hosts_show_all">Alle %1$d anzeigen</string>
+
+    <string name="hosts_name_error_empty">Gib einen Namen ein</string>
+    <string name="hosts_name_error_too_long">Höchstens 63 Zeichen</string>
+    <string name="hosts_name_error_npub">Ein Name darf nicht mit npub1 beginnen</string>
+    <string name="hosts_name_error_hyphen">Darf nicht mit einem Bindestrich beginnen oder enden</string>
+    <string name="hosts_name_error_chars">Nur lateinische Buchstaben (a–z), Ziffern und Bindestriche – keine Punkte oder Leerzeichen</string>
+
+    <!-- ===== Sync from another node (on the Mesh names screen) ===== -->
+
+    <string name="sync_header">Von einem anderen Knoten synchronisieren</string>
+    <string name="sync_enabled">Namen von einem fips-ui-Knoten synchronisieren</string>
+    <string name="sync_intro">Optional. Braucht einen Knoten, den du mit fips-ui betreibst: Schalte dort Access → Web UI over the mesh ein und füge die npub dieses Geräts als Viewer hinzu. Seine Namen werden dann stündlich (und bei „Jetzt synchronisieren“) über das Mesh abgerufen, solange fips2go verbunden ist. Deine eigenen Namen bleiben; ein synchronisierter Name hat Vorrang vor einem deiner Namen, der gleich lautet.</string>
+    <string name="sync_from_hint">Quelle (npub1… oder einer deiner Namen)</string>
+    <string name="sync_port_hint">UI-Port</string>
+    <string name="sync_interval_hint">Alle (Minuten)</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="sync_save">Speichern</string>
+
+    <string name="sync_connect_first">Zuerst verbinden – Namen werden synchronisiert, solange fips2go verbunden ist</string>
+    <string name="sync_from_error_missing">Gib die npub des Knotens ein oder einen Namen aus deiner Liste</string>
+    <string name="sync_from_error_self">Das ist dieses Gerät</string>
+    <string name="sync_saved_syncing">Gespeichert – wird synchronisiert</string>
+    <string name="sync_saved_when_connected">Gespeichert – wird synchronisiert, sobald fips2go verbunden ist</string>
+    <string name="sync_off_removed">Synchronisierung aus – synchronisierte Namen entfernt</string>
+    <string name="sync_off">Synchronisierung aus</string>
+
+    <!-- Sync status, under the sync settings. Each of the following is one line of it. -->
+    <string name="sync_just_now">gerade eben</string>
+    <string name="sync_in_a_moment">in Kürze</string>
+    <string name="sync_status_running">Wird synchronisiert…</string>
+    <string name="sync_status_last">Zuletzt synchronisiert %1$s: %2$s.</string>
+    <string name="sync_status_last_skipped">Zuletzt synchronisiert %1$s: %2$s (%3$s).</string>
+    <plurals name="sync_status_names">
+        <item quantity="one">%1$d Name</item>
+        <item quantity="other">%1$d Namen</item>
+    </plurals>
+    <plurals name="sync_status_skipped">
+        <item quantity="one">%1$d ungültiger Eintrag ausgelassen</item>
+        <item quantity="other">%1$d ungültige Einträge ausgelassen</item>
+    </plurals>
+    <string name="sync_status_never">Noch nicht synchronisiert.</string>
+    <string name="sync_status_chain">Namen kommen von: %1$s</string>
+    <string name="sync_status_next">Nächste Synchronisierung %1$s.</string>
+    <string name="sync_chain_master">%1$s (Hauptknoten)</string>
+    <string name="sync_chain_this_device">dieses Gerät</string>
+
+    <!-- Sync errors, shown in the sync status (and kept until the next sync). -->
+    <string name="sync_error_unreachable">%1$s. Ist auf diesem Knoten in fips-ui „Web UI over the mesh“ auf Port %2$s eingeschaltet, mit der npub dieses Geräts als Viewer? Neuer Versuch einmal am Tag, oder nutze „Jetzt synchronisieren“</string>
+    <string name="sync_error_refused">Der Quellknoten hat dieses Gerät abgewiesen: Füge dort %1$s als Viewer unter Access → Web UI over the mesh hinzu und nutze dann „Jetzt synchronisieren“</string>
+    <string name="sync_error_refused_reason">Der Quellknoten hat dieses Gerät abgewiesen (%1$s): Füge dort %2$s als Viewer unter Access → Web UI over the mesh hinzu und nutze dann „Jetzt synchronisieren“</string>
+    <string name="sync_error_refused_no_npub">Der Quellknoten hat dieses Gerät abgewiesen: Füge dort die npub dieses Geräts als Viewer unter Access → Web UI over the mesh hinzu und nutze dann „Jetzt synchronisieren“</string>
+    <string name="sync_error_refused_reason_no_npub">Der Quellknoten hat dieses Gerät abgewiesen (%1$s): Füge dort die npub dieses Geräts als Viewer unter Access → Web UI over the mesh hinzu und nutze dann „Jetzt synchronisieren“</string>
+    <string name="sync_error_answered">Der Quellknoten antwortete mit %1$s</string>
+    <string name="sync_error_answered_reason">Der Quellknoten antwortete mit %1$s: %2$s</string>
+    <string name="sync_error_hosts_file">Der Quellknoten kann seine hosts-Datei nicht lesen (%1$s); die zuletzt synchronisierten Namen bleiben</string>
+    <string name="sync_error_loop">Synchronisierungsschleife: Der Quellknoten synchronisiert seine Namen von diesem Gerät; die aktuellen Namen bleiben</string>
+    <plurals name="sync_error_chain_too_long">
+        <item quantity="one">Die Kette der Quellknoten ist länger als %1$d Knoten; die aktuellen Namen bleiben</item>
+        <item quantity="other">Die Kette der Quellknoten ist länger als %1$d Knoten; die aktuellen Namen bleiben</item>
+    </plurals>
+    <string name="sync_error_remove">Die synchronisierten Namen konnten nicht entfernt werden: %1$s</string>
+
+    <!-- ===== Mesh apps screen (which apps go through the mesh) ===== -->
+
+    <string name="apps_title">Mesh-Apps</string>
+    <string name="apps_back">Zurück</string>
+    <string name="apps_intro">Ausgewählte Apps erreichen das Mesh und behalten ihr normales Internet. Alle anderen Apps bleiben unberührt.</string>
+    <string name="apps_search_hint">Apps suchen</string>
+    <string name="apps_reconnect_hint">Verbunden – deine Änderungen gelten, wenn du diesen Bildschirm verlässt. Das Mesh bleibt bestehen; Apps, die du hinzugefügt oder entfernt hast, verbinden sich neu.</string>
+    <string name="apps_no_match">Keine App passt zu dieser Suche.</string>
+    <string name="apps_none_selected">Keine ausgewählt</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+</resources>
