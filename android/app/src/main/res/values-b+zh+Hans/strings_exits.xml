@@ -76,6 +76,9 @@
     <string name="exits_access_open">声称对所有人开放</string>
     <string name="exits_access_paid">付费：点“购买”可查看其套餐及付款方式，或者由某个套餐的所有者把本机的 npub 加入其套餐</string>
     <string name="exits_access_allow_list">允许列表：其运营者需要添加本机的 npub</string>
+    <string name="exits_run_by_named">运营者：%1$s（%2$s），确认有效至 %3$s</string>
+    <string name="exits_run_by">运营者：%1$s，确认有效至 %2$s</string>
+    <string name="exits_operator_not_confirmed">运营者未经确认</string>
     <string name="exits_announced_here">在此网络上发布了公告</string>
     <string name="exits_says_in_country">声称位于%1$s</string>
     <string name="exits_price_per_gb">每 GB %1$s sat</string>

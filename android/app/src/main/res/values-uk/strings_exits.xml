@@ -109,6 +109,9 @@
     <string name="exits_access_open">Заявляє, що відкритий для всіх</string>
     <string name="exits_access_paid">Платний: «Купити» показує його пакети й способи оплати; або власник пакета може додати npub цього телефона до свого пакета</string>
     <string name="exits_access_allow_list">Список дозволених: його оператор має додати npub цього телефона</string>
+    <string name="exits_run_by_named">Оператор: %1$s (%2$s), підтверджено до %3$s</string>
+    <string name="exits_run_by">Оператор: %1$s, підтверджено до %2$s</string>
+    <string name="exits_operator_not_confirmed">Оператора не підтверджено</string>
     <string name="exits_announced_here">Оголошено в цій мережі</string>
     <string name="exits_says_in_country">Заявлена країна: %1$s</string>
     <string name="exits_price_per_gb">%1$s sat за ГБ</string>

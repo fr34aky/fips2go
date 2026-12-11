@@ -87,6 +87,9 @@
     <string name="exits_access_open">می‌گوید برای همه باز است</string>
     <string name="exits_access_paid">پولی: «خرید» بسته‌های آن و روش پرداخت برای یکی از آن‌ها را نشان می‌دهد، یا صاحب یک بسته می‌تواند npub این گوشی را به بسته خود اضافه کند</string>
     <string name="exits_access_allow_list">فهرست مجاز: گرداننده آن باید npub این گوشی را اضافه کند</string>
+    <string name="exits_run_by_named">گرداننده: %1$s (%2$s)، تأییدشده تا %3$s</string>
+    <string name="exits_run_by">گرداننده: %1$s، تأییدشده تا %2$s</string>
+    <string name="exits_operator_not_confirmed">گرداننده تأیید نشده است</string>
     <string name="exits_announced_here">اعلام‌شده در این شبکه</string>
     <string name="exits_says_in_country">می‌گوید در %1$s است</string>
     <string name="exits_price_per_gb">‏%1$s sat برای هر گیگابایت</string>

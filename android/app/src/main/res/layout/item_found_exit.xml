@@ -34,6 +34,18 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorPrimary" />
 
+        <!-- Who runs it, where its operator signed that they do (the shim
+             checked the signature); or that the operator it names is not
+             confirmed. Tapping it copies a confirmed operator's npub. -->
+        <TextView
+            android:id="@+id/found_operator"
+            android:textAlignment="viewStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone" />
+
         <!-- Where it says it is, and for a paid exit what it says it costs:
              the operator's word, which the exit is asked again before
              anything is paid. -->
