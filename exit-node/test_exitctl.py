@@ -121,7 +121,8 @@ class Firewall(unittest.TestCase):
     def test_private_and_local_destinations_are_blocked(self):
         rs = self.ruleset(extra=["203.0.113.7/32", "198.51.100.9"])
         for cidr in ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8",
-                     "100.64.0.0/10", "169.254.0.0/16", "203.0.113.7/32", "198.51.100.9/32"]:
+                     "100.64.0.0/10", "169.254.0.0/16", "168.63.129.16/32", "203.0.113.7/32",
+                     "198.51.100.9/32"]:
             self.assertIn(cidr, rs)
 
     def test_nat_only_for_clients(self):
