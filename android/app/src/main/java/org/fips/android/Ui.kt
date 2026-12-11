@@ -13,13 +13,15 @@ object Ui {
     /**
      * Snackbar anchored above the bottom navigation. A plain Snackbar attaches
      * to the CoordinatorLayout's bottom edge, which is where the navigation
-     * bar sits — it covered the tabs for as long as it was showing.
+     * bar sits — it covered the tabs for as long as it was showing. A
+     * Snackbar cuts its text at two [lines] unless told otherwise.
      */
-    fun snack(anchor: View, message: String, long: Boolean = false) {
+    fun snack(anchor: View, message: String, long: Boolean = false, lines: Int = 2) {
         val bar = Snackbar.make(
             anchor, message, if (long) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
         )
         anchor.rootView.findViewById<View>(R.id.bottom_nav)?.let { bar.anchorView = it }
+        bar.setTextMaxLines(lines)
         bar.show()
     }
 

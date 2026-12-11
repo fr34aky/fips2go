@@ -80,8 +80,6 @@ class OverviewFragment : Fragment() {
         link = null
         lastRelaysKey = ""
 
-        showIdentity()
-
         toggle.setOnClickListener {
             val main = activity as? MainActivity ?: return@setOnClickListener
             // While starting, the tap means "cancel": only OFF may connect,
@@ -184,18 +182,56 @@ class OverviewFragment : Fragment() {
         card.visibility = if (show) View.VISIBLE else View.GONE
     }
 
+    /**
+     * At every resume, not once per view: the service or the Internet route
+     * screen may have replaced an identity they could not read, and a
+     * Keystore that failed is tried again.
+     */
     private fun showIdentity() {
-        val nsec = IdentityStore.getOrCreate(requireContext())
+        val nsec = try {
+            IdentityStore.getOrCreate(requireContext())
+        } catch (e: IdentityStore.Unavailable) {
+            view?.findViewById<TextView>(R.id.identity_npub)?.text = ""
+            view?.findViewById<TextView>(R.id.identity_address)?.text = ""
+            unavailable(e)
+            return
+        }
         val info = JSONObject(FipsNative.deriveIdentity(nsec))
-        view?.findViewById<TextView>(R.id.identity_npub)?.text = info.optString("npub")
+        val npub = info.optString("npub")
+        view?.findViewById<TextView>(R.id.identity_npub)?.text = npub
         view?.findViewById<TextView>(R.id.identity_address)?.text = info.optString("address")
+        tellReplaced(npub)
+    }
+
+    private var replacedDialog: AlertDialog? = null
+
+    /**
+     * Once, after IdentityStore replaced an identity it could not read any
+     * more: what this phone is known by on the mesh has changed, and only a
+     * backup of the old key brings it back.
+     */
+    private fun tellReplaced(npub: String) {
+        val app = requireContext().applicationContext
+        if (IdentityStore.replacedAt(app) == 0L) return
+        if (replacedDialog?.isShowing == true) return
+        replacedDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.identity_replaced_title)
+            .setMessage(getString(R.string.identity_replaced_text, npub))
+            .setPositiveButton(R.string.ui_ok) { _, _ -> IdentityStore.told(app) }
+            .setCancelable(false)
+            .show()
     }
 
     // ---- Identity backup / restore ----------------------------------------
 
     /** Reveal the nsec so it can be copied somewhere safe. */
     private fun showBackup() {
-        val nsec = IdentityStore.getOrCreate(requireContext())
+        val nsec = try {
+            IdentityStore.getOrCreate(requireContext())
+        } catch (e: IdentityStore.Unavailable) {
+            unavailable(e)
+            return
+        }
         val info = JSONObject(FipsNative.deriveIdentity(nsec))
         val npub = info.optString("npub")
         val body = layoutInflater.inflate(R.layout.dialog_identity_backup, null)
@@ -253,9 +289,8 @@ class OverviewFragment : Fragment() {
      * can tell they are restoring the backup they meant.
      */
     private fun confirmRestore(key: String) {
-        // Never hand deriveIdentity an empty string: it treats that as "make me
-        // a new identity" and would return a freshly generated one, which we
-        // would then present as the restored key.
+        // deriveIdentity refuses an empty key too (it never makes one; only
+        // generateIdentity does), but this says so in the user's words.
         if (key.isBlank()) {
             toast(getString(R.string.identity_no_key))
             return
@@ -284,7 +319,12 @@ class OverviewFragment : Fragment() {
                 // Persist the normalized nsec deriveIdentity echoed back, not
                 // the raw input — the shim also accepts a hex secret, and this
                 // keeps what is stored identical in form to a generated one.
-                IdentityStore.store(requireContext(), info.optString("nsec").ifEmpty { key })
+                try {
+                    IdentityStore.store(requireContext(), info.optString("nsec").ifEmpty { key })
+                } catch (e: IdentityStore.Unavailable) {
+                    unavailable(e)
+                    return@setPositiveButton
+                }
                 showIdentity()
                 toast(getString(R.string.identity_restored))
             }
@@ -315,12 +355,23 @@ class OverviewFragment : Fragment() {
         view?.let { Ui.snack(it, message, long = true) }
     }
 
+    /** The identity could not be read just now; says that it is not lost. */
+    private fun unavailable(e: IdentityStore.Unavailable) {
+        val message = getString(R.string.identity_unavailable, e.message)
+        view?.let { Ui.snack(it, message, long = true, lines = 6) } // the cause is long
+    }
+
     private fun confirmRegenerate() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.identity_regenerate_title)
             .setMessage(R.string.identity_regenerate_text)
             .setPositiveButton(R.string.identity_regenerate) { _, _ ->
-                IdentityStore.regenerate(requireContext())
+                try {
+                    IdentityStore.regenerate(requireContext())
+                } catch (e: IdentityStore.Unavailable) {
+                    unavailable(e)
+                    return@setPositiveButton
+                }
                 showIdentity()
             }
             .setNegativeButton(R.string.ui_cancel, null)
@@ -329,6 +380,7 @@ class OverviewFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        showIdentity()
         updateBatteryCard()
         updateMeshApps()
         updateMeshNames()
@@ -576,7 +628,12 @@ class OverviewFragment : Fragment() {
                 Link.UP -> R.string.overview_status_connected
             }
         )
-        detail.text = getString(
+        // The last connect could not read the identity: say why, not only
+        // "tap to connect".
+        val identityError = FipsVpnService.identityError.takeIf { state == Link.OFF }
+        detail.text = if (identityError != null) {
+            getString(R.string.identity_unavailable, identityError)
+        } else getString(
             when (state) {
                 Link.OFF -> R.string.overview_tap_to_connect
                 Link.STARTING ->

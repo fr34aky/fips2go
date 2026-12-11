@@ -55,6 +55,18 @@ object SecureStore {
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
+    /**
+     * Is [e], thrown by [decrypt], a blob that cannot be opened here any
+     * more: the key that sealed it is gone or does not open it. [decrypt]
+     * makes a new key where there is none (the blob was copied from another
+     * phone), and that one fails the tag check. Anything else (the Keystore
+     * busy or failing for a moment) is worth trying again.
+     */
+    fun lost(e: Exception): Boolean =
+        e is javax.crypto.AEADBadTagException ||
+            e is android.security.keystore.KeyPermanentlyInvalidatedException ||
+            e is java.security.UnrecoverableKeyException
+
     /** Inverse of [encrypt]. Throws if the blob is malformed or the key is gone. */
     fun decrypt(blob: String): String {
         val data = Base64.decode(blob, Base64.NO_WRAP)

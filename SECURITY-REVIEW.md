@@ -182,9 +182,14 @@ Everything crosses JNI as JSON strings.
   that writes it in plaintext, logs it, puts it in an Intent, or widens where
   it can be read. The backup/restore feature in `OverviewFragment.kt`
   deliberately reveals it on screen and to the clipboard — that is intended,
-  but check the clipboard is flagged sensitive and that `deriveIdentity` is
-  never handed an empty string (which means "generate", and would silently mint
-  a new identity while claiming to restore one).
+  but check the clipboard is flagged sensitive. Only `generateIdentity`
+  makes a key: `deriveIdentity` refuses an empty one (it once made one then,
+  minting a new identity while claiming to restore one). The identity is
+  what exits, allow-lists and other people's names know the phone by, so
+  `IdentityStore` replaces it by itself only where its sealed copy cannot be
+  opened any more (`SecureStore.lost`), keeps the old copy aside and has
+  Overview say so; a Keystore error that may pass changes nothing, and a
+  running node's identity is never changed under it.
 - **Tunnel leaks.** The node's underlay must never route into its own
   tunnel. What guarantees that is that the app's own UID is never captured
   with a default route: outside the tunnel when mesh apps are selected,

@@ -9,12 +9,26 @@ import org.json.JSONObject
  * Keystore). Shared by the UI and the VPN service so the nsec is decrypted
  * only in-process, on demand — never written in plaintext and never passed
  * through an Intent.
+ *
+ * The identity is what exits, fips-ui allow-lists and other people's mesh
+ * names know this phone by, so it is replaced by itself only where its
+ * sealed copy cannot be opened here any more ([SecureStore.lost]: the
+ * Keystore key is gone, as after the app's data was moved to another
+ * phone). The old sealed copy is then kept aside, not overwritten, and
+ * Overview tells the user ([replacedAt]). A Keystore that fails for a moment
+ * is [Unavailable]: nothing changes, and the caller tries again later. This
+ * follows [WalletStore], except that a wallet is never made anew by itself.
  */
 object IdentityStore {
     private const val PREFS = "fips"
     private const val KEY_NSEC_ENC = "nsec_enc"
     private const val KEY_NSEC_LEGACY = "nsec" // pre-Keystore plaintext
+    /** When an unreadable identity was replaced, in Unix seconds, until Overview has said so. */
+    private const val KEY_REPLACED_AT = "nsec_replaced_at"
     private const val TAG = "IdentityStore"
+
+    /** The Keystore failed just now. The identity is not lost: try again. */
+    class Unavailable(cause: Exception) : Exception(cause.toString(), cause)
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -22,9 +36,11 @@ object IdentityStore {
     /**
      * The stored nsec (decrypted), creating and persisting a fresh identity if
      * none exists. Migrates a legacy plaintext nsec into the Keystore, and
-     * regenerates if the ciphertext can't be decrypted (e.g. the Keystore key
-     * was invalidated).
+     * replaces an identity whose sealed copy cannot be opened here any more
+     * (see the class). Throws [Unavailable] where the Keystore fails, having
+     * changed nothing.
      */
+    @Synchronized
     fun getOrCreate(context: Context): String {
         val prefs = prefs(context)
 
@@ -34,31 +50,76 @@ object IdentityStore {
             return legacy
         }
 
-        prefs.getString(KEY_NSEC_ENC, null)?.let { enc ->
-            return try {
-                SecureStore.decrypt(enc)
-            } catch (e: Exception) {
-                Log.w(TAG, "nsec decrypt failed; regenerating identity", e)
-                regenerate(context)
+        val enc = prefs.getString(KEY_NSEC_ENC, null) ?: return regenerate(context)
+        try {
+            return SecureStore.decrypt(enc)
+        } catch (e: Exception) {
+            if (!SecureStore.lost(e)) {
+                Log.w(TAG, "nsec decrypt failed; keeping the identity, try again", e)
+                throw Unavailable(e)
             }
+            Log.w(TAG, "nsec cannot be decrypted here any more; replacing the identity", e)
         }
-
-        return regenerate(context)
+        val nsec = generate()
+        val now = System.currentTimeMillis() / 1000
+        // commit, not apply: the old copy must be aside before anything
+        // reads the new one.
+        prefs.edit()
+            .putString("${KEY_NSEC_ENC}_aside_$now", enc)
+            .putString(KEY_NSEC_ENC, seal(nsec))
+            .putLong(KEY_REPLACED_AT, now)
+            .commit()
+        return nsec
     }
 
-    /** Encrypt and persist `nsec`, dropping any legacy plaintext copy. */
+    /**
+     * The stored nsec, or null where there is none or it cannot be read
+     * just now. Never makes or replaces one: for a node already running on
+     * it, which must not see its identity change underneath.
+     */
+    fun current(context: Context): String? {
+        val enc = prefs(context).getString(KEY_NSEC_ENC, null) ?: return null
+        return try {
+            SecureStore.decrypt(enc)
+        } catch (e: Exception) {
+            Log.w(TAG, "nsec decrypt failed", e)
+            null
+        }
+    }
+
+    /**
+     * Encrypt and persist `nsec`, dropping any legacy plaintext copy. Throws
+     * [Unavailable] where the Keystore fails, having stored nothing.
+     */
     fun store(context: Context, nsec: String) {
         prefs(context).edit()
-            .putString(KEY_NSEC_ENC, SecureStore.encrypt(nsec))
+            .putString(KEY_NSEC_ENC, seal(nsec))
             .remove(KEY_NSEC_LEGACY)
             .apply()
     }
 
     /** Generate a brand-new identity, persist it, and return the new nsec. */
     fun regenerate(context: Context): String {
-        val info = JSONObject(FipsNative.deriveIdentity(""))
-        val nsec = info.getString("nsec")
+        val nsec = generate()
         store(context, nsec)
         return nsec
+    }
+
+    /**
+     * When [getOrCreate] last replaced an identity it could not read, in
+     * Unix seconds, or 0. Overview says so, then calls [told].
+     */
+    fun replacedAt(context: Context): Long = prefs(context).getLong(KEY_REPLACED_AT, 0L)
+
+    fun told(context: Context) {
+        prefs(context).edit().remove(KEY_REPLACED_AT).apply()
+    }
+
+    private fun generate(): String = JSONObject(FipsNative.generateIdentity()).getString("nsec")
+
+    private fun seal(nsec: String): String = try {
+        SecureStore.encrypt(nsec)
+    } catch (e: Exception) {
+        throw Unavailable(e)
     }
 }
