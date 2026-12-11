@@ -29,7 +29,8 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:gravity="top"
-                android:inputType="textMultiLine|textNoSuggestions"
+                android:imeOptions="flagNoPersonalizedLearning"
+                android:inputType="textMultiLine|textNoSuggestions|textVisiblePassword"
                 android:minLines="2"
                 android:textSize="12sp" />
         </com.google.android.material.textfield.TextInputLayout>

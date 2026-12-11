@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 /// Configuration the Kotlin side sends to `start()` as JSON.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ShimConfig {
-    /// Node identity secret (nsec bech32 or hex). Obtain via
-    /// [`derive_identity`] and persist on the Kotlin side.
+    /// Node identity secret (nsec bech32 or hex). Made by
+    /// [`generate_identity`] and kept on the Kotlin side.
     pub nsec: String,
     /// Static peers to connect to on start.
     #[serde(default)]
@@ -304,19 +304,34 @@ pub struct IdentityInfo {
 /// Bluetooth links a phone holds at once (`ShimConfig::ble`).
 pub const BLE_MAX_CONNECTIONS: usize = 3;
 
-/// Derive (or generate, when `nsec` is empty) the node identity.
+/// The node identity of a secret key (nsec bech32 or hex). Never makes one:
+/// a key that is empty or only white space is an error, as anything else
+/// that is not a key is. It used to make one then, so a restore that
+/// Kotlin's guard took for a key and `trim` for white space (U+0085), or a
+/// Java string JNI could not read (it arrives empty), offered a new
+/// identity as the one restored. [`generate_identity`] makes one.
 pub fn derive_identity(nsec: &str) -> Result<IdentityInfo, String> {
-    let identity = if nsec.trim().is_empty() {
-        fips::Identity::generate()
-    } else {
-        fips::Identity::from_secret_str(nsec.trim()).map_err(|e| format!("invalid nsec: {e}"))?
-    };
-    Ok(IdentityInfo {
+    let nsec = nsec.trim();
+    if nsec.is_empty() {
+        return Err("no key".to_string());
+    }
+    let identity =
+        fips::Identity::from_secret_str(nsec).map_err(|e| format!("invalid nsec: {e}"))?;
+    Ok(identity_info(&identity))
+}
+
+/// A new node identity, with a new secret key.
+pub fn generate_identity() -> IdentityInfo {
+    identity_info(&fips::Identity::generate())
+}
+
+fn identity_info(identity: &fips::Identity) -> IdentityInfo {
+    IdentityInfo {
         nsec: fips::identity::encode_nsec(&identity.keypair().secret_key()),
         npub: identity.npub(),
         address: identity.address().to_ipv6().to_string(),
         inner_ipv4: crate::exit::inner_ipv4(identity.address().as_bytes()).to_string(),
-    })
+    }
 }
 
 impl ShimConfig {
@@ -613,7 +628,7 @@ mod tests {
     /// as is — the JSON contract with `ConfigStore.buildConfigJson`.
     #[test]
     fn names_knobs_parse_absent_and_present() {
-        let nsec = derive_identity("").unwrap().nsec;
+        let nsec = generate_identity().nsec;
         let base = format!(r#"{{"nsec": "{nsec}""#);
         let c = ShimConfig::from_json(&format!("{base}}}")).unwrap();
         assert!(c.names_pins_path.is_none());
@@ -643,11 +658,29 @@ mod tests {
 
     #[test]
     fn identity_roundtrip() {
-        let generated = derive_identity("").unwrap();
+        let generated = generate_identity();
         let rederived = derive_identity(&generated.nsec).unwrap();
         assert_eq!(generated.npub, rederived.npub);
         assert_eq!(generated.address, rederived.address);
+        assert_eq!(generated.inner_ipv4, rederived.inner_ipv4);
         assert!(generated.address.starts_with("fd"), "fips fd::/8 address");
+        let padded = derive_identity(&format!(" \n{}\t", generated.nsec)).unwrap();
+        assert_eq!(padded.npub, generated.npub, "a pasted key is trimmed");
+    }
+
+    /// Only `generate_identity` makes a key. Whatever is not a key is an
+    /// error, white space of every kind included: Kotlin's `isBlank()` and
+    /// Rust's `trim()` disagree on some (U+0085 is white space to Rust only),
+    /// and a restore must never come back as a new identity. A config with
+    /// no key does not start a node on a random one either.
+    #[test]
+    fn deriving_never_generates() {
+        for key in ["", " ", "\n\t", "\u{85}", "\u{2028}\u{3000}", "nsec1", "not a key"] {
+            assert!(derive_identity(key).is_err(), "{key:?} is not a key");
+        }
+        assert_ne!(generate_identity().npub, generate_identity().npub);
+        let shim = ShimConfig::from_json(r#"{"nsec": ""}"#).unwrap();
+        assert!(shim.to_fips_config().is_err(), "no key, no node");
     }
 
     /// Every configured peer follows its Nostr advert as a fallback once
@@ -655,8 +688,8 @@ mod tests {
     /// would reject.
     #[test]
     fn peers_follow_their_nostr_advert_when_nostr_is_on() {
-        let nsec = derive_identity("").unwrap().nsec;
-        let peer = derive_identity("").unwrap().npub;
+        let nsec = generate_identity().nsec;
+        let peer = generate_identity().npub;
         for (nostr, expect) in [(true, true), (false, false)] {
             let json = format!(
                 r#"{{"nsec": "{nsec}", "enable_nostr": {nostr}, "enable_fips_dns": false,
@@ -678,9 +711,9 @@ mod tests {
     #[test]
     fn pinned_servers_become_peers_found_by_their_adverts() {
         use pubdom_core::{Binding, Method, Npub, PinStore};
-        let me = derive_identity("").unwrap();
-        let boot = derive_identity("").unwrap().npub;
-        let [a, b, c, weak] = std::array::from_fn(|_| derive_identity("").unwrap().npub);
+        let me = generate_identity();
+        let boot = generate_identity().npub;
+        let [a, b, c, weak] = std::array::from_fn(|_| generate_identity().npub);
         let dir = std::env::temp_dir().join(format!("pins-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("names-pins.json");
@@ -744,7 +777,7 @@ mod tests {
     #[test]
     fn nostr_discovery_toggle_sets_open_policy_with_a_capped_pool() {
         use fips::config::NostrRendezvousPolicy;
-        let nsec = derive_identity("").unwrap().nsec;
+        let nsec = generate_identity().nsec;
         let build = |nostr: bool, extra: &str| {
             let json = format!(
                 r#"{{"nsec": "{nsec}", "enable_nostr": {nostr}, "enable_fips_dns": false{extra}}}"#
@@ -798,9 +831,9 @@ mod tests {
         // Empty npub is invalid — validate must reject it.
         let shim = {
             let mut c = ShimConfig::from_json(json).unwrap();
-            let id = derive_identity("").unwrap();
+            let id = generate_identity();
             c.nsec = id.nsec.clone();
-            c.peers[0].npub = derive_identity("").unwrap().npub;
+            c.peers[0].npub = generate_identity().npub;
             c
         };
         let config = shim.to_fips_config().unwrap();
@@ -816,7 +849,7 @@ mod tests {
     /// holds few links; without the knob there is none.
     #[test]
     fn ble_knob_adds_the_transport() {
-        let id = derive_identity("").unwrap();
+        let id = generate_identity();
         let config = |ble: bool| {
             let json = format!(r#"{{ "nsec": "{}", "ble": {ble} }}"#, id.nsec);
             ShimConfig::from_json(&json)
@@ -838,7 +871,7 @@ mod tests {
     /// from the mDNS adverts.
     #[test]
     fn lan_mdns_knob_excludes_tunnel_addrs() {
-        let id = derive_identity("").unwrap();
+        let id = generate_identity();
         let json = format!(r#"{{ "nsec": "{}", "enable_lan_mdns": true }}"#, id.nsec);
         let config = ShimConfig::from_json(&json)
             .unwrap()
@@ -862,7 +895,7 @@ mod tests {
     /// dial-scoped to the link prefix — and forces LAN mDNS on.
     #[test]
     fn hotspot_overlay_builds_two_instances_on_shared_port() {
-        let id = derive_identity("").unwrap();
+        let id = generate_identity();
         let json = format!(
             r#"{{ "nsec": "{}", "hotspot": {{ "addr": "192.168.49.23", "prefix_len": 24 }} }}"#,
             id.nsec
@@ -915,7 +948,7 @@ mod tests {
     /// An explicit udp_bind port is adopted verbatim by both instances.
     #[test]
     fn hotspot_overlay_respects_explicit_port() {
-        let id = derive_identity("").unwrap();
+        let id = generate_identity();
         let json = format!(
             r#"{{ "nsec": "{}", "udp_bind": "0.0.0.0:21299",
                  "hotspot": {{ "addr": "10.20.30.40", "prefix_len": 16 }} }}"#,
@@ -935,7 +968,7 @@ mod tests {
     /// second transport.
     #[test]
     fn hotspot_overlay_rejects_bad_addr() {
-        let id = derive_identity("").unwrap();
+        let id = generate_identity();
         let json = format!(
             r#"{{ "nsec": "{}", "hotspot": {{ "addr": "not-an-ip", "prefix_len": 24 }} }}"#,
             id.nsec

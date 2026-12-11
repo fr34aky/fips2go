@@ -10,10 +10,14 @@ object FipsNative {
     }
 
     /**
-     * Derive (or generate, when [nsec] is empty) the node identity.
-     * Returns JSON `{nsec, npub, address}` or `{"error": "..."}`.
+     * The node identity of the secret key [nsec]. Returns JSON
+     * `{nsec, npub, address, inner_ipv4}` or `{"error": "..."}`, an empty key
+     * included: it never makes one ([generateIdentity] does).
      */
     external fun deriveIdentity(nsec: String): String
+
+    /** A new node identity: JSON `{nsec, npub, address, inner_ipv4}`. */
+    external fun generateIdentity(): String
 
     /**
      * Start the embedded node. [callback] receives `protectFd(int)` for each
@@ -120,7 +124,7 @@ object FipsNative {
      * [action] with [paramsJson], at the exit [npub] whose service listens on
      * [port], keeping orders and package keys in [dir] (the app's own files).
      * Actions: `terms`; `buy` `{package, method: cashu|bolt11|onchain, token?,
-     * add?}`; `order` `{order, waited?}`; `new_key` `{order}`; `package`;
+     * add?, sat, bytes, days}` (as shown) or `{..., again: true}` (a token sent again); `order` `{order, waited?}`; `new_key` `{order}`; `package`;
      * `members` `{add?, remove?}`; `join`; `leave`; `key`. Returns the
      * action's JSON, or `{"error": "...", "waiting": <bool>}`. Blocking (each
      * request up to [timeoutMs]) — call off the main thread.

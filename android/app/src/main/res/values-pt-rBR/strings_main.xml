@@ -174,4 +174,7 @@
     <string name="identity_regenerate_title">Gerar nova identidade?</string>
     <string name="identity_regenerate_text">Isso cria uma nova identidade de nó (npub e endereço .fips). A identidade atual será substituída permanentemente — faça backup dela antes, se ainda precisar dela.</string>
     <string name="identity_regenerate">Gerar nova</string>
+    <string name="identity_unavailable">A chave que protege a identidade deste dispositivo não pôde ser usada agora (%1$s). A identidade não está perdida: tente de novo.</string>
+    <string name="identity_replaced_title">Nova identidade</string>
+    <string name="identity_replaced_text">A identidade deste dispositivo não pode mais ser lida: a chave que a protegia se foi, como depois de passar para um celular novo. Uma nova foi criada:\n\n%1$s\n\nNós de saída, listas de permissão do fips-ui e nomes que conhecem a antiga não conhecem esta. Se você fez backup da chave secreta antiga, restaure-a.</string>
 </resources>

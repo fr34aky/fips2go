@@ -188,4 +188,7 @@
     <string name="identity_regenerate_title">Kimlik yeniden oluşturulsun mu?</string>
     <string name="identity_regenerate_text">Bu, yeni bir düğüm kimliği (npub ve .fips adresi) oluşturur. Mevcut kimlik kalıcı olarak değiştirilir — hâlâ ona ihtiyacınız varsa önce yedekleyin.</string>
     <string name="identity_regenerate">Yeniden oluştur</string>
+    <string name="identity_unavailable">Bu cihazın kimliğini mühürleyen anahtar şu anda kullanılamadı (%1$s). Kimlik kaybolmadı: yeniden deneyin.</string>
+    <string name="identity_replaced_title">Yeni kimlik</string>
+    <string name="identity_replaced_text">Bu cihazın kimliği artık okunamıyor: onu mühürleyen anahtar yok oldu, yeni bir telefona geçildikten sonra olduğu gibi. Yeni bir kimlik oluşturuldu:\n\n%1$s\n\nEski kimliği tanıyan çıkış düğümleri, fips-ui izin listeleri ve adlar bunu tanımaz. Eski gizli anahtarı yedeklediyseniz onu geri yükleyin.</string>
 </resources>

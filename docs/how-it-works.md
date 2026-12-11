@@ -14,7 +14,7 @@ fips checkout. Everything else the app needs it takes through upstream's own
 embedder seams: the app-owned TUN, the UDP socket handover, the BLE radio
 slot, the netmon trigger and the control socket.
 
-- **Identity**: generated in Rust (`deriveIdentity`); the nsec is encrypted
+- **Identity**: generated in Rust (`generateIdentity`); the nsec is encrypted
   with a non-exportable Android Keystore key (`SecureStore`/`IdentityStore`).
   The node's fips address is the tunnel address.
 - **Tunnel**: routes `fd00::/8` plus full clearnet (`0.0.0.0/0`, and `::/0`
