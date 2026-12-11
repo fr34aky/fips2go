@@ -131,9 +131,6 @@
     <string name="exits_access_open">تقول إنها مفتوحة للجميع</string>
     <string name="exits_access_paid">مدفوعة: يعرض زر «شراء» باقاتها وطريقة الدفع لإحداها، أو يستطيع مالك باقة أن يضيف npub هذا الهاتف إلى باقته</string>
     <string name="exits_access_allow_list">قائمة سماح: على مشغّلها أن يضيف npub هذا الهاتف</string>
-    <string name="exits_run_by_named">يشغّلها %1$s (%2$s)، مؤكَّد حتى %3$s</string>
-    <string name="exits_run_by">يشغّلها %1$s، مؤكَّد حتى %2$s</string>
-    <string name="exits_operator_not_confirmed">المشغّل غير مؤكَّد</string>
     <string name="exits_announced_here">مُعلَنة على هذه الشبكة</string>
     <string name="exits_says_in_country">تقول إنها في %1$s</string>
     <string name="exits_price_per_gb">‏%1$s sat لكل غيغابايت</string>

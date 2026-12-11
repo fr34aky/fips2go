@@ -34,17 +34,6 @@
 //! public relay for exit adverts tells it that this address is looking for
 //! an exit.
 //!
-//! Who runs an exit is shown where its advert says and the operator signed
-//! it (fips-exit's `docs/web-of-trust.md`, phase 1): the operator signs, with
-//! their own Nostr key, an event that says they run this exit until a date,
-//! and the exit's advert carries that signature in a `p` tag whose role is
-//! `operator`. [`run_by`] checks it as the advert's own signature is checked,
-//! and the operator is named only when it holds ("run by <npub>, confirmed
-//! until <date>"); a tag that does not hold is shown as "operator not
-//! confirmed", without the key it names, since any exit can write any key
-//! there. The confirmed operators' names are asked of the same relays in one
-//! more question ([`names`]): a profile's name is its author's word.
-//!
 //! Nothing found here is used by itself. The app lists it; the user adds an
 //! exit and then selects it, as with one typed by hand.
 
@@ -53,8 +42,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fips_exit_proto as proto;
-use nostr_sdk::nostr::hashes::{Hash, sha256};
-use nostr_sdk::nostr::secp256k1;
 use nostr_sdk::prelude::*;
 
 use crate::meshhttp::MeshLink;
@@ -65,9 +52,6 @@ const KIND: u16 = proto::KIND;
 const D_TAG: &str = proto::D_TAG;
 /// Adverts listed at most. Anyone can publish one; the list is for a person.
 pub const MAX_ADVERTS: usize = 100;
-/// How long the relays are given for the confirmed operators' profiles, once
-/// the adverts are in: as fips-exit-pay gives them.
-const NAMES_WAIT: Duration = Duration::from_secs(4);
 
 /// The public relays exits publish to by default:
 /// `fips_exit_proto::DEFAULT_RELAYS` without its first entry, the relay on
@@ -190,18 +174,6 @@ pub struct Advert {
     /// Whether an advert of it that holds was announced on this network:
     /// what is known, not where the exit is (see the module's note).
     pub announced_here: bool,
-    /// Who runs it, as fips-exit-pay's `find --json` says it: the operator's
-    /// npub only when their signature holds ([`run_by`]), with the date it
-    /// holds until and the name their profile gives, if a relay had one;
-    /// `operator_confirmed` is `false` for a tag that does not hold, and
-    /// absent (null) when the advert names no operator.
-    pub operator: Option<String>,
-    pub operator_name: Option<String>,
-    pub operator_until: Option<u64>,
-    pub operator_confirmed: Option<bool>,
-    /// The operator's tag as read, until [`select`] has checked it.
-    #[serde(skip)]
-    operator_tag: Option<proto::OperatorTag>,
 }
 
 /// A paid exit's terms, as its advert says them.
@@ -279,154 +251,7 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         created_at: raw.created_at,
         expires: read.expires,
         announced_here: false,
-        operator: None,
-        operator_name: None,
-        operator_until: None,
-        operator_confirmed: None,
-        operator_tag: read.operator,
     })
-}
-
-/// The operator's key, if their tag in the advert of the exit `exit` holds:
-/// their signature (BIP-340) of the SHA-256 of what they signed for this exit
-/// ([`proto::Operator::signed`]), and their key not the exit's own. The
-/// dates were checked when the advert was read.
-pub fn run_by(exit: &PublicKey, tag: &proto::OperatorTag) -> Option<PublicKey> {
-    let proto::OperatorTag::Signed(operator) = tag else {
-        return None;
-    };
-    let key = PublicKey::from_hex(&operator.key)
-        .ok()
-        .filter(|key| key != exit)?;
-    let sig: secp256k1::schnorr::Signature = operator.sig.parse().ok()?;
-    let id = sha256::Hash::hash(operator.signed(&exit.to_hex()).as_bytes());
-    let message = secp256k1::Message::from_digest(id.to_byte_array());
-    SECP256K1
-        .verify_schnorr(&sig, &message, &key.xonly().ok()?)
-        .ok()?;
-    Some(key)
-}
-
-/// Who runs each exit listed: the operator's fields filled in from their
-/// tag ([`run_by`]).
-fn confirm(list: &mut [Advert]) {
-    for advert in list {
-        let Some(tag) = advert.operator_tag.take() else {
-            continue;
-        };
-        let held = PublicKey::from_bech32(&advert.npub)
-            .ok()
-            .and_then(|exit| run_by(&exit, &tag));
-        match (held, &tag) {
-            (Some(key), proto::OperatorTag::Signed(operator)) => {
-                advert.operator = key.to_bech32().ok();
-                advert.operator_until = Some(operator.expiration);
-                advert.operator_confirmed = Some(advert.operator.is_some());
-            }
-            _ => advert.operator_confirmed = Some(false),
-        }
-    }
-}
-
-/// The keys of the operators confirmed in `list`, once each.
-fn confirmed(list: &[Advert]) -> Vec<PublicKey> {
-    let mut operators: Vec<PublicKey> = Vec::new();
-    for npub in list.iter().filter_map(|advert| advert.operator.as_deref()) {
-        if let Ok(key) = PublicKey::from_bech32(npub)
-            && !operators.contains(&key)
-        {
-            operators.push(key);
-        }
-    }
-    operators
-}
-
-/// Each author's name, from the newest of their `profiles` (kind 0, NIP-01):
-/// its `display_name`, else its `name`, tidied as an advert's name is
-/// (`fips_exit_proto::tidy`), as fips-exit-pay reads it. What a profile says
-/// is its author's word. Of two of the same moment, the lower id counts.
-pub fn names_of(profiles: &[Profile]) -> HashMap<PublicKey, String> {
-    let mut newest: HashMap<PublicKey, &Profile> = HashMap::new();
-    for profile in profiles {
-        let keep = newest
-            .get(&profile.author)
-            .is_none_or(|kept| (profile.created_at, kept.id) > (kept.created_at, profile.id));
-        if keep {
-            newest.insert(profile.author, profile);
-        }
-    }
-    newest
-        .into_iter()
-        .filter_map(|(author, profile)| Some((author, profile.name.clone()?)))
-        .collect()
-}
-
-/// A profile, reduced at once to the name it gives, if any.
-pub struct Profile {
-    pub author: PublicKey,
-    pub created_at: u64,
-    pub id: [u8; 32],
-    pub name: Option<String>,
-}
-
-/// What [`names_of`] needs of a received profile: `None` when its signature
-/// does not verify or it is no profile.
-fn profile_of(event: &Event) -> Option<Profile> {
-    event.verify().ok()?;
-    if event.kind != Kind::Metadata {
-        return None;
-    }
-    let content: Option<serde_json::Value> = serde_json::from_str(&event.content).ok();
-    let name = content.as_ref().and_then(|content| {
-        ["display_name", "name"]
-            .iter()
-            .filter_map(|field| content.get(field)?.as_str())
-            .map(|name| proto::tidy(name, proto::MAX_NAME))
-            .find(|name| !name.is_empty())
-    });
-    Some(Profile {
-        author: event.pubkey,
-        created_at: event.created_at.as_secs(),
-        id: event.id.to_bytes(),
-        name,
-    })
-}
-
-/// The names of `operators`, from the profiles the relays `client` is
-/// connected to send within `wait`: one question, after the adverts.
-async fn names(
-    client: &Client,
-    operators: &[PublicKey],
-    wait: Duration,
-) -> HashMap<PublicKey, String> {
-    let filter = Filter::new()
-        .kind(Kind::Metadata)
-        .authors(operators.iter().copied())
-        .limit(MAX_EVENTS);
-    let mut profiles = Vec::new();
-    match client.stream_events(filter, wait).await {
-        Ok(mut stream) => {
-            // Every event counts toward the limit, kept or not: a relay
-            // that sends what was not asked for keeps the phone no longer.
-            let mut received = 0;
-            while let Some(event) = stream.next().await {
-                received += 1;
-                // The kind and the author before the signature: only what
-                // was asked for is worth verifying.
-                if event.kind == Kind::Metadata
-                    && operators.contains(&event.pubkey)
-                    && let Some(profile) = profile_of(&event)
-                {
-                    profiles.push(profile);
-                }
-                if received >= MAX_EVENTS {
-                    break;
-                }
-            }
-        }
-        Err(e) => tracing::debug!(error = %e, "no operator profiles fetched"),
-    }
-    names_of(&profiles)
 }
 
 /// Where an exit stands in the list: those that serve anyone (open), then
@@ -485,7 +310,6 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> 
             .then(a.npub.cmp(&b.npub))
     });
     list.truncate(MAX_ADVERTS);
-    confirm(&mut list);
     list
 }
 
@@ -506,8 +330,7 @@ pub struct Found {
 /// Ask the relays for exit adverts, and listen on `lan_interface` (the
 /// Wi-Fi's or Ethernet's the app names; none on mobile data) for those
 /// announced there.
-/// Blocking, up to about `timeout`, and [`NAMES_WAIT`] more when an exit
-/// listed names an operator whose signature holds. `mesh_relays` are `ws://<npub>.fips…`
+/// Blocking, up to about `timeout`. `mesh_relays` are `ws://<npub>.fips…`
 /// URLs; `public_relays` are asked only when `online`. With a `country`,
 /// only exits that say they are there are listed; it is not sent to any
 /// relay.
@@ -553,21 +376,14 @@ pub fn find(
         }
         None => None,
     };
-    // The relays stay connected for the operators' names, once the list is
-    // known.
-    let asking = if urls.is_empty() {
-        None
+    let mut raws = if urls.is_empty() {
+        Vec::new()
     } else {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(|e| format!("runtime: {e}"))?;
-        let client = rt.block_on(connect(&urls));
-        Some((rt, client))
-    };
-    let mut raws = match &asking {
-        Some((rt, client)) => rt.block_on(fetch(client, country.is_some(), timeout)),
-        None => Vec::new(),
+        rt.block_on(fetch(&urls, country.is_some(), timeout))
     };
     let lan = heard
         .map(|thread| thread.join().unwrap_or_default())
@@ -578,21 +394,7 @@ pub fn find(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let mut exits = select(&raws, own_npub, now, country);
-    let operators = confirmed(&exits);
-    if let Some((rt, client)) = asking {
-        if !operators.is_empty() {
-            let names = rt.block_on(names(&client, &operators, NAMES_WAIT));
-            for exit in &mut exits {
-                let key = exit
-                    .operator
-                    .as_deref()
-                    .and_then(|npub| PublicKey::from_bech32(npub).ok());
-                exit.operator_name = key.and_then(|key| names.get(&key).cloned());
-            }
-        }
-        rt.block_on(client.shutdown());
-    }
+    let exits = select(&raws, own_npub, now, country);
     let announced_here = exits.iter().filter(|exit| exit.announced_here).count();
     tracing::info!(
         mesh_relays = mesh_count,
@@ -600,7 +402,6 @@ pub fn find(
         events = raws.len(),
         announced = lan_count,
         exits = exits.len(),
-        operators = operators.len(),
         "looked for exit adverts"
     );
     Ok(Found {
@@ -635,22 +436,13 @@ const MANY: [(&str, usize); 2] = [
 ];
 /// Words kept of a tag, its name among them: `pay` names the ways of paying
 /// (one more than the reader takes, as above), `package` has four values,
-/// the operator's `p` tag six (their key, a relay, the role, two dates and
-/// their signature), every other tag one.
+/// every other tag one.
 fn words_kept(name: &str) -> usize {
     match name {
         "pay" => 1 + proto::MAX_METHODS + 1,
         "package" => 5,
-        "p" => 7,
         _ => 2,
     }
-}
-
-/// Whether `tag` is an operator's: a `p` tag whose role, its fourth word, is
-/// `operator`. Other `p` tags are no advert's.
-fn is_operator(tag: &[String]) -> bool {
-    tag.first().is_some_and(|name| name == "p")
-        && tag.get(3).is_some_and(|role| role == proto::OPERATOR_ROLE)
 }
 /// A value is cut here before anything looks at it: the longest real one,
 /// `about`, is 200 characters, and a mint 256 bytes. One cut at this length
@@ -674,8 +466,7 @@ fn raw_of(event: &Event) -> Option<Raw> {
 }
 
 /// Of an event's `tags`, what an advert is read from: the first of each tag
-/// it has once, the first operator's tag ([`is_operator`]) as the reader
-/// takes only that one, as many of those it has several of as the reader would
+/// it has once, as many of those it has several of as the reader would
 /// take and one more, each cut to the words it has and each word to
 /// [`MAX_TAG_BYTES`]. Whether an advert is listed is decided on what is
 /// kept as it would be on all of it: a tag that is there without its value
@@ -689,7 +480,6 @@ fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
         let Some(name) = tag.first() else { continue };
         let room = match MANY.iter().find(|(many, _)| many == name) {
             Some((_, most)) => kept.iter().filter(|t| &t[0] == name).count() < *most,
-            None if name == "p" => is_operator(tag) && !kept.iter().any(|t| is_operator(t)),
             None => ONCE.contains(&name.as_str()) && !kept.iter().any(|t| &t[0] == name),
         };
         if !room {
@@ -707,13 +497,22 @@ fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
     kept
 }
 
-/// The adverts the relays `client` is connected to send. A relay is asked for its newest
+/// The adverts the relays at `urls` send. A relay is asked for its newest
 /// [`MAX_ADVERTS`] × 4, or, where only one country is wanted (which a relay
 /// cannot be asked for: it indexes no such tag), for as many as one search
 /// reads at most, [`MAX_EVENTS`]; that one country's exits may be further
 /// down a relay's list than the newest. What a relay holds beyond what it
 /// sends is not seen either way.
-async fn fetch(client: &Client, one_country: bool, timeout: Duration) -> Vec<Raw> {
+async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw> {
+    let client = Client::default();
+    for url in urls {
+        // A relay the library will not take is one relay fewer, not a
+        // failed search.
+        if let Err(e) = client.add_relay(url.as_str()).await {
+            tracing::debug!(error = %e, "relay not asked for exit adverts");
+        }
+    }
+    client.connect().await;
     let filter = Filter::new()
         .kind(Kind::from(KIND))
         .identifier(D_TAG)
@@ -743,21 +542,8 @@ async fn fetch(client: &Client, one_country: bool, timeout: Duration) -> Vec<Raw
         }
         Err(e) => tracing::debug!(error = %e, "no exit adverts fetched"),
     }
+    client.shutdown().await;
     raws
-}
-
-/// A client for the relays at `urls`, connecting.
-async fn connect(urls: &[String]) -> Client {
-    let client = Client::default();
-    for url in urls {
-        // A relay the library will not take is one relay fewer, not a
-        // failed search.
-        if let Err(e) = client.add_relay(url.as_str()).await {
-            tracing::debug!(error = %e, "relay not asked for exit adverts");
-        }
-    }
-    client.connect().await;
-    client
 }
 
 #[cfg(test)]
@@ -998,11 +784,6 @@ mod tests {
                 created_at: NOW - 60,
                 expires: NOW + 3600,
                 announced_here: false,
-                operator: None,
-                operator_name: None,
-                operator_until: None,
-                operator_confirmed: None,
-                operator_tag: None,
             }
         );
         let a = advert_of(&with("access", Some("allow-list")), NOW).unwrap();
@@ -1218,8 +999,6 @@ mod tests {
             Tag::parse(["access", "allow-list"]).unwrap(),
             Tag::parse(["about", long.as_str(), "and", "more"]).unwrap(),
             Tag::parse(["p", "something else entirely"]).unwrap(),
-            Tag::parse(["p", "a", "", "operator", "1", "2", "first", "and more"]).unwrap(),
-            Tag::parse(["p", "b", "", "operator", "1", "2", "second"]).unwrap(),
             Tag::parse(["lonely"]).unwrap(),
             Tag::parse([
                 "pay", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
@@ -1254,18 +1033,10 @@ mod tests {
             (count("mint"), count("package")),
             (proto::MAX_MINTS + 1, proto::MAX_PACKAGES + 1)
         );
-        assert_eq!(count("lonely"), 0);
-        // Of the `p` tags, the first operator's alone, in its seven words.
-        let p: Vec<&Vec<String>> = raw.tags.iter().filter(|t| t[0] == "p").collect();
-        assert_eq!(
-            p,
-            [&["p", "a", "", "operator", "1", "2", "first"]
-                .map(String::from)
-                .to_vec()]
-        );
+        assert_eq!((count("p"), count("lonely")), (0, 0));
         assert_eq!(
             raw.tags.len(),
-            6 + proto::MAX_MINTS + 1 + proto::MAX_PACKAGES + 1
+            5 + proto::MAX_MINTS + 1 + proto::MAX_PACKAGES + 1
         );
         let access = raw.tags.iter().find(|t| t[0] == "access").unwrap();
         assert_eq!(access[1], "open", "the first of a repeated tag");
@@ -1289,199 +1060,7 @@ mod tests {
         assert_eq!(proto::Advert::read(&raw.tags, raw.created_at, NOW), None);
     }
 
-    fn vectors() -> serde_json::Value {
-        serde_json::from_str(include_str!("exitfind_vectors.json")).unwrap()
-    }
-
-    fn operator_of(fields: &serde_json::Value) -> proto::Operator {
-        proto::Operator {
-            key: fields["key"].as_str().unwrap().into(),
-            created_at: fields["created_at"].as_u64().unwrap(),
-            expiration: fields["expiration"].as_u64().unwrap(),
-            sig: fields["sig"].as_str().unwrap().into(),
-        }
-    }
-
-    /// fips-exit's cases of the operator's signature: what is signed, its
-    /// hash, and whether it holds for the exit.
-    #[test]
-    fn an_operators_signature_holds_as_fips_exits_cases_say() {
-        let vectors = vectors();
-        let cases = vectors["operator"].as_array().unwrap();
-        assert!(cases.len() >= 5, "{}", cases.len());
-        for case in cases {
-            let name = case["case"].as_str().unwrap();
-            let exit = PublicKey::from_hex(case["exit"].as_str().unwrap()).unwrap();
-            let operator = operator_of(&case["operator"]);
-            let signed = operator.signed(&exit.to_hex());
-            assert_eq!(signed, case["signed"].as_str().unwrap(), "{name}");
-            let id = sha256::Hash::hash(signed.as_bytes());
-            assert_eq!(id.to_string(), case["id"].as_str().unwrap(), "{name}");
-            let held = run_by(&exit, &proto::OperatorTag::Signed(operator.clone()));
-            assert_eq!(held.is_some(), case["holds"].as_bool().unwrap(), "{name}");
-            if let Some(key) = held {
-                assert_eq!(key.to_hex(), operator.key, "{name}");
-            }
-        }
-        // Never the exit's own key, even signed by it.
-        let keys = Keys::new(SecretKey::from_slice(&[7; 32]).unwrap());
-        let own = proto::Operator {
-            key: keys.public_key().to_hex(),
-            created_at: NOW,
-            expiration: NOW + 86400,
-            sig: String::new(),
-        };
-        let id = sha256::Hash::hash(own.signed(&keys.public_key().to_hex()).as_bytes());
-        let message = secp256k1::Message::from_digest(id.to_byte_array());
-        let sig = SECP256K1.sign_schnorr(
-            &message,
-            &secp256k1::Keypair::from_secret_key(SECP256K1, keys.secret_key()),
-        );
-        let own = proto::Operator {
-            sig: sig.to_string(),
-            ..own
-        };
-        assert_eq!(
-            run_by(&keys.public_key(), &proto::OperatorTag::Signed(own)),
-            None
-        );
-    }
-
-    /// An exit whose operator signed is listed with them, until the date
-    /// they signed; one whose tag does not hold, as one that names an
-    /// operator who is not confirmed, and not by name.
-    #[test]
-    fn the_list_says_who_runs_an_exit_where_it_holds() {
-        let vectors = vectors();
-        let case = vectors["operator"].as_array().unwrap()[0].clone();
-        assert_eq!(case["holds"], true);
-        let exit = PublicKey::from_hex(case["exit"].as_str().unwrap()).unwrap();
-        let npub = exit.to_bech32().unwrap();
-        let operator = operator_of(&case["operator"]);
-        let now = operator.created_at + 86400;
-        let expires = (now + 3600).to_string();
-        let tag = |sig: &str| {
-            [
-                "p".to_string(),
-                operator.key.clone(),
-                String::new(),
-                "operator".into(),
-                operator.created_at.to_string(),
-                operator.expiration.to_string(),
-                sig.to_string(),
-            ]
-        };
-        let advert = |operator: Option<[String; 7]>| {
-            let mut tags: Vec<Vec<String>> = [
-                ["d", D_TAG].as_slice(),
-                &["v", "1"],
-                &["access", "open"],
-                &["name", "Run"],
-                &["expiration", &expires],
-            ]
-            .iter()
-            .map(|t| t.iter().map(|w| w.to_string()).collect())
-            .collect();
-            if let Some(operator) = operator {
-                tags.insert(4, operator.to_vec());
-            }
-            Raw {
-                npub: npub.clone(),
-                kind: KIND,
-                created_at: now - 60,
-                tags,
-                lan: false,
-            }
-        };
-        let listed = |raw: Raw| select(&[raw], ME, now, None).remove(0);
-
-        let run = listed(advert(Some(tag(&operator.sig))));
-        let key = PublicKey::from_hex(&operator.key).unwrap();
-        assert_eq!(run.operator, Some(key.to_bech32().unwrap()));
-        assert_eq!(run.operator_until, Some(operator.expiration));
-        assert_eq!(run.operator_confirmed, Some(true));
-        assert_eq!(confirmed(std::slice::from_ref(&run)), [key]);
-
-        let mut wrong = operator.sig.clone();
-        wrong.replace_range(..1, if wrong.starts_with('0') { "1" } else { "0" });
-        let not = listed(advert(Some(tag(&wrong))));
-        assert_eq!(
-            (&not.operator, not.operator_until, not.operator_confirmed),
-            (&None, None, Some(false))
-        );
-        assert!(confirmed(std::slice::from_ref(&not)).is_empty());
-
-        let none = listed(advert(None));
-        assert_eq!((&none.operator, none.operator_confirmed), (&None, None));
-
-        // What the app is given.
-        let json = serde_json::to_value(&run).unwrap();
-        assert_eq!(json["operator"], key.to_bech32().unwrap());
-        assert_eq!(json["operator_until"], operator.expiration);
-        assert_eq!(json["operator_confirmed"], true);
-        assert!(json.get("operator_tag").is_none());
-        let json = serde_json::to_value(&none).unwrap();
-        assert!(json["operator"].is_null() && json["operator_confirmed"].is_null());
-    }
-
-    /// A name is the newest profile's own word, tidied; a profile is read
-    /// only when its signature holds.
-    #[test]
-    fn an_operators_name_is_their_newest_profiles_word() {
-        let alice = Keys::new(SecretKey::from_slice(&[1; 32]).unwrap());
-        let bob = Keys::new(SecretKey::from_slice(&[2; 32]).unwrap());
-        let carol = Keys::new(SecretKey::from_slice(&[3; 32]).unwrap());
-        let profile = |keys: &Keys, at: u64, content: &str| {
-            EventBuilder::new(Kind::Metadata, content)
-                .custom_created_at(Timestamp::from(at))
-                .sign_with_keys(keys)
-                .unwrap()
-        };
-        let events = [
-            profile(&alice, NOW - 50, r#"{"name": "old"}"#),
-            profile(
-                &alice,
-                NOW - 10,
-                r#"{"name": "alice", "display_name": "Alice  \u202eecilA\n"}"#,
-            ),
-            profile(&bob, NOW - 10, r#"{"name": "bob", "display_name": "  "}"#),
-            profile(&carol, NOW - 10, "not JSON"),
-        ];
-        let profiles: Vec<Profile> = events.iter().filter_map(profile_of).collect();
-        assert_eq!(profiles.len(), 4);
-        let names = names_of(&profiles);
-        assert_eq!(
-            names.get(&alice.public_key()).map(String::as_str),
-            Some("Alice ecilA")
-        );
-        assert_eq!(
-            names.get(&bob.public_key()).map(String::as_str),
-            Some("bob")
-        );
-        assert_eq!(
-            names.get(&carol.public_key()),
-            None,
-            "a profile that is not JSON names nobody"
-        );
-
-        // A newer profile without a name leaves its author without one.
-        let unnamed = profile(&alice, NOW, r#"{"about": "no name"}"#);
-        let mut more = profiles;
-        more.push(profile_of(&unnamed).unwrap());
-        assert_eq!(names_of(&more).get(&alice.public_key()), None);
-
-        // An advert is no profile, and a forged one is not read.
-        let advert = EventBuilder::new(Kind::from(KIND), "")
-            .sign_with_keys(&alice)
-            .unwrap();
-        assert!(profile_of(&advert).is_none());
-        let mut forged = profile(&bob, NOW, r#"{"name": "mallory"}"#);
-        forged.pubkey = alice.public_key();
-        assert!(profile_of(&forged).is_none());
-    }
-
-    /// Against a real relay holding adverts from `exit-node/advert.py` (and
-    /// their operators' profiles, for the names): set
+    /// Against a real relay holding adverts from `exit-node/advert.py`: set
     /// `EXITFIND_RELAY=ws://127.0.0.1:10547` (e.g. `nak serve`) and run
     /// `cargo test exitfind::tests::reads_adverts_from_a_relay -- --ignored --nocapture`.
     #[test]
@@ -1492,20 +1071,12 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let client = rt.block_on(connect(&[url]));
-        let raws = rt.block_on(fetch(&client, false, Duration::from_secs(5)));
+        let raws = rt.block_on(fetch(&[url], false, Duration::from_secs(5)));
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        let mut list = select(&raws, ME, now, None);
-        // And the confirmed operators' names, as `find` asks for them.
-        let names = rt.block_on(names(&client, &confirmed(&list), NAMES_WAIT));
-        for exit in &mut list {
-            let key = exit.operator.as_deref().and_then(|npub| PublicKey::from_bech32(npub).ok());
-            exit.operator_name = key.and_then(|key| names.get(&key).cloned());
-        }
-        rt.block_on(client.shutdown());
+        let list = select(&raws, ME, now, None);
         println!("EVENTS {} ADVERTS {}", raws.len(), serde_json::to_string(&list).unwrap());
         assert!(!list.is_empty(), "no advert read from the relay");
     }

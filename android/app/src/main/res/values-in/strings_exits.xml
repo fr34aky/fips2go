@@ -76,9 +76,6 @@
     <string name="exits_access_open">Menyatakan terbuka untuk siapa pun</string>
     <string name="exits_access_paid">Berbayar: Beli menampilkan paketnya dan cara membayar salah satunya, atau pemilik paket dapat menambahkan npub ponsel ini ke paketnya</string>
     <string name="exits_access_allow_list">Daftar izin: operatornya harus menambahkan npub ponsel ini</string>
-    <string name="exits_run_by_named">Dijalankan oleh %1$s (%2$s), dikonfirmasi hingga %3$s</string>
-    <string name="exits_run_by">Dijalankan oleh %1$s, dikonfirmasi hingga %2$s</string>
-    <string name="exits_operator_not_confirmed">Operator tidak terkonfirmasi</string>
     <string name="exits_announced_here">Diumumkan di jaringan ini</string>
     <string name="exits_says_in_country">Menyatakan berada di %1$s</string>
     <string name="exits_price_per_gb">%1$s sat per GB</string>

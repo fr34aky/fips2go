@@ -124,53 +124,10 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   keep multicast off the LAN anyway. For an exit found on its Wi-Fi, run
   fips-exit on the host.
 
-### Who runs it
-
-An advert can also say who runs the exit: you, by your own Nostr npub, with
-your signature. The app then lists the exit as *Run by* your name and npub,
-*confirmed until* a date, and a person who knows your npub knows whose exit
-it is. Your secret key never comes near the exit: it prints an event, you
-sign it with whatever you sign Nostr events with, and give it back.
-
-```sh
-# The event to sign: that you run this exit, for 182 days (--days N, up to 366)
-docker compose exec -T fips-exit /opt/exit/advert.py operator > event.json
-
-# Sign it: with Amber on a phone through fips-exit's fips-exit-pay sign
-# (it shows a QR code), or with nak, a NIP-46 bunker, a browser extension
-fips-exit-pay sign event.json > signed.json
-
-# Give it back: checked as the app checks it, and kept in the state volume
-docker compose exec -T fips-exit /opt/exit/advert.py operator - < signed.json
-```
-
-- The next advert (within `ADVERT_INTERVAL`) names you, and every one after
-  it while your event holds. The log line of each says so.
-- It holds until the date in it, six months unless you asked otherwise:
-  from 30 days before, each advert's log line says to sign again; once it
-  would run out before an advert does, the adverts stop naming you. Signing
-  again replaces it.
-- To end it sooner, delete `/data/operator.json`
-  (`docker compose exec fips-exit rm /data/operator.json`); the last advert
-  that names you runs out within three intervals. That ends it only on an
-  exit that keeps to it: your signature is in every advert already
-  published, and whoever holds the exit's key (its next owner, or a copy of
-  the state volume) can go on writing it until the date you signed. The
-  date is the only limit you set: if you may hand the exit over or lose
-  it, sign for fewer days (`--days`) and sign again more often.
-- What it says in public: that your npub runs this exit, for as long as you
-  signed. The app names you only when your signature holds; any exit can
-  write any npub in its advert, and the app shows such an exit as
-  *Operator not confirmed*, without the npub.
-
-The same is in fips-exit (`fips-exit operator`), and it is phase 1 of its
-[Web of Trust for exits](https://github.com/fr34aky/fips-exit/blob/main/docs/web-of-trust.md).
-
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional
-`["name",…]`, `["about",…]` and `["country",…]`, optionally the operator's
-`["p",<their key>,"","operator",<created_at>,<expiration>,<signature>]`, and
-a NIP-40 `["expiration",…]`; empty content. A reader ignores tags it does not know,
+`["name",…]`, `["about",…]` and `["country",…]`, and a NIP-40
+`["expiration",…]`; empty content. A reader ignores tags it does not know,
 and drops an advert whose `country` is not one of the codes ISO 3166-1 has
 assigned. `advert.py` is the whole implementation, standard library only.
 Open and allow-list exits run with
@@ -378,8 +335,6 @@ mesh, which never goes through the exit.
 | `Dockerfile` | fips daemon built from the fork rev the app pins (`FIPS_REV`; CI keeps it in sync) |
 | `entrypoint.sh` | Start-up in fail-closed order, then supervises fips, DNS, the `PUBLISH` relays and the public-address watch |
 | `exitctl.py` | Allow-list, `PUBLISH` entries, addresses, public-address lookup, firewall ruleset, fips config — prints, so it is testable |
-| `advert.py` | The advert on Nostr, and who runs it (`operator`): standard library only |
-| `test_advert.py` | Its unit tests, run with `test_exitctl.py` |
 | `test_exitctl.py` | Unit tests: `python3 -I -m unittest discover -s exit-node` (also run in CI) |
 | `e2e-test.sh` | The allowed-client / intruder test on Docker |
 

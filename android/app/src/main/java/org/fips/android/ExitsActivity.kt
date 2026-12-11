@@ -221,17 +221,6 @@ class ExitsActivity : AppCompatActivity() {
                 "paid" -> getString(R.string.exits_access_paid)
                 else -> getString(R.string.exits_access_allow_list)
             }
-            v.findViewById<TextView>(R.id.found_operator).apply {
-                text = operatorLine(exit)
-                visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
-                val operator = confirmedOperator(exit)
-                if (operator != null) {
-                    setOnClickListener { Ui.copy(it, "npub", operator, getString(R.string.exits_npub_copied)) }
-                } else {
-                    setOnClickListener(null)
-                    isClickable = false
-                }
-            }
             v.findViewById<TextView>(R.id.found_terms).apply {
                 text = termsLine(exit)
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
@@ -261,41 +250,6 @@ class ExitsActivity : AppCompatActivity() {
                 if (error != null) Ui.snack(it, error) else renderFound()
             }
             list.addView(v)
-        }
-    }
-
-    /**
-     * Who runs an exit, where its advert says: the operator's npub, and the
-     * name their profile gives (their own word), only when their signature
-     * holds, which the shim checked (`shim/src/exitfind.rs`, `run_by`), and
-     * until when; otherwise that the operator it names is not confirmed,
-     * without naming them, since any exit can name anyone. Empty when the
-     * advert names no operator.
-     */
-    /**
-     * The npub of who runs [exit], where their signature held when it was
-     * found and its date has not passed since: a list stays on screen after
-     * the search, and an exit may carry a signature that runs out before
-     * its own advert does.
-     */
-    private fun confirmedOperator(exit: JSONObject): String? {
-        val npub = exit.optString("operator").takeIf { !exit.isNull("operator") && it.startsWith("npub1") }
-        val inDate = exit.optLong("operator_until") * 1000 > System.currentTimeMillis()
-        return npub.takeIf { exit.optBoolean("operator_confirmed") && inDate }
-    }
-
-    private fun operatorLine(exit: JSONObject): String {
-        if (exit.isNull("operator_confirmed")) return ""
-        val npub = confirmedOperator(exit) ?: return getString(R.string.exits_operator_not_confirmed)
-        val bidi = android.text.BidiFormatter.getInstance()
-        val key = bidi.unicodeWrap(CS.exitLabel(CS.ExitNode("", npub)))
-        val until = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
-            .format(java.util.Date(exit.optLong("operator_until") * 1000))
-        val name = exit.optString("operator_name").takeIf { !exit.isNull("operator_name") && it.isNotEmpty() }
-        return if (name != null) {
-            getString(R.string.exits_run_by_named, bidi.unicodeWrap(name), key, until)
-        } else {
-            getString(R.string.exits_run_by, key, until)
         }
     }
 
