@@ -201,4 +201,7 @@
     <string name="identity_regenerate_title">إعادة إنشاء الهوية؟</string>
     <string name="identity_regenerate_text">سيُنشئ هذا هوية عقدة جديدة (npub وعنوان ‎.fips). ستُستبدل الهوية الحالية نهائيًا — انسخها احتياطيًا أولًا إن كنت لا تزال تحتاج إليها.</string>
     <string name="identity_regenerate">إعادة الإنشاء</string>
+    <string name="identity_unavailable">تعذّر الآن استخدام المفتاح الذي يختم هوية هذا الجهاز (%1$s). الهوية لم تضع: حاول مجددًا.</string>
+    <string name="identity_replaced_title">هوية جديدة</string>
+    <string name="identity_replaced_text">لم تعد هوية هذا الجهاز قابلة للقراءة: المفتاح الذي ختمها لم يعد موجودًا، كما يحدث بعد الانتقال إلى هاتف جديد. أُنشئت هوية جديدة:\n\n%1$s\n\nعُقد الخروج وقوائم السماح في fips-ui والأسماء التي تعرف الهوية القديمة لا تعرف هذه. إن كنت قد نسخت المفتاح السري القديم احتياطيًا، فاستعِده.</string>
 </resources>

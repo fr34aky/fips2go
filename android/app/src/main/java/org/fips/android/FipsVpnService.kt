@@ -130,6 +130,15 @@ class FipsVpnService : VpnService() {
          */
         @Volatile var tearingDown: Boolean = false
             private set
+
+        /**
+         * UI-visible: why the last connect did not start, where the
+         * Keystore failed to give the identity ([IdentityStore.Unavailable],
+         * its message), or null. Overview shows it in place of "tap to
+         * connect"; the next connect that has an identity clears it.
+         */
+        @Volatile var identityError: String? = null
+            private set
     }
 
     private var tunFd: ParcelFileDescriptor? = null
@@ -282,7 +291,7 @@ class FipsVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             ACTION_CONNECT -> {
-                val id = identity() ?: return START_NOT_STICKY
+                val id = identity() ?: return notConnecting()
                 val address = id.address
                 // One tunnel per service. The UI tries not to send this twice,
                 // but it cannot be the guard: a second CONNECT landing while
@@ -331,16 +340,39 @@ class FipsVpnService : VpnService() {
     /**
      * The [Identity], or null on an identity error (logged). Re-read from the
      * Keystore on every use: the secret must not linger in a field, and never
-     * rides in an Intent.
+     * rides in an Intent. A Keystore that fails just now fails the connect
+     * ([identityError]); it never makes a new identity.
      */
     private fun identity(): Identity? {
-        val nsec = IdentityStore.getOrCreate(this)
+        val nsec = try {
+            IdentityStore.getOrCreate(this)
+        } catch (e: IdentityStore.Unavailable) {
+            Log.e(TAG, "identity could not be read just now; not connecting", e)
+            identityError = e.message
+            return null
+        }
+        identityError = null
         val identity = JSONObject(FipsNative.deriveIdentity(nsec))
         if (identity.has("error")) {
             Log.e(TAG, "identity error: ${identity.getString("error")}")
             return null
         }
         return Identity(nsec, identity.getString("address"), identity.getString("inner_ipv4"))
+    }
+
+    /**
+     * ACTION_CONNECT with no identity to connect with. It came in through
+     * startForegroundService, and Android ends an app whose service does not
+     * call startForeground after that, so it is called, and undone at once
+     * unless a tunnel is up or still being taken down (that one keeps its
+     * notification, and its shutdown stops the service).
+     */
+    private fun notConnecting(): Int {
+        startForegroundWithNotification(meshAddress ?: "")
+        if (tunnelActive || stopping.get()) return START_STICKY
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        return START_NOT_STICKY
     }
 
     private fun beginConnect(id: Identity) {
@@ -1202,11 +1234,13 @@ class FipsVpnService : VpnService() {
         syncBle()
         // Regenerate the config so the rebuilt node reflects current
         // per-network state (the FIPS Hotspot transport overlay). The nsec
-        // is re-decrypted from the Keystore — it must not linger in a field.
+        // is re-decrypted from the Keystore — it must not linger in a field —
+        // and never made anew here: the node runs on the one it started
+        // with, so a Keystore that fails now keeps the previous config.
         val config = try {
-            ConfigStore.buildConfigJson(
-                this, IdentityStore.getOrCreate(this), hotspotAddr, hotspotPrefixLen
-            )
+            val nsec = IdentityStore.current(this)
+                ?: throw IllegalStateException("the identity could not be read")
+            ConfigStore.buildConfigJson(this, nsec, hotspotAddr, hotspotPrefixLen)
         } catch (e: Exception) {
             Log.e(TAG, "config rebuild failed; rebinding with previous config", e)
             ""

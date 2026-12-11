@@ -830,8 +830,8 @@ mod tests {
     /// the file without a restart, and leave every other name alone.
     #[test]
     fn hosts_file_names_resolve_and_follow_edits() {
-        let peer = |nsec: &str| crate::config::derive_identity(nsec).unwrap();
-        let (home, moved) = (peer(""), peer(""));
+        let peer = crate::config::generate_identity;
+        let (home, moved) = (peer(), peer());
         let path = std::env::temp_dir().join(format!("fips-hosts-test-{}", std::process::id()));
         std::fs::write(&path, format!("# my nodes\nhome  {}\n", home.npub)).unwrap();
 

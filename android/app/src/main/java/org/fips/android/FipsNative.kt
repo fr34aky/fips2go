@@ -10,10 +10,14 @@ object FipsNative {
     }
 
     /**
-     * Derive (or generate, when [nsec] is empty) the node identity.
-     * Returns JSON `{nsec, npub, address}` or `{"error": "..."}`.
+     * The node identity of the secret key [nsec]. Returns JSON
+     * `{nsec, npub, address, inner_ipv4}` or `{"error": "..."}`, an empty key
+     * included: it never makes one ([generateIdentity] does).
      */
     external fun deriveIdentity(nsec: String): String
+
+    /** A new node identity: JSON `{nsec, npub, address, inner_ipv4}`. */
+    external fun generateIdentity(): String
 
     /**
      * Start the embedded node. [callback] receives `protectFd(int)` for each
