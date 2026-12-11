@@ -145,9 +145,16 @@ impl Drop for FlowGuard {
 /// The flow a mesh→app packet belongs to: a TCP segment or UDP datagram by
 /// its ports (both carry them at the same offsets), an ICMPv6 echo reply by
 /// its identifier (allocated from the same port range, remote port 0), or
-/// an ICMPv6 error by the packet it quotes (which we sent, so the ports are
-/// swapped). No extension headers: the far side's stack and the node send
-/// none on this path.
+/// an ICMPv6 destination unreachable by the packet it quotes (which we
+/// sent, so the ports are swapped). No extension headers: the far side's
+/// stack and the node send none on this path.
+///
+/// An unreachable counts only from the flow's remote, or from this node
+/// itself (fips's own "no route" for a packet it cannot deliver is sent
+/// from our address to our address). fips gives every packet from the mesh
+/// its sender's address, so no other node can write either; without the
+/// check, any node that guessed the ports could end the shim's requests
+/// (the exit's DNS, the names sync, a purchase) with one packet.
 fn flow_key(p: &[u8]) -> Option<FlowKey> {
     if p.len() < 44 || p[0] >> 4 != 6 {
         return None;
@@ -161,7 +168,10 @@ fn flow_key(p: &[u8]) -> Option<FlowKey> {
         // Destination unreachable: 8-byte ICMP header, then our packet.
         58 if p[40] == 1 && p.len() >= 48 + 44 && matches!(p[48 + 6], 6 | 17) => {
             let q = &p[48..];
-            Some((addr(&q[24..40]), port(&q[42..44]), port(&q[40..42])))
+            let (from, to) = (&p[8..24], &p[24..40]);
+            let ours = q[8..24] == *to;
+            (ours && (from == &q[24..40] || from == to))
+                .then(|| (addr(&q[24..40]), port(&q[42..44]), port(&q[40..42])))
         }
         _ => None,
     }
@@ -1201,16 +1211,34 @@ mod tests {
         );
         drop(echo_flow);
 
-        // An ICMPv6 unreachable quoting our SYN reaches the flow too.
-        let mut icmp = vec![0u8; 48];
-        icmp[0] = 0x60;
-        icmp[6] = 58;
-        icmp[40] = 1;
-        let mut quoted = tcp("fd01::9".parse().unwrap(), port, 8321);
-        quoted[24..40].copy_from_slice(&remote.octets());
-        icmp.extend_from_slice(&quoted);
-        assert!(divert.claim(icmp).is_none());
-        assert!(is_icmp_unreachable(&flow.rx.try_recv().unwrap()));
+        // An ICMPv6 unreachable quoting our SYN reaches the flow too, from
+        // the remote or from this node itself, and from no other node.
+        let me: Ipv6Addr = "fd01::9".parse().unwrap();
+        let unreachable = |from: Ipv6Addr, to: Ipv6Addr| {
+            let mut icmp = vec![0u8; 48];
+            icmp[0] = 0x60;
+            icmp[6] = 58;
+            icmp[8..24].copy_from_slice(&from.octets());
+            icmp[24..40].copy_from_slice(&to.octets());
+            icmp[40] = 1;
+            let mut quoted = tcp(me, port, 8321);
+            quoted[24..40].copy_from_slice(&remote.octets());
+            icmp.extend_from_slice(&quoted);
+            icmp
+        };
+        for from in [remote, me] {
+            assert!(divert.claim(unreachable(from, me)).is_none(), "{from}");
+            assert!(is_icmp_unreachable(&flow.rx.try_recv().unwrap()));
+        }
+        let stranger: Ipv6Addr = "fd01::3".parse().unwrap();
+        assert!(
+            divert.claim(unreachable(stranger, me)).is_some(),
+            "another node cannot end the flow"
+        );
+        // Nor one about a packet some other address sent.
+        assert!(divert.claim(unreachable(remote, stranger)).is_some());
+        assert!(divert.claim(unreachable(stranger, stranger)).is_some());
+        assert!(flow.rx.try_recv().is_err());
 
         drop(flow);
         assert!(divert.claim(tcp(remote, 8321, port)).is_some());

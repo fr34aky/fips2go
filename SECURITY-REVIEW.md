@@ -44,7 +44,9 @@ Everything crosses JNI as JSON strings.
    checked), entries are validated like hand-typed ones and capped at 2000.
    The reply tap (`Divert`) sits in front of the inbound firewall, but only
    claims packets matching an open in-process flow's exact (remote address,
-   remote port, local port) — it cannot admit anything to a covered app.
+   remote port, local port), and a Destination Unreachable about one only
+   from that remote or from this node itself — it cannot admit anything to
+   a covered app, and no third node can end the shim's own requests.
    The same client can send a POST (`meshHttpRequest`), which nothing in
    the app calls yet. What goes into a request is this app's own (the
    method is `GET` or `POST`, a path with a space or a line break is

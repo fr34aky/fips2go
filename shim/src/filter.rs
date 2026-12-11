@@ -25,9 +25,10 @@
 //! refuses at once (`TunPacketAction::Respond`) goes straight back to the
 //! TUN and never meets this filter. Of the shim's own flows (`meshhttp`,
 //! `meshudp`, `meshtcp`, and its pings), `Divert` claims the replies, echo
-//! replies and Destination Unreachables before they get here; any other
-//! error about one finds no recorded flow and is dropped, where the kernel,
-//! which holds no socket for it, used to throw it away.
+//! replies and Destination Unreachables (from the flow's remote or the node
+//! itself) before they get here; any other error about one finds no
+//! recorded flow and is dropped, where the kernel, which holds no socket for
+//! it, used to throw it away.
 //!
 //! The ICMPv6 rules are those of Myco's fips-host
 //! (`fips-host/src/tun/firewall.rs`, MIT), whose firewall began as a port of
