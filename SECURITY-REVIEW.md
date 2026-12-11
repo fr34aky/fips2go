@@ -187,9 +187,14 @@ Everything crosses JNI as JSON strings.
   minting a new identity while claiming to restore one). The identity is
   what exits, allow-lists and other people's names know the phone by, so
   `IdentityStore` replaces it by itself only where its sealed copy cannot be
-  opened any more (`SecureStore.lost`), keeps the old copy aside and has
-  Overview say so; a Keystore error that may pass changes nothing, and a
-  running node's identity is never changed under it.
+  opened any more (`SecureStore.lost`: the tag fails, the key is invalidated
+  or, on Android 13+, corrupted, or the blob is malformed), keeps the old
+  copy aside and has Overview say so. A Keystore error that may pass changes
+  nothing; `UnrecoverableKeyException` is one, since the Keystore wraps any
+  failure to load the key in it. A running node's identity is never changed
+  under it. A broken key is deleted and made anew before anything is sealed
+  again; the wallet's words, sealed by the same key, are unreadable by then
+  already, and `WalletStore` asks for them and keeps their old copy aside.
 - **Tunnel leaks.** The node's underlay must never route into its own
   tunnel. What guarantees that is that the app's own UID is never captured
   with a default route: outside the tunnel when mesh apps are selected,

@@ -13,11 +13,13 @@ import org.json.JSONObject
  * The identity is what exits, fips-ui allow-lists and other people's mesh
  * names know this phone by, so it is replaced by itself only where its
  * sealed copy cannot be opened here any more ([SecureStore.lost]: the
- * Keystore key is gone, as after the app's data was moved to another
- * phone). The old sealed copy is then kept aside, not overwritten, and
- * Overview tells the user ([replacedAt]). A Keystore that fails for a moment
- * is [Unavailable]: nothing changes, and the caller tries again later. This
- * follows [WalletStore], except that a wallet is never made anew by itself.
+ * Keystore key is gone or broken, as after the app's data was moved to
+ * another phone, or the copy is not a sealed blob at all), and never while
+ * a node runs on it. The old sealed copy is then kept aside, not
+ * overwritten, and Overview tells the user ([replacedAt]). A Keystore that
+ * fails for a moment is [Unavailable]: nothing changes, and the caller tries
+ * again later. This follows [WalletStore], except that a wallet is never
+ * made anew by itself.
  */
 object IdentityStore {
     private const val PREFS = "fips"
@@ -38,11 +40,14 @@ object IdentityStore {
      * none exists. Migrates a legacy plaintext nsec into the Keystore, and
      * replaces an identity whose sealed copy cannot be opened here any more
      * (see the class). Throws [Unavailable] where the Keystore fails, having
-     * changed nothing.
+     * changed nothing. While a node runs, it only reads, as [current] does:
+     * Overview, the exit list and a second connect all come through here,
+     * and the next rebind would take a new identity up.
      */
     @Synchronized
     fun getOrCreate(context: Context): String {
         val prefs = prefs(context)
+        val running = FipsVpnService.tunnelActive || FipsNative.isRunning()
 
         prefs.getString(KEY_NSEC_LEGACY, null)?.let { legacy ->
             Log.i(TAG, "migrating legacy plaintext nsec into the Keystore")
@@ -50,12 +55,20 @@ object IdentityStore {
             return legacy
         }
 
-        val enc = prefs.getString(KEY_NSEC_ENC, null) ?: return regenerate(context)
+        val enc = prefs.getString(KEY_NSEC_ENC, null)
+        if (enc == null) {
+            if (running) throw Unavailable(IllegalStateException("no identity is kept, and a node is running"))
+            return regenerate(context)
+        }
         try {
             return SecureStore.decrypt(enc)
         } catch (e: Exception) {
             if (!SecureStore.lost(e)) {
                 Log.w(TAG, "nsec decrypt failed; keeping the identity, try again", e)
+                throw Unavailable(e)
+            }
+            if (running) {
+                Log.w(TAG, "nsec cannot be decrypted, but a node runs on it; replacing it only once it stops", e)
                 throw Unavailable(e)
             }
             Log.w(TAG, "nsec cannot be decrypted here any more; replacing the identity", e)
