@@ -87,6 +87,9 @@
     <string name="exits_access_open">Gibt an, für alle offen zu sein</string>
     <string name="exits_access_paid">Kostenpflichtig: „Kaufen“ zeigt seine Pakete und wie man eines bezahlt, oder der Inhaber eines Pakets kann die npub dieses Smartphones zu seinem hinzufügen</string>
     <string name="exits_access_allow_list">Zulassungsliste: Sein Betreiber muss die npub dieses Smartphones hinzufügen</string>
+    <string name="exits_run_by_named">Betrieben von %1$s (%2$s), bestätigt bis %3$s</string>
+    <string name="exits_run_by">Betrieben von %1$s, bestätigt bis %2$s</string>
+    <string name="exits_operator_not_confirmed">Betreiber nicht bestätigt</string>
     <string name="exits_announced_here">In diesem Netzwerk angekündigt</string>
     <string name="exits_says_in_country">Gibt als Standort %1$s an</string>
     <string name="exits_price_per_gb">%1$s sat pro GB</string>
