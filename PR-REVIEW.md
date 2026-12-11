@@ -92,10 +92,13 @@ Do this before reading a single diff hunk.
 
 7. **The identity is not widened.** The nsec is sealed by a non-exportable
    Keystore key. Flag anything that logs it, writes it in plaintext, puts it in
-   an Intent, or broadens where it is readable. Two specific traps:
-   `deriveIdentity("")` means *generate*, so an empty string silently mints a
-   new identity while claiming to restore one; and clipboard copies of it must
-   set `EXTRA_IS_SENSITIVE`.
+   an Intent, or broadens where it is readable. Three specific traps: only
+   `generateIdentity` may make a key (`deriveIdentity` once made one for an
+   empty string, minting a new identity while claiming to restore one);
+   `IdentityStore` may replace the identity only where its sealed copy can
+   never be opened here (`SecureStore.lost`), keeping the old copy aside —
+   never on a Keystore error that may pass, and never under a running node;
+   and clipboard copies of it must set `EXTRA_IS_SENSITIVE`.
 
 8. **The app's own UID is never captured with a default route.** That is
    what keeps the node's underlay out of its own tunnel: most of fips's

@@ -169,4 +169,7 @@
     <string name="identity_regenerate_title">Buat ulang identitas?</string>
     <string name="identity_regenerate_text">Ini membuat identitas node baru (npub dan alamat .fips). Identitas saat ini diganti secara permanen — cadangkan dulu jika Anda masih memerlukannya.</string>
     <string name="identity_regenerate">Buat ulang</string>
+    <string name="identity_unavailable">Kunci yang menyegel identitas perangkat ini tidak dapat digunakan barusan (%1$s). Identitas itu tidak hilang: coba lagi.</string>
+    <string name="identity_replaced_title">Identitas baru</string>
+    <string name="identity_replaced_text">Identitas perangkat ini tidak dapat dibaca lagi: kunci yang menyegelnya sudah hilang, seperti setelah pindah ke ponsel baru. Identitas baru telah dibuat:\n\n%1$s\n\nNode keluar, daftar izin fips-ui, dan nama yang mengenal identitas lama tidak mengenal yang ini. Jika Anda mencadangkan kunci rahasia lama, pulihkan kunci itu.</string>
 </resources>

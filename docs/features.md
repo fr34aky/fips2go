@@ -82,7 +82,10 @@ usable on a device you also use for everything else.
   node's secret key is encrypted with a non-exportable Keystore key. Overview
   can reveal it for backup (clipboard flagged sensitive) and take it back
   afterwards — the only way an identity survives an uninstall, since the
-  Keystore key dies with the app.
+  Keystore key dies with the app. Where the sealed key cannot be read any
+  more (the Keystore key is gone, as after a move to a new phone), the app
+  makes a new identity and Overview says so; a Keystore that fails for a
+  moment changes nothing, and connecting waits for it.
 - **FIPS Hotspot.** While connected, the app auto-joins any open Wi-Fi named
   `!FIPS`, anywhere, to reach fips peers on it — your internet stays on your
   normal network. On dual-Wi-Fi phones it joins as a *second*, local-only

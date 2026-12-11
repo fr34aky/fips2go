@@ -186,4 +186,7 @@
     <string name="identity_regenerate_title">¿Regenerar identidad?</string>
     <string name="identity_regenerate_text">Esto crea una nueva identidad de nodo (npub y dirección .fips). La identidad actual se reemplaza para siempre: respáldala antes si todavía la necesitas.</string>
     <string name="identity_regenerate">Regenerar</string>
+    <string name="identity_unavailable">La clave que protege la identidad de este dispositivo no se pudo usar ahora mismo (%1$s). La identidad no se ha perdido: vuelve a intentarlo.</string>
+    <string name="identity_replaced_title">Nueva identidad</string>
+    <string name="identity_replaced_text">La identidad de este dispositivo ya no se puede leer: la clave que la protegía ya no existe, como tras pasar a un teléfono nuevo. Se creó una nueva:\n\n%1$s\n\nLos nodos de salida, las listas de permitidos de fips-ui y los nombres que conocen la anterior no conocen esta. Si respaldaste la clave secreta anterior, restáurala.</string>
 </resources>

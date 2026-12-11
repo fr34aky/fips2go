@@ -238,4 +238,15 @@
     <string name="identity_regenerate_text">This creates a new node identity (npub and .fips address). The current identity is permanently replaced — back it up first if you still need it.</string>
     <!-- Button: confirm making a new identity -->
     <string name="identity_regenerate">Regenerate</string>
+
+    <!-- The phone's key store, which keeps the secret key sealed, failed for a
+         moment: on Overview, and in place of "Tap to connect" after a connect
+         that could not start. %1$s: the error, in English -->
+    <string name="identity_unavailable">The key that seals this device\'s identity could not be used just now (%1$s). The identity is not lost: try again.</string>
+    <!-- Title of the dialog shown once after the app made a new identity,
+         because the old one could not be read any more -->
+    <string name="identity_replaced_title">New identity</string>
+    <!-- %1$s: the new identity's public key (npub1…). fips-ui: the name of a
+         program; keep it -->
+    <string name="identity_replaced_text">This device\'s identity could not be read any more: the key that sealed it is gone, as after a move to a new phone. A new one was made:\n\n%1$s\n\nExit nodes, fips-ui allow-lists and names that know the old one do not know this one. If you backed up the old secret key, restore it.</string>
 </resources>

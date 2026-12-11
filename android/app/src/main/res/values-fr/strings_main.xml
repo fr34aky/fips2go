@@ -186,4 +186,7 @@
     <string name="identity_regenerate_title">Régénérer l’identité ?</string>
     <string name="identity_regenerate_text">Cela crée une nouvelle identité de nœud (npub et adresse .fips). L’identité actuelle est définitivement remplacée — sauvegardez-la d’abord si vous en avez encore besoin.</string>
     <string name="identity_regenerate">Régénérer</string>
+    <string name="identity_unavailable">La clé qui scelle l’identité de cet appareil n’a pas pu être utilisée à l’instant (%1$s). L’identité n’est pas perdue : réessayez.</string>
+    <string name="identity_replaced_title">Nouvelle identité</string>
+    <string name="identity_replaced_text">L’identité de cet appareil ne peut plus être lue : la clé qui la scellait a disparu, comme après un passage à un nouveau téléphone. Une nouvelle a été créée :\n\n%1$s\n\nLes nœuds de sortie, les listes d’autorisation de fips-ui et les noms qui connaissent l’ancienne ne connaissent pas celle-ci. Si vous avez sauvegardé l’ancienne clé secrète, restaurez-la.</string>
 </resources>

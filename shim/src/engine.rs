@@ -1429,7 +1429,7 @@ mod tests {
             }
         });
 
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let relay = format!("ws://127.0.0.1:{port}");
         let config = serde_json::json!({
             "nsec": identity.nsec,
@@ -1476,7 +1476,7 @@ mod tests {
     #[test]
     fn engine_lifecycle_on_host() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let config = serde_json::json!({
             "nsec": identity.nsec,
             "peers": [],
@@ -1582,7 +1582,7 @@ mod tests {
     #[test]
     fn a_new_tunnel_with_the_same_config_keeps_the_node() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let config = serde_json::json!({
             "nsec": identity.nsec,
             "peers": [],
@@ -1669,8 +1669,8 @@ mod tests {
     #[test]
     fn an_unreachable_exit_blocks_but_the_mesh_still_works() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
-        let exit = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
+        let exit = crate::config::generate_identity();
         let upstream = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         upstream
             .set_read_timeout(Some(std::time::Duration::from_millis(500)))
@@ -1780,7 +1780,7 @@ mod tests {
     #[test]
     fn a_bad_exit_npub_fails_the_start_and_leaves_nothing_behind() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let config = |exit_node: Option<&str>| {
             serde_json::json!({
                 "nsec": identity.nsec,
@@ -1824,7 +1824,7 @@ mod tests {
     #[test]
     fn a_rebind_during_a_rebind_is_applied() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let config = serde_json::json!({
             "nsec": identity.nsec,
             "peers": [],
@@ -1902,7 +1902,7 @@ mod tests {
     #[test]
     fn hotspot_overlay_starts_both_transports() {
         let _serial = engine_test_lock();
-        let identity = crate::config::derive_identity("").unwrap();
+        let identity = crate::config::generate_identity();
         let config = serde_json::json!({
             "nsec": identity.nsec,
             "peers": [],
