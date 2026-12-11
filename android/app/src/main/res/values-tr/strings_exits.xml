@@ -89,6 +89,10 @@
     <string name="exits_access_allow_list">İzin listesi: operatörünün bu telefonun npub anahtarını eklemesi gerekir</string>
     <string name="exits_announced_here">Bu ağda duyuruldu</string>
     <string name="exits_says_in_country">Bulunduğunu söylediği ülke: %1$s</string>
+    <string name="exits_run_by_named">Operatör: “%1$s”, %2$s</string>
+    <string name="exits_run_by">Operatör: %1$s</string>
+    <string name="exits_run_by_unreached">(%1$s tarihli listesi; hiçbir röleye ulaşılamadı)</string>
+    <string name="exits_run_by_kept">(%1$s tarihli listesi, burada saklandı)</string>
     <string name="exits_price_per_gb">GB başına %1$s sat</string>
     <plurals name="exits_packages_from">
         <item quantity="one">en ucuz paket %1$d sat (%2$s, %3$d gün)</item>

@@ -140,6 +140,14 @@
     <string name="exits_announced_here">Announced on this network</string>
     <!-- One item of the line about a found exit: where it says it is. %1$s: the country, e.g. "Germany (DE)" -->
     <string name="exits_says_in_country">Says it is in %1$s</string>
+    <!-- Under a found exit: the organization that runs it, where the exit names it and the organization's own signed list names the exit too (the phone checked both). %1$s: the organization's name for itself, its own word; %2$s: its npub, in full -->
+    <string name="exits_run_by_named">Run by “%1$s”, %2$s</string>
+    <!-- The same, where the organization gives no name. %1$s: its npub, in full -->
+    <string name="exits_run_by">Run by %1$s</string>
+    <!-- Added after "Run by …" when the organization's list is the one this phone kept from an earlier search, as no relay was reached now. %1$s: the date the list was signed -->
+    <string name="exits_run_by_unreached">(its list of %1$s; no relay reached)</string>
+    <!-- Added after "Run by …" when the list is the one this phone kept, newer than any a relay gave now. %1$s: the date the list was signed -->
+    <string name="exits_run_by_kept">(its list of %1$s, kept here)</string>
     <!-- One item of the line about a paid exit: its price per gigabyte. %1$s: the amount in sat, which may have a fraction, e.g. "1.5" -->
     <string name="exits_price_per_gb">%1$s sat per GB</string>
     <!-- One item of the line about a paid exit, in lower case: its cheapest package. %1$d: its price in sat; %2$s: how much traffic it covers, e.g. "10 GB"; %3$d: for how many days -->

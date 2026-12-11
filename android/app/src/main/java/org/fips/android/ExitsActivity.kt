@@ -14,7 +14,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 import kotlin.concurrent.thread
 import org.fips.android.ConfigStore as CS
@@ -113,6 +115,10 @@ class ExitsActivity : AppCompatActivity() {
         status.text = getString(R.string.exits_searching)
         status.visibility = View.VISIBLE
         val lan = lanInterface()
+        // Where the operators' lists are kept, and the user's own exits,
+        // whose operators' lists stay kept (shim/src/runby.rs).
+        val keepDir = File(filesDir, "exits").path
+        val ownExits = JSONArray(CS.exitNodes(this).map { it.npub }).toString()
         thread(name = "fips-find-exits") {
             // Wi-Fi filters multicast out unless a lock asks otherwise: the
             // answers to the search's mDNS question would not arrive. Held
@@ -127,7 +133,7 @@ class ExitsActivity : AppCompatActivity() {
                 null
             }
             val json = try {
-                FipsNative.findExits(SEARCH_MS, country, lan ?: "")
+                FipsNative.findExits(SEARCH_MS, country, lan ?: "", keepDir, ownExits)
             } catch (e: Throwable) {
                 JSONObject().put("error", e.toString()).toString()
             } finally {
@@ -229,6 +235,17 @@ class ExitsActivity : AppCompatActivity() {
                 text = exit.optString("about")
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
+            v.findViewById<TextView>(R.id.found_operator).apply {
+                val operator = operatorNpub(exit)
+                text = if (operator == null) "" else operatorLine(exit, operator, found.optInt("relays_reached"))
+                visibility = if (operator == null) View.GONE else View.VISIBLE
+                if (operator != null) {
+                    setOnClickListener { Ui.copy(it, "npub", operator, getString(R.string.exits_npub_copied)) }
+                } else {
+                    setOnClickListener(null)
+                    isClickable = false
+                }
+            }
             v.findViewById<TextView>(R.id.found_npub).text = npub
             exit.optJSONObject("terms")?.let { terms ->
                 v.findViewById<MaterialButton>(R.id.found_buy).apply {
@@ -251,6 +268,36 @@ class ExitsActivity : AppCompatActivity() {
             }
             list.addView(v)
         }
+    }
+
+    /** The npub of the organization that runs [exit], where the shim found that both say so. */
+    private fun operatorNpub(exit: JSONObject): String? =
+        exit.optJSONObject("operator")?.optString("npub")?.takeIf { it.startsWith("npub1") }
+
+    /**
+     * Who runs [exit]: its advert names the organization [npub], and the
+     * organization's own newest list names the exit (`shim/src/runby.rs`
+     * checked both). Its name is its word, as an exit's is, and anyone can
+     * call a list anything: the npub, in full, is what the user can look up.
+     * A list kept on this phone from an earlier search says its date, and
+     * why it is the one shown: no relay was reached ([reached] is none), or
+     * none gave a newer one.
+     */
+    private fun operatorLine(exit: JSONObject, npub: String, reached: Int): String {
+        val operator = exit.optJSONObject("operator") ?: return ""
+        val bidi = android.text.BidiFormatter.getInstance()
+        val key = bidi.unicodeWrap(npub)
+        val name = operator.optString("name")
+        val line = if (name.isNotEmpty()) {
+            getString(R.string.exits_run_by_named, bidi.unicodeWrap(name), key)
+        } else {
+            getString(R.string.exits_run_by, key)
+        }
+        if (operator.optBoolean("current")) return line
+        val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+            .format(java.util.Date(operator.optLong("list_at") * 1000))
+        val note = getString(if (reached == 0) R.string.exits_run_by_unreached else R.string.exits_run_by_kept, date)
+        return line + getString(R.string.ui_sentence_space) + note
     }
 
     /**

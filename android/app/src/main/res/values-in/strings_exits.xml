@@ -78,6 +78,10 @@
     <string name="exits_access_allow_list">Daftar izin: operatornya harus menambahkan npub ponsel ini</string>
     <string name="exits_announced_here">Diumumkan di jaringan ini</string>
     <string name="exits_says_in_country">Menyatakan berada di %1$s</string>
+    <string name="exits_run_by_named">Dijalankan oleh “%1$s”, %2$s</string>
+    <string name="exits_run_by">Dijalankan oleh %1$s</string>
+    <string name="exits_run_by_unreached">(daftarnya tanggal %1$s; tidak ada relay yang terjangkau)</string>
+    <string name="exits_run_by_kept">(daftarnya tanggal %1$s, disimpan di sini)</string>
     <string name="exits_price_per_gb">%1$s sat per GB</string>
     <plurals name="exits_packages_from">
         <item quantity="other">paket mulai %1$d sat (%2$s, %3$d hari)</item>

@@ -1025,14 +1025,28 @@ pub fn update_mirror_json(mirror: &str, sha256: &str, size: u64, dest: &str, sta
 /// that say they are there; `lan_interface` is the interface of the Wi-Fi
 /// (or Ethernet) the phone is on, listened to for exits announced there
 /// (`""`: none, as on mobile data alone). Answers `{"exits": [{npub, name, about, access,
-/// country, terms, created_at, expires, announced_here}], "mesh_relays": n,
-/// "public_relays": n, "announced_here": n, "country": <the one asked for,
-/// or null>}` or
+/// country, terms, created_at, expires, announced_here, operator}],
+/// "mesh_relays": n, "public_relays": n, "announced_here": n, "country": <the
+/// one asked for, or null>, "relays_reached": n}` or
 /// `{"error": "..."}`; `access` is `open`,
-/// `allow-list` or `paid`, `country` an ISO 3166-1 code or null, and
+/// `allow-list` or `paid`, `country` an ISO 3166-1 code or null,
 /// `terms` (a paid exit's, else null) `{price_msat_per_gb, methods, port,
-/// packages: [{id, bytes, sat, days}]}`.
-pub fn find_exits_json(timeout: Duration, country: &str, lan_interface: &str) -> String {
+/// packages: [{id, bytes, sat, days}]}`, and `operator` (else null) the
+/// organization that runs the exit where its advert names it and its newest
+/// list names the exit too, `{npub, name, about, list_at, current}`:
+/// `current` false where that list is the one kept here, newer than any a
+/// relay gave ([`crate::runby`]). `relays_reached` is how many relays
+/// answered at all.
+/// `keep_dir` is where the operators' lists are kept (the app's own files),
+/// empty for nowhere; `own_exits_json` the npubs of the user's exit list, a
+/// JSON array: the lists of the operators their adverts name stay kept.
+pub fn find_exits_json(
+    timeout: Duration,
+    country: &str,
+    lan_interface: &str,
+    keep_dir: &str,
+    own_exits_json: &str,
+) -> String {
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
     let Some((link, config_json, own_npub)) = lock(&ENGINE)
         .as_ref()
@@ -1056,6 +1070,8 @@ pub fn find_exits_json(timeout: Duration, country: &str, lan_interface: &str) ->
         config.nostr_relays.clone()
     };
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
+    let own_exits: Vec<String> = serde_json::from_str(own_exits_json).unwrap_or_default();
+    let keep_dir = Some(keep_dir.trim()).filter(|dir| !dir.is_empty()).map(std::path::Path::new);
     match crate::exitfind::find(
         &link,
         &mesh,
@@ -1064,6 +1080,8 @@ pub fn find_exits_json(timeout: Duration, country: &str, lan_interface: &str) ->
         &own_npub,
         Some(country.trim()).filter(|code| !code.is_empty()),
         Some(lan_interface.trim()).filter(|name| !name.is_empty()),
+        keep_dir,
+        &own_exits,
         timeout,
     ) {
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),

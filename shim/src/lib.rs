@@ -13,6 +13,7 @@ pub mod dns;
 pub mod engine;
 pub mod exit;
 pub mod exitfind;
+pub mod runby;
 pub mod filter;
 pub mod forward;
 pub mod fragment;

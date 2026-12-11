@@ -100,6 +100,10 @@
     <string name="exits_access_allow_list">Lista de permitidos: su operador tiene que añadir el npub de este teléfono</string>
     <string name="exits_announced_here">Anunciado en esta red</string>
     <string name="exits_says_in_country">Dice que está en %1$s</string>
+    <string name="exits_run_by_named">Operado por «%1$s», %2$s</string>
+    <string name="exits_run_by">Operado por %1$s</string>
+    <string name="exits_run_by_unreached">(su lista del %1$s; no se alcanzó ningún relé)</string>
+    <string name="exits_run_by_kept">(su lista del %1$s, guardada aquí)</string>
     <string name="exits_price_per_gb">%1$s sat por GB</string>
     <plurals name="exits_packages_from">
         <item quantity="one">paquetes desde %1$d sat (%2$s, %3$d día)</item>

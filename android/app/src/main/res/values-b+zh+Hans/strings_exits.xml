@@ -78,6 +78,10 @@
     <string name="exits_access_allow_list">允许列表：其运营者需要添加本机的 npub</string>
     <string name="exits_announced_here">在此网络上发布了公告</string>
     <string name="exits_says_in_country">声称位于%1$s</string>
+    <string name="exits_run_by_named">运营者：“%1$s”，%2$s</string>
+    <string name="exits_run_by">运营者：%1$s</string>
+    <string name="exits_run_by_unreached">（其 %1$s 的列表；未连接到任何中继）</string>
+    <string name="exits_run_by_kept">（其 %1$s 的列表，保存在本机）</string>
     <string name="exits_price_per_gb">每 GB %1$s sat</string>
     <plurals name="exits_packages_from">
         <item quantity="other">套餐 %1$d sat 起（%2$s，%3$d 天）</item>
