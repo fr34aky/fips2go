@@ -320,6 +320,45 @@ class Publishing(unittest.TestCase):
             self.assertEqual(str(said.exception), a.LATE)
             self.assertLess(time.monotonic() - start, self.DEADLINE + 0.5, mode)
 
+    def hung(self):
+        """An address on 127.0.0.1 that neither takes nor refuses a
+        connection: its queue is full, so a SYN to it goes unanswered, as
+        one to an address with no route does."""
+        server = socket.create_server(("127.0.0.1", 0), backlog=0)
+        self.addCleanup(server.close)
+        for _ in range(3):
+            c = socket.socket()
+            self.addCleanup(c.close)
+            c.setblocking(False)
+            c.connect_ex(server.getsockname())
+        time.sleep(0.05)
+        return server.getsockname()
+
+    def test_a_dead_first_address_leaves_the_next_its_time(self):
+        # A name with two addresses, the first of which never answers, as
+        # a dual-stack relay's IPv6 one on a host with no IPv6 route.
+        good = self.relay("good")
+        works = ("127.0.0.1", int(good.url.rsplit(":", 1)[1]))
+        first = [self.hung()]
+
+        def addresses(host, port, *args, **kwargs):
+            self.assertEqual(host, "relay.test")
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ad) for ad in first + [works]]
+
+        url = f"ws://relay.test:{works[1]}"
+        with mock.patch.object(a, "TIMEOUT", 0.2), mock.patch.object(a.socket, "getaddrinfo", addresses):
+            start = time.monotonic()
+            self.assertEqual(a.publish(self.event, url, timeout=1.0), "")
+            self.assertLess(time.monotonic() - start, 0.8)
+            # Only dead ones: given up at the deadline, not after each has
+            # had TIMEOUT.
+            first, works = [self.hung() for _ in range(4)], self.hung()
+            start = time.monotonic()
+            with self.assertRaises(a.AdvertError) as said:
+                a.publish(self.event, url, timeout=self.DEADLINE)
+            self.assertEqual(str(said.exception), a.LATE)
+            self.assertLess(time.monotonic() - start, self.DEADLINE + 0.3)
+
     def test_a_slow_relay_delays_no_other(self):
         slow, good = self.relay("trickle"), self.relay("good")
         start = time.monotonic()

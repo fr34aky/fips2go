@@ -55,8 +55,10 @@ whose address it is, so that it can route there.
 Each relay has DEADLINE seconds for all of it (the address, the connection,
 TLS, the WebSocket upgrade and the relay's OK), however its answers arrive:
 one that sends a byte at a time is cut off there, not given a timeout per
-byte. The relays are asked at the same time, so a slow one delays no other,
-and a run ends within DEADLINE whatever a relay does.
+byte. Each of a relay's addresses is tried for TIMEOUT seconds at most, so
+that a dead first one (IPv6 with no route, say) leaves the next its time.
+The relays are asked at the same time, so a slow one delays no other, and a
+run ends within DEADLINE whatever a relay does.
 """
 
 import base64
@@ -380,6 +382,27 @@ def _left(deadline: float) -> float:
     return left
 
 
+def _connect(target: str, port: int, deadline: float) -> socket.socket:
+    """A connection to `target`, each of its addresses tried in turn for at
+    most TIMEOUT seconds, and none past `deadline`. socket.create_connection
+    gives every address the whole timeout: a dead first address took all
+    of the deadline, and the one that works was then too late."""
+    error = None
+    for family, kind, proto, _, address in socket.getaddrinfo(target, port, type=socket.SOCK_STREAM):
+        sock = socket.socket(family, kind, proto)
+        try:
+            sock.settimeout(min(TIMEOUT, _left(deadline)))
+            sock.connect(address)
+            return sock
+        except OSError as e:
+            sock.close()
+            error = e
+        except BaseException:
+            sock.close()
+            raise
+    raise error if error is not None else AdvertError(f"{target} has no address")
+
+
 def _recv_exact(sock, n: int, deadline: float) -> bytes:
     buf = b""
     while len(buf) < n:
@@ -439,7 +462,7 @@ def publish(event: dict, url: str, resolve=fips_resolve, timeout=DEADLINE) -> st
     target = resolve(npub, timeout=min(TIMEOUT, _left(deadline))) if npub else host
     sock = None
     try:
-        sock = socket.create_connection((target, port), timeout=_left(deadline))
+        sock = _connect(target, port, deadline)
         if tls:
             sock.settimeout(_left(deadline))  # the handshake's timeout is for all of it
             sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)

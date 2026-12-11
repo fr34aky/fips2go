@@ -111,7 +111,9 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - Published at start and every `ADVERT_INTERVAL` (default 3600 s), valid for
   three intervals: an exit that is switched off disappears from the lists by
   itself. A relay that is down is logged, not fatal. The relays are asked at
-  once, and each has 30 s for all of it, so a slow one delays no other.
+  once, and each has 30 s for all of it, so a slow one delays no other; each
+  of a relay's addresses gets 10 s of that at most, so a dead IPv6 one leaves
+  its IPv4 one time.
 - What it reveals: that this npub runs an exit, its name, note and country
   if you set them, and — to the relays you publish on — the exit's address
   when it connects to them. It does not contain the exit's IP address or
