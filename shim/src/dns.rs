@@ -375,7 +375,7 @@ impl DnsProxy {
                 return None;
             };
             return match crate::meshudp::query(link, addr, 53, query, QUERY_TIMEOUT) {
-                Ok(reply) if reply.len() >= 2 && reply[..2] == query[..2] => Some(reply),
+                Ok(reply) if same_id(query, &reply) => Some(reply),
                 Ok(_) => None,
                 Err(e) => {
                     tracing::warn!(error = %e.message, "exit node DNS unreachable");
@@ -428,12 +428,19 @@ impl DnsProxy {
                 .filter(|d| !d.is_zero())?;
             socket.set_read_timeout(Some(left)).ok()?;
             let n = socket.recv(&mut buf).ok()?;
-            if n >= 2 && query.len() >= 2 && buf[..2] == query[..2] {
+            if same_id(query, &buf[..n]) {
                 buf.truncate(n);
                 return Some(buf);
             }
         }
     }
+}
+
+/// True if `reply` carries `query`'s transaction id. A covered app's query
+/// can be any length, 0 bytes included: one too short to have an id is
+/// answered by nothing.
+fn same_id(query: &[u8], reply: &[u8]) -> bool {
+    query.len() >= 2 && reply.len() >= 2 && query[..2] == reply[..2]
 }
 
 /// Extract the first question name from a DNS message, lowercase, without a
@@ -1336,5 +1343,20 @@ mod tests {
         reply[7] = 1; // claims an answer that is not there
         assert!(answer_as_asked(&query, &reply).is_none());
         assert!(answer_as_asked(&query, &reply[..8]).is_none());
+    }
+
+    /// A query of 0 or 1 bytes has no id to match: an answer to it, from the
+    /// exit's resolver or an upstream, is not taken (the exit's path read
+    /// the id without looking, and the query's thread died).
+    #[test]
+    fn a_query_too_short_for_an_id_matches_nothing() {
+        let query = query_for("example.com");
+        assert!(same_id(&query, &query[..2]));
+        assert!(!same_id(&query, &[0xbe]));
+        assert!(!same_id(&query, &[0xbe, 0xee]));
+        for short in [&[][..], &[0xbe][..]] {
+            assert!(!same_id(short, &query));
+            assert!(!same_id(short, short));
+        }
     }
 }

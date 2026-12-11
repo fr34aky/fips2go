@@ -44,7 +44,9 @@ Everything crosses JNI as JSON strings.
    checked), entries are validated like hand-typed ones and capped at 2000.
    The reply tap (`Divert`) sits in front of the inbound firewall, but only
    claims packets matching an open in-process flow's exact (remote address,
-   remote port, local port) — it cannot admit anything to a covered app.
+   remote port, local port), and a Destination Unreachable about one only
+   from that remote or from this node itself — it cannot admit anything to
+   a covered app, and no third node can end the shim's own requests.
    The same client can send a POST (`meshHttpRequest`), which nothing in
    the app calls yet. What goes into a request is this app's own (the
    method is `GET` or `POST`, a path with a space or a line break is
@@ -60,8 +62,16 @@ Everything crosses JNI as JSON strings.
    TCP/UDP by the reversed 4-tuple, ICMP echo replies by identifier, ICMP
    errors (types 3, 11, 12) only when the header they quote is a packet this
    phone sent on a recorded flow. Later fragments, IHL < 5 and every other
-   ICMP type are dropped. Only packets the apps send refresh a flow; the
-   exit cannot keep one alive by sending on it. There is no port allowlist
+   ICMP type are dropped. Only packets the apps send refresh a flow, and
+   not a reset: the exit cannot keep a flow alive by sending on it, nor by
+   the resets the phone's TCP answers it with once the socket is gone, so
+   a flow lasts at most 600 s (TCP) past the app's last segment. A reset
+   does not end the flow either, as the phone sends one while it connects
+   too. One way is left: a connection the phone closed first sits in
+   TIME_WAIT, where a segment from the exit restarts the wait and draws an
+   ACK, so the exit can hold that flow while it keeps sending (closing that
+   would mean following TCP's state, which the table does not). There is
+   no port allowlist
    and no off switch on this path, and any IPv4-in-IPv6 it does not deliver
    is dropped, whatever `inbound_filter` says. A reply too large for one
    mesh packet comes as two fragments of the outer packet, put together in
