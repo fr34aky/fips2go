@@ -139,6 +139,11 @@ impl FlowTable {
             .is_some_and(|seen| seen.elapsed() < idle_limit(key.proto))
     }
 
+    /// Drop `key`: the flow has ended.
+    pub fn forget(&self, key: &FlowKey) {
+        self.flows.lock().unwrap().remove(key);
+    }
+
     pub fn clear(&self) {
         self.flows.lock().unwrap().clear();
     }
