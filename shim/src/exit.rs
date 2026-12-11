@@ -486,17 +486,19 @@ impl ExitSwitch {
         if ipv4_header_len(packet).is_none() || packet[12..16] != self.inner {
             return Outbound::Refuse(None);
         }
-        // A reset ends its flow rather than refreshing it. The phone's TCP
+        // A reset neither opens a flow nor refreshes one. The phone's TCP
         // sends one for a socket that is gone, so a flow it refreshed is one
         // the exit could keep open after the app closed its socket: a segment
         // on the old ports every few minutes, and the reset it draws, would
-        // hold the port for whichever app listens on it next. Every other
-        // segment refreshes: a download's only segments from the phone are
-        // its ACKs.
-        match sent_flow(packet) {
-            Some(flow) if is_reset(packet) => self.flows.forget(&flow),
-            Some(flow) => self.flows.note(flow),
-            None => {}
+        // hold the port for whichever app listens on it next. Nor does it end
+        // one: the phone also sends one while it connects, to a segment that
+        // acknowledges what it did not send, and goes on waiting for the
+        // answer to its SYN. Every other segment refreshes: a download's only
+        // segments from the phone are its ACKs.
+        if let Some(flow) = sent_flow(packet)
+            && !is_reset(packet)
+        {
+            self.flows.note(flow);
         }
         let mut inner = packet.to_vec();
         clamp_mss(&mut inner, MSS_IPV4);
@@ -567,7 +569,7 @@ impl ExitSwitch {
     /// be one this phone sent. Any other ICMP is dropped.
     ///
     /// Nothing here refreshes a flow: only what the apps send does
-    /// ([`Self::outbound`]), and a reset from the phone ends one. The sender
+    /// ([`Self::outbound`]), a reset from the phone excepted. The sender
     /// on this path is the exit, and a table it could keep alive by sending
     /// would let it hold a port open after the app closed its socket, for
     /// whichever app binds it next.
@@ -1048,13 +1050,13 @@ mod tests {
         assert!(matches!(s.reply(&answer), Inbound::Deliver(_)));
     }
 
-    /// Nor through the phone's resets. After the app closed its socket, a
-    /// segment on the old ports draws a reset from the phone's TCP; the reset
-    /// ends the flow, so neither the next segment nor a SYN for an app that
-    /// listens on the port later gets in. The app's own segments, pure ACKs
-    /// included (a download sends nothing else), still refresh it.
+    /// The phone's TCP answers a segment for a socket that is gone with a
+    /// reset. The reset does not refresh the flow, so the exit cannot hold
+    /// the port by poking it every few minutes, and it opens none. The app's
+    /// own segments, pure ACKs included (a download sends nothing else),
+    /// still refresh it.
     #[test]
-    fn a_reset_from_the_phone_ends_the_flow() {
+    fn a_reset_from_the_phone_does_not_refresh_its_flow() {
         let s = selected();
         let ours =
             |sport: u16, flags: u8| ipv4(PROTO_TCP, s.me, SERVER, tcp(sport, 443, flags, None));
@@ -1070,19 +1072,34 @@ mod tests {
             "an ACK refreshed it"
         );
 
-        // The socket is gone: the exit's segment is still let in (the flow
-        // is live), and the phone answers it with a reset.
-        s.send(&ours(40001, SYN));
-        let poke = theirs(40000, ACK);
-        assert!(matches!(s.reply(&poke), Inbound::Deliver(_)));
-        s.send(&ours(40000, RST | ACK));
-        assert_eq!(s.reply(&poke), Inbound::Drop, "the reset ended the flow");
-        assert_eq!(s.reply(&theirs(40000, SYN)), Inbound::Drop);
+        // The socket is gone, and the phone answers the exit's segment with
+        // a reset.
+        s.send(&ours(40000, RST));
+        s.sw.flows.backdate(step);
+        assert_eq!(
+            s.reply(&theirs(40000, ACK)),
+            Inbound::Drop,
+            "the reset did not refresh it"
+        );
 
-        // A reset ends only its own flow, and opens none.
-        assert!(matches!(s.reply(&theirs(40001, ACK)), Inbound::Deliver(_)));
-        s.send(&ours(40002, RST));
-        assert_eq!(s.reply(&theirs(40002, ACK)), Inbound::Drop);
+        s.send(&ours(40001, RST));
+        assert_eq!(s.reply(&theirs(40001, ACK)), Inbound::Drop);
+    }
+
+    /// While it connects, the phone answers a segment that acknowledges what
+    /// it did not send with a reset, and goes on waiting for the answer to
+    /// its SYN (RFC 9293, 3.10.7.3): that answer still gets in.
+    #[test]
+    fn a_reset_while_connecting_keeps_the_flow() {
+        let s = selected();
+        s.send(&ipv4(PROTO_TCP, s.me, SERVER, tcp(40000, 443, SYN, None)));
+        let theirs = |flags: u8| ipv4(PROTO_TCP, SERVER, s.me, tcp(443, 40000, flags, None));
+        assert!(matches!(s.reply(&theirs(ACK)), Inbound::Deliver(_)));
+        s.send(&ipv4(PROTO_TCP, s.me, SERVER, tcp(40000, 443, RST, None)));
+        assert!(
+            matches!(s.reply(&theirs(SYN_ACK)), Inbound::Deliver(_)),
+            "the answer to the SYN"
+        );
     }
 
     #[test]

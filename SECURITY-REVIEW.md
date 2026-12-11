@@ -62,14 +62,16 @@ Everything crosses JNI as JSON strings.
    TCP/UDP by the reversed 4-tuple, ICMP echo replies by identifier, ICMP
    errors (types 3, 11, 12) only when the header they quote is a packet this
    phone sent on a recorded flow. Later fragments, IHL < 5 and every other
-   ICMP type are dropped. Only packets the apps send refresh a flow, and a
-   reset from the phone ends one: the exit cannot keep a flow alive by
-   sending on it, nor by the resets the phone's TCP answers it with once
-   the socket is gone. One way is left: a connection the phone closed
-   first sits in TIME_WAIT, where a segment from the exit restarts the
-   wait and draws an ACK, so the exit can hold that flow while it keeps
-   sending (closing that would mean following TCP's state, which the
-   table does not). There is no port allowlist
+   ICMP type are dropped. Only packets the apps send refresh a flow, and
+   not a reset: the exit cannot keep a flow alive by sending on it, nor by
+   the resets the phone's TCP answers it with once the socket is gone, so
+   a flow lasts at most 600 s (TCP) past the app's last segment. A reset
+   does not end the flow either, as the phone sends one while it connects
+   too. One way is left: a connection the phone closed first sits in
+   TIME_WAIT, where a segment from the exit restarts the wait and draws an
+   ACK, so the exit can hold that flow while it keeps sending (closing that
+   would mean following TCP's state, which the table does not). There is
+   no port allowlist
    and no off switch on this path, and any IPv4-in-IPv6 it does not deliver
    is dropped, whatever `inbound_filter` says. A reply too large for one
    mesh packet comes as two fragments of the outer packet, put together in
