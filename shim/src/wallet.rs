@@ -773,10 +773,9 @@ impl Purse {
         match within(wallet.receive(token, ReceiveOptions::default())).await {
             Ok(got) => Ok(json!({ "sat": got.to_u64(), "mint": mint.to_string() })),
             Err(why) => {
-                if !known && !home && !self.anything_at(&mint).await.unwrap_or(true) {
-                    if let Err(e) = self.db.remove_mint(mint.clone()).await {
-                        tracing::warn!("{mint} not taken off the wallet's mints: {e}");
-                    }
+                let keep = known || home || self.anything_at(&mint).await.unwrap_or(true);
+                if !keep && let Err(e) = self.db.remove_mint(mint.clone()).await {
+                    tracing::warn!("{mint} not taken off the wallet's mints: {e}");
                 }
                 Err(why)
             }
