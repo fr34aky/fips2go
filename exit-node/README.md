@@ -110,7 +110,10 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   public relays only while it is online.
 - Published at start and every `ADVERT_INTERVAL` (default 3600 s), valid for
   three intervals: an exit that is switched off disappears from the lists by
-  itself. A relay that is down is logged, not fatal.
+  itself. A relay that is down is logged, not fatal. The relays are asked at
+  once, and each has 30 s for all of it, so a slow one delays no other; each
+  of a relay's addresses gets 10 s of that at most, so a dead IPv6 one leaves
+  its IPv4 one time.
 - What it reveals: that this npub runs an exit, its name, note and country
   if you set them, and — to the relays you publish on — the exit's address
   when it connects to them. It does not contain the exit's IP address or
@@ -237,9 +240,10 @@ per admitted client) and leaves the rest standing.
 4. **Forwarding firewall, default-deny.** A tunnel may forward only packets
    from *its own* client's inner address (no client can pose as another), only
    out of the WAN interface, and never to private, loopback, link-local,
-   CGNAT (other clients), multicast or documentation ranges, nor to
-   `BLOCK_CIDRS` or the network's own public address (looked up, see
-   above). Into a tunnel only replies. No IPv6 forwarding at all, no
+   CGNAT (other clients), multicast or documentation ranges, nor to Azure's
+   WireServer (168.63.129.16, guarded on the VM only against its own
+   users), `BLOCK_CIDRS` or the network's own public address (looked up,
+   see above). Into a tunnel only replies. No IPv6 forwarding at all, no
    mesh-to-mesh forwarding, NAT only for clients' addresses.
 5. **Tunnels reach nothing on the exit itself**, and DNS listens only on the
    exit's fips address.

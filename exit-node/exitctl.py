@@ -42,12 +42,17 @@ import urllib.request
 CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
 # Never reachable through the exit: the host's and the container's own
-# networks, other clients (100.64/10), and everything not unicast internet.
+# networks, other clients (100.64/10), Azure's WireServer, and everything
+# not unicast internet.
 BLOCKED_V4 = [
     "0.0.0.0/8",
     "10.0.0.0/8",
     "100.64.0.0/10",
     "127.0.0.0/8",
+    # Azure's WireServer, a public address that serves the VM its platform
+    # settings. On the VM it is kept from users other than root by owner
+    # rules in OUTPUT; a client's packets are forwarded and never pass them.
+    "168.63.129.16/32",
     "169.254.0.0/16",
     "172.16.0.0/12",
     "192.0.0.0/24",

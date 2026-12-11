@@ -1,12 +1,19 @@
 """Unit tests for advert.py: python3 -I -m unittest discover -s exit-node"""
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 import pathlib
+import socket
+import struct
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import advert as a  # noqa: E402
@@ -192,8 +199,6 @@ class Relays(unittest.TestCase):
         self.assertEqual(a.main(["check", "open", "", "", "Germany", "wss://relay.example.org"]), 1)
 
     def test_event_command(self):
-        import contextlib
-        import io
         with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
             key.write(KEY.hex())
             key.flush()
@@ -203,6 +208,199 @@ class Relays(unittest.TestCase):
             self.assertIn(["country", "CH"], json.loads(out.getvalue())["tags"])
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "3600"]), 1)
+
+
+class LocalRelay:
+    """A relay on 127.0.0.1 that does what a test asks of it with each
+    connection: `good` takes the advert, `reject` refuses it with a remark
+    of two lines, `trickle` sends its upgrade a byte at a time, `pings`
+    upgrades and then only pings."""
+
+    GAP = 0.05  # between two bytes or two pings: far under any deadline
+
+    def __init__(self, mode):
+        self.mode, self.got_at = mode, None
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.url = f"ws://127.0.0.1:{self.server.getsockname()[1]}"
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def close(self):
+        self.server.close()
+
+    def _accept(self):
+        while True:
+            try:
+                conn, _ = self.server.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
+
+    @staticmethod
+    def _exact(conn, n):
+        buf = b""
+        while len(buf) < n:
+            chunk = conn.recv(n - len(buf))
+            if not chunk:
+                raise OSError("closed")
+            buf += chunk
+        return buf
+
+    def _frame(self, conn):
+        b0, b1 = self._exact(conn, 2)
+        n = b1 & 0x7F
+        if n == 126:
+            (n,) = struct.unpack(">H", self._exact(conn, 2))
+        elif n == 127:
+            (n,) = struct.unpack(">Q", self._exact(conn, 8))
+        mask = self._exact(conn, 4)
+        return bytes(b ^ mask[i % 4] for i, b in enumerate(self._exact(conn, n)))
+
+    @staticmethod
+    def _text(text):
+        data = text.encode()
+        assert len(data) < 126
+        return bytes([0x81, len(data)]) + data
+
+    def _serve(self, conn):
+        with conn:
+            try:
+                head = b""
+                while b"\r\n\r\n" not in head:
+                    head += self._exact(conn, 1)
+                upgrade = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n" + b"X-Pad: x\r\n" * 20
+                if self.mode == "trickle":
+                    for byte in upgrade:
+                        conn.sendall(bytes([byte]))
+                        time.sleep(self.GAP)
+                    return
+                conn.sendall(upgrade + b"\r\n")
+                event = json.loads(self._frame(conn))[1]
+                self.got_at = time.monotonic()
+                if self.mode == "good":
+                    conn.sendall(self._text(json.dumps(["OK", event["id"], True, ""])))
+                elif self.mode == "reject":
+                    remark = "blocked\nwss://evil.example: accepted"
+                    conn.sendall(self._text(json.dumps(["OK", event["id"], False, remark])))
+                elif self.mode == "pings":
+                    while True:
+                        conn.sendall(b"\x89\x00")
+                        time.sleep(self.GAP)
+            except OSError:
+                pass
+
+
+class Publishing(unittest.TestCase):
+    """Each relay has one deadline for all of it, and the relays are asked
+    at once: a relay that answers a byte at a time, or never with an OK,
+    neither keeps the run going nor delays another relay."""
+
+    DEADLINE = 0.5
+
+    @classmethod
+    def setUpClass(cls):
+        cls.event = a.build_event(KEY, "open", "", "", 3600, aux=ZERO)
+
+    def relay(self, mode):
+        r = LocalRelay(mode)
+        self.addCleanup(r.close)
+        return r
+
+    def test_a_good_relay_takes_the_advert(self):
+        r = self.relay("good")
+        self.assertEqual(a.publish(self.event, r.url, timeout=self.DEADLINE), "")
+
+    def test_a_trickling_relay_is_cut_off_at_the_deadline(self):
+        # Each byte or ping comes well within the deadline: only a deadline
+        # for the whole publish ends these.
+        for mode in ("trickle", "pings"):
+            r = self.relay(mode)
+            start = time.monotonic()
+            with self.assertRaises(a.AdvertError, msg=mode) as said:
+                a.publish(self.event, r.url, timeout=self.DEADLINE)
+            self.assertEqual(str(said.exception), a.LATE)
+            self.assertLess(time.monotonic() - start, self.DEADLINE + 0.5, mode)
+
+    def hung(self):
+        """An address on 127.0.0.1 that neither takes nor refuses a
+        connection: its queue is full, so a SYN to it goes unanswered, as
+        one to an address with no route does."""
+        server = socket.create_server(("127.0.0.1", 0), backlog=0)
+        self.addCleanup(server.close)
+        for _ in range(3):
+            c = socket.socket()
+            self.addCleanup(c.close)
+            c.setblocking(False)
+            c.connect_ex(server.getsockname())
+        time.sleep(0.05)
+        return server.getsockname()
+
+    def test_a_dead_first_address_leaves_the_next_its_time(self):
+        # A name with two addresses, the first of which never answers, as
+        # a dual-stack relay's IPv6 one on a host with no IPv6 route.
+        good = self.relay("good")
+        works = ("127.0.0.1", int(good.url.rsplit(":", 1)[1]))
+        first = [self.hung()]
+
+        def addresses(host, port, *args, **kwargs):
+            self.assertEqual(host, "relay.test")
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ad) for ad in first + [works]]
+
+        url = f"ws://relay.test:{works[1]}"
+        with mock.patch.object(a, "TIMEOUT", 0.2), mock.patch.object(a.socket, "getaddrinfo", addresses):
+            start = time.monotonic()
+            self.assertEqual(a.publish(self.event, url, timeout=1.0), "")
+            self.assertLess(time.monotonic() - start, 0.8)
+            # Only dead ones: given up at the deadline, not after each has
+            # had TIMEOUT.
+            first, works = [self.hung() for _ in range(4)], self.hung()
+            start = time.monotonic()
+            with self.assertRaises(a.AdvertError) as said:
+                a.publish(self.event, url, timeout=self.DEADLINE)
+            self.assertEqual(str(said.exception), a.LATE)
+            self.assertLess(time.monotonic() - start, self.DEADLINE + 0.3)
+
+    def test_a_slow_relay_delays_no_other(self):
+        slow, good = self.relay("trickle"), self.relay("good")
+        start = time.monotonic()
+        said = a.publish_all(self.event, [slow.url, good.url], timeout=self.DEADLINE)
+        self.assertLess(time.monotonic() - start, self.DEADLINE + 0.5)
+        self.assertEqual(said, [(False, a.LATE), (True, "")])
+        # In order, it would have been asked only once the first gave up.
+        self.assertLess(good.got_at - start, self.DEADLINE / 2)
+
+    def test_the_wait_ends_even_where_a_relay_ignores_its_deadline(self):
+        stuck = threading.Event()
+        self.addCleanup(stuck.set)
+
+        def send(event, url, timeout):
+            if url == "wss://stuck.example":
+                stuck.wait()  # as a name lookup with no timeout would
+            return "fine"
+
+        start = time.monotonic()
+        said = a.publish_all(self.event, ["wss://stuck.example", "wss://ok.example"], timeout=0.2, send=send)
+        self.assertLess(time.monotonic() - start, 0.2 + 1.5)
+        self.assertEqual(said, [(False, a.LATE), (True, "fine")])
+
+    def test_publish_prints_one_line_per_relay_in_order(self):
+        slow, reject, good = self.relay("trickle"), self.relay("reject"), self.relay("good")
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, mock.patch.object(a, "DEADLINE", self.DEADLINE):
+            key.write(KEY.hex())
+            key.flush()
+            with contextlib.redirect_stdout(out):
+                code = a.main(["publish", key.name, "open", "", "", "", "3600", slow.url, reject.url, good.url])
+        self.assertEqual(code, 3, "some relays took it")
+        # The entrypoint takes a line that starts with a URL for a relay to
+        # try again: a relay's remark stays on its own line.
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            [
+                f"{slow.url}: {a.LATE}",
+                f"{reject.url}: the relay rejected the advert: blocked wss://evil.example: accepted",
+                f"{good.url}: accepted",
+            ],
+        )
 
 
 if __name__ == "__main__":
