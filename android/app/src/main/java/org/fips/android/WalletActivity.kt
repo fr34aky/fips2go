@@ -243,8 +243,7 @@ class WalletActivity : AppCompatActivity() {
     private fun askWords() {
         val field = EditText(this).apply {
             hint = getString(R.string.wallet_words_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            Ui.secretInput(this)
             maxLines = 4
         }
         AlertDialog.Builder(this)
@@ -413,7 +412,7 @@ class WalletActivity : AppCompatActivity() {
     private fun askReceive() {
         val field = EditText(this).apply {
             hint = "cashuB…"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            Ui.secretInput(this)
             maxLines = 4
         }
         AlertDialog.Builder(this)

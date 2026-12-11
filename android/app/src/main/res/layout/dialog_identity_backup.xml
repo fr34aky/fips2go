@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reveals the nsec for backup. The key is selectable so it can be copied by
-     hand as well as with the Copy button. -->
+<!-- Reveals the nsec for backup. Copied with the Copy button only, which
+     flags the clip sensitive: selected text would be copied plainly. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -25,8 +25,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_field"
-            android:padding="12dp"
-            android:textIsSelectable="true" />
+            android:padding="12dp" />
 
         <TextView
             android:id="@+id/backup_npub"

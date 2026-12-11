@@ -135,9 +135,11 @@ Everything crosses JNI as JSON strings.
    The exit is the untrusted side: it says what an order costs and what is
    to be paid. Before anything is shown to be paid, `shop.rs` checks as
    fips-exit's own command line does: the terms' version, the exit's npub
-   in its own terms, the package's price in the terms asked for at the
-   purchase against the price the screen showed (another is refused before
-   a token is sent or an order made), the order's price against that (or
+   in its own terms, the package's price, bytes and days in the terms asked
+   for at the purchase against what the screen showed (another is refused
+   before a token is sent or an order made; a wallet token sent again is
+   the same purchase and is held to none of it, and is never taken back on
+   a refusal), the order's price against that (or
    the one written down when it was made), that it waits to be paid
    and is paid the way that was asked, the amount written in a Lightning
    invoice (its human part, which its signature covers; the signature is
@@ -253,7 +255,10 @@ Everything crosses JNI as JSON strings.
 - The nsec is shown in cleartext by the Back up dialog by design. That
   dialog and the Restore one are kept out of screenshots and recent apps
   (`FLAG_SECURE` on the dialog's own window: an activity's flag does not
-  cover its dialogs), as are the wallet's words and tokens.
+  cover its dialogs), as are the wallet's words and tokens. The key there
+  is not selectable: its Copy button flags the clip sensitive, a selection
+  would not. Fields where a key, a token or the words are typed or pasted
+  ask the keyboard not to learn them (`Ui.secretInput`).
 - Mesh names (`files/hosts`) are stored in plaintext in the app's private
   dir: they hold npubs — public keys — and labels, and the shim has to read
   the file. Only `.fips` queries from covered apps consult it; nothing

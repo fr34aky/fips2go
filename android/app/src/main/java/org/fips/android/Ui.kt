@@ -6,9 +6,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import android.text.InputType
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import com.google.android.material.snackbar.Snackbar
 
 /** Small UI helpers shared by the pages. */
@@ -60,6 +63,17 @@ object Ui {
      */
     fun secure(window: Window?) {
         window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    /**
+     * A field where a secret is typed or pasted (a key, a token, the
+     * wallet's words): the keyboard is asked to neither suggest from it nor
+     * learn it, as a password. `dialog_identity_restore.xml` sets the same.
+     */
+    fun secretInput(field: EditText) {
+        field.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        field.imeOptions = field.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
     }
 
     /**

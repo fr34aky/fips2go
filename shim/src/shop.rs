@@ -13,8 +13,10 @@
 //!
 //! - the terms are of the version this app knows, and say they are the
 //!   exit that was asked for;
-//! - the terms asked for at the purchase name the price the screen showed
-//!   for the package, or no token is sent and no order made;
+//! - the terms asked for at the purchase name the price, size and days
+//!   the screen showed for the package, or no token is sent and no order
+//!   made (a token of this app's wallet sent again is the same purchase,
+//!   and is not held to them);
 //! - an order is for that price, waits to be paid, and is paid the way
 //!   that was asked;
 //! - an invoice asks for exactly that many sat (read out of the invoice),
@@ -464,6 +466,26 @@ fn price_in(terms: &Value, package: &str) -> Option<u64> {
         .filter(|sat| *sat > 0)
 }
 
+/// The price in sat, the bytes and the days of `package` in `terms`, as
+/// [`Shop::terms`] shows them: the first offer of that id, with a price.
+fn offer_in(terms: &Value, package: &str) -> Option<(u64, u64, u64)> {
+    let offers = terms["packages"].as_array()?;
+    let o = offers.iter().find(|o| o["id"].as_str() == Some(package))?;
+    let sat = o["sat"].as_u64().filter(|sat| *sat > 0)?;
+    Some((sat, o["bytes"].as_u64()?, o["days"].as_u64()?))
+}
+
+/// What a purchase is held to ([`Shop::buy`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// The package as the screen showed it: price in sat, bytes, days.
+    Offer { sat: u64, bytes: u64, days: u64 },
+    /// A token of this app's wallet sent again: the same purchase as when
+    /// it was first sent, which the exit may have taken already. The exit
+    /// knows the token; what the terms say now does not change it.
+    Again,
+}
+
 /// An order that waits to be paid, read before it is shown as something to
 /// pay: its name, that it is for `price` and paid by `method`, and that
 /// what it asks to be paid is that. Its name.
@@ -624,25 +646,31 @@ impl Shop<'_> {
 
     /// Buy `package`, paid by `method`: with `token`, or by an invoice or an
     /// address the exit gives. `add`: to the package whose key is kept,
-    /// not a new one. `shown`: the price the screen showed for it, in sat.
+    /// not a new one. `shown`: the package as the screen showed it.
     ///
     /// The terms are asked for again here, and the package is bought only
-    /// at the price that was shown: before, the order was held to the price
-    /// in the terms asked for now, so an exit could show 64 sat and then
-    /// answer the purchase with terms, order and invoice all for 50,000.
-    /// Where the price is not the one shown, no token is sent and nothing
-    /// is shown to be paid.
+    /// at the price, size and days that were shown: before, the order was
+    /// held to the price in the terms asked for now, so an exit could show
+    /// 64 sat and then answer the purchase with terms, order and invoice all
+    /// for 50,000, or show 1 GB for 30 days and sell 1 MB for a day. Where
+    /// the package is not the one shown, no token is sent and nothing is
+    /// shown to be paid. A token sent [`Shown::Again`] is held to none of
+    /// it.
     pub fn buy(
         &self,
         package: &str,
         method: &str,
         token: Option<&str>,
         add: bool,
-        shown: Option<u64>,
+        shown: Shown,
     ) -> Result<Value, Stop> {
-        let shown = shown
-            .filter(|sat| *sat > 0)
-            .ok_or_else(|| failed("no price was shown for it: nothing is bought"))?;
+        match shown {
+            Shown::Offer { sat: 0, .. } => return Err(failed("no price was shown for it: nothing is bought")),
+            Shown::Again if !(method == "cashu" && token.is_some()) => {
+                return Err(failed("only a token is sent again"));
+            }
+            _ => {}
+        }
         let key = match add {
             true => Some(
                 self.kept
@@ -659,19 +687,30 @@ impl Shop<'_> {
             _ => return Err(failed("paid how? a token, an invoice or an address")),
         };
         let terms = self.terms_of()?;
-        let price =
-            price_in(&terms, package).ok_or_else(|| failed("the exit sells no such package"))?;
-        if price != shown {
-            return Err(failed(format!(
-                "the exit asks {price} sat for it now, not the {shown} sat shown: nothing is paid. Look at its \
-                 terms again"
-            )));
-        }
-        let takes = terms["methods"]
-            .as_array()
-            .is_some_and(|m| m.iter().any(|w| w == method));
-        if !takes {
-            return Err(failed("the exit does not take that way of paying just now"));
+        let mut price = 0;
+        if let Shown::Offer { sat, bytes, days } = shown {
+            let offer =
+                offer_in(&terms, package).ok_or_else(|| failed("the exit sells no such package"))?;
+            price = offer.0;
+            if price != sat {
+                return Err(failed(format!(
+                    "the exit asks {price} sat for it now, not the {sat} sat shown: nothing is paid. Look at \
+                     its terms again"
+                )));
+            }
+            if offer != (sat, bytes, days) {
+                return Err(failed(format!(
+                    "the exit sells it as {} bytes for {} days now, not as shown: nothing is paid. Look at its \
+                     terms again",
+                    offer.1, offer.2
+                )));
+            }
+            let takes = terms["methods"]
+                .as_array()
+                .is_some_and(|m| m.iter().any(|w| w == method));
+            if !takes {
+                return Err(failed("the exit does not take that way of paying just now"));
+            }
         }
         let mut order = json!({ "package": package, "method": method });
         if let Some(key) = &key {
@@ -1005,6 +1044,9 @@ mod tests {
     const KEY: &str = "abababababababababababababababababababababababababababababababab";
     const PACKAGE: &str = "p0123456789abcdef";
     const ORDER: &str = "o0123456789abcdef";
+    /// The packages of [`terms`], as the screen shows them.
+    const SMALL: Shown = Shown::Offer { sat: 64, bytes: 10_000_000, days: 1 };
+    const GB: Shown = Shown::Offer { sat: 1500, bytes: 1_000_000_000, days: 30 };
 
     /// A stand-in exit: answers from a script, and says what it was asked.
     struct Exit {
@@ -1166,7 +1208,7 @@ mod tests {
                 ok(201, invoice_order(1500, "lnbc15u1pzzzzz")),
             ],
             |shop, exit| {
-                let shown = shop.buy("1gb", "bolt11", None, false, Some(1500)).unwrap();
+                let shown = shop.buy("1gb", "bolt11", None, false, GB).unwrap();
                 assert_eq!(exit.paths(), ["GET /v1/terms", "POST /v1/orders"]);
                 assert_eq!(
                     exit.asked.borrow()[1].2,
@@ -1204,7 +1246,7 @@ mod tests {
                 "invoice-odd",
                 vec![ok(200, terms()), ok(201, order)],
                 |shop, _| {
-                    let refused = shop.buy("1gb", "bolt11", None, false, Some(1500)).unwrap_err();
+                    let refused = shop.buy("1gb", "bolt11", None, false, GB).unwrap_err();
                     assert!(shop.kept.order(ORDER).is_none(), "{what}: not written down");
                     refused
                 },
@@ -1222,7 +1264,7 @@ mod tests {
         let shown = with(
             "onchain",
             vec![ok(200, terms()), ok(201, onchain)],
-            |shop, _| shop.buy("small", "onchain", None, false, Some(64)).unwrap(),
+            |shop, _| shop.buy("small", "onchain", None, false, SMALL).unwrap(),
         );
         assert_eq!(
             shown["link"],
@@ -1230,7 +1272,7 @@ mod tests {
         );
         // What the exit does not sell, or a way it does not take.
         let refused = with("none", vec![ok(200, terms())], |shop, _| {
-            shop.buy("2gb", "bolt11", None, false, Some(1500)).unwrap_err()
+            shop.buy("2gb", "bolt11", None, false, GB).unwrap_err()
         });
         assert!(refused.said.contains("sells no such package"));
     }
@@ -1252,7 +1294,7 @@ mod tests {
                 "dearer",
                 vec![ok(200, dearer.clone())],
                 |shop, exit| {
-                    let refused = shop.buy("small", method, token, false, Some(64)).unwrap_err();
+                    let refused = shop.buy("small", method, token, false, SMALL).unwrap_err();
                     assert_eq!(exit.paths(), ["GET /v1/terms"], "{method}: nothing ordered or sent");
                     assert!(shop.kept.order(ORDER).is_none());
                     refused
@@ -1265,11 +1307,70 @@ mod tests {
                 refused.said
             );
         }
-        for shown in [None, Some(0)] {
-            let refused = with("unshown", vec![], |shop, _| {
-                shop.buy("small", "bolt11", None, false, shown).unwrap_err()
+        let unshown = Shown::Offer { sat: 0, bytes: 10_000_000, days: 1 };
+        let refused = with("unshown", vec![], |shop, _| {
+            shop.buy("small", "bolt11", None, false, unshown).unwrap_err()
+        });
+        assert!(refused.said.contains("no price was shown"), "{}", refused.said);
+    }
+
+    /// The same price for less: shown as 1 GB for 30 days, sold as 1 MB for
+    /// a day. Refused as a dearer price is, before anything is ordered or
+    /// a token sent.
+    #[test]
+    fn a_package_is_bought_as_shown_only() {
+        for (bytes, days) in [(1_000_000, 30), (1_000_000_000, 1), (1_000_000, 1)] {
+            let mut less = terms();
+            less["packages"][1]["bytes"] = json!(bytes);
+            less["packages"][1]["days"] = json!(days);
+            for (method, token) in [
+                ("bolt11", None),
+                ("onchain", None),
+                ("cashu", Some("cashuBexample")),
+            ] {
+                let refused = with("less", vec![ok(200, less.clone())], |shop, exit| {
+                    let refused = shop.buy("1gb", method, token, false, GB).unwrap_err();
+                    assert_eq!(exit.paths(), ["GET /v1/terms"], "{method}: nothing ordered or sent");
+                    assert!(shop.kept.order(ORDER).is_none());
+                    refused
+                });
+                assert!(!refused.waiting);
+                assert!(
+                    refused.said.contains(&format!("{bytes} bytes for {days} days now, not as shown")),
+                    "{method}: {}",
+                    refused.said
+                );
+            }
+        }
+    }
+
+    /// A wallet's token sent again is the purchase made when it was first
+    /// sent, which the exit may have taken already: it is sent whatever the
+    /// terms say now (here a dearer price), and the exit's answer decides.
+    /// Only a token is sent again.
+    #[test]
+    fn a_token_sent_again_is_the_same_purchase() {
+        let mut dearer = terms();
+        dearer["packages"][1]["sat"] = json!(1800);
+        let bought = json!({
+            "order": ORDER, "paid_sat": 1500, "fee_sat": 0, "added": false, "again": true,
+            "package": { "id": PACKAGE }, "key": KEY,
+        });
+        let done = with("again", vec![ok(200, dearer), ok(200, bought)], |shop, exit| {
+            let done = shop
+                .buy("1gb", "cashu", Some("cashuBexample"), false, Shown::Again)
+                .unwrap();
+            assert_eq!(exit.paths(), ["GET /v1/terms", "POST /v1/orders"]);
+            done
+        });
+        assert_eq!(done["paid_sat"].as_u64(), Some(1500));
+        for (method, token) in [("bolt11", None), ("onchain", None), ("cashu", None)] {
+            let refused = with("again-no-token", vec![], |shop, exit| {
+                let refused = shop.buy("1gb", method, token, false, Shown::Again).unwrap_err();
+                assert!(exit.paths().is_empty(), "{method}: nothing asked");
+                refused
             });
-            assert!(refused.said.contains("no price was shown"), "{}", refused.said);
+            assert!(refused.said.contains("only a token is sent again"), "{method}: {}", refused.said);
         }
     }
 
@@ -1287,7 +1388,7 @@ mod tests {
         ];
         let done = with("token", answers, |shop, exit| {
             let done = shop
-                .buy("1gb", "cashu", Some("  cashuBexample  "), false, Some(1500))
+                .buy("1gb", "cashu", Some("  cashuBexample  "), false, GB)
                 .unwrap();
             let sent: Vec<Value> = exit.asked.borrow()[1..]
                 .iter()
@@ -1314,7 +1415,7 @@ mod tests {
             "token-lost",
             std::iter::once(ok(200, terms())).chain(lost).collect(),
             |shop, _| {
-                shop.buy("1gb", "cashu", Some("cashuBexample"), false, Some(1500))
+                shop.buy("1gb", "cashu", Some("cashuBexample"), false, GB)
                     .unwrap_err()
             },
         );
@@ -1331,7 +1432,7 @@ mod tests {
             ),
         ];
         let stop = with("token-spent", answers, |shop, _| {
-            shop.buy("1gb", "cashu", Some("cashuBexample"), false, Some(1500))
+            shop.buy("1gb", "cashu", Some("cashuBexample"), false, GB)
                 .unwrap_err()
         });
         assert_eq!(
@@ -1341,13 +1442,13 @@ mod tests {
         // What is no token is not sent anywhere.
         for odd in ["lnbc15u1", "cashuB two words", ""] {
             let stop = with("token-odd", vec![], |shop, _| {
-                shop.buy("1gb", "cashu", Some(odd), false, Some(1500)).unwrap_err()
+                shop.buy("1gb", "cashu", Some(odd), false, GB).unwrap_err()
             });
             assert!(stop.said.contains("no Cashu token"), "{odd}: {}", stop.said);
         }
         let long = format!("cashuB{}", "a".repeat(MAX_TOKEN));
         let stop = with("token-long", vec![], |shop, _| {
-            shop.buy("1gb", "cashu", Some(&long), false, Some(1500)).unwrap_err()
+            shop.buy("1gb", "cashu", Some(&long), false, GB).unwrap_err()
         });
         assert!(stop.said.contains("longer"), "{}", stop.said);
     }
@@ -1411,7 +1512,7 @@ mod tests {
                 ok(201, invoice_order(1500, "lnbc15u1pzzzzz")),
             ],
             |shop, _| {
-                shop.buy("1gb", "bolt11", None, false, Some(1500)).unwrap();
+                shop.buy("1gb", "bolt11", None, false, GB).unwrap();
             },
         );
         // The same directory: the order is kept, at 1500 sat.
@@ -1568,7 +1669,7 @@ mod tests {
         let shown = with(
             "legacy",
             vec![ok(200, terms()), ok(201, onchain)],
-            |shop, _| shop.buy("1gb", "onchain", None, false, Some(1500)).unwrap(),
+            |shop, _| shop.buy("1gb", "onchain", None, false, GB).unwrap(),
         );
         assert_eq!(
             shown["link"],
@@ -1582,7 +1683,7 @@ mod tests {
                 ok(200, terms()),
                 ok(201, invoice_order(1500, "lnbc15u1pzzzzz")),
             ],
-            |shop, _| shop.buy("1gb", "bolt11", None, false, Some(1500)).unwrap(),
+            |shop, _| shop.buy("1gb", "bolt11", None, false, GB).unwrap(),
         );
         assert_eq!(shown["qr"], qr("LIGHTNING:LNBC15U1PZZZZZ").unwrap());
     }
