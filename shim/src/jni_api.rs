@@ -80,8 +80,8 @@ fn jstring_text(env: &mut JNIEnv, s: &JString) -> Option<String> {
     env.get_string(s).ok().map(String::from)
 }
 
-/// `deriveIdentity(nsec)` → JSON `{nsec, npub, address}` (generates when
-/// `nsec` is empty) or `{"error": "..."}`.
+/// `deriveIdentity(nsec)` → JSON `{nsec, npub, address, inner_ipv4}` of that
+/// key, or `{"error": "..."}`, for an empty key too: it never makes one.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_fips_android_FipsNative_deriveIdentity(
     mut env: JNIEnv,
@@ -95,6 +95,20 @@ pub extern "system" fn Java_org_fips_android_FipsNative_deriveIdentity(
             Ok(info) => serde_json::to_string(&info).unwrap_or_default(),
             Err(e) => serde_json::json!({ "error": e }).to_string(),
         },
+    );
+    to_jstring(&env, &json)
+}
+
+/// `generateIdentity()` → JSON `{nsec, npub, address, inner_ipv4}` of a new
+/// key: the one way to make an identity.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_generateIdentity(
+    env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let json = guarded(
+        || error_json("generateIdentity"),
+        || serde_json::to_string(&crate::config::generate_identity()).unwrap_or_default(),
     );
     to_jstring(&env, &json)
 }

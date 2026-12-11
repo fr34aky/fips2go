@@ -44,7 +44,9 @@ Everything crosses JNI as JSON strings.
    checked), entries are validated like hand-typed ones and capped at 2000.
    The reply tap (`Divert`) sits in front of the inbound firewall, but only
    claims packets matching an open in-process flow's exact (remote address,
-   remote port, local port) — it cannot admit anything to a covered app.
+   remote port, local port), and a Destination Unreachable about one only
+   from that remote or from this node itself — it cannot admit anything to
+   a covered app, and no third node can end the shim's own requests.
    The same client can send a POST (`meshHttpRequest`), which nothing in
    the app calls yet. What goes into a request is this app's own (the
    method is `GET` or `POST`, a path with a space or a line break is
@@ -60,8 +62,16 @@ Everything crosses JNI as JSON strings.
    TCP/UDP by the reversed 4-tuple, ICMP echo replies by identifier, ICMP
    errors (types 3, 11, 12) only when the header they quote is a packet this
    phone sent on a recorded flow. Later fragments, IHL < 5 and every other
-   ICMP type are dropped. Only packets the apps send refresh a flow; the
-   exit cannot keep one alive by sending on it. There is no port allowlist
+   ICMP type are dropped. Only packets the apps send refresh a flow, and
+   not a reset: the exit cannot keep a flow alive by sending on it, nor by
+   the resets the phone's TCP answers it with once the socket is gone, so
+   a flow lasts at most 600 s (TCP) past the app's last segment. A reset
+   does not end the flow either, as the phone sends one while it connects
+   too. One way is left: a connection the phone closed first sits in
+   TIME_WAIT, where a segment from the exit restarts the wait and draws an
+   ACK, so the exit can hold that flow while it keeps sending (closing that
+   would mean following TCP's state, which the table does not). There is
+   no port allowlist
    and no off switch on this path, and any IPv4-in-IPv6 it does not deliver
    is dropped, whatever `inbound_filter` says. A reply too large for one
    mesh packet comes as two fragments of the outer packet, put together in
@@ -135,8 +145,12 @@ Everything crosses JNI as JSON strings.
    The exit is the untrusted side: it says what an order costs and what is
    to be paid. Before anything is shown to be paid, `shop.rs` checks as
    fips-exit's own command line does: the terms' version, the exit's npub
-   in its own terms, the order's price against the price the terms named
-   (or the one written down when it was made), that it waits to be paid
+   in its own terms, the package's price, bytes and days in the terms asked
+   for at the purchase against what the screen showed (another is refused
+   before a token is sent or an order made; a wallet token sent again is
+   the same purchase and is held to none of it, and is never taken back on
+   a refusal), the order's price against that (or
+   the one written down when it was made), that it waits to be paid
    and is paid the way that was asked, the amount written in a Lightning
    invoice (its human part, which its signature covers; the signature is
    not checked here, the paying wallet checks it), and the form of an
@@ -148,7 +162,9 @@ Everything crosses JNI as JSON strings.
    24 KiB at the most. The app holds no money; a package's key, which
    manages the package, is kept in the app's private files
    (`files/shop/<npub>.json`) and shown when asked, as fips-exit-pay keeps
-   it on a Linux node.
+   it on a Linux node. The screen and its dialogs that show the key or a
+   pasted token are kept out of screenshots and recent apps
+   (`FLAG_SECURE`, `Ui.secure`), and the key is copied flagged sensitive.
 
 ## Things that would be serious in this codebase
 
@@ -182,9 +198,19 @@ Everything crosses JNI as JSON strings.
   that writes it in plaintext, logs it, puts it in an Intent, or widens where
   it can be read. The backup/restore feature in `OverviewFragment.kt`
   deliberately reveals it on screen and to the clipboard — that is intended,
-  but check the clipboard is flagged sensitive and that `deriveIdentity` is
-  never handed an empty string (which means "generate", and would silently mint
-  a new identity while claiming to restore one).
+  but check the clipboard is flagged sensitive. Only `generateIdentity`
+  makes a key: `deriveIdentity` refuses an empty one (it once made one then,
+  minting a new identity while claiming to restore one). The identity is
+  what exits, allow-lists and other people's names know the phone by, so
+  `IdentityStore` replaces it by itself only where its sealed copy cannot be
+  opened any more (`SecureStore.lost`: the tag fails, the key is invalidated
+  or, on Android 13+, corrupted, or the blob is malformed), keeps the old
+  copy aside and has Overview say so. A Keystore error that may pass changes
+  nothing; `UnrecoverableKeyException` is one, since the Keystore wraps any
+  failure to load the key in it. A running node's identity is never changed
+  under it. A broken key is deleted and made anew before anything is sealed
+  again; the wallet's words, sealed by the same key, are unreadable by then
+  already, and `WalletStore` asks for them and keeps their old copy aside.
 - **Tunnel leaks.** The node's underlay must never route into its own
   tunnel. What guarantees that is that the app's own UID is never captured
   with a default route: outside the tunnel when mesh apps are selected,
@@ -246,7 +272,13 @@ Everything crosses JNI as JSON strings.
 - The inbound firewall's default allowlist is empty and fips needs no inbound
   TUN ports; that is intentional, not a misconfiguration.
 - `enable_nostr` and the in-app `.fips` resolver are hardcoded on.
-- The nsec is shown in cleartext by the Back up dialog by design.
+- The nsec is shown in cleartext by the Back up dialog by design. That
+  dialog and the Restore one are kept out of screenshots and recent apps
+  (`FLAG_SECURE` on the dialog's own window: an activity's flag does not
+  cover its dialogs), as are the wallet's words and tokens. The key there
+  is not selectable: its Copy button flags the clip sensitive, a selection
+  would not. Fields where a key, a token or the words are typed or pasted
+  ask the keyboard not to learn them (`Ui.secretInput`).
 - Mesh names (`files/hosts`) are stored in plaintext in the app's private
   dir: they hold npubs — public keys — and labels, and the shim has to read
   the file. Only `.fips` queries from covered apps consult it; nothing

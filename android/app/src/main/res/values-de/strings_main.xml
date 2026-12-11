@@ -185,4 +185,7 @@
     <string name="identity_regenerate_title">Identität neu erzeugen?</string>
     <string name="identity_regenerate_text">Dadurch entsteht eine neue Knotenidentität (npub und .fips-Adresse). Die aktuelle Identität wird endgültig ersetzt – sichere sie vorher, falls du sie noch brauchst.</string>
     <string name="identity_regenerate">Neu erzeugen</string>
+    <string name="identity_unavailable">Der Schlüssel, der die Identität dieses Geräts versiegelt, ließ sich gerade nicht verwenden (%1$s). Die Identität ist nicht verloren: Versuche es noch einmal.</string>
+    <string name="identity_replaced_title">Neue Identität</string>
+    <string name="identity_replaced_text">Die Identität dieses Geräts lässt sich nicht mehr lesen: Der Schlüssel, der sie versiegelt hat, ist weg, wie nach einem Umzug auf ein neues Smartphone. Eine neue wurde erzeugt:\n\n%1$s\n\nExit-Knoten, fips-ui-Zulassungslisten und Namen, die die alte kennen, kennen diese nicht. Wenn du den alten geheimen Schlüssel gesichert hast, stelle ihn wieder her.</string>
 </resources>

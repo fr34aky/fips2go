@@ -182,4 +182,7 @@
     <string name="identity_regenerate_title">هویت جدید ساخته شود؟</string>
     <string name="identity_regenerate_text">این کار یک هویت جدید برای گره می‌سازد (npub و نشانی ‎.fips). هویت کنونی برای همیشه جایگزین می‌شود — اگر هنوز به آن نیاز دارید، اول از آن پشتیبان بگیرید.</string>
     <string name="identity_regenerate">ساختن</string>
+    <string name="identity_unavailable">کلیدی که هویت این دستگاه را مهر و موم می‌کند همین حالا قابل استفاده نبود (%1$s). هویت از دست نرفته است: دوباره تلاش کنید.</string>
+    <string name="identity_replaced_title">هویت جدید</string>
+    <string name="identity_replaced_text">هویت این دستگاه دیگر خوانده نمی‌شود: کلیدی که آن را مهر و موم کرده بود از بین رفته است، مثل بعد از رفتن به یک گوشی جدید. هویت جدیدی ساخته شد:\n\n%1$s\n\nخروجی‌ها، فهرست‌های مجاز fips-ui و نام‌هایی که هویت قبلی را می‌شناسند این یکی را نمی‌شناسند. اگر از کلید مخفی قبلی پشتیبان گرفته‌اید، آن را بازیابی کنید.</string>
 </resources>

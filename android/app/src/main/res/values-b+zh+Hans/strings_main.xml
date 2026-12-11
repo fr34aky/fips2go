@@ -167,4 +167,7 @@
     <string name="identity_regenerate_title">重新生成身份？</string>
     <string name="identity_regenerate_text">这将创建一个新的节点身份（npub 和 .fips 地址）。当前身份将被永久替换，如果你仍需要它，请先备份。</string>
     <string name="identity_regenerate">重新生成</string>
+    <string name="identity_unavailable">暂时无法使用加密本设备身份的密钥（%1$s）。身份并没有丢失：请重试。</string>
+    <string name="identity_replaced_title">新身份</string>
+    <string name="identity_replaced_text">已无法读取本设备的身份：加密它的密钥已不存在，比如换到新手机之后。已创建一个新身份：\n\n%1$s\n\n知道旧身份的出口节点、fips-ui 允许列表和名称都不认识这个新身份。如果你备份过旧的私钥，请恢复它。</string>
 </resources>

@@ -31,7 +31,12 @@ fips-exit's payment service runs) and what it costs.
   where the exit takes Cashu tokens. A token of the price, its fee to
   redeem it included, at the first mint the exit takes that has enough.
 - **Gives money back out** as a token to paste into another wallet, and
-  receives one from another wallet.
+  receives one from another wallet. The token names its mint, and anyone
+  can paste one: the mint is kept among the wallet's (each is asked at
+  every balance) only once a token of it is taken, or may have been. One
+  that fails otherwise leaves no new mint behind. A swap the mint left
+  unanswered is finished there at the next balance, as anything cut off
+  is; so a mint that never answers stays, and is named as not heard.
 - **Finds its money again from its words** (NUT-09/13), at a mint named.
 - **Sets aside what a mint no longer takes**: proofs of a keyset the mint
   does not list (asked of the mint itself) are taken out of what is spent,
@@ -51,7 +56,8 @@ money is found in another wallet with them.
   (`WalletStore`), and hands them to the shim with each call; the shim
   writes them nowhere.
 - They are shown once when the wallet is made, and again on asking. The
-  wallet's screen is kept out of screenshots and the recent-apps list.
+  wallet's screen, and each dialog that shows or takes its words or a
+  token, is kept out of screenshots and the recent-apps list.
 - Where the sealed words cannot be read (the Keystore key is gone), the
   app **never makes new ones by itself**, as it does for the nsec: that
   would lose the money. The user is asked for the words; only the user

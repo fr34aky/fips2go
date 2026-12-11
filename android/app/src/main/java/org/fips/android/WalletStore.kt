@@ -62,13 +62,7 @@ object WalletStore {
             State.Ready(SecureStore.decrypt(enc))
         } catch (e: Exception) {
             Log.w(TAG, "the wallet's words could not be decrypted", e)
-            // Only a key that is gone, or that does not open them, is a
-            // lost key: SecureStore makes a new key where there is none,
-            // and that one fails the tag check.
-            val lost = e is javax.crypto.AEADBadTagException ||
-                e is android.security.keystore.KeyPermanentlyInvalidatedException ||
-                e is java.security.UnrecoverableKeyException
-            if (lost) State.Unreadable else State.Failed(e.toString())
+            if (SecureStore.lost(e)) State.Unreadable else State.Failed(e.toString())
         }
     }
 
