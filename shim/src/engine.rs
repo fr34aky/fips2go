@@ -1180,6 +1180,7 @@ pub fn shop_json(
             &string("method"),
             params["token"].as_str(),
             params["add"].as_bool() == Some(true),
+            params["sat"].as_u64(),
         ),
         "order" => shop.order(&string("order"), params["waited"].as_bool() == Some(true)),
         "new_key" => shop

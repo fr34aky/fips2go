@@ -51,7 +51,8 @@ money is found in another wallet with them.
   (`WalletStore`), and hands them to the shim with each call; the shim
   writes them nowhere.
 - They are shown once when the wallet is made, and again on asking. The
-  wallet's screen is kept out of screenshots and the recent-apps list.
+  wallet's screen, and each dialog that shows or takes its words or a
+  token, is kept out of screenshots and the recent-apps list.
 - Where the sealed words cannot be read (the Keystore key is gone), the
   app **never makes new ones by itself**, as it does for the nsec: that
   would lose the money. The user is asked for the words; only the user

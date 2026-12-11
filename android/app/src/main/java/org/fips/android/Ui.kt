@@ -1,10 +1,14 @@
 package org.fips.android
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.PersistableBundle
 import android.view.View
+import android.view.Window
+import android.view.WindowManager
 import com.google.android.material.snackbar.Snackbar
 
 /** Small UI helpers shared by the pages. */
@@ -24,14 +28,38 @@ object Ui {
     }
 
     /**
-     * Copy a NON-secret value (npub, address, logs). Android 13+ shows its own
-     * "copied" confirmation, so ours would only stack a second one on top.
-     * The nsec does not come through here — see OverviewFragment.copySecret.
+     * Copy a value (npub, address, logs). Android 13+ shows its own "copied"
+     * confirmation, so ours would only stack a second one on top. [secret]
+     * for a secret one (a package's key): flagged [sensitive]. The nsec does
+     * not come through here — see OverviewFragment.copySecret.
      */
-    fun copy(anchor: View, label: String, text: CharSequence, confirmation: String) {
+    fun copy(anchor: View, label: String, text: CharSequence, confirmation: String, secret: Boolean = false) {
         val cm = anchor.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+        val clip = ClipData.newPlainText(label, text)
+        cm.setPrimaryClip(if (secret) sensitive(clip) else clip)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) snack(anchor, confirmation)
+    }
+
+    /**
+     * [clip], flagged sensitive: Android 13+ then shows no preview of it and
+     * keeps it out of clipboard history. For a secret: the nsec, a wallet's
+     * token, a package's key.
+     */
+    fun sensitive(clip: ClipData): ClipData = clip.apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+    }
+
+    /**
+     * Keep [window] out of screenshots and the list of recent apps, for a
+     * screen or a dialog that shows a secret. A dialog is a window of its
+     * own: its activity's flag does not cover it.
+     */
+    fun secure(window: Window?) {
+        window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     /**

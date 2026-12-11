@@ -135,8 +135,10 @@ Everything crosses JNI as JSON strings.
    The exit is the untrusted side: it says what an order costs and what is
    to be paid. Before anything is shown to be paid, `shop.rs` checks as
    fips-exit's own command line does: the terms' version, the exit's npub
-   in its own terms, the order's price against the price the terms named
-   (or the one written down when it was made), that it waits to be paid
+   in its own terms, the package's price in the terms asked for at the
+   purchase against the price the screen showed (another is refused before
+   a token is sent or an order made), the order's price against that (or
+   the one written down when it was made), that it waits to be paid
    and is paid the way that was asked, the amount written in a Lightning
    invoice (its human part, which its signature covers; the signature is
    not checked here, the paying wallet checks it), and the form of an
@@ -148,7 +150,9 @@ Everything crosses JNI as JSON strings.
    24 KiB at the most. The app holds no money; a package's key, which
    manages the package, is kept in the app's private files
    (`files/shop/<npub>.json`) and shown when asked, as fips-exit-pay keeps
-   it on a Linux node.
+   it on a Linux node. The screen and its dialogs that show the key or a
+   pasted token are kept out of screenshots and recent apps
+   (`FLAG_SECURE`, `Ui.secure`), and the key is copied flagged sensitive.
 
 ## Things that would be serious in this codebase
 
@@ -246,7 +250,10 @@ Everything crosses JNI as JSON strings.
 - The inbound firewall's default allowlist is empty and fips needs no inbound
   TUN ports; that is intentional, not a misconfiguration.
 - `enable_nostr` and the in-app `.fips` resolver are hardcoded on.
-- The nsec is shown in cleartext by the Back up dialog by design.
+- The nsec is shown in cleartext by the Back up dialog by design. That
+  dialog and the Restore one are kept out of screenshots and recent apps
+  (`FLAG_SECURE` on the dialog's own window: an activity's flag does not
+  cover its dialogs), as are the wallet's words and tokens.
 - Mesh names (`files/hosts`) are stored in plaintext in the app's private
   dir: they hold npubs — public keys — and labels, and the shim has to read
   the file. Only `.fips` queries from covered apps consult it; nothing

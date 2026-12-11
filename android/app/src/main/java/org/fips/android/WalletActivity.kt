@@ -2,18 +2,15 @@ package org.fips.android
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.PersistableBundle
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
@@ -238,6 +235,8 @@ class WalletActivity : AppCompatActivity() {
             .setMessage(if (made) getString(R.string.wallet_made_message, numbered) else numbered)
             .setPositiveButton(R.string.wallet_wrote_them_down) { _, _ -> refresh() }
             .setCancelable(false)
+            .create()
+            .apply { Ui.secure(window) } // the activity's flag does not cover a dialog
             .show()
     }
 
@@ -261,6 +260,8 @@ class WalletActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.wallet_cancel, null)
+            .create()
+            .apply { Ui.secure(window) }
             .show()
     }
 
@@ -427,6 +428,8 @@ class WalletActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.wallet_cancel, null)
+            .create()
+            .apply { Ui.secure(window) }
             .show()
     }
 
@@ -491,11 +494,7 @@ class WalletActivity : AppCompatActivity() {
     // ---- views ----------------------------------------------------------
 
     private fun copySecret(label: String, text: String) {
-        val clip = ClipData.newPlainText(label, text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-        }
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(Ui.sensitive(ClipData.newPlainText(label, text)))
     }
 
     private fun text(s: String) = TextView(this).apply {
