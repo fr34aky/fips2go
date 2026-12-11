@@ -123,6 +123,14 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   only, and the container's own network namespace on a Docker bridge would
   keep multicast off the LAN anyway. For an exit found on its Wi-Fi, run
   fips-exit on the host.
+- **Not who runs it.** Built from `main` for a few days in December 2026,
+  never in a release, `advert.py operator` could name the exit's operator,
+  by their own Nostr key, in each advert; it was taken out again, as in
+  fips-exit 0.9.0. `advert.py` reads `/data/operator.json` no more: delete
+  it (`docker compose exec fips-exit rm /data/operator.json`). The last
+  advert that named you runs out within three `ADVERT_INTERVAL`s; until
+  the date you signed for, whoever holds the exit's key could put your
+  signature in an advert again.
 
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional

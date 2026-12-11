@@ -530,11 +530,19 @@ async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw
     let mut raws = Vec::new();
     match client.stream_events(filter, timeout).await {
         Ok(mut stream) => {
+            // Every event counts toward the limit, kept or not, and its kind
+            // is looked at before its signature is checked: a relay that
+            // sends what is not an advert ends the reading as soon as one
+            // that sends adverts would.
+            let mut received = 0;
             while let Some(event) = stream.next().await {
-                if let Some(raw) = raw_of(&event) {
+                received += 1;
+                if event.kind == Kind::from(KIND)
+                    && let Some(raw) = raw_of(&event)
+                {
                     raws.push(raw);
                 }
-                if raws.len() >= MAX_EVENTS {
+                if received >= MAX_EVENTS {
                     tracing::debug!("stopped reading exit adverts at the limit");
                     break;
                 }
