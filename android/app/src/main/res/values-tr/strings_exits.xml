@@ -87,9 +87,6 @@
     <string name="exits_access_open">Herkese açık olduğunu söylüyor</string>
     <string name="exits_access_paid">Ücretli: “Satın al” düğmesi paketlerini ve bir paketin nasıl ödeneceğini gösterir; ya da bir paketin sahibi bu telefonun npub anahtarını kendi paketine ekleyebilir</string>
     <string name="exits_access_allow_list">İzin listesi: operatörünün bu telefonun npub anahtarını eklemesi gerekir</string>
-    <string name="exits_run_by_named">Operatör: %1$s (%2$s), %3$s tarihine kadar doğrulandı</string>
-    <string name="exits_run_by">Operatör: %1$s, %2$s tarihine kadar doğrulandı</string>
-    <string name="exits_operator_not_confirmed">Operatör doğrulanmadı</string>
     <string name="exits_announced_here">Bu ağda duyuruldu</string>
     <string name="exits_says_in_country">Bulunduğunu söylediği ülke: %1$s</string>
     <string name="exits_price_per_gb">GB başına %1$s sat</string>

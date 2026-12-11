@@ -98,9 +98,6 @@
     <string name="exits_access_open">Se dit ouverte à tous</string>
     <string name="exits_access_paid">Payante : « Acheter » montre ses forfaits et comment en payer un, ou le propriétaire d’un forfait peut ajouter le npub de ce téléphone au sien</string>
     <string name="exits_access_allow_list">Liste d’autorisation : son opérateur doit ajouter le npub de ce téléphone</string>
-    <string name="exits_run_by_named">Exploité par %1$s (%2$s), confirmé jusqu’au %3$s</string>
-    <string name="exits_run_by">Exploité par %1$s, confirmé jusqu’au %2$s</string>
-    <string name="exits_operator_not_confirmed">Opérateur non confirmé</string>
     <string name="exits_announced_here">Annoncée sur ce réseau</string>
     <string name="exits_says_in_country">Pays déclaré : %1$s</string>
     <string name="exits_price_per_gb">%1$s sat par Go</string>

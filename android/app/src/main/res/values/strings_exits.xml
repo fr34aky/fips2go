@@ -136,12 +136,6 @@
     <string name="exits_access_paid">Paid: Buy shows its packages and how to pay for one, or a package\'s owner can add this phone\'s npub to theirs</string>
     <!-- A found exit that serves only the npubs its operator listed -->
     <string name="exits_access_allow_list">Allow-list: its operator has to add this phone\'s npub</string>
-    <!-- Who runs a found exit, where its operator signed that they do (the phone checked the signature). %1$s: the operator's name from their Nostr profile, their own word; %2$s: their npub, shortened, e.g. "npub1abcdefg…uvwxyz"; %3$s: the date it holds until -->
-    <string name="exits_run_by_named">Run by %1$s (%2$s), confirmed until %3$s</string>
-    <!-- The same, when no name was found. %1$s: the operator's npub, shortened; %2$s: the date it holds until -->
-    <string name="exits_run_by">Run by %1$s, confirmed until %2$s</string>
-    <!-- A found exit whose advert names an operator, whose signature does not hold: whom it names is not shown, since any exit can name anyone -->
-    <string name="exits_operator_not_confirmed">Operator not confirmed</string>
     <!-- One item of the line about a found exit (items are joined with " · "): the exit was announced on the Wi-Fi the phone is on -->
     <string name="exits_announced_here">Announced on this network</string>
     <!-- One item of the line about a found exit: where it says it is. %1$s: the country, e.g. "Germany (DE)" -->
