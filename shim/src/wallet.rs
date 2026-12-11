@@ -754,13 +754,54 @@ impl Purse {
         if !home {
             self.under_cap(sat).await?;
         }
+        // The mint is the token's word, and anyone can paste a token. One it
+        // takes is the wallet's from then on; one that fails leaves no mint
+        // behind that the wallet did not have: every balance asks each of its
+        // mints, under the one lock, for up to MINT_TIME. The library writes a
+        // mint down as soon as it learns its keysets, so it is taken out again
+        // here, whatever it was left with (a swap the mint did not answer is
+        // finished by a restore at that mint, which lists it again).
+        let known = self.mints().await?.contains(&mint);
         // Nothing cut off before is in the way of receiving: what was is
         // finished when something is next spent there.
-        let wallet = self.meet(&mint).await?;
-        let got = within(wallet.receive(token, ReceiveOptions::default()))
-            .await?
-            .to_u64();
+        let wallet = self.at(&mint)?;
+        let got = match within(wallet.receive(token, ReceiveOptions::default())).await {
+            Ok(got) => got.to_u64(),
+            Err(why) if known || home => return Err(why),
+            Err(why) => {
+                let left = self.anything_at(&mint).await.unwrap_or(true);
+                if let Err(e) = self.db.remove_mint(mint.clone()).await {
+                    tracing::warn!("{mint} not taken off the wallet's mints: {e}");
+                }
+                return Err(if left {
+                    format!(
+                        "{why}. The mint is not kept: should the token have been taken there all the same, \
+                         restore at {mint} to find it"
+                    )
+                } else {
+                    why
+                });
+            }
+        };
+        if !self.mints().await?.contains(&mint) {
+            self.db.add_mint(mint.clone(), None).await.map_err(said)?;
+        }
         Ok(json!({ "sat": got, "mint": mint.to_string() }))
+    }
+
+    /// Whether the store has anything at `mint` that is, or may yet be, this
+    /// wallet's: proofs in any state, an operation not finished, a top-up.
+    async fn anything_at(&self, mint: &MintUrl) -> Result<bool, String> {
+        let proofs = self
+            .db
+            .get_proofs(Some(mint.clone()), None, None, None)
+            .await
+            .map_err(said)?;
+        let sagas = self.db.get_incomplete_sagas().await.map_err(said)?;
+        let quotes = self.db.get_mint_quotes().await.map_err(said)?;
+        Ok(!proofs.is_empty()
+            || sagas.iter().any(|saga| &saga.mint_url == mint)
+            || quotes.iter().any(|quote| &quote.mint_url == mint))
     }
 
     /// Find again, from the words, what this wallet has at `mint` (NUT-09):
@@ -1031,6 +1072,202 @@ mod tests {
             seed_name(&seed_of(&one).unwrap()),
             seed_name(&seed_of(&two).unwrap())
         );
+    }
+
+    /// A mint on loopback, as much of one as a receive asks: one keyset of
+    /// keys of its own, and a swap answered with `swap` (200: signed as a
+    /// mint signs; any other status with a body that is no Cashu error).
+    struct LoopbackMint {
+        url: String,
+        id: Id,
+        keys: BTreeMap<Amount, cdk::nuts::SecretKey>,
+        swap: Arc<std::sync::atomic::AtomicU16>,
+    }
+
+    impl LoopbackMint {
+        fn new() -> LoopbackMint {
+            use cdk::nuts::{
+                BlindSignature, KeySet, KeySetInfo, Keys, KeysResponse, KeysetResponse, MintInfo,
+                SecretKey, SwapRequest, SwapResponse,
+            };
+            use std::io::{BufRead, BufReader, Read};
+            use std::sync::atomic::{AtomicU16, Ordering};
+            fn json<T: serde::Serialize>(v: &T) -> String {
+                serde_json::to_string(v).unwrap()
+            }
+            let keys: BTreeMap<Amount, SecretKey> = (0..8)
+                .map(|i| (Amount::from(1u64 << i), SecretKey::generate()))
+                .collect();
+            let public = Keys::new(keys.iter().map(|(a, k)| (*a, k.public_key())).collect());
+            let id = Id::v1_from_keys(&public);
+            let keyset = KeysResponse {
+                keysets: vec![KeySet {
+                    id,
+                    unit: CurrencyUnit::Sat,
+                    active: Some(true),
+                    keys: public,
+                    input_fee_ppk: 0,
+                    final_expiry: None,
+                }],
+            };
+            let keysets = KeysetResponse {
+                keysets: vec![KeySetInfo {
+                    id,
+                    unit: CurrencyUnit::Sat,
+                    active: true,
+                    input_fee_ppk: 0,
+                    final_expiry: None,
+                }],
+            };
+            let swap = Arc::new(AtomicU16::new(200));
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+            let (signing, status) = (keys.clone(), swap.clone());
+            std::thread::spawn(move || {
+                for stream in listener.incoming() {
+                    let Ok(mut stream) = stream else { return };
+                    let mut reader = BufReader::new(stream.try_clone().unwrap());
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    let path = line.split(' ').nth(1).unwrap_or_default().to_string();
+                    let mut length = 0;
+                    loop {
+                        let mut header = String::new();
+                        reader.read_line(&mut header).unwrap();
+                        if header.trim().is_empty() {
+                            break;
+                        }
+                        if let Some((name, value)) = header.split_once(':')
+                            && name.eq_ignore_ascii_case("content-length")
+                        {
+                            length = value.trim().parse().unwrap();
+                        }
+                    }
+                    let mut body = vec![0; length];
+                    reader.read_exact(&mut body).unwrap();
+                    let (code, answer) = match path.as_str() {
+                        "/v1/info" => (200, json(&MintInfo::default())),
+                        "/v1/keysets" => (200, json(&keysets)),
+                        p if p.starts_with("/v1/keys") => (200, json(&keyset)),
+                        "/v1/swap" => match status.load(Ordering::SeqCst) {
+                            200 => {
+                                let asked: SwapRequest = serde_json::from_slice(&body).unwrap();
+                                let signatures = asked
+                                    .outputs()
+                                    .iter()
+                                    .map(|out| BlindSignature {
+                                        amount: out.amount,
+                                        keyset_id: out.keyset_id,
+                                        c: cdk::dhke::sign_message(
+                                            &signing[&out.amount],
+                                            &out.blinded_secret,
+                                        )
+                                        .unwrap(),
+                                        dleq: None,
+                                    })
+                                    .collect();
+                                (200, json(&SwapResponse { signatures }))
+                            }
+                            other => (other, "no".to_string()),
+                        },
+                        _ => (404, "no".to_string()),
+                    };
+                    let _ = write!(
+                        stream,
+                        "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\n\
+                         Content-Length: {}\r\nConnection: close\r\n\r\n{answer}",
+                        answer.len()
+                    );
+                }
+            });
+            LoopbackMint {
+                url,
+                id,
+                keys,
+                swap,
+            }
+        }
+
+        /// A token of `sat` (one of the keyset's amounts) at this mint.
+        fn token(&self, sat: u64) -> String {
+            let secret = cdk::secret::Secret::generate();
+            let point = cdk::dhke::hash_to_curve(secret.as_bytes()).unwrap();
+            let c = cdk::dhke::sign_message(&self.keys[&Amount::from(sat)], &point).unwrap();
+            let proof = cdk::nuts::Proof::new(Amount::from(sat), self.id, secret, c);
+            Token::new(
+                mint_of(&self.url).unwrap(),
+                vec![proof],
+                None,
+                CurrencyUnit::Sat,
+            )
+            .to_string()
+        }
+
+        fn swap_answers(&self, code: u16) {
+            self.swap.store(code, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    /// A pasted token names its mint, and anyone can paste one. A mint is
+    /// kept among the wallet's (asked by every balance) once a token of it
+    /// is taken; a receive that fails leaves none behind that the wallet did
+    /// not have, though the library wrote it down on learning its keysets.
+    /// Where the swap was left unanswered, the error says how to finish it.
+    #[test]
+    fn a_failed_receive_keeps_no_mint() {
+        let dir = Scratch::new();
+        let words = new_words().unwrap();
+        let mints = || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async {
+                    let purse = Purse::open(dir.path(), &words, 1).await.unwrap();
+                    let mints = purse.mints().await.unwrap();
+                    let held = purse.held().await.unwrap();
+                    (
+                        mints.iter().map(|m| m.to_string()).collect::<Vec<_>>(),
+                        held,
+                    )
+                })
+        };
+        let receive =
+            |token: String| act(dir.path(), &words, "receive", &json!({ "token": token }), 1);
+
+        // Refused by the mint (a 4xx: nothing of it was taken).
+        let refusing = LoopbackMint::new();
+        refusing.swap_answers(400);
+        let got = receive(refusing.token(64));
+        let why = got["error"].as_str().expect("refused");
+        assert!(!why.contains("restore"), "{why}");
+        assert_eq!(mints().0, Vec::<String>::new());
+
+        // Not answered (a 5xx: the token may have been taken). The mint is
+        // not kept either, and the error names it for a restore.
+        let silent = LoopbackMint::new();
+        silent.swap_answers(500);
+        let got = receive(silent.token(64));
+        let why = got["error"].as_str().expect("not answered");
+        assert!(
+            why.contains(&format!("restore at {}", mint_of(&silent.url).unwrap())),
+            "{why}"
+        );
+        assert_eq!(mints().0, Vec::<String>::new());
+
+        // Taken: kept, with what it holds there.
+        let good = LoopbackMint::new();
+        let got = receive(good.token(64));
+        assert_eq!(got["sat"], 64, "{got}");
+        let (kept, held) = mints();
+        let url = mint_of(&good.url).unwrap().to_string();
+        assert_eq!(kept, vec![url.clone()]);
+        assert_eq!(held[&url], 64);
+
+        // A mint the wallet has stays, whatever a token of it does.
+        good.swap_answers(400);
+        assert!(receive(good.token(32))["error"].is_string());
+        assert_eq!(mints().0, vec![url]);
     }
 
     /// Against a mint (fips-exit's `fips-exit-test-mint serve`, whose

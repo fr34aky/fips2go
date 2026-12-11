@@ -31,7 +31,11 @@ fips-exit's payment service runs) and what it costs.
   where the exit takes Cashu tokens. A token of the price, its fee to
   redeem it included, at the first mint the exit takes that has enough.
 - **Gives money back out** as a token to paste into another wallet, and
-  receives one from another wallet.
+  receives one from another wallet. The token names its mint, and anyone
+  can paste one: the mint is kept among the wallet's (each is asked at
+  every balance) only once a token of it is taken. One that fails leaves
+  no new mint behind; where the mint left the swap unanswered, the error
+  says to restore at that mint, which finishes it.
 - **Finds its money again from its words** (NUT-09/13), at a mint named.
 - **Sets aside what a mint no longer takes**: proofs of a keyset the mint
   does not list (asked of the mint itself) are taken out of what is spent,
