@@ -754,39 +754,33 @@ impl Purse {
         if !home {
             self.under_cap(sat).await?;
         }
-        // The mint is the token's word, and anyone can paste a token. One it
-        // takes is the wallet's from then on; one that fails leaves no mint
-        // behind that the wallet did not have: every balance asks each of its
-        // mints, under the one lock, for up to MINT_TIME. The library writes a
-        // mint down as soon as it learns its keysets, so it is taken out again
-        // here, whatever it was left with (a swap the mint did not answer is
-        // finished by a restore at that mint, which lists it again).
+        // The mint is the token's word, and anyone can paste a token: every
+        // balance asks each of the wallet's mints, under the one lock, for up
+        // to MINT_TIME. One a token was taken at is the wallet's from then
+        // on, and so is one where it may have been: a swap the mint did not
+        // answer is finished there, at the next balance, as anything cut off
+        // is. Any other that a receive fails at, the wallet did not have
+        // before, is taken out again. It is written down before the receive,
+        // not after: a token taken is then never left at a mint the wallet
+        // does not ask, whatever fails next.
         let known = self.mints().await?.contains(&mint);
+        if !known {
+            self.db.add_mint(mint.clone(), None).await.map_err(said)?;
+        }
         // Nothing cut off before is in the way of receiving: what was is
         // finished when something is next spent there.
         let wallet = self.at(&mint)?;
-        let got = match within(wallet.receive(token, ReceiveOptions::default())).await {
-            Ok(got) => got.to_u64(),
-            Err(why) if known || home => return Err(why),
+        match within(wallet.receive(token, ReceiveOptions::default())).await {
+            Ok(got) => Ok(json!({ "sat": got.to_u64(), "mint": mint.to_string() })),
             Err(why) => {
-                let left = self.anything_at(&mint).await.unwrap_or(true);
-                if let Err(e) = self.db.remove_mint(mint.clone()).await {
-                    tracing::warn!("{mint} not taken off the wallet's mints: {e}");
+                if !known && !home && !self.anything_at(&mint).await.unwrap_or(true) {
+                    if let Err(e) = self.db.remove_mint(mint.clone()).await {
+                        tracing::warn!("{mint} not taken off the wallet's mints: {e}");
+                    }
                 }
-                return Err(if left {
-                    format!(
-                        "{why}. The mint is not kept: should the token have been taken there all the same, \
-                         restore at {mint} to find it"
-                    )
-                } else {
-                    why
-                });
+                Err(why)
             }
-        };
-        if !self.mints().await?.contains(&mint) {
-            self.db.add_mint(mint.clone(), None).await.map_err(said)?;
         }
-        Ok(json!({ "sat": got, "mint": mint.to_string() }))
     }
 
     /// Whether the store has anything at `mint` that is, or may yet be, this
@@ -1210,11 +1204,12 @@ mod tests {
 
     /// A pasted token names its mint, and anyone can paste one. A mint is
     /// kept among the wallet's (asked by every balance) once a token of it
-    /// is taken; a receive that fails leaves none behind that the wallet did
-    /// not have, though the library wrote it down on learning its keysets.
-    /// Where the swap was left unanswered, the error says how to finish it.
+    /// is taken, or may have been; a receive that fails otherwise leaves none
+    /// behind that the wallet did not have, though the library wrote it down
+    /// on learning its keysets. Where the swap was left unanswered, the next
+    /// balance finishes it there.
     #[test]
-    fn a_failed_receive_keeps_no_mint() {
+    fn a_receive_keeps_its_mint_only_where_money_may_be() {
         let dir = Scratch::new();
         let words = new_words().unwrap();
         let mints = || {
@@ -1224,50 +1219,51 @@ mod tests {
                 .unwrap()
                 .block_on(async {
                     let purse = Purse::open(dir.path(), &words, 1).await.unwrap();
-                    let mints = purse.mints().await.unwrap();
-                    let held = purse.held().await.unwrap();
-                    (
-                        mints.iter().map(|m| m.to_string()).collect::<Vec<_>>(),
-                        held,
-                    )
+                    let mut mints: Vec<String> = purse
+                        .mints()
+                        .await
+                        .unwrap()
+                        .iter()
+                        .map(|m| m.to_string())
+                        .collect();
+                    mints.sort();
+                    (mints, purse.held().await.unwrap())
                 })
         };
-        let receive =
-            |token: String| act(dir.path(), &words, "receive", &json!({ "token": token }), 1);
+        let act = |action: &str, params: Value| act(dir.path(), &words, action, &params, 1);
+        let receive = |token: String| act("receive", json!({ "token": token }));
+        let url = |mint: &LoopbackMint| mint_of(&mint.url).unwrap().to_string();
 
         // Refused by the mint (a 4xx: nothing of it was taken).
         let refusing = LoopbackMint::new();
         refusing.swap_answers(400);
-        let got = receive(refusing.token(64));
-        let why = got["error"].as_str().expect("refused");
-        assert!(!why.contains("restore"), "{why}");
+        assert!(receive(refusing.token(64))["error"].is_string());
         assert_eq!(mints().0, Vec::<String>::new());
 
         // Not answered (a 5xx: the token may have been taken). The mint is
-        // not kept either, and the error names it for a restore.
+        // kept, and the next balance finishes the swap there.
         let silent = LoopbackMint::new();
         silent.swap_answers(500);
-        let got = receive(silent.token(64));
-        let why = got["error"].as_str().expect("not answered");
-        assert!(
-            why.contains(&format!("restore at {}", mint_of(&silent.url).unwrap())),
-            "{why}"
-        );
-        assert_eq!(mints().0, Vec::<String>::new());
+        assert!(receive(silent.token(64))["error"].is_string());
+        assert_eq!(mints(), (vec![url(&silent)], [(url(&silent), 0)].into()));
+        silent.swap_answers(200);
+        let balance = act("balance", json!({}));
+        assert_eq!(balance["unheard"], json!([]), "{balance}");
+        assert_eq!(mints().1[&url(&silent)], 64);
 
         // Taken: kept, with what it holds there.
         let good = LoopbackMint::new();
         let got = receive(good.token(64));
         assert_eq!(got["sat"], 64, "{got}");
-        let (kept, held) = mints();
-        let url = mint_of(&good.url).unwrap().to_string();
-        assert_eq!(kept, vec![url.clone()]);
-        assert_eq!(held[&url], 64);
+        let mut both = vec![url(&silent), url(&good)];
+        both.sort();
+        assert_eq!(mints().0, both);
+        assert_eq!(mints().1[&url(&good)], 64);
 
         // A mint the wallet has stays, whatever a token of it does.
         good.swap_answers(400);
         assert!(receive(good.token(32))["error"].is_string());
-        assert_eq!(mints().0, vec![url]);
+        assert_eq!(mints().0, both);
     }
 
     /// Against a mint (fips-exit's `fips-exit-test-mint serve`, whose
