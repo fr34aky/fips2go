@@ -12,9 +12,11 @@ needs no further tool, and so both can be tested.
     advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY TTL
                                                           the signed event (stdout)
     advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY TTL RELAY...
-                                                          sign and send; one line per relay;
-                                                          ends 0 when every relay took it,
-                                                          3 when some did, 1 when none did
+                                                          sign and send, to every relay at
+                                                          once; one line per relay, in the
+                                                          order named; ends 0 when every
+                                                          relay took it, 3 when some did,
+                                                          1 when none did
 
 NAME, ABOUT and COUNTRY may each be "" for none.
 
@@ -49,6 +51,12 @@ A relay is `wss://host[:port][/path]`, `ws://…`, or one on the mesh:
 `ws://<npub>.fips[:port][/path]`. A mesh relay's address is asked of the fips
 daemon's own resolver on [::1]:5354 — which is also what tells the daemon
 whose address it is, so that it can route there.
+
+Each relay has DEADLINE seconds for all of it (the address, the connection,
+TLS, the WebSocket upgrade and the relay's OK), however its answers arrive:
+one that sends a byte at a time is cut off there, not given a timeout per
+byte. The relays are asked at the same time, so a slow one delays no other,
+and a run ends within DEADLINE whatever a relay does.
 """
 
 import base64
@@ -60,6 +68,7 @@ import socket
 import ssl
 import struct
 import sys
+import threading
 import time
 
 # Run with `python3 -I` (isolated: no script directory on the path).
@@ -105,7 +114,11 @@ COUNTRIES = frozenset(
     ).split()
 )
 TIMEOUT = 10
+# All of one relay's publish. A relay on the mesh may need a route found
+# first; a run that takes this long still ends long before the advert does.
+DEADLINE = 30
 FIPS_DNS = ("::1", 5354)
+LATE = "the relay did not answer in time"
 
 
 class AdvertError(Exception):
@@ -358,9 +371,19 @@ def fips_resolve(npub: str, server=FIPS_DNS, timeout=TIMEOUT) -> str:
     return str(exitctl.fips_address(npub))
 
 
-def _recv_exact(sock, n: int) -> bytes:
+def _left(deadline: float) -> float:
+    """The seconds left before `deadline` (time.monotonic()), for the next
+    blocking call; none left is the relay's failure."""
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise AdvertError(LATE)
+    return left
+
+
+def _recv_exact(sock, n: int, deadline: float) -> bytes:
     buf = b""
     while len(buf) < n:
+        sock.settimeout(_left(deadline))
         chunk = sock.recv(n - len(buf))
         if not chunk:
             raise AdvertError("the relay closed the connection")
@@ -368,7 +391,7 @@ def _recv_exact(sock, n: int) -> bytes:
     return buf
 
 
-def _send_frame(sock, opcode: int, payload: bytes):
+def _send_frame(sock, opcode: int, payload: bytes, deadline: float):
     """One masked, unfragmented client frame."""
     head = bytes([0x80 | opcode])
     n = len(payload)
@@ -379,46 +402,51 @@ def _send_frame(sock, opcode: int, payload: bytes):
     else:
         head += bytes([0x80 | 127]) + struct.pack(">Q", n)
     mask = os.urandom(4)
+    sock.settimeout(_left(deadline))  # sendall's timeout is for all of it
     sock.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
 
 
-def _recv_message(sock) -> str:
+def _recv_message(sock, deadline: float) -> str:
     """The next text message, answering pings and skipping the rest."""
     while True:
-        b0, b1 = _recv_exact(sock, 2)
+        b0, b1 = _recv_exact(sock, 2, deadline)
         n = b1 & 0x7F
         if n == 126:
-            (n,) = struct.unpack(">H", _recv_exact(sock, 2))
+            (n,) = struct.unpack(">H", _recv_exact(sock, 2, deadline))
         elif n == 127:
-            (n,) = struct.unpack(">Q", _recv_exact(sock, 8))
+            (n,) = struct.unpack(">Q", _recv_exact(sock, 8, deadline))
         if n > 65536:
             raise AdvertError("the relay sent an oversized frame")
-        mask = _recv_exact(sock, 4) if b1 & 0x80 else None
-        payload = _recv_exact(sock, n)
+        mask = _recv_exact(sock, 4, deadline) if b1 & 0x80 else None
+        payload = _recv_exact(sock, n, deadline)
         if mask:
             payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
         opcode = b0 & 0x0F
         if opcode == 0x9:
-            _send_frame(sock, 0xA, payload)
+            _send_frame(sock, 0xA, payload, deadline)
         elif opcode == 0x8:
             raise AdvertError("the relay closed the connection")
         elif opcode == 0x1 and b0 & 0x80:
             return payload.decode("utf-8", "replace")
 
 
-def publish(event: dict, url: str, resolve=fips_resolve, timeout=TIMEOUT) -> str:
+def publish(event: dict, url: str, resolve=fips_resolve, timeout=DEADLINE) -> str:
     """Send `event` to one relay and return what it said ("" = accepted
-    with no remark). Raises AdvertError when it was not accepted."""
+    with no remark). Raises AdvertError when it was not accepted, or not
+    within `timeout` seconds from now for all of it."""
+    deadline = time.monotonic() + timeout
     tls, host, port, path, npub = parse_relay(url)
-    target = resolve(npub) if npub else host
-    sock = socket.create_connection((target, port), timeout=timeout)
+    target = resolve(npub, timeout=min(TIMEOUT, _left(deadline))) if npub else host
+    sock = None
     try:
+        sock = socket.create_connection((target, port), timeout=_left(deadline))
         if tls:
+            sock.settimeout(_left(deadline))  # the handshake's timeout is for all of it
             sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
-        sock.settimeout(timeout)
         key = base64.b64encode(os.urandom(16)).decode()
         default_port = 443 if tls else 80
         host_header = host if port == default_port else f"{host}:{port}"
+        sock.settimeout(_left(deadline))
         sock.sendall(
             (
                 f"GET {path} HTTP/1.1\r\nHost: {host_header}\r\nUpgrade: websocket\r\n"
@@ -426,19 +454,21 @@ def publish(event: dict, url: str, resolve=fips_resolve, timeout=TIMEOUT) -> str
                 "Sec-WebSocket-Version: 13\r\nUser-Agent: fips2go-exit\r\n\r\n"
             ).encode()
         )
+        # A byte at a time, so that nothing after the head is read here.
         head = b""
         while b"\r\n\r\n" not in head:
             if len(head) > 8192:
                 raise AdvertError("the relay's answer is not a WebSocket upgrade")
-            head += _recv_exact(sock, 1)
+            head += _recv_exact(sock, 1, deadline)
         status = head.split(b"\r\n", 1)[0].decode("latin-1")
         if " 101" not in status:
             raise AdvertError(f"the relay refused the WebSocket: {status}")
-        _send_frame(sock, 0x1, json.dumps(["EVENT", event], separators=(",", ":"), ensure_ascii=False).encode())
-        deadline = time.time() + timeout
-        while time.time() < deadline:
+        _send_frame(
+            sock, 0x1, json.dumps(["EVENT", event], separators=(",", ":"), ensure_ascii=False).encode(), deadline
+        )
+        while True:
             try:
-                msg = json.loads(_recv_message(sock))
+                msg = json.loads(_recv_message(sock, deadline))
             except ValueError:
                 continue
             if isinstance(msg, list) and len(msg) >= 3 and msg[0] == "OK" and msg[1] == event["id"]:
@@ -446,12 +476,45 @@ def publish(event: dict, url: str, resolve=fips_resolve, timeout=TIMEOUT) -> str
                 if msg[2] is True:
                     return remark
                 raise AdvertError(f"the relay rejected the advert: {remark[:120]}")
-        raise AdvertError("the relay did not answer in time")
+    except socket.timeout:
+        raise AdvertError(LATE) from None
     finally:
         try:
-            sock.close()
+            if sock is not None:
+                sock.close()
         except OSError:
             pass
+
+
+def _one_line(text: str) -> str:
+    """What a relay said, as one printable line: the entrypoint reads the
+    output a line per relay, and takes a line that starts with a URL for a
+    relay to try again."""
+    return "".join(c if c.isprintable() else " " for c in " ".join(text.split()))
+
+
+def publish_all(event: dict, urls, timeout=DEADLINE, send=publish):
+    """What each relay said, in the order named: (True, remark) where it
+    took the advert, (False, why) where it did not. Each relay is asked in
+    a thread of its own, all at once, and has `timeout` seconds. The wait
+    for them ends then too (and a second later at most), so a relay stuck
+    where no timeout reaches (looking up its name) is given up on all the
+    same: its thread is left behind, and ends with the process."""
+    results = [None] * len(urls)
+
+    def one(i, url):
+        try:
+            results[i] = (True, send(event, url, timeout=timeout))
+        except Exception as e:  # noqa: BLE001 — any failure is that relay's
+            results[i] = (False, str(e) or type(e).__name__)
+
+    threads = [threading.Thread(target=one, args=(i, url), daemon=True) for i, url in enumerate(urls)]
+    end = time.monotonic() + timeout + 1
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, end - time.monotonic()))
+    return [(r[0], _one_line(r[1])) if r else (False, LATE) for r in list(results)]
 
 
 def main(argv):
@@ -476,13 +539,12 @@ def main(argv):
             relays = parse_relays(" ".join(args[6:]))
             event = build_event(read_key(keyfile), access, name, about, int(ttl), country=country)
             accepted = 0
-            for url in relays:
-                try:
-                    remark = publish(event, url)
+            for url, (ok, said) in zip(relays, publish_all(event, relays, DEADLINE)):
+                if ok:
                     accepted += 1
-                    print(f"{url}: accepted{' (' + remark[:80] + ')' if remark else ''}")
-                except (AdvertError, OSError) as e:
-                    print(f"{url}: {e}")
+                    print(f"{url}: accepted{' (' + said[:80] + ')' if said else ''}")
+                else:
+                    print(f"{url}: {said}")
             # 0: every relay took it; 3: some did; 1: none did. The
             # entrypoint tries again soon after anything but 0: a relay on
             # the mesh is often not reachable yet right after a start.
