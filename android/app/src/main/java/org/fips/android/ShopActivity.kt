@@ -63,6 +63,9 @@ class ShopActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A package's key and a pasted token are money, as the wallet's are:
+        // not in screenshots, nor in the list of recent apps.
+        Ui.secure(window)
         setContentView(R.layout.activity_shop)
         npub = intent.getStringExtra(EXTRA_NPUB).orEmpty()
         port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
@@ -203,6 +206,7 @@ class ShopActivity : AppCompatActivity() {
         for (i in 0 until packages.length()) {
             val p = packages.optJSONObject(i) ?: continue
             val id = p.optString("id")
+            val offer = Shown(p.optLong("sat"), p.optLong("bytes"), p.optLong("days"))
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPaddingRelative(dp(16), dp(10), dp(8), dp(6))
@@ -211,14 +215,14 @@ class ShopActivity : AppCompatActivity() {
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
                 val days = p.optInt("days")
                 text = resources.getQuantityString(
-                    R.plurals.shop_package_offer, days, id, bytes(p.optLong("bytes")), p.optLong("sat"), days,
+                    R.plurals.shop_package_offer, days, id, bytes(offer.bytes), offer.sat, days,
                 )
             })
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             if (fromWallet) {
                 buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
                     text = getString(R.string.shop_pay_wallet)
-                    setOnClickListener { buy(id, "wallet", hasKey) }
+                    setOnClickListener { buy(id, "wallet", hasKey, offer) }
                 })
             }
             for (way in ways) {
@@ -230,7 +234,7 @@ class ShopActivity : AppCompatActivity() {
                             else -> R.string.shop_pay_onchain
                         },
                     )
-                    setOnClickListener { buy(id, way, hasKey) }
+                    setOnClickListener { buy(id, way, hasKey, offer) }
                 })
             }
             row.addView(buttons)
@@ -513,14 +517,22 @@ class ShopActivity : AppCompatActivity() {
         }
     }
 
-    /** Buy [pkg]: asks whether to add to the kept package, where one is. */
-    private fun buy(pkg: String, way: String, hasKey: Boolean) {
+    /**
+     * A package as its row showed it. The shim buys it only as shown
+     * (`shop.rs`, `Shown`), whatever the exit's terms say by then.
+     */
+    private class Shown(val sat: Long, val bytes: Long, val days: Long) {
+        fun into(params: JSONObject): JSONObject = params.put("sat", sat).put("bytes", bytes).put("days", days)
+    }
+
+    /** Buy [pkg], as [shown]: asks whether to add to the kept package, where one is. */
+    private fun buy(pkg: String, way: String, hasKey: Boolean, shown: Shown) {
         if (busy) return
         val go = { add: Boolean ->
             when (way) {
-                "cashu" -> askToken(pkg, add)
-                "wallet" -> askWallet(pkg, add)
-                else -> order(pkg, way, add)
+                "cashu" -> askToken(pkg, add, shown)
+                "wallet" -> askWallet(pkg, add, shown)
+                else -> order(pkg, way, add, shown)
             }
         }
         if (!hasKey) return go(false)
@@ -532,11 +544,10 @@ class ShopActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun askToken(pkg: String, add: Boolean) {
+    private fun askToken(pkg: String, add: Boolean, shown: Shown) {
         val field = EditText(this).apply {
             hint = "cashuB…"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            Ui.secretInput(this)
             maxLines = 4
         }
         val box = LinearLayout(this).apply {
@@ -552,11 +563,14 @@ class ShopActivity : AppCompatActivity() {
                 if (token.isEmpty()) return@setPositiveButton
                 busy = true
                 status(getString(R.string.shop_paying_token))
-                val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
+                val params = shown.into(
+                    JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add),
+                )
                 call("buy", params) { answer ->
                     busy = false
                     if (answer.has("error")) {
                         status(answer.optString("error"))
+                        loadTermsQuietly() // a price that changed shows
                         return@call
                     }
                     status(paidNote(answer, fromWallet = false))
@@ -564,6 +578,8 @@ class ShopActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.shop_cancel, null)
+            .create()
+            .apply { Ui.secure(window) } // the activity's flag does not cover a dialog
             .show()
     }
 
@@ -615,26 +631,22 @@ class ShopActivity : AppCompatActivity() {
         return box
     }
 
-    /** Pay for [pkg] with a token from this app's wallet, after asking. */
-    private fun askWallet(pkg: String, add: Boolean) {
-        val t = terms ?: return
-        val packages = t.optJSONArray("packages")
-        val price = (0 until (packages?.length() ?: 0)).mapNotNull { packages!!.optJSONObject(it) }
-            .firstOrNull { it.optString("id") == pkg }?.optLong("sat") ?: return
+    /** Pay for [pkg], as [shown], with a token from this app's wallet, after asking. */
+    private fun askWallet(pkg: String, add: Boolean, shown: Shown) {
         AlertDialog.Builder(this)
             .setTitle(R.string.shop_wallet_pay_title)
-            .setMessage(getString(R.string.shop_wallet_pay_message, price, pkg))
-            .setPositiveButton(R.string.shop_pay) { _, _ -> payFromWallet(pkg, price, add) }
+            .setMessage(getString(R.string.shop_wallet_pay_message, shown.sat, pkg))
+            .setPositiveButton(R.string.shop_pay) { _, _ -> payFromWallet(pkg, shown, add) }
             .setNegativeButton(R.string.shop_cancel, null)
             .show()
     }
 
-    private fun payFromWallet(pkg: String, price: Long, add: Boolean) {
+    private fun payFromWallet(pkg: String, shown: Shown, add: Boolean) {
         val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
         busy = true
         status(getString(R.string.shop_making_token))
         thread(name = "fips-wallet") {
-            val params = JSONObject().put("mints", mints).put("sat", price).put("npub", npub).put("package", pkg)
+            val params = JSONObject().put("mints", mints).put("sat", shown.sat).put("npub", npub).put("package", pkg)
             val made = WalletStore.call(this, "send", params)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -642,7 +654,7 @@ class ShopActivity : AppCompatActivity() {
                     busy = false
                     return@runOnUiThread status(made.optString("error"))
                 }
-                sendToken(pkg, add, made.optString("id"), made.optString("token"))
+                sendToken(pkg, add, made.optString("id"), made.optString("token"), shown)
             }
         }
     }
@@ -663,7 +675,8 @@ class ShopActivity : AppCompatActivity() {
                         busy = false
                         return@runOnUiThread status(token.optString("error"))
                     }
-                    sendToken(pkg, add, id, token.optString("token"))
+                    // The same purchase: held to nothing shown since.
+                    sendToken(pkg, add, id, token.optString("token"), null)
                 }
             }
             Unit
@@ -678,16 +691,20 @@ class ShopActivity : AppCompatActivity() {
     }
 
     /**
-     * Pay with the wallet's token [id]. Paid: the wallet is told, so that it
-     * strikes the token off once the mint says it is redeemed. Refused: taken
-     * back into the wallet. Not known: left as it is, to be sent again.
+     * Pay with the wallet's token [id], for the package as [shown], or sent
+     * again where that is null. Paid: the wallet is told, so that it strikes
+     * the token off once the mint says it is redeemed. Refused: taken back
+     * into the wallet, unless it was sent again: the exit may have redeemed
+     * it the first time, and taking it back would strike it off, with the
+     * purchase's key never come. Not known: left as it is, to be sent again.
      */
-    private fun sendToken(pkg: String, add: Boolean, id: String, token: String) {
+    private fun sendToken(pkg: String, add: Boolean, id: String, token: String, shown: Shown?) {
         status(getString(R.string.shop_paying_wallet_token))
         val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
+        if (shown == null) params.put("again", true) else shown.into(params)
         call("buy", params) { answer ->
             if (answer.has("error")) {
-                if (answer.optBoolean("waiting")) {
+                if (answer.optBoolean("waiting") || shown == null) {
                     busy = false
                     status(getString(R.string.shop_token_kept, answer.optString("error")))
                     loadTermsQuietly()
@@ -749,13 +766,14 @@ class ShopActivity : AppCompatActivity() {
         else -> null
     }
 
-    private fun order(pkg: String, way: String, add: Boolean) {
+    private fun order(pkg: String, way: String, add: Boolean, shown: Shown) {
         busy = true
         status(getString(if (way == "bolt11") R.string.shop_asking_invoice else R.string.shop_asking_address))
-        call("buy", JSONObject().put("package", pkg).put("method", way).put("add", add)) { answer ->
+        call("buy", shown.into(JSONObject().put("package", pkg).put("method", way).put("add", add))) { answer ->
             busy = false
             if (answer.has("error")) {
                 status(answer.optString("error"))
+                loadTermsQuietly() // a price that changed shows
                 return@call
             }
             status(null)
@@ -920,10 +938,12 @@ class ShopActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.shop_copy) { _, _ ->
                     Ui.copy(
                         findViewById(R.id.shop_package), getString(R.string.shop_clip_package_key), key,
-                        getString(R.string.shop_key_copied),
+                        getString(R.string.shop_key_copied), secret = true,
                     )
                 }
                 .setNegativeButton(R.string.shop_close, null)
+                .create()
+                .apply { Ui.secure(window) }
                 .show()
         }
     }

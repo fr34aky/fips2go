@@ -1079,7 +1079,8 @@ pub fn find_exits_json(timeout: Duration, country: &str, lan_interface: &str) ->
 /// may end otherwise).
 ///
 /// Actions: `terms`; `buy` `{package, method: cashu|bolt11|onchain, token?,
-/// add?}`; `order` `{order, waited?}`; `new_key` `{order}`; `package`;
+/// add?, sat, bytes, days}` (as shown) or `{..., again: true}` (a token sent
+/// again); `order` `{order, waited?}`; `new_key` `{order}`; `package`;
 /// `members` `{add?: [..], remove?: [..]}`; `join`; `leave`; `key` (the key
 /// kept for the package used here, to be shown).
 pub fn shop_json(
@@ -1180,6 +1181,14 @@ pub fn shop_json(
             &string("method"),
             params["token"].as_str(),
             params["add"].as_bool() == Some(true),
+            match params["again"].as_bool() == Some(true) {
+                true => crate::shop::Shown::Again,
+                false => crate::shop::Shown::Offer {
+                    sat: params["sat"].as_u64().unwrap_or(0),
+                    bytes: params["bytes"].as_u64().unwrap_or(0),
+                    days: params["days"].as_u64().unwrap_or(0),
+                },
+            },
         ),
         "order" => shop.order(&string("order"), params["waited"].as_bool() == Some(true)),
         "new_key" => shop

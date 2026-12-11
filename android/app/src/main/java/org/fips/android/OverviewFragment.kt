@@ -3,18 +3,15 @@ package org.fips.android
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.PersistableBundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.LayoutInflater
@@ -242,6 +239,8 @@ class OverviewFragment : Fragment() {
             .setView(body)
             .setPositiveButton(R.string.identity_backup_copy) { _, _ -> copySecret(nsec) }
             .setNegativeButton(R.string.identity_backup_done, null)
+            .create()
+            .apply { Ui.secure(window) } // not in screenshots, nor in recent apps
             .show()
     }
 
@@ -250,12 +249,7 @@ class OverviewFragment : Fragment() {
      * clipboard preview toast and out of clipboard history.
      */
     private fun copySecret(nsec: String) {
-        val clip = ClipData.newPlainText("fips nsec", nsec)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply {
-                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-            }
-        }
+        val clip = Ui.sensitive(ClipData.newPlainText("fips nsec", nsec))
         requireContext().getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
         toast(getString(R.string.identity_secret_copied))
     }
@@ -270,6 +264,7 @@ class OverviewFragment : Fragment() {
             .setPositiveButton(R.string.identity_restore, null)
             .setNegativeButton(R.string.ui_cancel, null)
             .create()
+        Ui.secure(dialog.window) // the pasted key, as the backup dialog's
         dialog.show()
         // Overridden after show() so a bad key leaves the dialog open.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
