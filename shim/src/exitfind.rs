@@ -318,26 +318,34 @@ fn named_operator(raw: &Raw, now: u64) -> Option<String> {
     advert_of(raw, now)?.names.filter(|key| PublicKey::from_hex(key).is_ok())
 }
 
-/// For each of the user's own exits (`own`, keys, hex) whose advert holding
-/// at `now` is among `raws`: the operator its newest one names, or none.
-fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> HashMap<String, Option<String>> {
-    let mut newest: HashMap<String, Advert> = HashMap::new();
-    for raw in raws {
+/// For each of the user's own exits (`own`, keys, hex) whose newest advert
+/// among `raws` holds at `now`: the operator it names, or none, and its date
+/// ([`runby::Named`]). The newest first, then read, as fips-exit's client
+/// takes it (`newest_adverts` in `find.rs` there), since both keep what it
+/// names in one file: an exit whose newest advert does not hold, run out or
+/// in a form this app cannot read, counts nothing, not its older one.
+fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> runby::Named {
+    let advert = |raw: &&Raw| {
+        raw.kind == KIND
+            && raw.tags.iter().any(|tag| tag.len() > 1 && tag[0] == "d" && tag[1] == D_TAG)
+    };
+    let mut newest: HashMap<String, &Raw> = HashMap::new();
+    for raw in raws.iter().filter(advert) {
         let Ok(key) = PublicKey::from_bech32(&raw.npub) else {
             continue;
         };
         let exit = key.to_hex();
-        if !own.contains(&exit) {
-            continue;
-        }
-        let Some(advert) = advert_of(raw, now) else {
-            continue;
-        };
-        if newest.get(&exit).is_none_or(|have| advert.created_at > have.created_at) {
-            newest.insert(exit, advert);
+        if own.contains(&exit) && newest.get(&exit).is_none_or(|have| raw.created_at > have.created_at) {
+            newest.insert(exit, raw);
         }
     }
-    newest.into_iter().map(|(exit, advert)| (exit, advert.names)).collect()
+    newest
+        .into_iter()
+        .filter_map(|(exit, raw)| {
+            let advert = advert_of(raw, now)?;
+            Some((exit, (advert.names, advert.created_at)))
+        })
+        .collect()
 }
 
 /// Where an exit stands in the list: those that serve anyone (open), then
@@ -423,8 +431,8 @@ pub struct Found {
 /// URLs; `public_relays` are asked only when `online`. With a `country`,
 /// only exits that say they are there are listed; it is not sent to any
 /// relay. The operators' lists are kept in `keep_dir`, if one is named; the
-/// operators that run one of `own_exits` (the user's exit list, npubs) stay
-/// kept.
+/// operators that run one of `own_exits` (the user's exit list, npubs; none
+/// where it could not be read) stay kept.
 #[allow(clippy::too_many_arguments)]
 pub fn find(
     link: &Arc<MeshLink>,
@@ -435,7 +443,7 @@ pub fn find(
     country: Option<&str>,
     lan_interface: Option<&str>,
     keep_dir: Option<&Path>,
-    own_exits: &[String],
+    own_exits: Option<&[String]>,
     timeout: Duration,
 ) -> Result<Found, String> {
     if country.is_some_and(|code| !proto::is_country(code)) {
@@ -504,14 +512,17 @@ pub fn find(
             .filter_map(|exit| exit.names.clone())
             .collect();
         let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
-        let own: Vec<String> = own_exits
+        let npubs = own_exits.unwrap_or_default();
+        let own: Vec<String> = npubs
             .iter()
             .filter_map(|npub| PublicKey::from_bech32(npub).ok())
             .map(|key| key.to_hex())
             .collect();
+        // A list not read whole takes nothing away from what is kept.
+        let own_whole = own_exits.is_some() && own.len() == npubs.len();
         let named = named_by_own(&raws, &own, now);
         let given: Vec<&Known> = given.iter().collect();
-        if let Err(e) = runby::keep(dir, &given, &shown, &named, &own, now) {
+        if let Err(e) = runby::keep(dir, &given, &shown, &named, &own, own_whole, now) {
             tracing::warn!(error = %e, "the operators' lists not kept");
         }
     }
@@ -1027,9 +1038,10 @@ mod tests {
     }
 
     /// Which operator each of the user's exits names is read from its own
-    /// newest advert that holds: not another exit's, not an older one of its
-    /// own, and not one out of date; an exit whose advert is not among those
-    /// seen is not in the answer at all, so what was known of it stays.
+    /// newest advert, where it holds: not another exit's, and not an older
+    /// one of its own, even where the newest has run out (it counts nothing
+    /// then, as in fips-exit's client); an exit whose advert is not among
+    /// those seen is not in the answer at all, so what was known of it stays.
     #[test]
     fn the_users_exits_name_their_operators_in_their_newest_adverts() {
         let mine = Keys::generate().public_key();
@@ -1048,18 +1060,20 @@ mod tests {
             raw.tags.push(vec!["expiration".into(), (NOW - 5).to_string()]);
             raw
         };
-        let raws = vec![
+        let mut raws = vec![
             advert(&mine, NOW - 300, Some(&a)),
             advert(&mine, NOW - 100, Some(&b)),
-            expired,
             advert(&other, NOW, Some(&a)),
         ];
         let own = vec![mine.to_hex(), unseen.to_hex()];
         let named = named_by_own(&raws, &own, NOW);
-        assert_eq!(named, HashMap::from([(mine.to_hex(), Some(b.clone()))]));
+        assert_eq!(named, HashMap::from([(mine.to_hex(), (Some(b.clone()), NOW - 100))]));
+        // Its newest has run out: not its older one either.
+        raws.push(expired);
+        assert!(named_by_own(&raws, &own, NOW).is_empty());
         // Its newest advert names nobody now.
         let raws = vec![advert(&mine, NOW - 300, Some(&a)), advert(&mine, NOW - 100, None)];
-        assert_eq!(named_by_own(&raws, &own, NOW), HashMap::from([(mine.to_hex(), None)]));
+        assert_eq!(named_by_own(&raws, &own, NOW), HashMap::from([(mine.to_hex(), (None, NOW - 100))]));
         // What a relay's advert names is what is asked of it.
         assert_eq!(named_operator(&advert(&other, NOW, Some(&a)), NOW), Some(a));
     }

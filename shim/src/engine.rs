@@ -1070,7 +1070,7 @@ pub fn find_exits_json(
         config.nostr_relays.clone()
     };
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
-    let own_exits: Vec<String> = serde_json::from_str(own_exits_json).unwrap_or_default();
+    let own_exits: Option<Vec<String>> = serde_json::from_str(own_exits_json).ok();
     let keep_dir = Some(keep_dir.trim()).filter(|dir| !dir.is_empty()).map(std::path::Path::new);
     match crate::exitfind::find(
         &link,
@@ -1081,7 +1081,7 @@ pub fn find_exits_json(
         Some(country.trim()).filter(|code| !code.is_empty()),
         Some(lan_interface.trim()).filter(|name| !name.is_empty()),
         keep_dir,
-        &own_exits,
+        own_exits.as_deref(),
         timeout,
     ) {
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),
