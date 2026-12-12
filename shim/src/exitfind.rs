@@ -319,8 +319,9 @@ fn named_operator(raw: &Raw, now: u64) -> Option<String> {
 }
 
 /// For each of the user's own exits (`own`, keys, hex) whose advert holding
-/// at `now` is among `raws`: the operator its newest one names, or none.
-fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> HashMap<String, Option<String>> {
+/// at `now` is among `raws`: the operator its newest one names, or none, and
+/// that advert's date ([`runby::Named`]).
+fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> runby::Named {
     let mut newest: HashMap<String, Advert> = HashMap::new();
     for raw in raws {
         let Ok(key) = PublicKey::from_bech32(&raw.npub) else {
@@ -337,7 +338,10 @@ fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> HashMap<String, Optio
             newest.insert(exit, advert);
         }
     }
-    newest.into_iter().map(|(exit, advert)| (exit, advert.names)).collect()
+    newest
+        .into_iter()
+        .map(|(exit, advert)| (exit, (advert.names, advert.created_at)))
+        .collect()
 }
 
 /// Where an exit stands in the list: those that serve anyone (open), then
@@ -1056,10 +1060,10 @@ mod tests {
         ];
         let own = vec![mine.to_hex(), unseen.to_hex()];
         let named = named_by_own(&raws, &own, NOW);
-        assert_eq!(named, HashMap::from([(mine.to_hex(), Some(b.clone()))]));
+        assert_eq!(named, HashMap::from([(mine.to_hex(), (Some(b.clone()), NOW - 100))]));
         // Its newest advert names nobody now.
         let raws = vec![advert(&mine, NOW - 300, Some(&a)), advert(&mine, NOW - 100, None)];
-        assert_eq!(named_by_own(&raws, &own, NOW), HashMap::from([(mine.to_hex(), None)]));
+        assert_eq!(named_by_own(&raws, &own, NOW), HashMap::from([(mine.to_hex(), (None, NOW - 100))]));
         // What a relay's advert names is what is asked of it.
         assert_eq!(named_operator(&advert(&other, NOW, Some(&a)), NOW), Some(a));
     }

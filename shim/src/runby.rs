@@ -140,11 +140,46 @@ pub struct Kept {
     /// When its operator was last shown as running an exit.
     pub shown: u64,
     /// The user's own exits (keys, hex) whose newest advert seen names this
-    /// operator: what the exit signed, not what the list says, so that
-    /// neither a stranger's list naming one of them nor the operator taking
-    /// one off its list makes this list one to keep or not. Not in the files
-    /// fips-exit's own client keeps, which read without it.
+    /// operator ([`Named`]): what the exit signed, not what the list says, so
+    /// that neither a stranger's list naming one of them nor the operator
+    /// taking one off its list makes this list one to keep or not.
+    /// fips-exit's own client keeps it the same, for the exits of its
+    /// history (`kept.rs` there).
     pub runs: Vec<String>,
+}
+
+/// For each of the user's own exits (keys, hex) whose advert a search read,
+/// the operator its newest advert names, or none, and that advert's date:
+/// what decides each list's [`Kept::runs`]. Kept as `named` in the file, so
+/// that an older advert a relay serves again does not count.
+pub type Named = HashMap<String, (Option<String>, u64)>;
+
+/// The `named` of a kept file; of one written without it, what its lists'
+/// `runs` say, as of no date, so that any advert read decides again. An
+/// entry out of its form is passed over.
+fn named_of(kept: &Value, lists: &[Kept]) -> Named {
+    let Some(named) = kept.get("named").and_then(Value::as_object) else {
+        return lists
+            .iter()
+            .flat_map(|kept| {
+                kept.runs
+                    .iter()
+                    .map(|exit| (exit.clone(), (Some(kept.known.operator.clone()), 0)))
+            })
+            .collect();
+    };
+    named
+        .iter()
+        .filter_map(|(exit, value)| {
+            let at = value["at"].as_u64()?;
+            let operator = match value.get("operator")? {
+                Value::Null => None,
+                Value::String(operator) if operator::is_key(operator) => Some(operator.clone()),
+                _ => return None,
+            };
+            operator::is_key(exit).then(|| (exit.clone(), (operator, at)))
+        })
+        .collect()
 }
 
 /// A kept list, written back into a list's tags and read as a relay's would
@@ -191,47 +226,57 @@ fn kept_of(value: &Value) -> Option<Kept> {
 /// that is not in its form is passed over; a file that is not there, too
 /// large or not what this keeps is nothing kept.
 pub fn kept(dir: &Path) -> Vec<Kept> {
+    state(dir).0
+}
+
+/// The lists kept in `dir`, and what the user's exits named ([`Named`]).
+fn state(dir: &Path) -> (Vec<Kept>, Named) {
     let file = dir.join(KEPT_FILE);
     let read = std::fs::metadata(&file)
         .ok()
         .filter(|meta| meta.len() <= MAX_KEPT_BYTES)
         .and_then(|_| std::fs::read_to_string(&file).ok());
     let Some(text) = read else {
-        return Vec::new();
+        return Default::default();
     };
     let Ok(kept) = serde_json::from_str::<Value>(&text) else {
         tracing::warn!("the kept operators' lists are not what this app keeps");
-        return Vec::new();
+        return Default::default();
     };
-    kept["lists"]
+    let lists: Vec<Kept> = kept["lists"]
         .as_array()
         .map(|lists| lists.iter().filter_map(kept_of).collect())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let named = named_of(&kept, &lists);
+    (lists, named)
 }
 
 /// Keep `lists`, which hold, where each is newer than what is kept of its
 /// operator: of the operators kept already, and of those in `shown`, which
 /// the search showed as running an exit at `now`. `named_by_own` is, for
 /// each of the user's own exits (keys, hex) whose newest advert the search
-/// saw, the operator that advert names, or none: what those exits sign
-/// decides which lists they name ([`Kept::runs`], of the exits in `own`).
-/// Then the [`OPERATORS_KEPT`] shown last, and every one an exit of the
-/// user's names besides: operator keys cost nothing, so made-up exits and
-/// operators that name each other could otherwise push out the list of an
-/// exit the user relies on, and a relay with its older list undo a taking
-/// off.
+/// saw, the operator that advert names, or none, and its date: what those
+/// exits sign decides which lists they name ([`Kept::runs`], of the exits in
+/// `own`), one for each exit at most. Then the [`OPERATORS_KEPT`] shown
+/// last, and every one an exit of the user's names besides: operator keys
+/// cost nothing, so made-up exits and operators that name each other could
+/// otherwise push out the list of an exit the user relies on, and a relay
+/// with its older list undo a taking off. An advert older than the one
+/// already counted for its exit does not count ([`Named`]), so that one a
+/// relay serves again does not move the exit back.
 pub fn keep(
     dir: &Path,
     lists: &[&Known],
     shown: &[&str],
-    named_by_own: &HashMap<String, Option<String>>,
+    named_by_own: &Named,
     own: &[String],
     now: u64,
 ) -> Result<(), String> {
     let failed = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
     let _held = KEEPING.lock().unwrap_or_else(|e| e.into_inner());
     std::fs::create_dir_all(dir).map_err(|e| failed(dir, e))?;
-    let mut kept: HashMap<String, Kept> = kept(dir)
+    let (lists_kept, mut named) = state(dir);
+    let mut kept: HashMap<String, Kept> = lists_kept
         .into_iter()
         .map(|kept| (kept.known.operator.clone(), kept))
         .collect();
@@ -257,16 +302,21 @@ pub fn keep(
             was.shown = now;
         }
     }
-    for kept in kept.values_mut() {
-        kept.runs.retain(|exit| own.contains(exit) && !named_by_own.contains_key(exit));
-    }
-    for (exit, named) in named_by_own {
-        if let Some(kept) = named.as_ref().and_then(|operator| kept.get_mut(operator))
-            && own.contains(exit)
-        {
-            kept.runs.push(exit.clone());
-            kept.runs.sort();
+    // What each of the user's exits names: by its newest advert read, never
+    // by one older than what was counted already.
+    named.retain(|exit, _| own.contains(exit));
+    for (exit, (operator, at)) in named_by_own {
+        if own.contains(exit) && named.get(exit).is_none_or(|(_, counted)| at >= counted) {
+            named.insert(exit.clone(), (operator.clone(), *at));
         }
+    }
+    for kept in kept.values_mut() {
+        kept.runs = named
+            .iter()
+            .filter(|(_, (operator, _))| operator.as_deref() == Some(kept.known.operator.as_str()))
+            .map(|(exit, _)| exit.clone())
+            .collect();
+        kept.runs.sort();
     }
     let (mut used, mut rest): (Vec<Kept>, Vec<Kept>) = kept.into_values().partition(|kept| !kept.runs.is_empty());
     rest.sort_by(|a, b| b.shown.cmp(&a.shown).then_with(|| a.known.operator.cmp(&b.known.operator)));
@@ -287,7 +337,11 @@ pub fn keep(
             list
         })
         .collect();
-    let text = format!("{}\n", json!({ "lists": lists }));
+    let named: serde_json::Map<String, Value> = named
+        .into_iter()
+        .map(|(exit, (operator, at))| (exit, json!({ "operator": operator, "at": at })))
+        .collect();
+    let text = format!("{}\n", json!({ "lists": lists, "named": named }));
     let file = dir.join(KEPT_FILE);
     let new = dir.join(format!(
         ".{KEPT_FILE}.{}.{}",
@@ -475,7 +529,7 @@ mod tests {
     #[test]
     fn lists_are_kept_newest_and_those_used_for_good() {
         let dir = scratch("keep");
-        let none = HashMap::new();
+        let none: Named = HashMap::new();
         let a = known("a", NOW - 100, "1", &["e1"]);
         let b = known("b", NOW - 100, "1", &["e2"]);
         keep(&dir.0, &[&a, &b], &[&a.operator], &none, &[], NOW).unwrap();
@@ -487,7 +541,7 @@ mod tests {
         assert_eq!(kept_lists(&dir.0), vec![(newer.clone(), NOW)]);
         // The user's exit e5 names a in its advert: a's list is kept for good.
         let own = vec!["e5".repeat(32)];
-        let named = HashMap::from([("e5".repeat(32), Some(newer.operator.clone()))]);
+        let named = HashMap::from([("e5".repeat(32), (Some(newer.operator.clone()), NOW))]);
         keep(&dir.0, &[], &[], &named, &own, NOW + 3).unwrap();
         assert_eq!(kept(&dir.0)[0].runs, own);
         // More than the most: those shown longest ago go, but not the one used,
@@ -522,42 +576,85 @@ mod tests {
         );
     }
 
-    /// Which lists are kept for good is what the user's exits sign, not what
-    /// a list says: a stranger's list that names one of them is not, however
-    /// many there are, and the operator taking the exit off its list does not
-    /// make its newer list one to drop, which a relay's older list would then
-    /// undo.
+    /// Which lists are kept for good is what the newest advert of each of
+    /// the user's exits signs, not what a list says: a stranger's list that
+    /// names one of them is not, however many there are; the operator taking
+    /// the exit off its list does not make its newer list one to drop, which
+    /// a relay's older list would then undo; an older advert of the exit's,
+    /// served again, does not move it back; and one exit keeps one
+    /// operator's list at most. fips-exit's client keeps the file alike.
     #[test]
     fn what_the_users_exits_sign_decides_what_is_kept_for_good() {
         let dir = scratch("signed");
         let own = vec!["e1".repeat(32)];
+        let names = |operator: Option<&Known>, at: u64| -> Named {
+            HashMap::from([("e1".repeat(32), (operator.map(|k| k.operator.clone()), at))])
+        };
+        let pinned = || -> Vec<String> {
+            kept(&dir.0)
+                .into_iter()
+                .filter(|kept| !kept.runs.is_empty())
+                .map(|kept| kept.known.operator)
+                .collect()
+        };
         let runs = known("a", NOW - 100, "1", &["e1"]);
-        let named = HashMap::from([("e1".repeat(32), Some(runs.operator.clone()))]);
-        keep(&dir.0, &[&runs], &[&runs.operator], &named, &own, NOW).unwrap();
+        keep(&dir.0, &[&runs], &[&runs.operator], &names(Some(&runs), NOW), &own, NOW).unwrap();
         // Strangers whose lists name the user's exit e1, and their own exits, shown.
         let strangers: Vec<Known> = (0..OPERATORS_KEPT + 5)
             .map(|i| Known { operator: format!("{:064x}", i + 1000), ..known("f", NOW, "1", &["e1", "e9"]) })
             .collect();
         for (i, list) in strangers.iter().enumerate() {
-            keep(&dir.0, &[list], &[&list.operator], &named, &own, NOW + 1 + i as u64).unwrap();
+            keep(&dir.0, &[list], &[&list.operator], &names(Some(&runs), NOW), &own, NOW + 1 + i as u64).unwrap();
         }
-        let kept_now = kept(&dir.0);
-        assert_eq!(kept_now.len(), OPERATORS_KEPT, "no stranger kept for good");
-        assert_eq!(kept_now.iter().filter(|kept| !kept.runs.is_empty()).count(), 1);
-        assert!(kept_now.iter().any(|kept| kept.known.operator == runs.operator && kept.runs == own));
+        assert_eq!(kept(&dir.0).len(), OPERATORS_KEPT, "no stranger kept for good");
+        assert_eq!(pinned(), vec![runs.operator.clone()]);
+        assert!(kept(&dir.0).iter().any(|kept| kept.known.operator == runs.operator && kept.runs == own));
+        // Written as fips-exit's client reads it: what each exit named, when.
+        let file: Value = serde_json::from_str(&std::fs::read_to_string(dir.0.join(KEPT_FILE)).unwrap()).unwrap();
+        assert_eq!(file["named"], json!({ "e1".repeat(32): { "operator": runs.operator, "at": NOW } }));
         // The operator takes e1 off its list; e1's advert still names it.
         let taken_off = known("a", NOW + 200, "1", &["e2"]);
-        keep(&dir.0, &[&taken_off], &[], &named, &own, NOW + 200).unwrap();
+        keep(&dir.0, &[&taken_off], &[], &names(Some(&runs), NOW), &own, NOW + 200).unwrap();
         for (i, list) in strangers.iter().enumerate() {
             keep(&dir.0, &[list], &[&list.operator], &HashMap::new(), &own, NOW + 300 + i as u64).unwrap();
         }
         let kept_a: Vec<Kept> = kept(&dir.0).into_iter().filter(|kept| kept.known.operator == runs.operator).collect();
         assert_eq!(kept_a.len(), 1, "still kept");
         assert_eq!(kept_a[0].known, taken_off, "the newer list, which a relay's older one does not undo");
-        // e1's newest advert names nobody now: a's list is one like any other.
-        let nobody = HashMap::from([("e1".repeat(32), None)]);
-        keep(&dir.0, &[], &[], &nobody, &own, NOW + 1000).unwrap();
-        assert!(kept(&dir.0).iter().all(|kept| kept.runs.is_empty()));
+        // A newer advert names another operator: that one is kept for good
+        // instead; the older advert, served again, does not move it back.
+        let next = known("b", NOW, "1", &["e1"]);
+        keep(&dir.0, &[&next], &[&next.operator], &names(Some(&next), NOW + 1000), &own, NOW + 1000).unwrap();
+        assert_eq!(pinned(), vec![next.operator.clone()]);
+        keep(&dir.0, &[], &[], &names(Some(&runs), NOW), &own, NOW + 1001).unwrap();
+        assert_eq!(pinned(), vec![next.operator.clone()], "an older advert does not count");
+        // One exit, one operator: naming a new one in every advert keeps one.
+        for i in 0..OPERATORS_KEPT + 5 {
+            let fresh = Known { operator: format!("{:064x}", i + 5000), ..known("f", NOW, "1", &["e1"]) };
+            let at = NOW + 2000 + i as u64;
+            keep(&dir.0, &[&fresh], &[&fresh.operator], &names(Some(&fresh), at), &own, at).unwrap();
+            assert_eq!(pinned().len(), 1);
+        }
+        assert_eq!(kept(&dir.0).len(), OPERATORS_KEPT);
+        // A newer advert that names nobody: none kept for good.
+        keep(&dir.0, &[], &[], &names(None, NOW + 9000), &own, NOW + 9000).unwrap();
+        assert!(pinned().is_empty());
+        // e1 off the user's list: nothing named of it either.
+        keep(&dir.0, &[&next], &[&next.operator], &names(Some(&next), NOW + 9500), &own, NOW + 9500).unwrap();
+        assert_eq!(pinned(), vec![next.operator.clone()]);
+        keep(&dir.0, &[], &[], &HashMap::new(), &[], NOW + 10_000).unwrap();
+        assert!(pinned().is_empty());
+        assert!(state(&dir.0).1.is_empty());
+        // A file written without "named" (an older version, or fips-exit's
+        // older client): what "runs" says counts, as of no date.
+        let line = json!({ "lists": [{
+            "operator": "a".repeat(64), "created_at": NOW, "id": "1".repeat(64),
+            "name": "", "about": "", "exits": [], "shown": NOW, "runs": own,
+        }] });
+        std::fs::write(dir.0.join(KEPT_FILE), format!("{line}\n")).unwrap();
+        assert_eq!(state(&dir.0).1, HashMap::from([("e1".repeat(32), (Some("a".repeat(64)), 0))]));
+        keep(&dir.0, &[], &[], &HashMap::new(), &own, NOW + 11_000).unwrap();
+        assert_eq!(pinned(), vec!["a".repeat(64)]);
     }
 
     /// Searches that overlap keep both what each found, and leave a file
