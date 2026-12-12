@@ -13,6 +13,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.textfield.TextInputLayout
 import org.json.JSONArray
 import org.json.JSONObject
@@ -222,6 +224,7 @@ class ExitsActivity : AppCompatActivity() {
             val v = layoutInflater.inflate(R.layout.item_found_exit, list, false)
             v.findViewById<TextView>(R.id.found_title).text =
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
+            showHistory(v.findViewById(R.id.found_history), exit)
             v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
                 "open" -> getString(R.string.exits_access_open)
                 "paid" -> getString(R.string.exits_access_paid)
@@ -269,6 +272,87 @@ class ExitsActivity : AppCompatActivity() {
             list.addView(v)
         }
     }
+
+    /**
+     * The chip after a found exit this phone used: what its own sessions
+     * say (`history`, from `shim/src/history.rs`), "Worked for you" or
+     * "Avoid", and the details in a balloon when tapped. Nothing for an
+     * exit it never used, or one that is neither (fips-exit's
+     * `docs/reputation.md`, phase 2).
+     */
+    private fun showHistory(chip: Chip, exit: JSONObject) {
+        val history = exit.optJSONObject("history")
+        val state = history?.optString("state")
+        if (history == null || (state != "worked" && state != "avoid")) {
+            chip.visibility = View.GONE
+            chip.setOnClickListener(null)
+            return
+        }
+        val avoid = state == "avoid"
+        chip.visibility = View.VISIBLE
+        chip.text = getString(if (avoid) R.string.exits_history_chip_avoid else R.string.exits_history_chip_worked)
+        if (avoid) {
+            chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(chip, com.google.android.material.R.attr.colorErrorContainer))
+            chip.setTextColor(MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnErrorContainer))
+        }
+        val knownSince = exit.optLong("known_since").takeIf { !exit.isNull("known_since") && it > 0 }
+        chip.setOnClickListener { InfoTips.show(it, historyDetails(history, knownSince)) }
+    }
+
+    /**
+     * The balloon behind the chip, a short line each: why to avoid it, where
+     * that is the state; the sessions and the last; how they went; when this
+     * phone first listed it; and that this is its own, published nowhere.
+     */
+    private fun historyDetails(history: JSONObject, knownSince: Long?): String {
+        val lines = mutableListOf<String>()
+        val sessions = history.optInt("sessions")
+        val reached = history.optInt("reached")
+        val days = ((System.currentTimeMillis() / 1000 - history.optLong("last")) / 86_400).toInt().coerceAtLeast(0)
+        val last = if (days == 0) {
+            getString(R.string.exits_history_last_today)
+        } else {
+            resources.getQuantityString(R.plurals.exits_history_last_days, days, days)
+        }
+        if (history.optString("state") == "avoid") {
+            // Not served as paid says more than not reached: it is said
+            // where both hold, as fips-exit-pay find says it.
+            lines += if (!history.isNull("unserved")) {
+                getString(R.string.exits_history_unserved, day(history.optLong("unserved")))
+            } else {
+                getString(R.string.exits_history_unreached, AVOID_AFTER, day(history.optLong("last")))
+            }
+        }
+        // Each measure a whole message on a line of its own: none is
+        // pieced together from parts here.
+        lines += resources.getQuantityString(R.plurals.exits_history_sessions, sessions, sessions, last)
+        lines += getString(R.string.exits_history_reached, reached, sessions)
+        if (!history.isNull("latency_ms")) {
+            lines += getString(R.string.exits_history_latency, history.optInt("latency_ms"))
+        }
+        if (!history.isNull("mbit_s")) {
+            val mbit = java.math.BigDecimal.valueOf(history.optDouble("mbit_s")).stripTrailingZeros()
+            lines += getString(R.string.exits_history_speed, Ui.decimal(this, mbit))
+        }
+        if (reached > 0) {
+            val drops = history.optInt("drops")
+            lines += if (drops == 0) {
+                getString(R.string.exits_history_no_drops)
+            } else {
+                resources.getQuantityString(R.plurals.exits_history_drops, drops, drops)
+            }
+            if (!history.isNull("served_as_paid") && history.optBoolean("served_as_paid")) {
+                lines += getString(R.string.exits_history_served_paid)
+            }
+        }
+        knownSince?.let { lines += getString(R.string.exits_history_known_since, day(it)) }
+        lines += getString(R.string.exits_history_own)
+        return lines.joinToString("\n")
+    }
+
+    private fun day(unix: Long): String =
+        java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(unix * 1000))
 
     /** The npub of the organization that runs [exit], where the shim found that both say so. */
     private fun operatorNpub(exit: JSONObject): String? =
@@ -499,5 +583,7 @@ class ExitsActivity : AppCompatActivity() {
         const val STATE_APPLIED = "applied_exit"
         const val STATE_FOUND = "found_exits"
         const val SEARCH_MS = 8000
+        /** The newest sessions none of which reached an exit to avoid (fips-exit-proto's `AVOID_AFTER`). */
+        const val AVOID_AFTER = 3
     }
 }

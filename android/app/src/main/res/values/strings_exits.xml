@@ -166,6 +166,46 @@
     <!-- Description of that button, read by screen readers. %1$s: the exit's name or npub -->
     <string name="exits_buy_at">Buy access at %1$s</string>
 
+    <!-- Chip after a found exit this phone used (its own sessions through it say so): it worked. Tapping it opens the details. Keep the check mark first. -->
+    <string name="exits_history_chip_worked">✓ Worked for you</string>
+    <!-- The same chip: it did not reach this phone's last sessions, or stopped carrying while it said the package was live. Keep the cross first. -->
+    <string name="exits_history_chip_avoid">✕ Avoid</string>
+    <!-- Details balloon, first line. %1$d: how many sessions this phone had through the exit; %2$s: when the last was, e.g. "last 3 days ago" -->
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d session, %2$s</item>
+        <item quantity="other">%1$d sessions, %2$s</item>
+    </plurals>
+    <!-- Part of that line: the last session ended less than a day ago -->
+    <string name="exits_history_last_today">last within a day</string>
+    <!-- Part of that line. %d: how many days ago the last session ended -->
+    <plurals name="exits_history_last_days">
+        <item quantity="one">last %d day ago</item>
+        <item quantity="other">last %d days ago</item>
+    </plurals>
+    <!-- Details balloon, a line of its own. %1$d: sessions in which the exit answered; %2$d: all sessions -->
+    <string name="exits_history_reached">Reached %1$d of %2$d</string>
+    <!-- Details balloon, a line of its own: how long the exit's resolver takes to answer. %1$d: milliseconds -->
+    <string name="exits_history_latency">Latency: %1$d ms</string>
+    <!-- Details balloon, a line of its own: the fastest download seen. %1$s: megabits per second, e.g. "18" or "2.5" -->
+    <string name="exits_history_speed">Speed: %1$s Mbit/s</string>
+    <!-- Details balloon, a line of its own: the exit never stopped answering for 20 seconds or more -->
+    <string name="exits_history_no_drops">No drops</string>
+    <!-- Details balloon, a line of its own. %d: times the exit stopped answering for 20 seconds or more -->
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d drop</item>
+        <item quantity="other">%d drops</item>
+    </plurals>
+    <!-- Details balloon, a line of its own after the drops: a paid exit carried every session while it said this phone's package was live -->
+    <string name="exits_history_served_paid">Served as paid</string>
+    <!-- Details balloon, the reason to avoid it. %1$s: a date -->
+    <string name="exits_history_unserved">It stopped carrying on %1$s while it said this phone\'s package was live</string>
+    <!-- Details balloon, the reason to avoid it. %1$d: always 3; %2$s: the date of the last session -->
+    <string name="exits_history_unreached">The last %1$d sessions did not reach it (last %2$s)</string>
+    <!-- Details balloon. %1$s: the date this phone first listed the exit -->
+    <string name="exits_history_known_since">Known since %1$s</string>
+    <!-- Details balloon, last line -->
+    <string name="exits_history_own">From this phone\'s own sessions; none of it is published.</string>
+
     <!-- Section header: this phone's own public key -->
     <string name="exits_header_this_phone">This phone</string>
     <!-- Above this phone's npub -->

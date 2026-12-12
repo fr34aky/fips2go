@@ -102,6 +102,22 @@ new release, or none on those relays. The download comes from GitHub or
 Zapstore's server, and as a last resort from an update mirror on the
 mesh, which learns that you download it.
 
+**What the app keeps of the exits you use** stays in the app: a history
+of the sessions through each (when, which exit, whether it answered and
+how fast, how much went each way), the newest fifty of each, none older
+than a year, in its private files (`files/exit-history`); and, of each
+exit a search found, when it first and last found it, for the newest
+thousand (`files/exits/seen`). It is what the list of exits shows, and
+is never sent anywhere. While nothing links the phone to the mesh,
+nothing is counted against the exit. While an exit is selected, the app
+asks the exit's payment service, from your npub, what your package there
+is (the exit knows that anyway), once a session and
+when the tunnel has carried nothing back for a minute; a question that
+got no answer is asked again a minute later, then two, four, up to an
+hour, so an exit with no payment service learns little more than that
+you use it, which it knows. Then, if the package is live, it sends one
+ping through the exit to 1.1.1.1, which the exit and Cloudflare see.
+
 **When you search for exits** (only when you tap Search), the public
 relays asked learn that your IP address looks for an exit. That happens
 only while the phone has a working internet connection.

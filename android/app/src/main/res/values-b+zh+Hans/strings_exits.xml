@@ -92,6 +92,28 @@
     <string name="exits_found_buy">购买</string>
     <string name="exits_buy_at">在 %1$s 购买接入</string>
 
+    <string name="exits_history_chip_worked">✓ 对你有效</string>
+    <string name="exits_history_chip_avoid">✕ 避开</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="other">%1$d 次会话，%2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">最近一次在一天之内</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="other">最近一次在 %d 天前</item>
+    </plurals>
+    <string name="exits_history_reached">%2$d 次中连通 %1$d 次</string>
+    <string name="exits_history_latency">延迟：%1$d 毫秒</string>
+    <string name="exits_history_speed">速度：%1$s Mbit/s</string>
+    <string name="exits_history_no_drops">无中断</string>
+    <plurals name="exits_history_drops">
+        <item quantity="other">中断 %d 次</item>
+    </plurals>
+    <string name="exits_history_served_paid">按付费提供了服务</string>
+    <string name="exits_history_unserved">它在 %1$s 停止转发，同时却声称本机的套餐有效</string>
+    <string name="exits_history_unreached">最近 %1$d 次会话都未能连通它（最近一次在 %2$s）</string>
+    <string name="exits_history_known_since">自 %1$s 起已知</string>
+    <string name="exits_history_own">来自本机自己的会话；不会公开任何内容。</string>
+
     <string name="exits_header_this_phone">本机</string>
     <string name="exits_own_npub_summary">非开放的出口节点只为其运营者允许的 npub 转发流量。请把下面这个发给运营者：</string>
     <string name="exits_copy">复制</string>

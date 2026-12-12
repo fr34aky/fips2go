@@ -751,6 +751,9 @@ object ConfigStore {
             // manual connect through. In the app's private directory: no
             // other UID can reach it. The node creates and removes it.
             .put("control_path", java.io.File(context.filesDir, "control.sock").absolutePath)
+            // The history of this phone's sessions through exits, which the
+            // list of exits reads (shim/src/history.rs): app-private.
+            .put("exit_history_path", java.io.File(context.filesDir, "exit-history").absolutePath)
 
         // Asked only when looking for exits, names on or off.
         exitMeshRelays(context).takeIf { it.isNotEmpty() }?.let {

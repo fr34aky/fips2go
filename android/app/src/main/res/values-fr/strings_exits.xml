@@ -116,6 +116,34 @@
     <string name="exits_found_buy">Acheter</string>
     <string name="exits_buy_at">Acheter un accès chez %1$s</string>
 
+    <string name="exits_history_chip_worked">✓ A marché pour vous</string>
+    <string name="exits_history_chip_avoid">✕ À éviter</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d session, %2$s</item>
+        <item quantity="many">%1$d sessions, %2$s</item>
+        <item quantity="other">%1$d sessions, %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">la dernière il y a moins d\'un jour</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="one">la dernière il y a %d jour</item>
+        <item quantity="many">la dernière il y a %d jours</item>
+        <item quantity="other">la dernière il y a %d jours</item>
+    </plurals>
+    <string name="exits_history_reached">Atteint %1$d fois sur %2$d</string>
+    <string name="exits_history_latency">Latence : %1$d ms</string>
+    <string name="exits_history_speed">Débit : %1$s Mbit/s</string>
+    <string name="exits_history_no_drops">Aucune coupure</string>
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d coupure</item>
+        <item quantity="many">%d coupures</item>
+        <item quantity="other">%d coupures</item>
+    </plurals>
+    <string name="exits_history_served_paid">A servi ce qui était payé</string>
+    <string name="exits_history_unserved">Il a cessé de transmettre le %1$s tout en disant que le forfait de ce téléphone était actif</string>
+    <string name="exits_history_unreached">Les %1$d dernières sessions ne l\'ont pas atteint (la dernière le %2$s)</string>
+    <string name="exits_history_known_since">Connu depuis le %1$s</string>
+    <string name="exits_history_own">D\'après les propres sessions de ce téléphone ; rien n\'en est publié.</string>
+
     <string name="exits_header_this_phone">Ce téléphone</string>
     <string name="exits_own_npub_summary">Une sortie qui n’est pas ouverte ne transporte que le trafic des npub que son opérateur a autorisés. Envoyez-lui celui-ci :</string>
     <string name="exits_copy">Copier</string>

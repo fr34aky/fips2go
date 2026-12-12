@@ -104,6 +104,31 @@
     <string name="exits_found_buy">Satın al</string>
     <string name="exits_buy_at">%1$s adlı çıkışta erişim satın al</string>
 
+    <string name="exits_history_chip_worked">✓ Sizin için çalıştı</string>
+    <string name="exits_history_chip_avoid">✕ Kaçının</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d oturum, %2$s</item>
+        <item quantity="other">%1$d oturum, %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">sonuncusu bir günden kısa süre önce</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="one">sonuncusu %d gün önce</item>
+        <item quantity="other">sonuncusu %d gün önce</item>
+    </plurals>
+    <string name="exits_history_reached">%2$d oturumun %1$d tanesinde ulaşıldı</string>
+    <string name="exits_history_latency">Gecikme: %1$d ms</string>
+    <string name="exits_history_speed">Hız: %1$s Mbit/sn</string>
+    <string name="exits_history_no_drops">Kesinti yok</string>
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d kesinti</item>
+        <item quantity="other">%d kesinti</item>
+    </plurals>
+    <string name="exits_history_served_paid">Ödendiği gibi hizmet verdi</string>
+    <string name="exits_history_unserved">Bu telefonun paketinin etkin olduğunu söylerken %1$s tarihinde taşımayı bıraktı</string>
+    <string name="exits_history_unreached">Son %1$d oturum ona ulaşamadı (sonuncusu %2$s)</string>
+    <string name="exits_history_known_since">%1$s tarihinden beri biliniyor</string>
+    <string name="exits_history_own">Bu telefonun kendi oturumlarından; hiçbiri yayımlanmaz.</string>
+
     <string name="exits_header_this_phone">Bu telefon</string>
     <string name="exits_own_npub_summary">Açık olmayan bir çıkış, yalnızca operatörünün izin verdiği npub anahtarlarının trafiğini taşır. Operatöre bunu gönderin:</string>
     <string name="exits_copy">Kopyala</string>

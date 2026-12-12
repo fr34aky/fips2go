@@ -1,0 +1,424 @@
+{
+ "about": "What fips-exit-client writes of each session it had through an exit, and what a client shows of an exit's sessions: the cases every implementation is held to. What each case expects was written out case by case, not produced by an implementation. read: a line, and the session it is, or null where it is passed over. summary: a history, the exit asked about and when, and what is said of it, or null where nothing is. The window is 90 days; avoid is the newest 3 sessions not reaching the exit, on 2 days at least (UTC); a middle value is the lower of two. paid is 1 where the exit's payment service said this node's package was live; unserved, when it said so while the tunnel had carried nothing back for a minute, and it says paid too. Avoid is also any session in the window that was not served as paid (unserved); served_as_paid is false where one was not, true where one was paid and none was not, and null where none was paid; unserved is the newest such time.",
+ "line": {
+  "text": "start=1799992800 end=1799996400 exit=fd12:3456::1 npub=npub1x0examplexitxexamplexitxexamplexitxexamplexitxexample0 reached=1 connect_ms=120 latency_ms=42 peak_bps=18000000 drops=0 seconds=3400 bytes_to=1000000 bytes_from=20000000 paid=1",
+  "session": {
+   "start": 1799992800,
+   "exit": "fd12:3456::1",
+   "npub": "npub1x0examplexitxexamplexitxexamplexitxexamplexitxexample0",
+   "peak_bps": 18000000,
+   "paid": true
+  }
+ },
+ "read": [
+  {
+   "case": "a session that reached the exit",
+   "line": "start=1799992800 end=1799996400 exit=fd12:3456::1 npub=npub1x0examplexitxexamplexitxexamplexitxexamplexitxexample0 reached=1 connect_ms=120 latency_ms=42 peak_bps=18000000 drops=0 seconds=3400 bytes_to=1000000 bytes_from=20000000",
+   "session": {
+    "start": 1799992800,
+    "end": 1799996400,
+    "reached": true,
+    "npub": "npub1x0examplexitxexamplexitxexamplexitxexamplexitxexample0",
+    "latency_ms": 42,
+    "drops": 0
+   }
+  },
+  {
+   "case": "the least a line says",
+   "line": "start=10 end=20 exit=fd00::1 reached=0",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": false,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 0
+   }
+  },
+  {
+   "case": "words this reader does not know are passed over",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 served=1 later=what drops=2",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": true,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 2
+   }
+  },
+  {
+   "case": "the words in another order, and an npub in capitals",
+   "line": "drops=1 reached=1 npub=NPUB1ABC exit=FD00::1 end=20 start=10",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": true,
+    "npub": "npub1abc",
+    "latency_ms": null,
+    "drops": 1
+   }
+  },
+  {
+   "case": "no reached",
+   "line": "start=10 end=20 exit=fd00::1",
+   "session": null
+  },
+  {
+   "case": "no exit",
+   "line": "start=10 end=20 reached=1",
+   "session": null
+  },
+  {
+   "case": "a start that is not a number",
+   "line": "start=ten end=20 exit=fd00::1 reached=1",
+   "session": null
+  },
+  {
+   "case": "a negative number",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 drops=-1",
+   "session": null
+  },
+  {
+   "case": "it ends before it starts",
+   "line": "start=20 end=10 exit=fd00::1 reached=1",
+   "session": null
+  },
+  {
+   "case": "an address that is not one",
+   "line": "start=10 end=20 exit=fd00::zz reached=1",
+   "session": null
+  },
+  {
+   "case": "reached is 1 or 0",
+   "line": "start=10 end=20 exit=fd00::1 reached=yes",
+   "session": null
+  },
+  {
+   "case": "an npub that is not one",
+   "line": "start=10 end=20 exit=fd00::1 npub=nsec1abc reached=1",
+   "session": null
+  },
+  {
+   "case": "a word without =",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 oops",
+   "session": null
+  },
+  {
+   "case": "paid, and not served as paid",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 drops=1 paid=1 unserved=15",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": true,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 1,
+    "paid": true,
+    "unserved": 15
+   }
+  },
+  {
+   "case": "unserved says paid, without paid",
+   "line": "start=10 end=20 exit=fd00::1 reached=0 unserved=15",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": false,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 0,
+    "paid": true,
+    "unserved": 15
+   }
+  },
+  {
+   "case": "paid=0 is not paid",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 paid=0",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": true,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 0,
+    "paid": false,
+    "unserved": null
+   }
+  },
+  {
+   "case": "paid is 1 or 0",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 paid=yes",
+   "session": null
+  },
+  {
+   "case": "unserved is a number",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 unserved=soon",
+   "session": null
+  },
+  {
+   "case": "unserved=0 is none",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 unserved=0",
+   "session": {
+    "start": 10,
+    "end": 20,
+    "reached": true,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 0,
+    "paid": false,
+    "unserved": null
+   }
+  }
+ ],
+ "summary": [
+  {
+   "case": "no history: nothing to say",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "",
+   "summary": null
+  },
+  {
+   "case": "another exit's sessions are not this one's",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799992800 end=1799996400 exit=fd12:3456::2 reached=1 drops=0 seconds=3600 bytes_to=0 bytes_from=0\n",
+   "summary": null
+  },
+  {
+   "case": "one session that reached it: it worked",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "# fips-exit-client: the sessions this node had through exits (docs/reputation.md)\nstart=1799992800 end=1799996400 exit=fd12:3456::1 reached=1 connect_ms=120 latency_ms=42 peak_bps=18000000 drops=0 seconds=3400 bytes_to=1000 bytes_from=20000\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 1,
+    "reached": 1,
+    "last": 1799996400,
+    "connect_ms": 120,
+    "latency_ms": 42,
+    "peak_bps": 18000000,
+    "drops": 0,
+    "seconds": 3400,
+    "bytes_from": 20000,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "one that ended more than 90 days ago is not counted",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1792220000 end=1792223999 exit=fd12:3456::1 reached=1 drops=0 seconds=3999 bytes_to=0 bytes_from=0\n",
+   "summary": null
+  },
+  {
+   "case": "one that ended 90 days ago to the second is",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1792220000 end=1792224000 exit=fd12:3456::1 reached=1 drops=0 seconds=4000 bytes_to=0 bytes_from=0\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 1,
+    "reached": 1,
+    "last": 1792224000,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 4000,
+    "bytes_from": 0,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "one that starts after now is not counted",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1800000100 end=1800000200 exit=fd12:3456::1 reached=1 drops=0 seconds=0 bytes_to=0 bytes_from=0\n",
+   "summary": null
+  },
+  {
+   "case": "one that did not reach it: neither",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799990000 end=1799990060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\n",
+   "summary": {
+    "state": "none",
+    "sessions": 1,
+    "reached": 0,
+    "last": 1799990060,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 60,
+    "bytes_from": 0,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "three that did not reach it, all on one day: neither",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799975000 end=1799975060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799980000 end=1799980060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799985000 end=1799985060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\n",
+   "summary": {
+    "state": "none",
+    "sessions": 3,
+    "reached": 0,
+    "last": 1799985060,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 180,
+    "bytes_from": 0,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "the newest three did not reach it, on two days: avoid, though one before did",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799800000 end=1799803000 exit=fd12:3456::1 reached=1 connect_ms=200 latency_ms=50 drops=1 seconds=3000 bytes_to=0 bytes_from=5000\nstart=1799990000 end=1799990060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799900000 end=1799900060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799980000 end=1799980060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 4,
+    "reached": 1,
+    "last": 1799990060,
+    "connect_ms": 200,
+    "latency_ms": 50,
+    "peak_bps": null,
+    "drops": 1,
+    "seconds": 3180,
+    "bytes_from": 5000,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "the newest reached it: it worked, though the three before did not",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799800000 end=1799800060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799900000 end=1799900060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799950000 end=1799950060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0\nstart=1799990000 end=1799993600 exit=fd12:3456::1 reached=1 connect_ms=90 drops=0 seconds=3600 bytes_to=0 bytes_from=7000\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 4,
+    "reached": 1,
+    "last": 1799993600,
+    "connect_ms": 90,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 3780,
+    "bytes_from": 7000,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "the middle of the sessions' own values, the lower of two; the counts summed",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799900000 end=1799903600 exit=fd12:3456::1 reached=1 connect_ms=100 latency_ms=10 drops=1 seconds=3600 bytes_to=0 bytes_from=100\nstart=1799910000 end=1799913600 exit=fd12:3456::1 reached=1 connect_ms=300 latency_ms=40 drops=0 seconds=3600 bytes_to=0 bytes_from=200\nstart=1799920000 end=1799923600 exit=fd12:3456::1 reached=1 latency_ms=30 peak_bps=5000000 drops=2 seconds=3600 bytes_to=0 bytes_from=300\nstart=1799930000 end=1799933600 exit=fd12:3456::1 reached=1 latency_ms=20 drops=0 seconds=3600 bytes_to=0 bytes_from=400\nstart=1799930000 end=1799933600 exit=fd12:3456::2 reached=1 latency_ms=1 drops=0 seconds=3600 bytes_to=0 bytes_from=99999\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 4,
+    "reached": 4,
+    "last": 1799933600,
+    "connect_ms": 100,
+    "latency_ms": 20,
+    "peak_bps": 5000000,
+    "drops": 3,
+    "seconds": 14400,
+    "bytes_from": 1000,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "paid, and every session served: served as paid",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799900000 end=1799903600 exit=fd12:3456::1 reached=1 connect_ms=100 drops=0 seconds=3600 bytes_to=10 bytes_from=1000 paid=1\nstart=1799950000 end=1799951000 exit=fd12:3456::1 reached=1 connect_ms=300 drops=1 seconds=1000 bytes_to=10 bytes_from=500\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 2,
+    "reached": 2,
+    "last": 1799951000,
+    "connect_ms": 100,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 1,
+    "seconds": 4600,
+    "bytes_from": 1500,
+    "served_as_paid": true,
+    "unserved": null
+   }
+  },
+  {
+   "case": "not served as paid: avoid, though a later session reached it",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799800000 end=1799803600 exit=fd12:3456::1 reached=1 connect_ms=100 drops=1 seconds=3000 bytes_to=10 bytes_from=1000 paid=1 unserved=1799802000\nstart=1799950000 end=1799953600 exit=fd12:3456::1 reached=1 connect_ms=100 drops=0 seconds=3600 bytes_to=10 bytes_from=2000 paid=1\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 2,
+    "reached": 2,
+    "last": 1799953600,
+    "connect_ms": 100,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 1,
+    "seconds": 6600,
+    "bytes_from": 3000,
+    "served_as_paid": false,
+    "unserved": 1799802000
+   }
+  },
+  {
+   "case": "not served as paid more than 90 days ago is not counted",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1792000000 end=1792003600 exit=fd12:3456::1 reached=1 drops=0 seconds=3600 bytes_to=0 bytes_from=10 paid=1 unserved=1792001000\nstart=1799950000 end=1799950600 exit=fd12:3456::1 reached=1 connect_ms=80 drops=0 seconds=600 bytes_to=0 bytes_from=20\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 1,
+    "reached": 1,
+    "last": 1799950600,
+    "connect_ms": 80,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 600,
+    "bytes_from": 20,
+    "served_as_paid": null,
+    "unserved": null
+   }
+  },
+  {
+   "case": "not served as paid twice, in either order: the newest is said",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799950000 end=1799953600 exit=fd12:3456::1 reached=1 drops=2 seconds=3000 bytes_to=0 bytes_from=100 unserved=1799951000\nstart=1799900000 end=1799903600 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=0 bytes_from=0 paid=1 unserved=1799900100\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 2,
+    "reached": 1,
+    "last": 1799953600,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 2,
+    "seconds": 3060,
+    "bytes_from": 100,
+    "served_as_paid": false,
+    "unserved": 1799951000
+   }
+  }
+ ]
+}

@@ -128,6 +128,37 @@
     <string name="exits_found_buy">Купити</string>
     <string name="exits_buy_at">Купити доступ: %1$s</string>
 
+    <string name="exits_history_chip_worked">✓ Працював у вас</string>
+    <string name="exits_history_chip_avoid">✕ Уникати</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d сеанс, %2$s</item>
+        <item quantity="few">%1$d сеанси, %2$s</item>
+        <item quantity="many">%1$d сеансів, %2$s</item>
+        <item quantity="other">%1$d сеансу, %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">останній менш ніж добу тому</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="one">останній %d день тому</item>
+        <item quantity="few">останній %d дні тому</item>
+        <item quantity="many">останній %d днів тому</item>
+        <item quantity="other">останній %d дня тому</item>
+    </plurals>
+    <string name="exits_history_reached">Досягнуто в %1$d з %2$d</string>
+    <string name="exits_history_latency">Затримка: %1$d мс</string>
+    <string name="exits_history_speed">Швидкість: %1$s Мбіт/с</string>
+    <string name="exits_history_no_drops">Без обривів</string>
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d обрив</item>
+        <item quantity="few">%d обриви</item>
+        <item quantity="many">%d обривів</item>
+        <item quantity="other">%d обриву</item>
+    </plurals>
+    <string name="exits_history_served_paid">Обслуговував як оплачено</string>
+    <string name="exits_history_unserved">Перестав передавати %1$s, хоча повідомляв, що пакет цього телефона діє</string>
+    <string name="exits_history_unreached">Останні %1$d сеанси не досягли його (останній %2$s)</string>
+    <string name="exits_history_known_since">Відомий з %1$s</string>
+    <string name="exits_history_own">За власними сеансами цього телефона; нічого з цього не публікується.</string>
+
     <string name="exits_header_this_phone">Цей телефон</string>
     <string name="exits_own_npub_summary">Вихідний вузол, який не є відкритим, передає трафік лише для npub, дозволених його оператором. Надішліть операторові цей npub:</string>
     <string name="exits_copy">Копіювати</string>
