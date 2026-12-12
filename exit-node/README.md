@@ -161,8 +161,9 @@ send through the exit. An exit without it is listed as before.
   `docs/reputation.md`. An exit is taken off by signing the list again
   without it. This exit's npub is in the log line `exit node up`
   (`docker compose logs | grep "exit node up"`).
-- Each advert run then asks the advert's relays for the organization's
-  newest list, checks it as the app does, logs whether it names this exit,
+- Each advert run then asks all of `ADVERT_RELAYS` for the organization's
+  newest list (a retry, which sends the advert only to the relays that
+  missed it, too), checks it as the app does, logs whether it names this exit,
   and sends it, as it was signed, to those of the relays that answered
   without it: the relay on the mesh above all, which the organization may
   not reach and which is all a phone without internet reads. It cannot

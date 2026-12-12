@@ -632,6 +632,42 @@ class Carrying(unittest.TestCase):
         self.assertEqual(has_none.sent, [newest])
         self.assertEqual(closed.sent, [], "a relay that would not say is not sent to")
 
+    def test_relays_not_asked_are_not_counted_as_having_no_list(self):
+        listener = socket.create_server(("127.0.0.1", 0))
+        gone = "ws://127.0.0.1:%d" % listener.getsockname()[1]
+        listener.close()
+        has_none = self.relay()
+        lines = a.operator_list(OPERATOR, OPERATOR_NPUB, EXIT, [gone, has_none.url], timeout=self.DEADLINE)
+        self.assertEqual(lines[1], f"operator {OPERATOR_NPUB}: none of the relays that answered has a list of its, "
+                                   "and 1 could not be asked")
+
+    def test_a_copy_with_the_id_and_signature_of_a_list_but_not_its_exits_is_not_taken(self):
+        genuine = self.a_list(self.NOW - 60, "0c" * 32)
+        tampered = dict(genuine, tags=genuine["tags"] + [["p", EXIT]])
+        lying, has = self.relay(tampered), self.relay(genuine)
+        lines = self.run_it(lying, has)
+        self.assertIn("does not name this exit", lines[0])
+        self.assertEqual(lying.sent, [genuine], "where a relay has only a copy that does not hold, it lacks the list")
+        self.assertEqual(has.sent, [])
+
+    def test_each_signature_is_checked_once_and_only_where_it_could_count(self):
+        newest, older = self.a_list(self.NOW - 60, EXIT), self.a_list(self.NOW - 3600, EXIT)
+        strangers = [self.a_list(self.NOW - i, EXIT, key=KEY) for i in range(5)]
+        relays = [self.relay(older, newest, *strangers) for _ in range(3)]
+        real_verify, checked = a.verify, []
+        with mock.patch.object(a, "verify", lambda *args: checked.append(args) or real_verify(*args)):
+            lines = self.run_it(*relays)
+        self.assertIn("names this exit", lines[0])
+        self.assertEqual(len(checked), 1, "the newest, once: not the older one, nor what another key signed")
+        # A forged newest costs one check more, and the genuine one is still found.
+        forged = dict(self.a_list(self.NOW - 30, EXIT), sig="11" * 64)
+        checked.clear()
+        with mock.patch.object(a, "verify", lambda *args: checked.append(args) or real_verify(*args)):
+            lines = self.run_it(self.relay(forged, newest), self.relay(newest))
+        self.assertEqual(len(checked), 2)
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.NOW - 60))
+        self.assertEqual(lines, [f"operator {OPERATOR_NPUB}: its list of {when} names this exit"])
+
     def test_no_relay_answering_is_said(self):
         listener = socket.create_server(("127.0.0.1", 0))
         gone = "ws://127.0.0.1:%d" % listener.getsockname()[1]
@@ -673,6 +709,38 @@ class Carrying(unittest.TestCase):
         advert = next(e for e in has.sent if e["tags"][0] == ["d", "fips-exit"])
         self.assertIn(["operator", OPERATOR], advert["tags"])
         self.assertEqual([e for e in has_none.sent if e["id"] == newest["id"]], [newest])
+
+    def test_a_retry_asks_every_relay_for_the_list(self):
+        # The entrypoint sends the advert again only to the relays that missed
+        # it, and names all of ADVERT_RELAYS after --list: the list is still
+        # asked of all, and carried to the relay on the mesh that missed both.
+        newest = self.a_list(self.NOW - 60, EXIT)
+        public, mesh = self.relay(newest), self.relay()
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, mock.patch.object(a, "DEADLINE", self.DEADLINE):
+            key.write(KEY.hex())
+            key.flush()
+            with contextlib.redirect_stdout(out):
+                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600", mesh.url,
+                               "--list", public.url, mesh.url])
+        self.assertEqual(code, 0)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], f"{mesh.url}: accepted")
+        self.assertTrue(lines[1].startswith(f"operator {OPERATOR_NPUB}: its list of "), lines)
+        self.assertEqual(lines[2:], [f"operator's list on {mesh.url}: carried"])
+        self.assertEqual(public.sent, [], "the advert went only where it was missed")
+        self.assertEqual([e["id"] for e in mesh.sent if e["id"] == newest["id"]], [newest["id"]])
+        # What follows --list is held to what a relay is, like the rest, and
+        # before anything is sent.
+        before = len(mesh.sent)
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            key.write(KEY.hex())
+            key.flush()
+            self.assertEqual(a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600",
+                                     mesh.url, "--list", "http://not-a-relay"]), 1)
+        self.assertIn("not a relay URL (ws:// or wss://): 'http://not-a-relay'", said.getvalue())
+        self.assertEqual(len(mesh.sent), before)
 
     def test_publish_without_an_operator_asks_for_no_list(self):
         r = self.relay(self.a_list(self.NOW - 60, EXIT))

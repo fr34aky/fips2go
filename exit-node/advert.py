@@ -12,7 +12,7 @@ needs no further tool, and so both can be tested.
                                                           validate, print nothing
     advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR TTL
                                                           the signed event (stdout)
-    advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR TTL RELAY...
+    advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR TTL RELAY... [--list RELAY...]
                                                           sign and send, to every relay at
                                                           once; one line per relay, in the
                                                           order named; ends 0 when every
@@ -20,7 +20,11 @@ needs no further tool, and so both can be tested.
                                                           1 when none did. With OPERATOR,
                                                           then the organization's list
                                                           (below), on lines that start
-                                                          with "operator"
+                                                          with "operator", asked of the
+                                                          relays after --list (all of
+                                                          ADVERT_RELAYS, where a retry
+                                                          sends the advert to fewer), or
+                                                          else of the advert's
 
 NAME, ABOUT, COUNTRY and OPERATOR may each be "" for none.
 
@@ -82,6 +86,7 @@ went changes nothing in how the run ends, which is the advert's.
 """
 
 import base64
+import functools
 import hashlib
 import json
 import os
@@ -363,14 +368,15 @@ def signed(seckey: bytes, tags, now: int, aux=None) -> dict:
 # ---- an organization's list -------------------------------------------------
 
 
-def event_holds(event) -> bool:
-    """Does `event` hold: its id the hash of what it says (NIP-01), its
-    signature its author's? Anything a relay sends is a stranger's."""
+def in_form(event):
+    """The fields of `event` (id, pubkey, created_at, kind, tags, content,
+    sig) where each is of its kind (NIP-01), or None. Nothing is hashed or
+    checked against the signature here: event_holds does that."""
     try:
         fields = (event["id"], event["pubkey"], event["created_at"], event["kind"],
                   event["tags"], event["content"], event["sig"])
     except (KeyError, TypeError):
-        return False
+        return None
     id_, pub, created_at, kind, tags, content, sig = fields
     whole = lambda v, high: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= high  # noqa: E731
     if not (isinstance(id_, str) and HEX_KEY.fullmatch(id_) and isinstance(pub, str) and HEX_KEY.fullmatch(pub)
@@ -378,7 +384,18 @@ def event_holds(event) -> bool:
             and whole(created_at, 2**63) and whole(kind, 65535) and isinstance(content, str)
             and isinstance(tags, list)
             and all(isinstance(tag, list) and all(isinstance(w, str) for w in tag) for tag in tags)):
+        return None
+    return fields
+
+
+def event_holds(event) -> bool:
+    """Does `event` hold: its id the hash of what it says (NIP-01), its
+    signature its author's? Anything a relay sends is a stranger's. The
+    signature takes a tenth of a second here: check what is cheap first."""
+    fields = in_form(event)
+    if fields is None:
         return False
+    id_, pub, created_at, kind, tags, content, sig = fields
     try:
         # A string with half a surrogate pair in it (JSON lets "\ud800"
         # through) cannot be written as UTF-8: it was never signed.
@@ -431,25 +448,51 @@ def operator_list(operator: str, npub: str, exit_key: str, urls, timeout=DEADLIN
     send = publish if send is None else send
     now = int(time.time()) if now is None else now
     question = {"kinds": [KIND], "authors": [operator], "#d": [OPERATOR_LIST_D]}
-    lines, held = [], {}  # url -> the newest list it has that holds, or None
+    lines, answers = [], {}  # url -> what it sent, for each relay that answered
     for url, (ok, answer) in zip(urls, _at_once(urls, lambda url: ask(question, url, timeout=timeout), timeout)):
-        if not ok:
+        if ok:
+            answers[url] = answer
+        else:
             lines.append(f"operator's list on {url}: not asked: {_one_line(answer)[:160]}")
-            continue
-        best = None
-        for event in answer:
-            if (event_holds(event) and event["pubkey"] == operator and event["kind"] == KIND
-                    and event["content"] == "" and operator_list_read(event["tags"], event["created_at"], now) is not None
-                    and (best is None or newer((event["created_at"], event["id"]), (best["created_at"], best["id"])))):
-                best = event
-        held[url] = best
+    # Of all the relays sent, the newest list that holds: the cheap checks
+    # first, then the signatures newest first, each event once however many
+    # relays sent it (by all it says, not its id alone), until one holds.
+    lists = {}
+    for events in answers.values():
+        for event in events:
+            fields = in_form(event)
+            if (fields is not None and event["pubkey"] == operator and event["kind"] == KIND
+                    and event["content"] == "" and operator_list_read(event["tags"], event["created_at"], now) is not None):
+                lists.setdefault(json.dumps(fields), event)
+    at = lambda event: (event["created_at"], event["id"])  # noqa: E731
+    newest_first = sorted(lists.values(), key=functools.cmp_to_key(
+        lambda x, y: -1 if newer(at(x), at(y)) else 1 if newer(at(y), at(x)) else 0))
+    newest = next((event for event in newest_first if event_holds(event)), None)
     who = f"operator {npub}"
-    lists = [event for event in held.values() if event is not None]
-    if not lists:
-        lines.append(f"{who}: no relay has a list of its: the organization has to sign one and publish it "
-                     "(fips-exit-pay operator, or any Nostr tool)" if held
-                     else f"{who}: no relay answered, its list not looked for")
+    if newest is None:
+        if not answers:
+            lines.append(f"{who}: no relay answered, its list not looked for")
+        elif len(answers) < len(urls):
+            lines.append(f"{who}: none of the relays that answered has a list of its, and "
+                         f"{len(urls) - len(answers)} could not be asked")
+        else:
+            lines.append(f"{who}: no relay has a list of its: the organization has to sign one and publish it "
+                         "(fips-exit-pay operator, or any Nostr tool)")
         return lines
+    when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(newest["created_at"]))
+    if exit_key in operator_list_read(newest["tags"], newest["created_at"], now):
+        lines.append(f"{who}: its list of {when} names this exit")
+    else:
+        lines.append(f"{who}: its newest list, of {when}, does not name this exit: the app shows it as run by "
+                     "nobody until the organization signs one that does")
+    whole = json.dumps(in_form(newest))
+    lacking = [url for url, events in answers.items()
+               if not any(json.dumps(in_form(event)) == whole for event in events)]
+    carried = _at_once(lacking, lambda url: send(newest, url, timeout=timeout, what="list"), timeout)
+    for url, (ok, said) in zip(lacking, carried):
+        lines.append(f"operator's list on {url}: carried" if ok
+                     else f"operator's list on {url}: not carried: {_one_line(said)[:160]}")
+    return lines
     newest = lists[0]
     for event in lists[1:]:
         if newer((event["created_at"], event["id"]), (newest["created_at"], newest["id"])):
@@ -778,7 +821,10 @@ def main(argv):
                                          operator=check_operator(operator))))
         elif cmd == "publish":
             keyfile, access, name, about, country, npub, ttl = args[:7]
-            relays = parse_relays(" ".join(args[7:]))
+            named = args[7:]
+            listing = named[named.index("--list") + 1:] if "--list" in named else None
+            relays = parse_relays(" ".join(named if listing is None else named[:named.index("--list")]))
+            list_relays = relays if listing is None else parse_relays(" ".join(listing))
             operator = check_operator(npub)
             event = build_event(read_key(keyfile), access, name, about, int(ttl), country=country, operator=operator)
             accepted = 0
@@ -790,7 +836,7 @@ def main(argv):
                     print(f"{url}: {said}")
             sys.stdout.flush()
             if operator:
-                for line in operator_list(operator, npub.strip().lower(), event["pubkey"], relays, DEADLINE):
+                for line in operator_list(operator, npub.strip().lower(), event["pubkey"], list_relays, DEADLINE):
                     print(line)
             # 0: every relay took it; 3: some did; 1: none did. The
             # entrypoint tries again soon after anything but 0: a relay on
