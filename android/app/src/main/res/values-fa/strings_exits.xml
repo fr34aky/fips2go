@@ -89,6 +89,10 @@
     <string name="exits_access_allow_list">فهرست مجاز: گرداننده آن باید npub این گوشی را اضافه کند</string>
     <string name="exits_announced_here">اعلام‌شده در این شبکه</string>
     <string name="exits_says_in_country">می‌گوید در %1$s است</string>
+    <string name="exits_run_by_named">گرداننده: «%1$s»، %2$s</string>
+    <string name="exits_run_by">گرداننده: %1$s</string>
+    <string name="exits_run_by_unreached">(فهرست آن به تاریخ %1$s؛ به هیچ رله‌ای دسترسی نشد)</string>
+    <string name="exits_run_by_kept">(فهرست آن به تاریخ %1$s، نگه‌داشته‌شده در اینجا)</string>
     <string name="exits_price_per_gb">‏%1$s sat برای هر گیگابایت</string>
     <plurals name="exits_packages_from">
         <item quantity="one">بسته‌ها از %1$d sat (%2$s، %3$d روز)</item>

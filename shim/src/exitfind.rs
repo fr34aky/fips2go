@@ -34,11 +34,23 @@
 //! public relay for exit adverts tells it that this address is looking for
 //! an exit.
 //!
+//! **Run by** ([`crate::runby`]): an advert may name the organization that
+//! runs the exit (its `operator` tag), which is shown only where that
+//! operator's own newest list names the exit too. Each relay is asked, on
+//! the same connection and after its adverts, for the lists of the operators
+//! its own adverts name, of those that hold: by author, so that lists anyone
+//! can publish cannot crowd a company's out, and so that the question says
+//! only what the adverts every client gets say. The newest list of each
+//! operator shown is kept in the directory the app names, and counts where
+//! no relay gives a newer one.
+//!
 //! Nothing found here is used by itself. The app lists it; the user adds an
 //! exit and then selects it, as with one typed by hand.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fips_exit_proto as proto;
@@ -46,6 +58,7 @@ use nostr_sdk::prelude::*;
 
 use crate::meshhttp::MeshLink;
 use crate::meshtcp::MeshRelayProxy;
+use crate::runby::{self, Known};
 
 /// NIP-78 application data, marked `fips-exit`: see `fips_exit_proto`.
 const KIND: u16 = proto::KIND;
@@ -174,6 +187,29 @@ pub struct Advert {
     /// Whether an advert of it that holds was announced on this network:
     /// what is known, not where the exit is (see the module's note).
     pub announced_here: bool,
+    /// The key (hex) of the organization the advert says runs the exit: a
+    /// claim, until that operator's own list names the exit too.
+    #[serde(skip)]
+    pub names: Option<String>,
+    /// Who runs it, where both say it ([`runby`]); `None` otherwise, which
+    /// makes an exit no less.
+    pub operator: Option<RunBy>,
+}
+
+/// The organization that runs an exit: its advert names it, and its newest
+/// list names the exit. The name and the note are its word.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct RunBy {
+    pub npub: String,
+    /// Its name for itself, possibly empty.
+    pub name: String,
+    /// Its note, possibly empty.
+    pub about: String,
+    /// Unix seconds its list was signed.
+    pub list_at: u64,
+    /// Whether a relay gave that list in this search; otherwise it is the one
+    /// kept on this phone, newer than any a relay gave.
+    pub current: bool,
 }
 
 /// A paid exit's terms, as its advert says them.
@@ -251,7 +287,57 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         created_at: raw.created_at,
         expires: read.expires,
         announced_here: false,
+        names: read.operator,
+        operator: None,
     })
+}
+
+/// Who runs each exit of `list`, where its advert names an operator whose
+/// list, among `lists`, names the exit too.
+pub fn with_operators(list: &mut [Advert], lists: &HashMap<String, (Known, bool)>) {
+    for advert in list {
+        let Ok(exit) = PublicKey::from_bech32(&advert.npub) else {
+            continue;
+        };
+        advert.operator = runby::run_by(advert.names.as_deref(), &exit.to_hex(), lists).and_then(|(known, current)| {
+            Some(RunBy {
+                npub: PublicKey::from_hex(&known.operator).ok()?.to_bech32().ok()?,
+                name: known.list.name.clone(),
+                about: known.list.about.clone(),
+                list_at: known.created_at,
+                current: *current,
+            })
+        });
+    }
+}
+
+/// The operator (key, hex) that the advert in `raw` names, if it holds at
+/// `now`, so that what nobody signed, or what is out of date, asks for
+/// nothing.
+fn named_operator(raw: &Raw, now: u64) -> Option<String> {
+    advert_of(raw, now)?.names.filter(|key| PublicKey::from_hex(key).is_ok())
+}
+
+/// For each of the user's own exits (`own`, keys, hex) whose advert holding
+/// at `now` is among `raws`: the operator its newest one names, or none.
+fn named_by_own(raws: &[Raw], own: &[String], now: u64) -> HashMap<String, Option<String>> {
+    let mut newest: HashMap<String, Advert> = HashMap::new();
+    for raw in raws {
+        let Ok(key) = PublicKey::from_bech32(&raw.npub) else {
+            continue;
+        };
+        let exit = key.to_hex();
+        if !own.contains(&exit) {
+            continue;
+        }
+        let Some(advert) = advert_of(raw, now) else {
+            continue;
+        };
+        if newest.get(&exit).is_none_or(|have| advert.created_at > have.created_at) {
+            newest.insert(exit, advert);
+        }
+    }
+    newest.into_iter().map(|(exit, advert)| (exit, advert.names)).collect()
 }
 
 /// Where an exit stands in the list: those that serve anyone (open), then
@@ -325,6 +411,9 @@ pub struct Found {
     pub announced_here: usize,
     /// The country asked for, if one was.
     pub country: Option<String>,
+    /// Relays that answered: none, and an exit's operator can only be one
+    /// whose list was kept here.
+    pub relays_reached: usize,
 }
 
 /// Ask the relays for exit adverts, and listen on `lan_interface` (the
@@ -333,7 +422,9 @@ pub struct Found {
 /// Blocking, up to about `timeout`. `mesh_relays` are `ws://<npub>.fips…`
 /// URLs; `public_relays` are asked only when `online`. With a `country`,
 /// only exits that say they are there are listed; it is not sent to any
-/// relay.
+/// relay. The operators' lists are kept in `keep_dir`, if one is named; the
+/// operators that run one of `own_exits` (the user's exit list, npubs) stay
+/// kept.
 #[allow(clippy::too_many_arguments)]
 pub fn find(
     link: &Arc<MeshLink>,
@@ -343,6 +434,8 @@ pub fn find(
     own_npub: &str,
     country: Option<&str>,
     lan_interface: Option<&str>,
+    keep_dir: Option<&Path>,
+    own_exits: &[String],
     timeout: Duration,
 ) -> Result<Found, String> {
     if country.is_some_and(|code| !proto::is_country(code)) {
@@ -376,32 +469,60 @@ pub fn find(
         }
         None => None,
     };
-    let mut raws = if urls.is_empty() {
-        Vec::new()
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let fetched = if urls.is_empty() {
+        Fetched::default()
     } else {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(|e| format!("runtime: {e}"))?;
-        rt.block_on(fetch(&urls, country.is_some(), timeout))
+        rt.block_on(fetch(&urls, country.is_some(), timeout, now))
     };
+    let Fetched { mut raws, lists, reached } = fetched;
     let lan = heard
         .map(|thread| thread.join().unwrap_or_default())
         .unwrap_or_default();
     let lan_count = lan.len();
     raws.extend(lan);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let exits = select(&raws, own_npub, now, country);
+    let mut exits = select(&raws, own_npub, now, country);
     let announced_here = exits.iter().filter(|exit| exit.announced_here).count();
+    // Who runs each: the lists the relays gave and those kept, the newer of
+    // each operator.
+    let kept: Vec<Known> = keep_dir.map(runby::kept).unwrap_or_default().into_iter().map(|kept| kept.known).collect();
+    let found = runby::newest(lists);
+    let given: Vec<Known> = found.values().cloned().collect();
+    let lists = runby::merged(found, kept);
+    with_operators(&mut exits, &lists);
+    if let Some(dir) = keep_dir {
+        let shown: Vec<String> = exits
+            .iter()
+            .filter(|exit| exit.operator.is_some())
+            .filter_map(|exit| exit.names.clone())
+            .collect();
+        let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let own: Vec<String> = own_exits
+            .iter()
+            .filter_map(|npub| PublicKey::from_bech32(npub).ok())
+            .map(|key| key.to_hex())
+            .collect();
+        let named = named_by_own(&raws, &own, now);
+        let given: Vec<&Known> = given.iter().collect();
+        if let Err(e) = runby::keep(dir, &given, &shown, &named, &own, now) {
+            tracing::warn!(error = %e, "the operators' lists not kept");
+        }
+    }
     tracing::info!(
         mesh_relays = mesh_count,
         public_relays = public.len(),
+        relays_reached = reached,
         events = raws.len(),
         announced = lan_count,
         exits = exits.len(),
+        run_by = exits.iter().filter(|exit| exit.operator.is_some()).count(),
         "looked for exit adverts"
     );
     Ok(Found {
@@ -410,18 +531,20 @@ pub fn find(
         public_relays: public.len(),
         announced_here,
         country: country.map(str::to_string),
+        relays_reached: reached,
     })
 }
 
 /// The tags an advert has once: of each, the first is kept, as
 /// `fips_exit_proto` reads it.
-const ONCE: [&str; 10] = [
+const ONCE: [&str; 11] = [
     "d",
     "v",
     "access",
     "name",
     "about",
     "country",
+    "operator",
     "price",
     "pay",
     "port",
@@ -497,19 +620,61 @@ fn kept<'a>(tags: impl Iterator<Item = &'a [String]>) -> Vec<Vec<String>> {
     kept
 }
 
-/// The adverts the relays at `urls` send. A relay is asked for its newest
-/// [`MAX_ADVERTS`] × 4, or, where only one country is wanted (which a relay
-/// cannot be asked for: it indexes no such tag), for as many as one search
-/// reads at most, [`MAX_EVENTS`]; that one country's exits may be further
-/// down a relay's list than the newest. What a relay holds beyond what it
-/// sends is not seen either way.
-async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw> {
+/// Operators whose lists are asked for in one question, and lists asked for
+/// each: a relay keeps an author's newest, and some keep more. A full answer
+/// may have left an operator out, crowded by others' older lists: those it
+/// left out are asked again, in as many questions as this at most, within
+/// the search's time.
+const OPERATORS_ASKED: usize = 50;
+const LISTS_EACH: usize = 2;
+const LIST_QUESTIONS: usize = 10;
+
+/// What the relays gave: the adverts (each event once), the lists of the
+/// operators each relay's own adverts name (each holds, not yet the newest of
+/// its operator), and how many relays answered at all.
+#[derive(Default)]
+struct Fetched {
+    raws: Vec<Raw>,
+    lists: Vec<Known>,
+    reached: usize,
+}
+
+/// What one relay gave: the adverts no other relay had given, the newest
+/// list of each operator asked of it, and whether it was reached.
+#[derive(Default)]
+struct Answered {
+    raws: Vec<Raw>,
+    lists: HashMap<String, Known>,
+    reached: bool,
+}
+
+/// What the relays of one search have sent so far, all together: the events
+/// read, at most [`MAX_EVENTS`], and the ids of the adverts kept.
+#[derive(Clone, Default)]
+struct Read {
+    events: Arc<AtomicUsize>,
+    kept: Arc<Mutex<HashSet<EventId>>>,
+}
+
+/// The adverts the relays at `urls` send, and the lists of the operators
+/// they name. A relay is asked for its newest [`MAX_ADVERTS`] × 4 adverts,
+/// or, where only one country is wanted (which a relay cannot be asked for:
+/// it indexes no such tag), for as many as one search reads at most,
+/// [`MAX_EVENTS`]; that one country's exits may be further down a relay's
+/// list than the newest. What a relay holds beyond what it sends is not seen
+/// either way. The relays are asked all at once, each on its own connection,
+/// for its adverts and then for the lists of the operators those of them
+/// that hold at `now` name ([`ask`]).
+async fn fetch(urls: &[String], one_country: bool, timeout: Duration, now: u64) -> Fetched {
     let client = Client::default();
+    let mut added = Vec::new();
     for url in urls {
         // A relay the library will not take is one relay fewer, not a
-        // failed search.
-        if let Err(e) = client.add_relay(url.as_str()).await {
-            tracing::debug!(error = %e, "relay not asked for exit adverts");
+        // failed search; one named twice is asked once.
+        match client.add_relay(url.as_str()).await {
+            Ok(true) => added.push(url.clone()),
+            Ok(false) => {}
+            Err(e) => tracing::debug!(error = %e, "relay not asked for exit adverts"),
         }
     }
     client.connect().await;
@@ -523,35 +688,142 @@ async fn fetch(urls: &[String], one_country: bool, timeout: Duration) -> Vec<Raw
         } else {
             MAX_ADVERTS * 4
         });
-    // Streamed, so the count is ours to bound: the library limits a
-    // message's size, not how many a relay sends. Each event is reduced at
-    // once to the few short tags an advert has ([`raw_of`]), so what a relay
-    // can make this hold is `MAX_EVENTS` small records, whatever it sends.
-    let mut raws = Vec::new();
-    match client.stream_events(filter, timeout).await {
-        Ok(mut stream) => {
-            // Every event counts toward the limit, kept or not, and its kind
-            // is looked at before its signature is checked: a relay that
-            // sends what is not an advert ends the reading as soon as one
-            // that sends adverts would.
-            let mut received = 0;
-            while let Some(event) = stream.next().await {
-                received += 1;
-                if event.kind == Kind::from(KIND)
-                    && let Some(raw) = raw_of(&event)
-                {
-                    raws.push(raw);
-                }
-                if received >= MAX_EVENTS {
-                    tracing::debug!("stopped reading exit adverts at the limit");
-                    break;
-                }
-            }
-        }
-        Err(e) => tracing::debug!(error = %e, "no exit adverts fetched"),
+    let deadline = tokio::time::Instant::now() + timeout;
+    let read = Read::default();
+    let mut asked = tokio::task::JoinSet::new();
+    for url in added {
+        asked.spawn(ask(client.clone(), url, filter.clone(), deadline, read.clone(), now));
+    }
+    let mut fetched = Fetched::default();
+    while let Some(answered) = asked.join_next().await {
+        let Ok(answered) = answered else { continue };
+        fetched.raws.extend(answered.raws);
+        fetched.lists.extend(answered.lists.into_values());
+        fetched.reached += usize::from(answered.reached);
     }
     client.shutdown().await;
-    raws
+    fetched
+}
+
+/// Ask the relay at `url` for adverts, and then, on the same connection and
+/// before `deadline`, for the lists of the operators those of its adverts
+/// that hold at `now` name: a relay is asked for the lists its own adverts
+/// name, not for those named on other relays (an exit carries its operator's
+/// list to the relays it publishes to, every hour). `read` is what all the
+/// relays of the search have sent so far.
+async fn ask(
+    client: Client,
+    url: String,
+    filter: Filter,
+    deadline: tokio::time::Instant,
+    read: Read,
+    now: u64,
+) -> Answered {
+    let mut answered = Answered::default();
+    let most = filter.limit.unwrap_or(MAX_EVENTS);
+    // The operators this relay's own adverts name, kept or not: those are
+    // asked of it. Each a key, at most one per event it sent.
+    let mut named: Vec<String> = Vec::new();
+    // Streamed, so the count is ours to bound: the library limits a
+    // message's size, not how many a relay sends. Each event is reduced at
+    // once to the few short tags an advert has ([`raw_of`]), so what the
+    // relays can make this hold is a bounded number of small records,
+    // whatever they send: every event counts toward [`MAX_EVENTS`], of all
+    // the relays together, kept or not, and its kind is looked at before its
+    // signature is checked.
+    if let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
+        match client.stream_events_from([url.as_str()], filter, left).await {
+            Ok(mut stream) => {
+                let mut received = 0;
+                while let Some(event) = stream.next().await {
+                    received += 1;
+                    let all = read.events.fetch_add(1, Ordering::Relaxed) + 1;
+                    if all > MAX_EVENTS {
+                        tracing::debug!("stopped reading exit adverts at the search's limit");
+                        break;
+                    }
+                    if event.kind == Kind::from(KIND)
+                        && let Some(raw) = raw_of(&event)
+                    {
+                        if let Some(key) = named_operator(&raw, now)
+                            && !named.contains(&key)
+                        {
+                            named.push(key);
+                        }
+                        let new = {
+                            let mut kept = read.kept.lock().unwrap_or_else(|e| e.into_inner());
+                            kept.len() < MAX_EVENTS && kept.insert(event.id)
+                        };
+                        if new {
+                            answered.raws.push(raw);
+                        }
+                    }
+                    if received >= most {
+                        tracing::debug!("stopped reading a relay's exit adverts at the limit");
+                        break;
+                    }
+                }
+            }
+            Err(e) => tracing::debug!(error = %e, "no exit adverts fetched"),
+        }
+    }
+    answered.reached = client.relay(url.as_str()).await.is_ok_and(|relay| relay.stats().success() > 0);
+    let mut left: Vec<&str> = named.iter().map(String::as_str).collect();
+    for _ in 0..LIST_QUESTIONS {
+        let Some(time) = deadline.checked_duration_since(tokio::time::Instant::now()) else {
+            break;
+        };
+        if left.is_empty() || time.is_zero() {
+            break;
+        }
+        let question: Vec<&str> = left.iter().take(OPERATORS_ASKED).copied().collect();
+        let authors: Vec<PublicKey> = question.iter().filter_map(|key| PublicKey::from_hex(key).ok()).collect();
+        // Never a question without authors, which a relay may read as any.
+        if authors.is_empty() {
+            break;
+        }
+        let most = question.len() * LISTS_EACH;
+        let filter = Filter::new()
+            .kind(Kind::from(KIND))
+            .authors(authors)
+            .identifier(runby::D_TAG)
+            .limit(most);
+        let mut given = 0;
+        let mut authors_given: Vec<String> = Vec::new();
+        match client.stream_events_from([url.as_str()], filter, time).await {
+            Ok(mut stream) => {
+                while let Some(event) = stream.next().await {
+                    given += 1;
+                    let author = event.pubkey.to_hex();
+                    // Only the lists asked for: what else a relay sends is
+                    // passed over before its signature is checked.
+                    if question.contains(&author.as_str()) {
+                        if let Some(known) = runby::known_of(&event, now)
+                            && answered.lists.get(&author).is_none_or(|have| known.newer(have))
+                        {
+                            answered.lists.insert(author.clone(), known);
+                        }
+                        authors_given.push(author);
+                    }
+                    if given >= most {
+                        break;
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "no operators' lists fetched");
+                break;
+            }
+        }
+        // Asked again: those a full answer may have crowded out.
+        let full = given >= most;
+        let before = left.len();
+        left.retain(|key| !question.contains(key) || (full && !authors_given.iter().any(|given| given == key)));
+        if left.len() == before {
+            break;
+        }
+    }
+    answered
 }
 
 #[cfg(test)]
@@ -754,6 +1026,44 @@ mod tests {
         }
     }
 
+    /// Which operator each of the user's exits names is read from its own
+    /// newest advert that holds: not another exit's, not an older one of its
+    /// own, and not one out of date; an exit whose advert is not among those
+    /// seen is not in the answer at all, so what was known of it stays.
+    #[test]
+    fn the_users_exits_name_their_operators_in_their_newest_adverts() {
+        let mine = Keys::generate().public_key();
+        let other = Keys::generate().public_key();
+        let unseen = Keys::generate().public_key();
+        let (a, b) = (Keys::generate().public_key().to_hex(), Keys::generate().public_key().to_hex());
+        let advert = |key: &PublicKey, created_at: u64, operator: Option<&str>| {
+            let mut raw = with("operator", operator);
+            raw.npub = key.to_bech32().unwrap();
+            raw.created_at = created_at;
+            raw
+        };
+        let expired = {
+            let mut raw = advert(&mine, NOW - 10, None);
+            raw.tags.retain(|tag| tag[0] != "expiration");
+            raw.tags.push(vec!["expiration".into(), (NOW - 5).to_string()]);
+            raw
+        };
+        let raws = vec![
+            advert(&mine, NOW - 300, Some(&a)),
+            advert(&mine, NOW - 100, Some(&b)),
+            expired,
+            advert(&other, NOW, Some(&a)),
+        ];
+        let own = vec![mine.to_hex(), unseen.to_hex()];
+        let named = named_by_own(&raws, &own, NOW);
+        assert_eq!(named, HashMap::from([(mine.to_hex(), Some(b.clone()))]));
+        // Its newest advert names nobody now.
+        let raws = vec![advert(&mine, NOW - 300, Some(&a)), advert(&mine, NOW - 100, None)];
+        assert_eq!(named_by_own(&raws, &own, NOW), HashMap::from([(mine.to_hex(), None)]));
+        // What a relay's advert names is what is asked of it.
+        assert_eq!(named_operator(&advert(&other, NOW, Some(&a)), NOW), Some(a));
+    }
+
     /// A paid exit's advert, as fips-exit writes one.
     fn paid(npub: &str, created_at: u64, country: &str) -> Raw {
         let exp = (NOW + 3600).to_string();
@@ -792,8 +1102,15 @@ mod tests {
                 created_at: NOW - 60,
                 expires: NOW + 3600,
                 announced_here: false,
+                names: None,
+                operator: None,
             }
         );
+        // An operator named is a claim, read as the key it is; never shown as
+        // running the exit until its list says so too.
+        let key = "0a".repeat(32);
+        let a = advert_of(&with("operator", Some(&key)), NOW).unwrap();
+        assert_eq!((a.names.as_deref(), a.operator), (Some(key.as_str()), None));
         let a = advert_of(&with("access", Some("allow-list")), NOW).unwrap();
         assert_eq!(a.access, "allow-list");
         // Name and note are optional; a country is read where it is one.
@@ -1079,13 +1396,20 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let raws = rt.block_on(fetch(&[url], false, Duration::from_secs(5)));
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        let list = select(&raws, ME, now, None);
-        println!("EVENTS {} ADVERTS {}", raws.len(), serde_json::to_string(&list).unwrap());
+        let fetched = rt.block_on(fetch(&[url], false, Duration::from_secs(5), now));
+        let mut list = select(&fetched.raws, ME, now, None);
+        with_operators(&mut list, &runby::merged(runby::newest(fetched.lists.clone()), Vec::new()));
+        println!(
+            "EVENTS {} LISTS {} REACHED {} ADVERTS {}",
+            fetched.raws.len(),
+            fetched.lists.len(),
+            fetched.reached,
+            serde_json::to_string(&list).unwrap()
+        );
         assert!(!list.is_empty(), "no advert read from the relay");
     }
 

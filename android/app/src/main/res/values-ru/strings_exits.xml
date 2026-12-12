@@ -111,6 +111,10 @@
     <string name="exits_access_allow_list">Только по списку: его оператор должен добавить npub этого телефона</string>
     <string name="exits_announced_here">Объявлен в этой сети</string>
     <string name="exits_says_in_country">Заявленная страна: %1$s</string>
+    <string name="exits_run_by_named">Оператор: «%1$s», %2$s</string>
+    <string name="exits_run_by">Оператор: %1$s</string>
+    <string name="exits_run_by_unreached">(его список от %1$s; ни одно реле не ответило)</string>
+    <string name="exits_run_by_kept">(его список от %1$s, сохранён здесь)</string>
     <string name="exits_price_per_gb">%1$s sat за ГБ</string>
     <plurals name="exits_packages_from">
         <item quantity="one">пакеты от %1$d sat (%2$s, %3$d день)</item>

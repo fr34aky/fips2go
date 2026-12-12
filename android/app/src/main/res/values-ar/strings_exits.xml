@@ -133,6 +133,10 @@
     <string name="exits_access_allow_list">قائمة سماح: على مشغّلها أن يضيف npub هذا الهاتف</string>
     <string name="exits_announced_here">مُعلَنة على هذه الشبكة</string>
     <string name="exits_says_in_country">تقول إنها في %1$s</string>
+    <string name="exits_run_by_named">يشغّلها «%1$s»، %2$s</string>
+    <string name="exits_run_by">يشغّلها %1$s</string>
+    <string name="exits_run_by_unreached">(قائمتها بتاريخ %1$s؛ لم يُوصَل إلى أي مرحّل)</string>
+    <string name="exits_run_by_kept">(قائمتها بتاريخ %1$s، محفوظة هنا)</string>
     <string name="exits_price_per_gb">‏%1$s sat لكل غيغابايت</string>
     <plurals name="exits_packages_from">
         <item quantity="zero">باقات من %1$d sat ‏(%2$s، %3$d يوم)</item>

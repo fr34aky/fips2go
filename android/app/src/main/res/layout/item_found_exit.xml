@@ -53,6 +53,19 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <!-- The organization that runs it, where the exit names it and the
+             organization's own list names the exit too (shim/src/runby.rs
+             checked both): its name, its word, and its npub in full, so
+             that it can be looked up. Tapping it copies the npub. -->
+        <TextView
+            android:id="@+id/found_operator"
+            android:textAlignment="viewStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/found_npub"
             android:textAlignment="viewStart"

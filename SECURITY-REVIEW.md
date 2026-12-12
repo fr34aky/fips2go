@@ -138,6 +138,38 @@ Everything crosses JNI as JSON strings.
    exit's current advert, as anyone can publish one to a relay. fips-exit's
    vector for the announcement is copied to
    `shim/src/exitfind_mdns_vector.json`, and the tests read it.
+   **Who runs an exit** (`shim/src/runby.rs`, fips-exit's *Run by*): an
+   advert may name an organization's key (its `operator` tag, kept as
+   above); the exit is shown as run by it only where that organization's
+   own newest list (kind 30078, `d` = `fips-exit-operator-list`) names the
+   exit too, so neither can claim the other alone. Each relay is asked, on
+   the same connection after its adverts, for the lists of the operators
+   its own adverts that hold name: by author (never a question without
+   one), 50 to a question, two lists each, at most ten questions and within
+   the search's time, so the question tells a relay only what the adverts
+   it served say; of the answer only the lists of the authors asked are
+   read, and of each the newest kept. The relays are asked all at once,
+   but the 2000 events read in one search are still for all of them
+   together. A list is read only with its content empty, its signature
+   holding, and all of its tags in `fips_exit_proto`'s form (one `d`, at
+   most one `name` and one `about`, at most 100 exit keys, nothing else;
+   dated at most ten minutes ahead); one that breaks it is passed over, not
+   half read. fips-exit's vectors for it are copied to
+   `shim/src/exitfind_operator_vectors.json`. The newest list of each
+   operator shown is kept in the app's own files (`files/exits/operators`,
+   2 MiB read at most, each list read back through the same form; one
+   search at a time writes it, through a file of its own, renamed into
+   place), so that a relay serving an older list cannot undo a taking off
+   the phone has seen, and an exit found with no relay reached (one heard
+   on the local network alone, which is shown as run by an organization
+   only from a kept list) is still shown as run by it, with the list's
+   date. 100 operators are kept, those shown longest ago going first,
+   besides those that the newest advert of an exit in the user's own list
+   names: what the exit signed decides that, not what a list says, so
+   neither a stranger's lists naming the user's exits nor the operator
+   taking one off its list can push out the list that protects it. The
+   name and note are the organization's word, shown as such with its npub
+   in full.
 10. **A paid exit's payment service** (only from the purchase screen,
    `ShopActivity`): JSON answers over the in-process HTTP client, from the
    exit's fips address at the port its advert names (5170 otherwise),

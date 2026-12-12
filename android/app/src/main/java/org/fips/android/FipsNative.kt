@@ -166,17 +166,25 @@ object FipsNative {
      * for those announced on the network of [lanInterface] (the Wi-Fi's, or
      * Ethernet's, the phone is on; `""` for none). [country] (`""` for any)
      * lists only exits that say they are there: two capital letters, ISO
-     * 3166-1. Returns `{"exits": [{npub, name, about, access, country,
-     * terms, created_at, expires, announced_here}], "mesh_relays": n,
-     * "public_relays": n, "announced_here": n, "country": <asked for, or
-     * null>}` or `{"error": "..."}`. `access` is `open`,
+     * 3166-1. [keepDir] is where the organizations' lists of their exits are
+     * kept between searches (`shim/src/runby.rs`), and [ownExitsJson] the
+     * npubs of the user's exit list, a JSON array: the lists of the
+     * organizations that run those stay kept. Returns `{"exits": [{npub,
+     * name, about, access, country, terms, created_at, expires,
+     * announced_here, operator}], "mesh_relays": n, "public_relays": n,
+     * "announced_here": n, "country": <asked for, or null>,
+     * "relays_reached": n}` or `{"error": "..."}`. `operator` is null, or
+     * the organization that runs the exit where its advert names it and the
+     * organization's newest list names the exit too: `{npub, name, about,
+     * list_at, current}`, `current` false where that list is the one kept
+     * here, newer than any a relay gave. `access` is `open`,
      * `allow-list` or `paid`; `country` is a code or null; `terms` is null but
      * for a paid exit, `{price_msat_per_gb, methods, port, packages: [{id,
      * bytes, sat, days}]}`. All of it is the operator's word; `name` and
      * `about` are already reduced to one printable line each. Blocking (up to
      * about [timeoutMs]) — call off the main thread.
      */
-    external fun findExits(timeoutMs: Int, country: String, lanInterface: String): String
+    external fun findExits(timeoutMs: Int, country: String, lanInterface: String, keepDir: String, ownExitsJson: String): String
 
     /**
      * The newest release the publisher announced on Nostr for a phone of
