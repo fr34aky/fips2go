@@ -273,21 +273,29 @@ fn seen(dir: &Path, npubs: &[&str], now: u64) -> std::io::Result<HashMap<String,
     let file = dir.join(SEEN);
     std::fs::create_dir_all(dir)?;
     let mut noted: HashMap<String, (u64, u64)> = HashMap::new();
-    match std::fs::read_to_string(&file) {
-        Ok(text) => {
-            for line in text.lines() {
-                let words: Vec<&str> = line.split_ascii_whitespace().collect();
-                if let [npub, first, last] = words[..]
-                    && npub.starts_with("npub1")
-                    && npub.bytes().all(|b| b.is_ascii_alphanumeric())
-                    && let (Ok(first), Ok(last)) = (first.parse::<u64>(), last.parse::<u64>())
-                {
-                    noted.insert(npub.to_string(), (first.min(last), last));
-                }
+    let text = match std::fs::read(&file) {
+        Ok(bytes) => match String::from_utf8(bytes) {
+            Ok(text) => text,
+            // Not text: set aside, for whoever looks, not written over;
+            // the notes start again.
+            Err(_) => {
+                std::fs::rename(&file, dir.join(format!("{SEEN}.unread")))?;
+                tracing::warn!("the exits' first sightings could not be read: set aside, noted again from now");
+                String::new()
             }
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
+    };
+    for line in text.lines() {
+        let words: Vec<&str> = line.split_ascii_whitespace().collect();
+        if let [npub, first, last] = words[..]
+            && npub.starts_with("npub1")
+            && npub.bytes().all(|b| b.is_ascii_alphanumeric())
+            && let (Ok(first), Ok(last)) = (first.parse::<u64>(), last.parse::<u64>())
+        {
+            noted.insert(npub.to_string(), (first.min(last), last));
+        }
     }
     for npub in npubs {
         let seen = noted.entry(npub.to_string()).or_insert((now, now));
@@ -1501,6 +1509,11 @@ mod tests {
         assert_eq!((firsts["npub1a"], firsts["npub1b"]), (1000, 2000));
         let text = std::fs::read_to_string(dir.join(SEEN)).unwrap();
         assert_eq!(text, "npub1a 1000 2000\nnpub1b 2000 2000\nnpub1old 100 1000\n");
+        // A file that is not text is set aside, and the notes start again.
+        std::fs::write(dir.join(SEEN), b"npub1a 1 2\n\xff\n").unwrap();
+        let firsts = seen(&dir, &["npub1a"], 3000).unwrap();
+        assert_eq!(firsts["npub1a"], 3000);
+        assert_eq!(std::fs::read(dir.join(format!("{SEEN}.unread"))).unwrap(), b"npub1a 1 2\n\xff\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

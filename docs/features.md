@@ -67,7 +67,9 @@ usable on a device you also use for everything else.
   carries a chip, *Worked for you* or *Avoid*, by what its own sessions
   through it say (fips-exit's reputation, phase 2: the rules and the
   history's form of fips-exit's Linux client); tapping it shows how
-  they went, and when the phone first listed the exit. Those that worked
+  they went, a measure a line, and when the phone first listed the
+  exit. Nothing is counted while the phone has no link to the mesh. Those
+  that worked
   are listed first, those to avoid last. *Avoid* is an exit that did not
   reach the phone's last three sessions on two days or more, or a paid one
   that stopped carrying while its payment service said the package was

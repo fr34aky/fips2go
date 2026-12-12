@@ -128,8 +128,8 @@
     <string name="exits_found_buy">Купить</string>
     <string name="exits_buy_at">Купить доступ на %1$s</string>
 
-    <string name="exits_history_worked">Работал у вас</string>
-    <string name="exits_history_avoid">Избегать</string>
+    <string name="exits_history_chip_worked">✓ Работал у вас</string>
+    <string name="exits_history_chip_avoid">✕ Избегать</string>
     <plurals name="exits_history_sessions">
         <item quantity="one">%1$d сеанс, %2$s</item>
         <item quantity="few">%1$d сеанса, %2$s</item>
@@ -144,8 +144,8 @@
         <item quantity="other">последний %d дня назад</item>
     </plurals>
     <string name="exits_history_reached">Достигнут в %1$d из %2$d</string>
-    <string name="exits_history_ms">%1$d мс</string>
-    <string name="exits_history_mbit">%1$s Мбит/с</string>
+    <string name="exits_history_latency">Задержка: %1$d мс</string>
+    <string name="exits_history_speed">Скорость: %1$s Мбит/с</string>
     <string name="exits_history_no_drops">Без обрывов</string>
     <plurals name="exits_history_drops">
         <item quantity="one">%d обрыв</item>
@@ -153,7 +153,7 @@
         <item quantity="many">%d обрывов</item>
         <item quantity="other">%d обрыва</item>
     </plurals>
-    <string name="exits_history_served">обслуживал как оплачено</string>
+    <string name="exits_history_served_paid">Обслуживал как оплачено</string>
     <string name="exits_history_unserved">Перестал передавать %1$s, хотя сообщал, что пакет этого телефона действует</string>
     <string name="exits_history_unreached">Последние %1$d сеанса не достигли его (последний %2$s)</string>
     <string name="exits_history_known_since">Известен с %1$s</string>

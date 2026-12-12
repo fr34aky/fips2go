@@ -61,9 +61,9 @@ const LATENCY_MAX_MS: usize = 2000;
 const PEAK_OVER: Duration = Duration::from_secs(9);
 const PEAK_KEPT: Duration = Duration::from_secs(12);
 const PEAK_LEAST: u64 = 1_000_000;
-/// A drop: packets went to the exit this long and none came back, after
-/// some had; and in that time a question to its resolver went unanswered,
-/// or this many packets did. One connection that gets no answer, to a host
+/// A drop: packets went to the exit this long and none came back through
+/// the tunnel, after some had; and in that time a question to its resolver
+/// went unanswered, or this many packets did. One connection that gets no answer, to a host
 /// that is down, sends far fewer: that is not the exit's.
 const DROP_AFTER: Duration = Duration::from_secs(20);
 const DROP_PACKETS: u64 = 20;
@@ -84,8 +84,12 @@ const ASLEEP: u64 = 15;
 const PAY_PORT: u16 = 5170;
 /// How long the exit has to answer, in all.
 const ASK_TIMEOUT: Duration = Duration::from_secs(10);
-/// After a question that got no answer, how long until the next.
+/// After a question that got no answer, how long until the next: twice as
+/// long after each more in a row, up to [`LONGEST`]. An exit with no
+/// payment service, as an open one is, is asked seldom then, and not every
+/// minute.
 const AGAIN: Duration = Duration::from_secs(60);
+const LONGEST: Duration = Duration::from_secs(3600);
 /// Where the echo request goes, through the tunnel: what fips-exit-client
 /// pings by default (`CHECK_TO`).
 pub const PING_TO: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
@@ -131,6 +135,8 @@ pub struct Tally {
     packets_from: AtomicU64,
     queries: AtomicU64,
     answers: AtomicU64,
+    /// Questions the exit's resolver did not answer in time, or at all.
+    unanswered: AtomicU64,
     bytes_to: AtomicU64,
     bytes_from: AtomicU64,
     peak_bps: AtomicU64,
@@ -140,11 +146,19 @@ pub struct Tally {
     unserved: AtomicU64,
     /// The resolver's answers, counted by millisecond.
     latency: Mutex<Vec<u32>>,
+    /// The node has no peer: nothing it sends reaches any exit, and what
+    /// goes meanwhile is not counted as sent to this one, so that a phone
+    /// without a network does not take its exit for one that does not
+    /// answer. The recorder says it at each look.
+    offline: AtomicBool,
 }
 
 impl Tally {
     /// An inner packet of `bytes` went to the exit.
     pub fn sent(&self, bytes: u64) {
+        if self.offline.load(Ordering::Relaxed) {
+            return;
+        }
         mark(&self.first_to_ms);
         self.packets_to.fetch_add(1, Ordering::Relaxed);
         self.bytes_to.fetch_add(bytes, Ordering::Relaxed);
@@ -159,8 +173,25 @@ impl Tally {
 
     /// A question went to the exit's resolver.
     pub fn asked(&self) {
+        if self.offline.load(Ordering::Relaxed) {
+            return;
+        }
         mark(&self.first_to_ms);
         self.queries.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A question went to the exit's resolver and it did not answer.
+    pub fn unanswered(&self) {
+        if self.offline.load(Ordering::Relaxed) {
+            return;
+        }
+        self.unanswered.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// The node has a peer, or none (`online` false): what is sent while it
+    /// has none is not counted.
+    fn online(&self, online: bool) {
+        self.offline.store(!online, Ordering::Relaxed);
     }
 
     /// The exit's resolver answered, `ms` after the question went.
@@ -175,9 +206,10 @@ impl Tally {
         counts[at] = counts[at].saturating_add(1);
     }
 
-    /// Anything from the exit: a packet, or an answer of its resolver.
+    /// What came back through the tunnel: an answer of the exit's resolver
+    /// does not say the tunnel carries.
     fn heard_from_exit(&self) -> u64 {
-        self.packets_from.load(Ordering::Relaxed) + self.answers.load(Ordering::Relaxed)
+        self.packets_from.load(Ordering::Relaxed)
     }
 
     fn epoch(&self) -> u64 {
@@ -194,6 +226,7 @@ impl Tally {
             &self.packets_from,
             &self.queries,
             &self.answers,
+            &self.unanswered,
             &self.bytes_to,
             &self.bytes_from,
             &self.peak_bps,
@@ -247,7 +280,7 @@ impl Tally {
     /// Whether the session under way is to end at `now`, the exit
     /// unchanged: it has not answered for long (`long_drop`), or nothing
     /// came back from it by the end of the day (UTC) this phone first sent
-    /// to it, ten minutes after that at least.
+    /// to it, ten minutes after that at least, and the node has a peer now.
     fn over(&self, now: u64, long_drop: bool) -> bool {
         let (to, from) = (
             self.first_to_ms.load(Ordering::Relaxed) / 1000,
@@ -257,7 +290,8 @@ impl Tally {
             || (to != 0
                 && from == 0
                 && to / DAY < now / DAY
-                && now.saturating_sub(to) >= UNREACHED_ENDS)
+                && now.saturating_sub(to) >= UNREACHED_ENDS
+                && !self.offline.load(Ordering::Relaxed))
     }
 }
 
@@ -363,6 +397,12 @@ pub struct Record {
     /// a session's end, so that what is noted of one cannot cross into the
     /// next ([`Self::held`]).
     done: Mutex<Vec<Line>>,
+    /// The number of the last text made for the file, under `done`; and of
+    /// the last written, under its own lock: the file is written outside
+    /// `done`, so that a change of exit does not wait on the disk, and an
+    /// older text never over a newer.
+    texts: AtomicU64,
+    written: Mutex<u64>,
     /// Counted up to wake the recorder: an exit selected, or the engine
     /// stopping.
     wake: (Mutex<u64>, Condvar),
@@ -405,26 +445,58 @@ impl Record {
 
     /// A session that ended, as `ended` says, asked with the history held
     /// (and anything it changes changed meanwhile, the exit and the tally):
-    /// kept, and the file written.
+    /// kept, and the file written. Nothing once the engine stopped: the
+    /// session under way went into the history then.
     pub fn end_with(&self, now: u64, ended: impl FnOnce() -> Option<proto::Session>) {
-        let mut done = lock(&self.done);
-        let Some(session) = ended() else { return };
-        done.push(Line::of(&session));
-        let all = std::mem::take(&mut *done);
-        *done = kept(all, now);
-        self.write_held(&done, None, now);
+        let text = {
+            let mut done = lock(&self.done);
+            if self.finished() {
+                return;
+            }
+            let Some(session) = ended() else { return };
+            self.keep_held(&mut done, &session, now)
+        };
+        self.write(text);
     }
 
     /// The file written again, with the session under way as `current`
-    /// says it stands, asked with the history held.
+    /// says it stands, asked with the history held; not once the engine
+    /// stopped.
     pub fn write_with(&self, now: u64, current: impl FnOnce() -> Option<proto::Session>) {
-        let done = lock(&self.done);
-        let current = current();
-        self.write_held(&done, current.as_ref(), now);
+        let text = {
+            let done = lock(&self.done);
+            if self.finished() {
+                return;
+            }
+            let current = current();
+            self.text_held(&done, current.as_ref(), now)
+        };
+        self.write(text);
     }
 
-    fn write_held(&self, done: &[Line], current: Option<&proto::Session>, now: u64) {
-        let Some(path) = self.path.get() else { return };
+    /// `session` kept with those that ended, `done` held; the text the file
+    /// is to be.
+    fn keep_held(
+        &self,
+        done: &mut Vec<Line>,
+        session: &proto::Session,
+        now: u64,
+    ) -> Option<(u64, String)> {
+        done.push(Line::of(session));
+        let all = std::mem::take(done);
+        *done = kept(all, now);
+        self.text_held(done, None, now)
+    }
+
+    /// The text the file is to be, of `done` and `current`, with its
+    /// number; none where no file is kept.
+    fn text_held(
+        &self,
+        done: &[Line],
+        current: Option<&proto::Session>,
+        now: u64,
+    ) -> Option<(u64, String)> {
+        self.path.get()?;
         let mut lines = done.to_vec();
         lines.extend(current.map(Line::of));
         let mut text = String::from(HEADER);
@@ -432,6 +504,20 @@ impl Record {
             text.push_str(&line.text);
             text.push('\n');
         }
+        Some((self.texts.fetch_add(1, Ordering::SeqCst) + 1, text))
+    }
+
+    /// The file written as `text` says, unless a newer one was written
+    /// already.
+    fn write(&self, text: Option<(u64, String)>) {
+        let (Some((number, text)), Some(path)) = (text, self.path.get()) else {
+            return;
+        };
+        let mut written = lock(&self.written);
+        if *written >= number {
+            return;
+        }
+        *written = number;
         let mut new = path.as_os_str().to_owned();
         new.push(".new");
         let new = PathBuf::from(new);
@@ -454,15 +540,17 @@ impl Record {
     }
 
     /// The engine stops: the session under way ends, as `ended` says,
-    /// once.
+    /// once; nothing goes into the history after it.
     pub fn finish_with(&self, now: u64, ended: impl FnOnce() -> Option<proto::Session>) {
-        self.end_with(now, || {
+        let text = {
+            let mut done = lock(&self.done);
             if self.finished.swap(true, Ordering::SeqCst) {
                 None
             } else {
-                ended()
+                ended().and_then(|session| self.keep_held(&mut done, &session, now))
             }
-        });
+        };
+        self.write(text);
         self.wake();
     }
 
@@ -503,10 +591,11 @@ impl Record {
 #[derive(Default)]
 struct Sampler {
     epoch: u64,
-    last: Option<(Instant, u64, [u64; 4])>,
+    last: Option<(Instant, u64, [u64; 5])>,
     window: VecDeque<(Instant, u64)>,
     /// Since when packets went to the exit and none came back, how many
-    /// packets and questions went meanwhile, and when the last went.
+    /// packets went meanwhile and questions went unanswered, and when the
+    /// last went.
     stalled: Option<(Instant, u64, u64, Instant)>,
     in_drop: bool,
     /// The session was said to end, for a long drop.
@@ -547,16 +636,21 @@ impl Sampler {
             load(&t.packets_from),
             load(&t.queries),
             load(&t.answers),
+            load(&t.unanswered),
         ];
         let from_bytes = load(&t.bytes_from);
         let mut ends = false;
         if let Some((then, then_wall, before)) = self.last {
             let packets = counts[0].saturating_sub(before[0]);
             let questions = counts[2].saturating_sub(before[2]);
-            let (sent, got) = (
-                packets + questions > 0,
-                counts[1] > before[1] || counts[3] > before[3],
-            );
+            let answers = counts[3].saturating_sub(before[3]);
+            let unanswered = counts[4].saturating_sub(before[4]);
+            // Back: something through the tunnel; or an answer of the exit's
+            // resolver, while no packet went since nothing came back. An
+            // answer does not say the tunnel carries.
+            let quiet = packets == 0 && self.stalled.is_none_or(|(_, packets, ..)| packets == 0);
+            let sent = packets + questions > 0;
+            let got = counts[1] > before[1] || (answers > 0 && quiet);
             if (sent || got) && ours() {
                 t.active_secs.fetch_add(
                     now.duration_since(then).as_secs_f64().round() as u64,
@@ -569,7 +663,7 @@ impl Sampler {
                 let (since, stalled_packets, stalled_questions, last) =
                     self.stalled.get_or_insert((then, 0, 0, now));
                 *stalled_packets += packets;
-                *stalled_questions += questions;
+                *stalled_questions += unanswered;
                 *last = now;
                 let reached = load(&t.first_from_ms) != 0;
                 let telling = *stalled_questions > 0 || *stalled_packets >= DROP_PACKETS;
@@ -703,11 +797,55 @@ fn pinged(tally: &Tally, ask: &dyn Ask, wait: Duration) -> Option<bool> {
     Some(tally.heard_from_exit() != before)
 }
 
+/// The questions that got no answer, in a row.
+#[derive(Debug, Clone, Copy, Default)]
+struct Unanswered {
+    /// When the last went (unix seconds).
+    at: u64,
+    /// How many.
+    count: u32,
+    /// The session they were asked in: its epoch, one more.
+    session: u64,
+}
+
+impl Unanswered {
+    /// Another, asked at `at` in the session numbered `epoch`.
+    fn missed(&mut self, at: u64, epoch: u64) {
+        let count = if self.session == epoch + 1 {
+            self.count.saturating_add(1)
+        } else {
+            1
+        };
+        *self = Unanswered {
+            at,
+            count,
+            session: epoch + 1,
+        };
+    }
+
+    /// Whether a question may go at `now` in the session numbered `epoch`:
+    /// [`AGAIN`] after the last that got no answer, twice as long after
+    /// each more in this session, [`LONGEST`] at most.
+    fn may_ask(&self, now: u64, epoch: u64) -> bool {
+        let count = if self.session == epoch + 1 {
+            self.count
+        } else {
+            self.count.min(1)
+        };
+        if count == 0 {
+            return true;
+        }
+        let wait = (AGAIN.as_secs() << (count - 1).min(16)).min(LONGEST.as_secs());
+        now.saturating_sub(self.at) >= wait
+    }
+}
+
 /// When the recorder asks: once a session is reached, whether it is paid;
 /// and once in each time the tunnel carried nothing back for a minute,
 /// whether it is served as paid. One question at a time, in a thread of its
 /// own, so that the looks go on meanwhile; one that got no answer is asked
-/// again, [`AGAIN`] later.
+/// again, [`AGAIN`] later, and longer after each more in a row
+/// (`Unanswered`).
 struct Asking {
     busy: Arc<AtomicBool>,
     /// The session whose `paid` was answered: its epoch, one more (0 for
@@ -715,8 +853,7 @@ struct Asking {
     paid_answered: Arc<AtomicU64>,
     /// The stall whose question was answered: when it began.
     stall_answered: Arc<Mutex<Option<Instant>>>,
-    /// When a question last got no answer (unix seconds).
-    failed: Arc<AtomicU64>,
+    unanswered: Arc<Mutex<Unanswered>>,
     ping_wait: Duration,
 }
 
@@ -726,7 +863,7 @@ impl Asking {
             busy: Arc::new(AtomicBool::new(false)),
             paid_answered: Arc::new(AtomicU64::new(0)),
             stall_answered: Arc::new(Mutex::new(None)),
-            failed: Arc::new(AtomicU64::new(0)),
+            unanswered: Arc::new(Mutex::new(Unanswered::default())),
             ping_wait: PING_WAIT,
         }
     }
@@ -749,7 +886,7 @@ impl Asking {
             return;
         }
         let now = unix_now();
-        if now.saturating_sub(self.failed.load(Ordering::Relaxed)) < AGAIN.as_secs() {
+        if !lock(&self.unanswered).may_ask(now, epoch) {
             return;
         }
         let Some((exit, npub)) = switch.selected_exit() else {
@@ -760,18 +897,19 @@ impl Asking {
             return;
         }
         let (switch, ask, busy) = (switch.clone(), ask.clone(), self.busy.clone());
-        let (paid_answered, stall_answered, failed) = (
+        let (paid_answered, stall_answered, unanswered) = (
             self.paid_answered.clone(),
             self.stall_answered.clone(),
-            self.failed.clone(),
+            self.unanswered.clone(),
         );
         let ping_wait = self.ping_wait;
         let asked = std::thread::Builder::new()
             .name("served".into())
             .spawn(move || {
                 match ask.package(&npub, exit) {
-                    None => failed.store(unix_now().max(1), Ordering::Relaxed),
+                    None => lock(&unanswered).missed(unix_now(), epoch),
                     Some(package) => {
+                        *lock(&unanswered) = Unanswered::default();
                         let live = matches!(package, Package::Live { .. });
                         if reached || live {
                             paid_answered.store(epoch + 1, Ordering::Relaxed);
@@ -798,11 +936,15 @@ impl Asking {
 /// The recorder: looks at the tally every [`TICK`] while an exit is
 /// selected, and not at all while none is (the tunnel idle costs no
 /// wakeups); ends a session that is over, writes the file every
-/// [`EVERY`], and asks what served as paid needs. Until `running` is
-/// cleared and the record woken.
+/// [`EVERY`], and asks what served as paid needs. `online` says whether
+/// the node has a peer: while it has none, nothing is counted as sent to
+/// the exit, and a session is not ended as never reached, so that a phone
+/// without a network does not take its exit for one that does not answer.
+/// Until `running` is cleared and the record woken.
 pub fn spawn<S: Switch + 'static>(
     switch: Arc<S>,
     ask: Arc<dyn Ask>,
+    online: Box<dyn Fn() -> bool + Send>,
     running: Arc<AtomicBool>,
 ) -> std::io::Result<std::thread::JoinHandle<()>> {
     std::thread::Builder::new()
@@ -821,6 +963,7 @@ pub fn spawn<S: Switch + 'static>(
                 }
                 let (now, wall) = (Instant::now(), unix_now());
                 let t = &switch.record().tally;
+                t.online(online());
                 let long_drop = sampler.tick(t, now, wall);
                 asking.look(&switch, &ask, sampler.stalled_long(now));
                 if t.over(wall, long_drop) {
@@ -1079,6 +1222,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Once the engine stopped, the session under way went into the
+    /// history, and nothing more is written: not a split, not the session
+    /// as it stands.
+    #[test]
+    fn nothing_is_written_after_the_stop() {
+        let dir = dir("stopped");
+        let fake = Fake::new(&dir);
+        let path = dir.join("exit-history");
+        fake.record.tally.sent(1);
+        fake.record.finish_with(WALL + 10, || {
+            fake.record
+                .tally
+                .session(Some(("fd12::1".parse().unwrap(), "npub1x")), WALL + 10)
+        });
+        assert_eq!(sessions_in(&path).len(), 1);
+        let before = std::fs::read(&path).unwrap();
+        fake.record.tally.sent(1);
+        fake.split(WALL + 20);
+        fake.write_now(WALL + 30);
+        fake.record.finish_with(WALL + 40, || panic!("asked twice"));
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A file that cannot be read is not written over.
     #[test]
     fn a_file_that_cannot_be_read_is_left_as_it_is() {
@@ -1150,6 +1317,7 @@ mod tests {
         let mut ended = 0;
         for s in (213..=900).step_by(3) {
             t.asked();
+            t.unanswered();
             ended += u32::from(sampler.tick(&t, at(base, s), WALL + s));
         }
         assert_eq!(ended, 1);
@@ -1165,6 +1333,104 @@ mod tests {
             sampler.tick(&t, at(base, s), WALL + s * 100);
         }
         assert!(sampler.stalled_long(at(base, 90)).is_none());
+    }
+
+    /// The exit's resolver answering does not say the tunnel carries, and
+    /// only a question it left unanswered tells.
+    #[test]
+    fn the_resolver_answering_is_not_the_tunnel() {
+        let t = Tally::default();
+        t.reset(WALL);
+        let base = Instant::now();
+        let mut sampler = Sampler::default();
+        sampler.tick(&t, at(base, 0), WALL);
+        t.sent(1);
+        t.heard(1);
+        sampler.tick(&t, at(base, 3), WALL + 3);
+        // The tunnel carries nothing back, its retries backing off, while
+        // the resolver answers: a stall all the same, and a drop.
+        for s in (6..=72).step_by(3) {
+            if s % 9 == 0 {
+                for _ in 0..10 {
+                    t.sent(100);
+                }
+            }
+            t.asked();
+            t.answered(20);
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        assert!(sampler.stalled_long(at(base, 72)).is_some());
+        assert_eq!(t.drops.load(Ordering::Relaxed), 1);
+        t.heard(1);
+        sampler.tick(&t, at(base, 75), WALL + 75);
+        // A host that is down retried, names answered meanwhile, each
+        // answer in the tick after its question: nothing telling.
+        for s in (78..=141).step_by(3) {
+            if s % 30 == 0 {
+                t.sent(60);
+            }
+            t.asked();
+            if s > 78 {
+                t.answered(20);
+            }
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        assert!(sampler.stalled_long(at(base, 141)).is_none());
+        assert_eq!(t.drops.load(Ordering::Relaxed), 1);
+        // Questions alone, answered: back.
+        for s in (144..=207).step_by(3) {
+            t.asked();
+            t.answered(20);
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        assert!(sampler.stalled_long(at(base, 207)).is_none());
+    }
+
+    /// Without a peer, nothing is counted as sent, and a session is not
+    /// ended as never reached.
+    #[test]
+    fn nothing_is_judged_offline() {
+        let t = Tally::default();
+        let midnight = (WALL / DAY + 1) * DAY;
+        t.reset(midnight - 60);
+        t.online(false);
+        t.sent(100);
+        t.asked();
+        t.unanswered();
+        assert_eq!(t.first_to_ms.load(Ordering::Relaxed), 0);
+        assert!(
+            t.session(Some(("fd12::1".parse().unwrap(), "npub1x")), midnight)
+                .is_none()
+        );
+        t.online(true);
+        t.first_to_ms
+            .store((midnight - 60) * 1000, Ordering::Relaxed);
+        t.online(false);
+        assert!(!t.over(midnight + 540, false), "offline");
+        t.online(true);
+        assert!(t.over(midnight + 540, false));
+    }
+
+    /// A question that got no answer waits a minute, then twice as long
+    /// after each more in a row, an hour at most; an answer, or the next
+    /// session, starts again.
+    #[test]
+    fn unanswered_questions_wait_longer_each_time() {
+        let mut u = Unanswered::default();
+        assert!(u.may_ask(0, 0));
+        u.missed(1000, 0);
+        assert!(!u.may_ask(1059, 0));
+        assert!(u.may_ask(1060, 0));
+        u.missed(1060, 0);
+        assert!(!u.may_ask(1179, 0));
+        assert!(u.may_ask(1180, 0), "two minutes");
+        for _ in 0..40 {
+            u.missed(2000, 0);
+        }
+        assert!(!u.may_ask(2000 + 3599, 0));
+        assert!(u.may_ask(2000 + 3600, 0), "an hour at most");
+        assert!(!u.may_ask(2000 + 59, 1));
+        assert!(u.may_ask(2000 + 60, 1), "another session: a minute");
     }
 
     /// A session that reached nothing ends with its day, ten minutes after
@@ -1373,10 +1639,22 @@ mod tests {
         asking.look(&switch, &ask, Some(at(base, 400)));
         settle(&asking);
         assert_eq!(silent.asked.load(Ordering::SeqCst), 1);
-        asking.failed.store(unix_now() - 61, Ordering::Relaxed);
+        lock(&asking.unanswered).at -= 61;
         asking.look(&switch, &ask, Some(at(base, 400)));
         settle(&asking);
         assert_eq!(silent.asked.load(Ordering::SeqCst), 2, "a minute later");
+        lock(&asking.unanswered).at -= 61;
+        asking.look(&switch, &ask, Some(at(base, 400)));
+        settle(&asking);
+        assert_eq!(
+            silent.asked.load(Ordering::SeqCst),
+            2,
+            "two minutes after the second"
+        );
+        lock(&asking.unanswered).at -= 60;
+        asking.look(&switch, &ask, Some(at(base, 400)));
+        settle(&asking);
+        assert_eq!(silent.asked.load(Ordering::SeqCst), 3);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1424,7 +1702,7 @@ mod tests {
         *lock(&fake.exit) = None;
         let running = Arc::new(AtomicBool::new(true));
         let ask: Arc<dyn Ask> = answers(None, None);
-        let handle = spawn(fake.clone(), ask, running.clone()).unwrap();
+        let handle = spawn(fake.clone(), ask, Box::new(|| true), running.clone()).unwrap();
         std::thread::sleep(Duration::from_millis(100));
         running.store(false, Ordering::Relaxed);
         fake.record.wake();

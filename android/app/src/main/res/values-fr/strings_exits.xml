@@ -116,8 +116,8 @@
     <string name="exits_found_buy">Acheter</string>
     <string name="exits_buy_at">Acheter un accès chez %1$s</string>
 
-    <string name="exits_history_worked">A marché pour vous</string>
-    <string name="exits_history_avoid">À éviter</string>
+    <string name="exits_history_chip_worked">✓ A marché pour vous</string>
+    <string name="exits_history_chip_avoid">✕ À éviter</string>
     <plurals name="exits_history_sessions">
         <item quantity="one">%1$d session, %2$s</item>
         <item quantity="many">%1$d sessions, %2$s</item>
@@ -130,15 +130,15 @@
         <item quantity="other">la dernière il y a %d jours</item>
     </plurals>
     <string name="exits_history_reached">Atteint %1$d fois sur %2$d</string>
-    <string name="exits_history_ms">%1$d ms</string>
-    <string name="exits_history_mbit">%1$s Mbit/s</string>
+    <string name="exits_history_latency">Latence : %1$d ms</string>
+    <string name="exits_history_speed">Débit : %1$s Mbit/s</string>
     <string name="exits_history_no_drops">Aucune coupure</string>
     <plurals name="exits_history_drops">
         <item quantity="one">%d coupure</item>
         <item quantity="many">%d coupures</item>
         <item quantity="other">%d coupures</item>
     </plurals>
-    <string name="exits_history_served">a servi ce qui était payé</string>
+    <string name="exits_history_served_paid">A servi ce qui était payé</string>
     <string name="exits_history_unserved">Il a cessé de transmettre le %1$s tout en disant que le forfait de ce téléphone était actif</string>
     <string name="exits_history_unreached">Les %1$d dernières sessions ne l\'ont pas atteint (la dernière le %2$s)</string>
     <string name="exits_history_known_since">Connu depuis le %1$s</string>

@@ -290,8 +290,7 @@ class ExitsActivity : AppCompatActivity() {
         }
         val avoid = state == "avoid"
         chip.visibility = View.VISIBLE
-        chip.text = getString(if (avoid) R.string.exits_history_avoid else R.string.exits_history_worked)
-            .let { (if (avoid) "✕ " else "✓ ") + it }
+        chip.text = getString(if (avoid) R.string.exits_history_chip_avoid else R.string.exits_history_chip_worked)
         if (avoid) {
             chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(
                 MaterialColors.getColor(chip, com.google.android.material.R.attr.colorErrorContainer))
@@ -325,24 +324,27 @@ class ExitsActivity : AppCompatActivity() {
                 getString(R.string.exits_history_unreached, AVOID_AFTER, day(history.optLong("last")))
             }
         }
+        // Each measure a whole message on a line of its own: none is
+        // pieced together from parts here.
         lines += resources.getQuantityString(R.plurals.exits_history_sessions, sessions, sessions, last)
-        val how = mutableListOf(getString(R.string.exits_history_reached, reached, sessions))
-        if (!history.isNull("latency_ms")) how += getString(R.string.exits_history_ms, history.optInt("latency_ms"))
+        lines += getString(R.string.exits_history_reached, reached, sessions)
+        if (!history.isNull("latency_ms")) {
+            lines += getString(R.string.exits_history_latency, history.optInt("latency_ms"))
+        }
         if (!history.isNull("mbit_s")) {
             val mbit = java.math.BigDecimal.valueOf(history.optDouble("mbit_s")).stripTrailingZeros()
-            how += getString(R.string.exits_history_mbit, Ui.decimal(this, mbit))
+            lines += getString(R.string.exits_history_speed, Ui.decimal(this, mbit))
         }
-        lines += how.joinToString(" · ")
         if (reached > 0) {
             val drops = history.optInt("drops")
-            val went = mutableListOf(
-                if (drops == 0) getString(R.string.exits_history_no_drops)
-                else resources.getQuantityString(R.plurals.exits_history_drops, drops, drops),
-            )
-            if (!history.isNull("served_as_paid") && history.optBoolean("served_as_paid")) {
-                went += getString(R.string.exits_history_served)
+            lines += if (drops == 0) {
+                getString(R.string.exits_history_no_drops)
+            } else {
+                resources.getQuantityString(R.plurals.exits_history_drops, drops, drops)
             }
-            lines += went.joinToString(" · ")
+            if (!history.isNull("served_as_paid") && history.optBoolean("served_as_paid")) {
+                lines += getString(R.string.exits_history_served_paid)
+            }
         }
         knownSince?.let { lines += getString(R.string.exits_history_known_since, day(it)) }
         lines += getString(R.string.exits_history_own)

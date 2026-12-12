@@ -374,8 +374,8 @@ impl DnsProxy {
             let Some(link) = &exit.link else {
                 return None;
             };
-            // What the history says of the exit: its resolver asked, and
-            // how soon it answered.
+            // What the history says of the exit: its resolver asked, how
+            // soon it answered, or that it did not.
             let tally = &exit.switch.record().tally;
             tally.asked();
             let asked = std::time::Instant::now();
@@ -384,9 +384,17 @@ impl DnsProxy {
                     tally.answered(asked.elapsed().as_millis());
                     Some(reply)
                 }
-                Ok(_) => None,
+                Ok(_) => {
+                    tally.unanswered();
+                    None
+                }
                 Err(e) => {
                     tracing::warn!(error = %e.message, "exit node DNS unreachable");
+                    // Sent, and nothing came: not where this phone failed
+                    // to send it, or the engine stopped.
+                    if e.unreachable {
+                        tally.unanswered();
+                    }
                     exit.switch.refused();
                     None
                 }

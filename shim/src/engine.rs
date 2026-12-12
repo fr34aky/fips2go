@@ -540,7 +540,16 @@ fn start_inner(
     // recorder that fails to start costs the history, not the connection.
     let recorder = shim_config.exit_history_path.as_ref().and_then(|_| {
         let ask = Arc::new(crate::history::MeshAsk { mesh: mesh.clone(), switch: exit.clone() });
-        crate::history::spawn(exit.clone(), ask, running.clone())
+        // Online while the node has a peer; where its status does not say,
+        // taken as online.
+        let status = read_handle.clone();
+        let online = Box::new(move || {
+            status
+                .query("show_status", None)
+                .and_then(|v| v.get("data")?.get("peer_count")?.as_u64())
+                .is_none_or(|peers| peers > 0)
+        });
+        crate::history::spawn(exit.clone(), ask, online, running.clone())
             .map_err(|e| tracing::warn!(error = %e, "the exit history recorder did not start"))
             .ok()
     });

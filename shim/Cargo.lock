@@ -1628,7 +1628,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=d0fd0da#d0fd0dabf38fb5fc24ab4efd298d9a277c281c6a"
+source = "git+https://github.com/fr34aky/fips-exit?rev=0ae9623#0ae962362b8204393173bd502cb9d3b3a4a38d8f"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1638,7 +1638,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.8.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=d0fd0da#d0fd0dabf38fb5fc24ab4efd298d9a277c281c6a"
+source = "git+https://github.com/fr34aky/fips-exit?rev=0ae9623#0ae962362b8204393173bd502cb9d3b3a4a38d8f"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1653,7 +1653,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-proto"
 version = "0.5.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=d0fd0da#d0fd0dabf38fb5fc24ab4efd298d9a277c281c6a"
+source = "git+https://github.com/fr34aky/fips-exit?rev=0ae9623#0ae962362b8204393173bd502cb9d3b3a4a38d8f"
 
 [[package]]
 name = "fips-mesh"

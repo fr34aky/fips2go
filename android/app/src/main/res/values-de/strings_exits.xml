@@ -104,8 +104,8 @@
     <string name="exits_found_buy">Kaufen</string>
     <string name="exits_buy_at">Zugang bei %1$s kaufen</string>
 
-    <string name="exits_history_worked">Hat für dich funktioniert</string>
-    <string name="exits_history_avoid">Meiden</string>
+    <string name="exits_history_chip_worked">✓ Hat für dich funktioniert</string>
+    <string name="exits_history_chip_avoid">✕ Meiden</string>
     <plurals name="exits_history_sessions">
         <item quantity="one">%1$d Sitzung, %2$s</item>
         <item quantity="other">%1$d Sitzungen, %2$s</item>
@@ -116,14 +116,14 @@
         <item quantity="other">die letzte vor %d Tagen</item>
     </plurals>
     <string name="exits_history_reached">%1$d von %2$d erreicht</string>
-    <string name="exits_history_ms">%1$d ms</string>
-    <string name="exits_history_mbit">%1$s Mbit/s</string>
+    <string name="exits_history_latency">Latenz: %1$d ms</string>
+    <string name="exits_history_speed">Geschwindigkeit: %1$s Mbit/s</string>
     <string name="exits_history_no_drops">Keine Abbrüche</string>
     <plurals name="exits_history_drops">
         <item quantity="one">%d Abbruch</item>
         <item quantity="other">%d Abbrüche</item>
     </plurals>
-    <string name="exits_history_served">wie bezahlt bedient</string>
+    <string name="exits_history_served_paid">Wie bezahlt bedient</string>
     <string name="exits_history_unserved">Hat am %1$s nichts mehr übertragen, während es das Paket dieses Smartphones als aktiv angab</string>
     <string name="exits_history_unreached">Die letzten %1$d Sitzungen haben es nicht erreicht (die letzte am %2$s)</string>
     <string name="exits_history_known_since">Bekannt seit %1$s</string>

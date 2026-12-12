@@ -92,8 +92,8 @@
     <string name="exits_found_buy">Beli</string>
     <string name="exits_buy_at">Beli akses di %1$s</string>
 
-    <string name="exits_history_worked">Berhasil untuk Anda</string>
-    <string name="exits_history_avoid">Hindari</string>
+    <string name="exits_history_chip_worked">✓ Berhasil untuk Anda</string>
+    <string name="exits_history_chip_avoid">✕ Hindari</string>
     <plurals name="exits_history_sessions">
         <item quantity="other">%1$d sesi, %2$s</item>
     </plurals>
@@ -102,13 +102,13 @@
         <item quantity="other">terakhir %d hari lalu</item>
     </plurals>
     <string name="exits_history_reached">Terjangkau %1$d dari %2$d</string>
-    <string name="exits_history_ms">%1$d md</string>
-    <string name="exits_history_mbit">%1$s Mbit/s</string>
+    <string name="exits_history_latency">Latensi: %1$d md</string>
+    <string name="exits_history_speed">Kecepatan: %1$s Mbit/s</string>
     <string name="exits_history_no_drops">Tanpa putus</string>
     <plurals name="exits_history_drops">
         <item quantity="other">%d kali putus</item>
     </plurals>
-    <string name="exits_history_served">melayani sesuai bayaran</string>
+    <string name="exits_history_served_paid">Melayani sesuai bayaran</string>
     <string name="exits_history_unserved">Berhenti meneruskan pada %1$s padahal menyatakan paket ponsel ini aktif</string>
     <string name="exits_history_unreached">%1$d sesi terakhir tidak menjangkaunya (terakhir %2$s)</string>
     <string name="exits_history_known_since">Dikenal sejak %1$s</string>

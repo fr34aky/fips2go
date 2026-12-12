@@ -152,8 +152,8 @@
     <string name="exits_found_buy">شراء</string>
     <string name="exits_buy_at">شراء وصول من %1$s</string>
 
-    <string name="exits_history_worked">نجحت معك</string>
-    <string name="exits_history_avoid">تجنّبها</string>
+    <string name="exits_history_chip_worked">✓ نجحت معك</string>
+    <string name="exits_history_chip_avoid">✕ تجنّبها</string>
     <plurals name="exits_history_sessions">
         <item quantity="zero">%1$d جلسة، %2$s</item>
         <item quantity="one">جلسة واحدة، %2$s</item>
@@ -172,8 +172,8 @@
         <item quantity="other">آخرها منذ %d يوم</item>
     </plurals>
     <string name="exits_history_reached">وصلت %1$d من %2$d</string>
-    <string name="exits_history_ms">%1$d ملّي ثانية</string>
-    <string name="exits_history_mbit">%1$s ميغابت/ث</string>
+    <string name="exits_history_latency">زمن الاستجابة: %1$d ملّي ثانية</string>
+    <string name="exits_history_speed">السرعة: %1$s ميغابت/ث</string>
     <string name="exits_history_no_drops">بلا انقطاعات</string>
     <plurals name="exits_history_drops">
         <item quantity="zero">%d انقطاع</item>
@@ -183,7 +183,7 @@
         <item quantity="many">%d انقطاعًا</item>
         <item quantity="other">%d انقطاع</item>
     </plurals>
-    <string name="exits_history_served">خدمت كما دُفع لها</string>
+    <string name="exits_history_served_paid">خدمت كما دُفع لها</string>
     <string name="exits_history_unserved">توقفت عن النقل في %1$s بينما كانت تقول إن باقة هذا الهاتف سارية</string>
     <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
     <string name="exits_history_known_since">معروفة منذ %1$s</string>
