@@ -1089,7 +1089,7 @@ checksum = "9844ddc3a6e533d62bba727eb6c28b5d360921d5175e9ff0f1e621a5c590a4d5"
 [[package]]
 name = "fips-core"
 version = "0.6.0-dev"
-source = "git+https://github.com/fr34aky/fips?rev=5f29710#5f2971042434c385b66b2d80d210abb28767ce5a"
+source = "git+https://github.com/fr34aky/fips?rev=eb6b539#eb6b53963a7584ea4341eef70c0c5fcef9ba7a71"
 dependencies = [
  "bech32",
  "chacha20poly1305",
@@ -1111,7 +1111,7 @@ dependencies = [
 [[package]]
 name = "fips-mesh"
 version = "0.6.0-dev"
-source = "git+https://github.com/fr34aky/fips?rev=5f29710#5f2971042434c385b66b2d80d210abb28767ce5a"
+source = "git+https://github.com/fr34aky/fips?rev=eb6b539#eb6b53963a7584ea4341eef70c0c5fcef9ba7a71"
 dependencies = [
  "arc-swap",
  "bluer",

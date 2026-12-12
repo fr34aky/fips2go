@@ -4,7 +4,7 @@
 # shim/Cargo.lock records it), so the exit speaks the same fips as the phone.
 # Full, because GitHub does not serve a fetch by abbreviated hash. CI checks
 # it against the lockfile.
-ARG FIPS_REV=8b8433ab1864b878bc270720c4b63ab9eaa94b57
+ARG FIPS_REV=eb6b53963a7584ea4341eef70c0c5fcef9ba7a71
 
 FROM rust:1.94.1-bookworm AS build
 ARG FIPS_REV

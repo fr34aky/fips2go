@@ -1609,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "fips-core"
 version = "0.6.0-dev"
-source = "git+https://github.com/fr34aky/fips?rev=5f29710#5f2971042434c385b66b2d80d210abb28767ce5a"
+source = "git+https://github.com/fr34aky/fips?rev=eb6b539#eb6b53963a7584ea4341eef70c0c5fcef9ba7a71"
 dependencies = [
  "bech32 0.12.0",
  "chacha20poly1305",
@@ -1661,7 +1661,7 @@ source = "git+https://github.com/fr34aky/fips-exit?rev=2d1f4b5#2d1f4b542963f63d3
 [[package]]
 name = "fips-mesh"
 version = "0.6.0-dev"
-source = "git+https://github.com/fr34aky/fips?rev=5f29710#5f2971042434c385b66b2d80d210abb28767ce5a"
+source = "git+https://github.com/fr34aky/fips?rev=eb6b539#eb6b53963a7584ea4341eef70c0c5fcef9ba7a71"
 dependencies = [
  "arc-swap",
  "bluer",
