@@ -62,7 +62,25 @@ money is found in another wallet with them.
   app **never makes new ones by itself**, as it does for the nsec: that
   would lose the money. The user is asked for the words; only the user
   starts a new wallet over the old one.
-- The app is not backed up by Android (`allowBackup="false"`).
+- Android's cloud backup leaves the app out (`allowBackup="false"`). A
+  device-to-device transfer to a new phone (Android 12 on, for an app that
+  targets 31 or later, as this one does) copies it all the same, and so
+  does a backup app that presents itself as one, the wallet with it:
+  everything under `<files>/wallet/` (its proofs and counters, what it
+  gave out, the stores set aside for earlier words), the payment
+  channels' keys and proofs (`<files>/shop/channels/`, in a build with
+  channels), and the shop's orders and packages' keys
+  (`<files>/shop/<npub>.json`): money, and what manages it, for whoever
+  holds the copy. The words move only sealed, which the new phone cannot
+  open: it asks for them (above), and then goes on with the store that
+  came along, as it was at the copy. So after a move, or after a backup
+  app's archive is put back, *Restore at a mint* before spending, at each
+  mint the wallet uses, or the wallet shows proofs spent since as its own
+  and its swaps fail; and keep the wallet and its channels to one phone:
+  two phones with the same proofs and counters spend each other's money
+  and are refused by the mint, and two payers on one channel pay the exit
+  against each other. A backup app's archive holds the same money; keep
+  it as safe as the words.
 
 ## What it gave out
 
