@@ -110,7 +110,9 @@ only when the fips pin moved: any new direct dependency (the pubdom crates
 arrived without the fips pin moving, and 0.9.0 nearly shipped the 0.8.0
 notices) or version bump changes what is linked. The table comes from
 `cd shim && cargo tree --target aarch64-linux-android -e normal --prefix none
--f "{p}|{l}" --locked | sort -u`, one row per crate and version: strip the
+-f "{p}|{l}" --locked | LC_ALL=C sort -u`, one row per crate and version, in
+that order (the C locale's: `anstyle` before `anstyle-parse`, `0.10` before
+`0.9`; another locale reshuffles rows no dependency moved): strip the
 `(*)` (repeated subtree) and `(proc-macro)` markers, drop the shim crate
 itself, keep the git dependencies (fips, fips-pub-domains, fips-exit) in
 their own sections with their pinned rev rather than in the crates.io
