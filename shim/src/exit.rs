@@ -303,6 +303,36 @@ struct Route {
     addr: [u8; 16],
 }
 
+impl Route {
+    /// Its fips address and npub, as the history names an exit.
+    fn named(&self) -> (std::net::Ipv6Addr, &str) {
+        (self.addr.into(), self.npub.as_str())
+    }
+}
+
+impl crate::history::Switch for ExitSwitch {
+    fn record(&self) -> &crate::history::Record {
+        &self.record
+    }
+
+    fn selected_exit(&self) -> Option<(std::net::Ipv6Addr, String)> {
+        self.route.read().unwrap().as_ref().map(|r| (r.addr.into(), r.npub.clone()))
+    }
+
+    fn split(&self, now: u64) {
+        self.record.end_with(now, || {
+            let route = self.route.read().unwrap();
+            let ended = self.session(&route, now);
+            self.record.tally.reset(now);
+            ended
+        });
+    }
+
+    fn write_now(&self, now: u64) {
+        self.record.write_with(now, || self.session(&self.route.read().unwrap(), now));
+    }
+}
+
 /// The live exit selection, shared by the pump's reader (outbound), its
 /// bridge (replies) and the engine (which switches it without a restart).
 pub struct ExitSwitch {
@@ -327,6 +357,9 @@ pub struct ExitSwitch {
     /// both ways): this phone's own figure beside the exit's, so that a
     /// difference shows. Since the exit was selected in this run.
     counted: Counted,
+    /// The session with the exit under way, and the history it goes into
+    /// ([`crate::history`]): a change of exit ends it.
+    record: crate::history::Record,
 }
 
 /// Bytes of inner packets, both ways, since when, and which count this is.
@@ -366,6 +399,7 @@ impl ExitSwitch {
             reassembly: Mutex::new(Reassembly::default()),
             fragment_id: AtomicU32::new(crate::meshhttp::random_u64() as u32),
             counted: Counted::default(),
+            record: crate::history::Record::default(),
         }
     }
 
@@ -392,10 +426,18 @@ impl ExitSwitch {
             }
         };
         let register = route.as_ref().map(|r| r.npub.clone());
-        {
+        // Held as the history holds a session's end, and before the route:
+        // in that order everywhere, so that what is noted of a session
+        // cannot cross into the next.
+        let now = unix_secs();
+        self.record.end_with(now, || {
             let mut current = self.route.write().unwrap();
             let changed = current.as_ref().map(|r| &r.npub) != route.as_ref().map(|r| &r.npub);
+            let mut ended = None;
             if changed {
+                // The session with the exit before ends; the next begins.
+                ended = self.record.tally.session(current.as_ref().map(Route::named), now);
+                self.record.tally.reset(now);
                 // A flow opened through one exit is not answered by another.
                 self.flows.clear();
                 self.reassembly.lock().unwrap().clear();
@@ -417,7 +459,10 @@ impl ExitSwitch {
                 }
             }
             *current = route;
-        }
+            ended
+        });
+        // The recorder looks while an exit is selected, and not otherwise.
+        self.record.wake();
         if let Some(npub) = register {
             self.register(npub);
         }
@@ -454,6 +499,22 @@ impl ExitSwitch {
                 .sum(),
         };
         self.counted.sent.fetch_add(inner as u64, Ordering::Relaxed);
+        self.record.tally.sent(inner as u64);
+    }
+
+    /// The session under way with the exit, and the history it goes into.
+    pub fn record(&self) -> &crate::history::Record {
+        &self.record
+    }
+
+    /// The session under way, as it stands at `now`, of the route held.
+    fn session(&self, route: &Option<Route>, now: u64) -> Option<fips_exit_proto::history::Session> {
+        self.record.tally.session(route.as_ref().map(Route::named), now)
+    }
+
+    /// The engine stops: the session under way ends, into the history.
+    pub fn finish(&self, now: u64) {
+        self.record.finish_with(now, || self.session(&self.route.read().unwrap(), now));
     }
 
     /// The selected exit's npub, if any.
@@ -548,10 +609,11 @@ impl ExitSwitch {
             return Inbound::Drop;
         };
         // What the exit sent is what it counts, whether it is let in here
-        // or not.
+        // or not; and something came back from it.
         self.counted
             .received
             .fetch_add(inner.len() as u64, Ordering::Relaxed);
+        self.record.tally.heard(inner.len() as u64);
         if inner[16..20] != self.inner || later_fragment(inner) || !self.admits(inner) {
             return Inbound::Drop;
         }
@@ -1338,6 +1400,48 @@ mod tests {
             s.sw.selected_counted().map(|(npub, _)| npub),
             Some(s.npub.clone())
         );
+    }
+
+    /// A session with an exit goes into the history when the exit changes,
+    /// and when the engine stops: what went to it and came from it, by its
+    /// fips address and npub; one in which nothing went is not written.
+    #[test]
+    fn a_change_of_exit_ends_its_session_in_the_history() {
+        use crate::history::Switch;
+        let dir = std::env::temp_dir().join(format!("fips2go-exit-history-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("exit-history");
+        let s = switch();
+        s.sw.record().keep(&path);
+        s.sw.set(Some(&s.npub)).unwrap();
+        assert_eq!(
+            s.sw.selected_exit(),
+            Some((std::net::Ipv6Addr::from(s.exit), s.npub.clone()))
+        );
+        let Outbound::Mesh(small) = s.sw.outbound(&quic(&s, 100)) else {
+            panic!()
+        };
+        s.sw.sent(&small);
+        let stray = ipv4(PROTO_UDP, SERVER, s.me, udp(443, 50999));
+        assert_eq!(s.reply(&stray), Inbound::Drop, "dropped here, and heard all the same");
+        s.sw.set(None).unwrap();
+        let sessions = crate::history::sessions_in(&path);
+        assert_eq!(sessions.len(), 1);
+        let one = &sessions[0];
+        assert_eq!(one.exit, std::net::Ipv6Addr::from(s.exit));
+        assert_eq!(one.npub.as_deref(), Some(s.npub.as_str()));
+        assert!(one.reached);
+        assert_eq!((one.bytes_to, one.bytes_from), (100, stray.len() as u64));
+        // Selected again and nothing sent: nothing written at the stop.
+        s.sw.set(Some(&s.npub)).unwrap();
+        s.sw.finish(unix_secs());
+        assert_eq!(crate::history::sessions_in(&path).len(), 1);
+        // Once stopped, not again.
+        s.sw.sent(&small);
+        s.sw.finish(unix_secs());
+        assert_eq!(crate::history::sessions_in(&path).len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -63,7 +63,15 @@ usable on a device you also use for everything else.
   to be known shows *Run by* its name and npub, where the exit names the
   organization and the organization's own signed list names the exit
   (fips-exit's *Run by*; the exit container's `ADVERT_OPERATOR`); the app keeps the newest list it has seen of
-  each, so a list taken back stays taken back. A
+  each, so a list taken back stays taken back. An exit this phone used
+  carries a chip, *Worked for you* or *Avoid*, by what its own sessions
+  through it say (fips-exit's reputation, phase 2: the rules and the
+  history's form of fips-exit's Linux client); tapping it shows how
+  they went, and when the phone first listed the exit. Those that worked
+  are listed first, those to avoid last. *Avoid* is an exit that did not
+  reach the phone's last three sessions on two days or more, or a paid one
+  that stopped carrying while its payment service said the package was
+  live. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
   sells access in packages: *Buy* opens its terms, and a package is paid
   with a Cashu token pasted from a wallet, or a Lightning invoice or a

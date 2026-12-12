@@ -152,6 +152,43 @@
     <string name="exits_found_buy">شراء</string>
     <string name="exits_buy_at">شراء وصول من %1$s</string>
 
+    <string name="exits_history_worked">نجحت معك</string>
+    <string name="exits_history_avoid">تجنّبها</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="zero">%1$d جلسة، %2$s</item>
+        <item quantity="one">جلسة واحدة، %2$s</item>
+        <item quantity="two">جلستان، %2$s</item>
+        <item quantity="few">%1$d جلسات، %2$s</item>
+        <item quantity="many">%1$d جلسة، %2$s</item>
+        <item quantity="other">%1$d جلسة، %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">آخرها منذ أقل من يوم</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="zero">آخرها منذ %d يوم</item>
+        <item quantity="one">آخرها منذ يوم واحد</item>
+        <item quantity="two">آخرها منذ يومين</item>
+        <item quantity="few">آخرها منذ %d أيام</item>
+        <item quantity="many">آخرها منذ %d يومًا</item>
+        <item quantity="other">آخرها منذ %d يوم</item>
+    </plurals>
+    <string name="exits_history_reached">وصلت %1$d من %2$d</string>
+    <string name="exits_history_ms">%1$d ملّي ثانية</string>
+    <string name="exits_history_mbit">%1$s ميغابت/ث</string>
+    <string name="exits_history_no_drops">بلا انقطاعات</string>
+    <plurals name="exits_history_drops">
+        <item quantity="zero">%d انقطاع</item>
+        <item quantity="one">انقطاع واحد</item>
+        <item quantity="two">انقطاعان</item>
+        <item quantity="few">%d انقطاعات</item>
+        <item quantity="many">%d انقطاعًا</item>
+        <item quantity="other">%d انقطاع</item>
+    </plurals>
+    <string name="exits_history_served">خدمت كما دُفع لها</string>
+    <string name="exits_history_unserved">توقفت عن النقل في %1$s بينما كانت تقول إن باقة هذا الهاتف سارية</string>
+    <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
+    <string name="exits_history_known_since">معروفة منذ %1$s</string>
+    <string name="exits_history_own">من جلسات هذا الهاتف نفسه؛ لا يُنشر شيء منها.</string>
+
     <string name="exits_header_this_phone">هذا الهاتف</string>
     <string name="exits_own_npub_summary">عقدة الخروج غير المفتوحة لا تنقل الحركة إلا لمفاتيح npub التي سمح بها مشغّلها. أرسل إليه هذا المفتاح:</string>
     <string name="exits_copy">نسخ</string>

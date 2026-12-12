@@ -134,6 +134,11 @@ pub struct ShimConfig {
     /// directory, which an Android app cannot write to.
     #[serde(default)]
     pub control_path: Option<String>,
+    /// The history of this phone's sessions through exits
+    /// (`history.rs`): a file in the app's private directory, which the
+    /// list of exits reads. Unset, none is kept.
+    #[serde(default)]
+    pub exit_history_path: Option<String>,
     /// Public domain names over fips (`names.rs`): the app-private pin file
     /// (`domain → server npub`, JSON, same schema as the desktop daemon's).
     /// Set = the feature is on; the file is created on the first verified

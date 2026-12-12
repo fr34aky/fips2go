@@ -116,6 +116,34 @@
     <string name="exits_found_buy">Comprar</string>
     <string name="exits_buy_at">Comprar acceso en %1$s</string>
 
+    <string name="exits_history_worked">Te funcionó</string>
+    <string name="exits_history_avoid">Evitar</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d sesión, %2$s</item>
+        <item quantity="many">%1$d sesiones, %2$s</item>
+        <item quantity="other">%1$d sesiones, %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">la última hace menos de un día</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="one">la última hace %d día</item>
+        <item quantity="many">la última hace %d días</item>
+        <item quantity="other">la última hace %d días</item>
+    </plurals>
+    <string name="exits_history_reached">Alcanzado %1$d de %2$d</string>
+    <string name="exits_history_ms">%1$d ms</string>
+    <string name="exits_history_mbit">%1$s Mbit/s</string>
+    <string name="exits_history_no_drops">Sin cortes</string>
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d corte</item>
+        <item quantity="many">%d cortes</item>
+        <item quantity="other">%d cortes</item>
+    </plurals>
+    <string name="exits_history_served">sirvió lo pagado</string>
+    <string name="exits_history_unserved">Dejó de transmitir el %1$s mientras decía que el paquete de este teléfono estaba activo</string>
+    <string name="exits_history_unreached">Las últimas %1$d sesiones no lo alcanzaron (la última el %2$s)</string>
+    <string name="exits_history_known_since">Conocido desde %1$s</string>
+    <string name="exits_history_own">De las propias sesiones de este teléfono; nada de esto se publica.</string>
+
     <string name="exits_header_this_phone">Este teléfono</string>
     <string name="exits_own_npub_summary">Un nodo de salida que no está abierto solo lleva tráfico de los npubs que su operador ha permitido. Envíale este a su operador:</string>
     <string name="exits_copy">Copiar</string>

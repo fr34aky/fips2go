@@ -166,6 +166,9 @@ struct Engine {
     /// Exit-node selection (internet traffic via an exit, or the phone's
     /// own connection); switched in place by [`network_changed`].
     exit: Arc<crate::exit::ExitSwitch>,
+    /// What looks at the session with the exit and writes its history
+    /// ([`crate::history::spawn`]), where one is kept.
+    recorder: Option<std::thread::JoinHandle<()>>,
 }
 
 /// What `start()` reports back to Kotlin.
@@ -421,6 +424,9 @@ fn start_inner(
         *our_fips_addr.as_bytes(),
         LOCAL_RESPONDER.parse().unwrap(),
     ));
+    if let Some(path) = shim_config.exit_history_path.as_deref() {
+        exit.record().keep(std::path::Path::new(path));
+    }
     if let Err(e) = exit.set(shim_config.exit_node.as_deref()) {
         abort_start(stop_tx_slot.take(), &running, None, node_slot.take(), owned_fd);
         return Err(e);
@@ -530,6 +536,15 @@ fn start_inner(
     })?;
     let (stop_tx, node_thread) = (stop_tx_slot.take(), node_slot.take());
 
+    // The history of the sessions through exits, where one is kept: a
+    // recorder that fails to start costs the history, not the connection.
+    let recorder = shim_config.exit_history_path.as_ref().and_then(|_| {
+        let ask = Arc::new(crate::history::MeshAsk { mesh: mesh.clone(), switch: exit.clone() });
+        crate::history::spawn(exit.clone(), ask, running.clone())
+            .map_err(|e| tracing::warn!(error = %e, "the exit history recorder did not start"))
+            .ok()
+    });
+
     tracing::info!(npub = %npub, address = %address, "fips engine started");
     let engine = Engine {
         start: STARTS.fetch_add(1, Ordering::SeqCst),
@@ -551,6 +566,7 @@ fn start_inner(
         mesh,
         names,
         exit,
+        recorder,
     };
     Ok((engine, StartInfo { npub, address }))
 }
@@ -584,6 +600,12 @@ fn stop_locked() {
     }
     if let Some(handle) = engine.node_thread.take() {
         let _ = handle.join();
+    }
+    // The session with the exit ends with the engine, into the history;
+    // the recorder, woken, stops.
+    engine.exit.finish(crate::history::unix_now());
+    if let Some(recorder) = engine.recorder.take() {
+        let _ = recorder.join();
     }
     unsafe { libc::close(engine.tun_fd) };
     tracing::info!("fips engine stopped");
@@ -1082,6 +1104,7 @@ pub fn find_exits_json(
         Some(lan_interface.trim()).filter(|name| !name.is_empty()),
         keep_dir,
         own_exits.as_deref(),
+        config.exit_history_path.as_deref().map(std::path::Path::new),
         timeout,
     ) {
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),

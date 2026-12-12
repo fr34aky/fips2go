@@ -374,8 +374,16 @@ impl DnsProxy {
             let Some(link) = &exit.link else {
                 return None;
             };
+            // What the history says of the exit: its resolver asked, and
+            // how soon it answered.
+            let tally = &exit.switch.record().tally;
+            tally.asked();
+            let asked = std::time::Instant::now();
             return match crate::meshudp::query(link, addr, 53, query, QUERY_TIMEOUT) {
-                Ok(reply) if same_id(query, &reply) => Some(reply),
+                Ok(reply) if same_id(query, &reply) => {
+                    tally.answered(asked.elapsed().as_millis());
+                    Some(reply)
+                }
                 Ok(_) => None,
                 Err(e) => {
                     tracing::warn!(error = %e.message, "exit node DNS unreachable");

@@ -104,6 +104,31 @@
     <string name="exits_found_buy">خرید</string>
     <string name="exits_buy_at">خرید دسترسی در %1$s</string>
 
+    <string name="exits_history_worked">برای شما کار کرد</string>
+    <string name="exits_history_avoid">پرهیز کنید</string>
+    <plurals name="exits_history_sessions">
+        <item quantity="one">%1$d نشست، %2$s</item>
+        <item quantity="other">%1$d نشست، %2$s</item>
+    </plurals>
+    <string name="exits_history_last_today">آخرین بار کمتر از یک روز پیش</string>
+    <plurals name="exits_history_last_days">
+        <item quantity="one">آخرین بار %d روز پیش</item>
+        <item quantity="other">آخرین بار %d روز پیش</item>
+    </plurals>
+    <string name="exits_history_reached">%1$d از %2$d بار دسترسی شد</string>
+    <string name="exits_history_ms">%1$d میلی‌ثانیه</string>
+    <string name="exits_history_mbit">%1$s مگابیت بر ثانیه</string>
+    <string name="exits_history_no_drops">بدون قطعی</string>
+    <plurals name="exits_history_drops">
+        <item quantity="one">%d قطعی</item>
+        <item quantity="other">%d قطعی</item>
+    </plurals>
+    <string name="exits_history_served">مطابق پرداخت سرویس داد</string>
+    <string name="exits_history_unserved">در %1$s انتقال را متوقف کرد، در حالی که می‌گفت بستهٔ این گوشی فعال است</string>
+    <string name="exits_history_unreached">%1$d نشست آخر به آن نرسیدند (آخرین در %2$s)</string>
+    <string name="exits_history_known_since">شناخته‌شده از %1$s</string>
+    <string name="exits_history_own">از نشست‌های خود این گوشی؛ هیچ‌کدام منتشر نمی‌شود.</string>
+
     <string name="exits_header_this_phone">این گوشی</string>
     <string name="exits_own_npub_summary">خروجی‌ای که باز نیست، فقط ترافیک npub‌هایی را جابه‌جا می‌کند که گرداننده‌اش مجاز کرده است. این یکی را برایش بفرستید:</string>
     <string name="exits_copy">کپی</string>

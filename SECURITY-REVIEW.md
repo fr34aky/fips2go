@@ -198,6 +198,29 @@ Everything crosses JNI as JSON strings.
    pasted token are kept out of screenshots and recent apps
    (`FLAG_SECURE`, `Ui.secure`), and the key is copied flagged sensitive.
 
+11. **The exit's terms, asked by the exit history** (only while an exit
+   is selected, and the history is kept): `shim/src/history.rs` asks
+   `GET /v1/terms` of the selected exit over the in-process HTTP client,
+   from this node's fips address, by its name (`<npub>.fips:5170`), once
+   each session is reached and once in each time the tunnel has carried
+   nothing back for a minute; one question at a time, within ten seconds,
+   and again a minute after one that got no answer. Of the answer it reads
+   only `you.package`'s `standing` and `ipv4`, as JSON, a `200` only; what
+   it says becomes at most two words in the history (`paid`,
+   `unserved`), in the session it was asked in only (noted under the
+   history's lock, as a change of exit is). It is the exit's word about
+   itself: it can always say a package is not live and keep the word off
+   its record, and saying it is live while not carrying counts only
+   against it. Before `unserved`, the shim sends one packet of its own
+   making through the exit switch: an ICMP echo request from the inner
+   IPv4 address to 1.1.1.1, wrapped and handed to the node as the pump
+   hands any; what comes back is let in or dropped as any reply from the
+   exit, and only counted. The history file (`files/exit-history`) is
+   the app's own, written whole and renamed into place; a line that does
+   not read is passed over, a file that cannot be read is left alone, and
+   nothing in it names a file. The exit list reads it, and a file `seen`
+   in the kept directory (npub and two numbers a line, the newest 1000).
+
 ## Things that would be serious in this codebase
 
 - **Inbound firewall bypass.** `filter.rs` default-denies new inbound flows and

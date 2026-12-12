@@ -194,6 +194,133 @@ pub struct Advert {
     /// Who runs it, where both say it ([`runby`]); `None` otherwise, which
     /// makes an exit no less.
     pub operator: Option<RunBy>,
+    /// What this phone's own sessions say of it ([`crate::history`]),
+    /// where it used it.
+    pub history: Option<Shown>,
+    /// Unix seconds this phone first listed it, where that is noted.
+    pub known_since: Option<u64>,
+}
+
+/// What this phone's history says of an exit, as fips-exit's
+/// `fips-exit-pay find --json` says it: `state` is `worked`, `none` or
+/// `avoid` (fips-exit-proto's `history::Standing`); `last` and `unserved`
+/// unix seconds; `mbit_s` to a tenth.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Shown {
+    pub state: &'static str,
+    pub sessions: usize,
+    pub reached: usize,
+    pub last: u64,
+    pub latency_ms: Option<u64>,
+    pub mbit_s: Option<f64>,
+    pub drops: u64,
+    /// True where a session was paid and every one was served as paid;
+    /// false where one was not; none where none was paid.
+    pub served_as_paid: Option<bool>,
+    /// When it last stopped carrying while it said this phone's package
+    /// was live.
+    pub unserved: Option<u64>,
+}
+
+impl Shown {
+    pub fn of(summary: &proto::history::Summary) -> Shown {
+        Shown {
+            state: summary.standing.word(),
+            sessions: summary.sessions,
+            reached: summary.reached,
+            last: summary.last,
+            latency_ms: summary.latency_ms,
+            mbit_s: summary.peak_bps.map(|bps| (bps as f64 / 1e5).round() / 10.0),
+            drops: summary.drops,
+            served_as_paid: summary.served_as_paid,
+            unserved: summary.unserved,
+        }
+    }
+}
+
+/// Of the exits that `raws` advertise, what `sessions` say of each, in the
+/// window before `now`: by npub, of those this phone used.
+fn summaries(
+    raws: &[Raw],
+    sessions: &[proto::history::Session],
+    now: u64,
+) -> HashMap<String, proto::history::Summary> {
+    if sessions.is_empty() {
+        return HashMap::new();
+    }
+    let npubs: HashSet<&str> = raws.iter().map(|raw| raw.npub.as_str()).collect();
+    npubs
+        .into_iter()
+        .filter_map(|npub| {
+            let peer = fips::identity::PeerIdentity::from_npub(npub).ok()?;
+            let exit = std::net::Ipv6Addr::from(*peer.address().as_bytes());
+            Some((npub.to_string(), proto::history::summary(sessions, exit, now)?))
+        })
+        .collect()
+}
+
+/// The file in the keep directory that says when each exit was first
+/// listed: `<npub> <first> <last>` a line, unix seconds, as
+/// `fips-exit-pay find` keeps its own; the [`SEEN_KEPT`] listed last.
+const SEEN: &str = "seen";
+const SEEN_KEPT: usize = 1000;
+
+/// Note that the exits `npubs` were listed at `now`, in `dir`; when each
+/// was first listed, as noted.
+fn seen(dir: &Path, npubs: &[&str], now: u64) -> std::io::Result<HashMap<String, u64>> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let file = dir.join(SEEN);
+    std::fs::create_dir_all(dir)?;
+    let mut noted: HashMap<String, (u64, u64)> = HashMap::new();
+    match std::fs::read_to_string(&file) {
+        Ok(text) => {
+            for line in text.lines() {
+                let words: Vec<&str> = line.split_ascii_whitespace().collect();
+                if let [npub, first, last] = words[..]
+                    && npub.starts_with("npub1")
+                    && npub.bytes().all(|b| b.is_ascii_alphanumeric())
+                    && let (Ok(first), Ok(last)) = (first.parse::<u64>(), last.parse::<u64>())
+                {
+                    noted.insert(npub.to_string(), (first.min(last), last));
+                }
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    for npub in npubs {
+        let seen = noted.entry(npub.to_string()).or_insert((now, now));
+        seen.1 = seen.1.max(now);
+    }
+    let firsts = npubs
+        .iter()
+        .filter_map(|npub| Some((npub.to_string(), noted.get(*npub)?.0)))
+        .collect();
+    let mut kept: Vec<(String, (u64, u64))> = noted.into_iter().collect();
+    kept.sort_by(|a, b| b.1 .1.cmp(&a.1 .1).then_with(|| a.0.cmp(&b.0)));
+    kept.truncate(SEEN_KEPT);
+    let text: String = kept
+        .iter()
+        .map(|(npub, (first, last))| format!("{npub} {first} {last}\n"))
+        .collect();
+    let new = dir.join(format!(".{SEEN}.new"));
+    let written = (|| {
+        let mut out = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&new)?;
+        out.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        out.write_all(text.as_bytes())?;
+        out.sync_all()?;
+        std::fs::rename(&new, &file)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&new);
+    }
+    written.map(|()| firsts)
 }
 
 /// The organization that runs an exit: its advert names it, and its newest
@@ -289,6 +416,8 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         announced_here: false,
         names: read.operator,
         operator: None,
+        history: None,
+        known_since: None,
     })
 }
 
@@ -361,12 +490,20 @@ fn rank(access: &str) -> u8 {
 
 /// The list to show: one advert per exit (its newest), never this node's
 /// own, only those whose newest advert says they are in `country` if one is
-/// asked for, open exits first, then paid ones, then allow-list ones, each
-/// the most recently published first, at most [`MAX_ADVERTS`]. The country
+/// asked for; by what this phone's history says of each (`standing`:
+/// *worked for you* first, *avoid* last, as `fips-exit-pay find` orders
+/// them), then open exits first, then paid ones, then allow-list ones, each
+/// the most recently published first; at most [`MAX_ADVERTS`]. The country
 /// is applied to each exit's newest advert, so that one it said once and no
 /// longer says does not list it; and before the list is cut, so that the
 /// exits of a country are not cut away by those of others.
-pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> Vec<Advert> {
+pub fn select(
+    raws: &[Raw],
+    own_npub: &str,
+    now: u64,
+    country: Option<&str>,
+    standing: &dyn Fn(&str) -> proto::history::Standing,
+) -> Vec<Advert> {
     // Exits of which an advert that holds was announced here: not merely
     // something they once signed.
     let here: HashSet<&str> = raws
@@ -398,8 +535,9 @@ pub fn select(raws: &[Raw], own_npub: &str, now: u64, country: Option<&str>) -> 
         })
         .collect();
     list.sort_by(|a, b| {
-        rank(&a.access)
-            .cmp(&rank(&b.access))
+        standing(&a.npub)
+            .cmp(&standing(&b.npub))
+            .then(rank(&a.access).cmp(&rank(&b.access)))
             .then(b.created_at.cmp(&a.created_at))
             .then(a.npub.cmp(&b.npub))
     });
@@ -432,7 +570,9 @@ pub struct Found {
 /// only exits that say they are there are listed; it is not sent to any
 /// relay. The operators' lists are kept in `keep_dir`, if one is named; the
 /// operators that run one of `own_exits` (the user's exit list, npubs; none
-/// where it could not be read) stay kept.
+/// where it could not be read) stay kept. What this phone's sessions say of
+/// each exit is read from `history` (fips2go's exit history), and when it
+/// was first listed is noted in `keep_dir`.
 #[allow(clippy::too_many_arguments)]
 pub fn find(
     link: &Arc<MeshLink>,
@@ -444,6 +584,7 @@ pub fn find(
     lan_interface: Option<&str>,
     keep_dir: Option<&Path>,
     own_exits: Option<&[String]>,
+    history: Option<&Path>,
     timeout: Duration,
 ) -> Result<Found, String> {
     if country.is_some_and(|code| !proto::is_country(code)) {
@@ -496,7 +637,29 @@ pub fn find(
         .unwrap_or_default();
     let lan_count = lan.len();
     raws.extend(lan);
-    let mut exits = select(&raws, own_npub, now, country);
+    // What this phone's own sessions say of each: the order, and the line.
+    let sessions = history.map(crate::history::sessions_in).unwrap_or_default();
+    let summaries = summaries(&raws, &sessions, now);
+    let standing = |npub: &str| {
+        summaries
+            .get(npub)
+            .map_or(proto::history::Standing::None, |summary| summary.standing)
+    };
+    let mut exits = select(&raws, own_npub, now, country, &standing);
+    for exit in &mut exits {
+        exit.history = summaries.get(&exit.npub).map(Shown::of);
+    }
+    if let Some(dir) = keep_dir {
+        let listed: Vec<&str> = exits.iter().map(|exit| exit.npub.as_str()).collect();
+        match seen(dir, &listed, now) {
+            Ok(firsts) => {
+                for exit in &mut exits {
+                    exit.known_since = firsts.get(&exit.npub).copied();
+                }
+            }
+            Err(e) => tracing::warn!(error = %e, "when exits were first listed is not noted"),
+        }
+    }
     let announced_here = exits.iter().filter(|exit| exit.announced_here).count();
     // Who runs each: the lists the relays gave and those kept, the newer of
     // each operator.
@@ -943,6 +1106,7 @@ mod tests {
             ME,
             NOW,
             None,
+            &|_| proto::history::Standing::None,
         );
         let marked: Vec<(&str, bool)> = list
             .iter()
@@ -978,6 +1142,7 @@ mod tests {
             ME,
             NOW,
             None,
+            &|_| proto::history::Standing::None,
         );
         assert_eq!((list.len(), list[0].announced_here), (1, false));
     }
@@ -1118,6 +1283,8 @@ mod tests {
                 announced_here: false,
                 names: None,
                 operator: None,
+                history: None,
+                known_since: None,
             }
         );
         // An operator named is a claim, read as the key it is; never shown as
@@ -1289,9 +1456,87 @@ mod tests {
             raw("npub1junk", NOW - 10, &[&["d", D_TAG]]),
         ];
         raws.push(paid("npub1p", NOW - 5, "DE"));
-        let list = select(&raws, ME, NOW, None);
+        let list = select(&raws, ME, NOW, None, &|_| proto::history::Standing::None);
         let names: Vec<&str> = list.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["c", "b", "A paid exit", "new a"]);
+    }
+
+    /// What this phone's history says orders the list before anything
+    /// else, as `fips-exit-pay find` orders it: an exit that worked for it
+    /// first, one to avoid last, and before the list is cut.
+    #[test]
+    fn exits_that_worked_come_first_and_those_to_avoid_last() {
+        use proto::history::Standing;
+        let mut raws: Vec<Raw> = (0..MAX_ADVERTS + 5)
+            .map(|i| paid(&format!("npub1p{i}"), NOW - 10 - i as u64, "DE"))
+            .collect();
+        raws.push(with("", None));
+        let last = format!("npub1p{}", MAX_ADVERTS + 4);
+        let standing = |npub: &str| match npub {
+            "npub1exit" => Standing::Avoid,
+            npub if npub == last => Standing::Worked,
+            _ => Standing::None,
+        };
+        let list = select(&raws, ME, NOW, None, &standing);
+        assert_eq!(list.len(), MAX_ADVERTS);
+        assert_eq!(list[0].npub, last, "worked: first, though published last");
+        assert!(
+            !list.iter().any(|a| a.npub == "npub1exit"),
+            "avoid: last, so cut first, though open"
+        );
+    }
+
+    /// When each exit was first listed is kept, as `fips-exit-pay find`
+    /// keeps it: the first time stays; a line that does not read is
+    /// dropped.
+    #[test]
+    fn when_an_exit_was_first_listed_is_kept() {
+        let dir = std::env::temp_dir().join(format!("fips2go-seen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(SEEN), "npub1old 100 200\nnot a line\nnpub1x 5\n").unwrap();
+        let firsts = seen(&dir, &["npub1a", "npub1old"], 1000).unwrap();
+        assert_eq!((firsts["npub1a"], firsts["npub1old"]), (1000, 100));
+        let firsts = seen(&dir, &["npub1a", "npub1b"], 2000).unwrap();
+        assert_eq!((firsts["npub1a"], firsts["npub1b"]), (1000, 2000));
+        let text = std::fs::read_to_string(dir.join(SEEN)).unwrap();
+        assert_eq!(text, "npub1a 1000 2000\nnpub1b 2000 2000\nnpub1old 100 1000\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What is shown of an exit is what the history's summary says, its
+    /// speed in Mbit/s to a tenth.
+    #[test]
+    fn an_exits_history_is_shown_as_fips_exit_says_it() {
+        let exit = fips::Identity::generate();
+        let addr = std::net::Ipv6Addr::from(*exit.address().as_bytes());
+        let line = |start: u64, extra: &str| {
+            proto::history::Session::read(&format!(
+                "start={start} end={} exit={addr} reached=1 latency_ms=42 peak_bps=18040000 drops=1 \
+                 seconds=60 bytes_to=1 bytes_from=2{extra}",
+                start + 60
+            ))
+            .unwrap()
+        };
+        let sessions = vec![line(NOW - 7200, " paid=1"), line(NOW - 3600, "")];
+        let raws = vec![raw(&exit.npub(), NOW - 10, &[])];
+        let summed = summaries(&raws, &sessions, NOW);
+        let shown = Shown::of(&summed[&exit.npub()]);
+        assert_eq!(
+            shown,
+            Shown {
+                state: "worked",
+                sessions: 2,
+                reached: 2,
+                last: NOW - 3600 + 60,
+                latency_ms: Some(42),
+                mbit_s: Some(18.0),
+                drops: 2,
+                served_as_paid: Some(true),
+                unserved: None,
+            }
+        );
+        assert!(summaries(&raws, &[], NOW).is_empty());
     }
 
     /// A country is asked for before the list is cut: the exits of one
@@ -1303,11 +1548,11 @@ mod tests {
             .collect();
         raws.push(paid("npub1is", NOW - 900, "IS"));
         raws.push(with("country", Some("IS")));
-        let list = select(&raws, ME, NOW, Some("IS"));
+        let list = select(&raws, ME, NOW, Some("IS"), &|_| proto::history::Standing::None);
         let found: Vec<&str> = list.iter().map(|a| a.npub.as_str()).collect();
         assert_eq!(found, ["npub1exit", "npub1is"], "the open one first");
-        assert_eq!(select(&raws, ME, NOW, Some("FR")), []);
-        assert_eq!(select(&raws, ME, NOW, None).len(), MAX_ADVERTS);
+        assert_eq!(select(&raws, ME, NOW, Some("FR"), &|_| proto::history::Standing::None), []);
+        assert_eq!(select(&raws, ME, NOW, None, &|_| proto::history::Standing::None).len(), MAX_ADVERTS);
     }
 
     /// An exit is found by the country its newest advert says, and not by
@@ -1318,8 +1563,8 @@ mod tests {
             paid("npub1moved", NOW - 900, "DE"),
             paid("npub1moved", NOW - 60, "FR"),
         ];
-        assert_eq!(select(&raws, ME, NOW, Some("DE")), []);
-        let in_fr = select(&raws, ME, NOW, Some("FR"));
+        assert_eq!(select(&raws, ME, NOW, Some("DE"), &|_| proto::history::Standing::None), []);
+        let in_fr = select(&raws, ME, NOW, Some("FR"), &|_| proto::history::Standing::None);
         assert_eq!((in_fr.len(), in_fr[0].country.as_deref()), (1, Some("FR")));
     }
 
@@ -1415,7 +1660,7 @@ mod tests {
             .unwrap()
             .as_secs();
         let fetched = rt.block_on(fetch(&[url], false, Duration::from_secs(5), now));
-        let mut list = select(&fetched.raws, ME, now, None);
+        let mut list = select(&fetched.raws, ME, now, None, &|_| proto::history::Standing::None);
         with_operators(&mut list, &runby::merged(runby::newest(fetched.lists.clone()), Vec::new()));
         println!(
             "EVENTS {} LISTS {} REACHED {} ADVERTS {}",
@@ -1444,6 +1689,6 @@ mod tests {
                 )
             })
             .collect();
-        assert_eq!(select(&raws, ME, NOW, None).len(), MAX_ADVERTS);
+        assert_eq!(select(&raws, ME, NOW, None, &|_| proto::history::Standing::None).len(), MAX_ADVERTS);
     }
 }

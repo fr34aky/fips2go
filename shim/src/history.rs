@@ -1,0 +1,1436 @@
+//! The history of this phone's sessions through exits (fips-exit's
+//! `docs/reputation.md`, phase 2): what the list of exits shows of each exit
+//! this phone used. By the rules fips-exit-client's daemon keeps its own,
+//! in the same form: one session a line, as fips-exit-proto's `history`
+//! reads it (its vectors, copied to `history_vectors.json`, hold the line).
+//!
+//! A session is the tunnel carrying traffic to one exit, from the engine's
+//! start or a change of exit to the engine's stop or the next change. One
+//! that has carried nothing back for ten minutes ends there, as does one
+//! that reached nothing by the end of the day it first sent; the next
+//! begins with the same exit. A session in which this phone sent nothing to
+//! the exit, through the tunnel or to its resolver, is not written.
+//!
+//! The file is in the app's own storage (`exit_history_path`), written
+//! whole and renamed into place when a session ends and every [`EVERY`]
+//! with the session under way as it stands, so that an app that is killed
+//! loses that much at most. It holds the newest [`PER_EXIT`] sessions of
+//! each of [`EXITS`] exits, and nothing older than a year.
+//!
+//! Served as paid: once a session is reached, the exit's payment service is
+//! asked over the mesh, from this phone's fips address, what this phone's
+//! package there is (`GET /v1/terms`, `you.package`); the session is `paid`
+//! where it is live. When the tunnel has carried nothing back for a minute,
+//! this phone sending as a drop counts it, it is asked again, and where the
+//! package is live then and carried over IPv4 (what this phone sends
+//! through an exit), one echo request goes through the tunnel to
+//! [`PING_TO`]; only where nothing at all comes back from the exit within
+//! [`PING_WAIT`] is the session `unserved`, which makes the exit one to
+//! avoid. No key is needed: the exit says of the address that asks its
+//! own package.
+
+use fips_exit_proto::history as proto;
+use std::collections::{HashMap, VecDeque};
+use std::io::Write;
+use std::net::{Ipv4Addr, Ipv6Addr};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// How often the session under way is written.
+const EVERY: Duration = Duration::from_secs(600);
+const PER_EXIT: usize = 50;
+const EXITS: usize = 200;
+const DAY: u64 = proto::DAY;
+const YEAR: u64 = 365 * DAY;
+const HEADER: &str =
+    "# fips2go: the sessions this phone had through exits (fips-exit docs/reputation.md)\n";
+/// How often the tally is looked at while an exit is selected.
+const TICK: Duration = Duration::from_secs(3);
+
+/// Of the times the exit's resolver took to answer, which is said: the
+/// lowest tenth, mostly its cache, so mostly the way there and back.
+const LATENCY_PART: u64 = 10;
+/// The answers' times are counted in milliseconds up to this, and above it
+/// as this.
+const LATENCY_MAX_MS: usize = 2000;
+/// Speed: what came from the exit over about this long, when it was more
+/// than [`PEAK_LEAST`].
+const PEAK_OVER: Duration = Duration::from_secs(9);
+const PEAK_KEPT: Duration = Duration::from_secs(12);
+const PEAK_LEAST: u64 = 1_000_000;
+/// A drop: packets went to the exit this long and none came back, after
+/// some had; and in that time a question to its resolver went unanswered,
+/// or this many packets did. One connection that gets no answer, to a host
+/// that is down, sends far fewer: that is not the exit's.
+const DROP_AFTER: Duration = Duration::from_secs(20);
+const DROP_PACKETS: u64 = 20;
+/// A drop this long ends the session, the exit unchanged.
+const LONG_DROP: Duration = Duration::from_secs(600);
+/// The tunnel carried nothing back this long, this phone sending as a drop
+/// counts it: the moment to ask the exit's payment service.
+const UNSERVED_AFTER: Duration = Duration::from_secs(proto::UNSERVED_AFTER);
+/// A session that did not reach its exit ends with the day it first sent
+/// to it, once this many seconds have passed since.
+const UNREACHED_ENDS: u64 = 600;
+/// Between two looks, more than this by the wall clock is a sleep (the
+/// monotonic clock stops while the phone is suspended): no drop is counted
+/// across it.
+const ASLEEP: u64 = 15;
+
+/// The payment service's port, as fips-exit-pay has it.
+const PAY_PORT: u16 = 5170;
+/// How long the exit has to answer, in all.
+const ASK_TIMEOUT: Duration = Duration::from_secs(10);
+/// After a question that got no answer, how long until the next.
+const AGAIN: Duration = Duration::from_secs(60);
+/// Where the echo request goes, through the tunnel: what fips-exit-client
+/// pings by default (`CHECK_TO`).
+pub const PING_TO: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
+/// How long the ping waits for anything from the exit.
+const PING_WAIT: Duration = Duration::from_secs(5);
+
+pub fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The first of something in a session: when, in unix milliseconds.
+fn mark(first: &AtomicU64) {
+    if first.load(Ordering::Relaxed) == 0 {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(1)
+            .max(1);
+        let _ = first.compare_exchange(0, now, Ordering::Relaxed, Ordering::Relaxed);
+    }
+}
+
+/// What the session under way counted: the tunnel and the exit's resolver
+/// add to it as they carry, the sampler as it looks.
+#[derive(Default)]
+pub struct Tally {
+    /// Which session this is: counted up first when one ends, so that what
+    /// a thread notes of the one before is not added to the next.
+    epoch: AtomicU64,
+    /// Unix seconds it began.
+    start: AtomicU64,
+    first_to_ms: AtomicU64,
+    first_from_ms: AtomicU64,
+    packets_to: AtomicU64,
+    /// Packets from the exit, whatever became of them here: it sent them.
+    packets_from: AtomicU64,
+    queries: AtomicU64,
+    answers: AtomicU64,
+    bytes_to: AtomicU64,
+    bytes_from: AtomicU64,
+    peak_bps: AtomicU64,
+    drops: AtomicU64,
+    active_secs: AtomicU64,
+    paid: AtomicU64,
+    unserved: AtomicU64,
+    /// The resolver's answers, counted by millisecond.
+    latency: Mutex<Vec<u32>>,
+}
+
+impl Tally {
+    /// An inner packet of `bytes` went to the exit.
+    pub fn sent(&self, bytes: u64) {
+        mark(&self.first_to_ms);
+        self.packets_to.fetch_add(1, Ordering::Relaxed);
+        self.bytes_to.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// An inner packet of `bytes` came from the exit, let in or not.
+    pub fn heard(&self, bytes: u64) {
+        mark(&self.first_from_ms);
+        self.packets_from.fetch_add(1, Ordering::Relaxed);
+        self.bytes_from.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// A question went to the exit's resolver.
+    pub fn asked(&self) {
+        mark(&self.first_to_ms);
+        self.queries.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// The exit's resolver answered, `ms` after the question went.
+    pub fn answered(&self, ms: u128) {
+        mark(&self.first_from_ms);
+        self.answers.fetch_add(1, Ordering::Relaxed);
+        let mut counts = lock(&self.latency);
+        if counts.is_empty() {
+            counts.resize(LATENCY_MAX_MS + 1, 0);
+        }
+        let at = (ms as usize).min(LATENCY_MAX_MS);
+        counts[at] = counts[at].saturating_add(1);
+    }
+
+    /// Anything from the exit: a packet, or an answer of its resolver.
+    fn heard_from_exit(&self) -> u64 {
+        self.packets_from.load(Ordering::Relaxed) + self.answers.load(Ordering::Relaxed)
+    }
+
+    fn epoch(&self) -> u64 {
+        self.epoch.load(Ordering::Relaxed)
+    }
+
+    /// A new session, from `now`.
+    pub(crate) fn reset(&self, now: u64) {
+        self.epoch.fetch_add(1, Ordering::Relaxed);
+        for counter in [
+            &self.first_to_ms,
+            &self.first_from_ms,
+            &self.packets_to,
+            &self.packets_from,
+            &self.queries,
+            &self.answers,
+            &self.bytes_to,
+            &self.bytes_from,
+            &self.peak_bps,
+            &self.drops,
+            &self.active_secs,
+            &self.paid,
+            &self.unserved,
+        ] {
+            counter.store(0, Ordering::Relaxed);
+        }
+        lock(&self.latency).clear();
+        self.start.store(now, Ordering::Relaxed);
+    }
+
+    /// The session under way with `exit` (its fips address and npub), as it
+    /// stands at `now`; none where no exit was selected, or this phone sent
+    /// it nothing.
+    pub(crate) fn session(
+        &self,
+        exit: Option<(Ipv6Addr, &str)>,
+        now: u64,
+    ) -> Option<proto::Session> {
+        let (exit, npub) = exit?;
+        let n = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        let (to, from) = (n(&self.first_to_ms), n(&self.first_from_ms));
+        if to == 0 {
+            return None;
+        }
+        let start = match n(&self.start) {
+            0 => to / 1000,
+            start => start,
+        };
+        Some(proto::Session {
+            start,
+            end: now.max(start),
+            exit,
+            npub: Some(npub.to_string()),
+            reached: from != 0,
+            connect_ms: (from != 0).then(|| from.saturating_sub(to)),
+            latency_ms: latency_of(&lock(&self.latency)),
+            peak_bps: Some(n(&self.peak_bps)).filter(|&bps| bps > 0),
+            drops: n(&self.drops),
+            seconds: n(&self.active_secs),
+            bytes_to: n(&self.bytes_to),
+            bytes_from: n(&self.bytes_from),
+            paid: n(&self.paid) != 0,
+            unserved: Some(n(&self.unserved)).filter(|&at| at != 0),
+        })
+    }
+
+    /// Whether the session under way is to end at `now`, the exit
+    /// unchanged: it has not answered for long (`long_drop`), or nothing
+    /// came back from it by the end of the day (UTC) this phone first sent
+    /// to it, ten minutes after that at least.
+    fn over(&self, now: u64, long_drop: bool) -> bool {
+        let (to, from) = (
+            self.first_to_ms.load(Ordering::Relaxed) / 1000,
+            self.first_from_ms.load(Ordering::Relaxed),
+        );
+        long_drop
+            || (to != 0
+                && from == 0
+                && to / DAY < now / DAY
+                && now.saturating_sub(to) >= UNREACHED_ENDS)
+    }
+}
+
+/// The lowest tenth of the answers' times, of a count of them by
+/// millisecond; none of none.
+fn latency_of(counts: &[u32]) -> Option<u64> {
+    let total: u64 = counts.iter().map(|&n| u64::from(n)).sum();
+    if total == 0 {
+        return None;
+    }
+    let wanted = total.div_ceil(LATENCY_PART);
+    let mut seen = 0;
+    for (ms, &n) in counts.iter().enumerate() {
+        seen += u64::from(n);
+        if seen >= wanted {
+            return Some(ms as u64);
+        }
+    }
+    None
+}
+
+/// A line of the file: what is needed to keep or drop it, and the line.
+#[derive(Debug, Clone, PartialEq)]
+struct Line {
+    start: u64,
+    end: u64,
+    exit: String,
+    text: String,
+}
+
+impl Line {
+    fn of(session: &proto::Session) -> Line {
+        Line {
+            start: session.start,
+            end: session.end,
+            exit: session.exit.to_string(),
+            text: session.line(),
+        }
+    }
+
+    /// A line of the file as this app or a later one wrote it: kept as it
+    /// is, if it says when and which exit.
+    fn read(text: &str) -> Option<Line> {
+        let (mut start, mut end, mut exit) = (None, None, None);
+        for word in text.split_ascii_whitespace() {
+            match word.split_once('=')? {
+                ("start", value) => start = value.parse().ok(),
+                ("end", value) => end = value.parse().ok(),
+                ("exit", value) => exit = value.parse::<Ipv6Addr>().ok().map(|a| a.to_string()),
+                _ => {}
+            }
+        }
+        Some(Line {
+            start: start?,
+            end: end?,
+            exit: exit?,
+            text: text.to_string(),
+        })
+    }
+}
+
+/// What is kept of `lines` at `now`: the newest [`PER_EXIT`] of each exit,
+/// of the [`EXITS`] exits used last, none older than a year; oldest first.
+fn kept(lines: Vec<Line>, now: u64) -> Vec<Line> {
+    let mut of: HashMap<String, Vec<Line>> = HashMap::new();
+    for line in lines
+        .into_iter()
+        .filter(|line| line.end.saturating_add(YEAR) >= now)
+    {
+        of.entry(line.exit.clone()).or_default().push(line);
+    }
+    let mut exits: Vec<(u64, Vec<Line>)> = of
+        .into_values()
+        .map(|mut lines| {
+            lines.sort_by(|a, b| (b.start, b.end).cmp(&(a.start, a.end)));
+            lines.truncate(PER_EXIT);
+            (lines.iter().map(|line| line.end).max().unwrap_or(0), lines)
+        })
+        .collect();
+    exits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1[0].exit.cmp(&b.1[0].exit)));
+    exits.truncate(EXITS);
+    let mut all: Vec<Line> = exits.into_iter().flat_map(|(_, lines)| lines).collect();
+    all.sort_by(|a, b| (a.start, a.end, &a.exit).cmp(&(b.start, b.end, &b.exit)));
+    all
+}
+
+/// What the history file holds: its sessions, as the list of exits reads
+/// them; none where there is no file or it cannot be read.
+pub fn sessions_in(path: &Path) -> Vec<proto::Session> {
+    std::fs::read(path)
+        .map(|bytes| proto::parse(&String::from_utf8_lossy(&bytes)))
+        .unwrap_or_default()
+}
+
+/// The sessions of this run, the tally, and the file they go into: what
+/// the exit switch keeps of each exit it carries for.
+#[derive(Default)]
+pub struct Record {
+    pub tally: Tally,
+    /// The file, once the engine names one ([`Self::keep`]).
+    path: OnceLock<PathBuf>,
+    /// The sessions that ended, and what was in the file: also what holds
+    /// a session's end, so that what is noted of one cannot cross into the
+    /// next ([`Self::held`]).
+    done: Mutex<Vec<Line>>,
+    /// Counted up to wake the recorder: an exit selected, or the engine
+    /// stopping.
+    wake: (Mutex<u64>, Condvar),
+    /// The engine stopped: the session under way has ended, once.
+    finished: AtomicBool,
+}
+
+impl Record {
+    /// Keep the sessions in the file at `path`, with what it holds already.
+    /// A file that is there and cannot be read is left as it is, and
+    /// nothing is kept this run, rather than written over with this run's
+    /// sessions alone.
+    pub fn keep(&self, path: &Path) {
+        let lines = match std::fs::read(path) {
+            Ok(bytes) => String::from_utf8_lossy(&bytes)
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .filter_map(Line::read)
+                .collect(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) => {
+                tracing::warn!(error = %e, "the exit history cannot be read: none is kept this time");
+                return;
+            }
+        };
+        let mut done = lock(&self.done);
+        if self.path.set(path.to_path_buf()).is_ok() {
+            let mine = std::mem::take(&mut *done);
+            *done = kept(lines.into_iter().chain(mine).collect(), unix_now());
+        }
+    }
+
+    /// `f`, held as a session's end is: a change of exit or a new session
+    /// does not come in between.
+    pub fn held<T>(&self, f: impl FnOnce() -> T) -> T {
+        let _done = lock(&self.done);
+        f()
+    }
+
+    /// A session that ended, as `ended` says, asked with the history held
+    /// (and anything it changes changed meanwhile, the exit and the tally):
+    /// kept, and the file written.
+    pub fn end_with(&self, now: u64, ended: impl FnOnce() -> Option<proto::Session>) {
+        let mut done = lock(&self.done);
+        let Some(session) = ended() else { return };
+        done.push(Line::of(&session));
+        let all = std::mem::take(&mut *done);
+        *done = kept(all, now);
+        self.write_held(&done, None, now);
+    }
+
+    /// The file written again, with the session under way as `current`
+    /// says it stands, asked with the history held.
+    pub fn write_with(&self, now: u64, current: impl FnOnce() -> Option<proto::Session>) {
+        let done = lock(&self.done);
+        let current = current();
+        self.write_held(&done, current.as_ref(), now);
+    }
+
+    fn write_held(&self, done: &[Line], current: Option<&proto::Session>, now: u64) {
+        let Some(path) = self.path.get() else { return };
+        let mut lines = done.to_vec();
+        lines.extend(current.map(Line::of));
+        let mut text = String::from(HEADER);
+        for line in kept(lines, now) {
+            text.push_str(&line.text);
+            text.push('\n');
+        }
+        let mut new = path.as_os_str().to_owned();
+        new.push(".new");
+        let new = PathBuf::from(new);
+        let written = (|| {
+            let mut out = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&new)?;
+            out.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+            out.write_all(text.as_bytes())?;
+            out.sync_all()?;
+            std::fs::rename(&new, path)
+        })();
+        if let Err(e) = written {
+            let _ = std::fs::remove_file(&new);
+            tracing::warn!(error = %e, "the exit history is not written");
+        }
+    }
+
+    /// The engine stops: the session under way ends, as `ended` says,
+    /// once.
+    pub fn finish_with(&self, now: u64, ended: impl FnOnce() -> Option<proto::Session>) {
+        self.end_with(now, || {
+            if self.finished.swap(true, Ordering::SeqCst) {
+                None
+            } else {
+                ended()
+            }
+        });
+        self.wake();
+    }
+
+    pub fn finished(&self) -> bool {
+        self.finished.load(Ordering::SeqCst)
+    }
+
+    /// Wake the recorder.
+    pub fn wake(&self) {
+        *lock(&self.wake.0) += 1;
+        self.wake.1.notify_all();
+    }
+
+    /// Until [`Self::wake`] after `seen`, or `timeout` where there is one.
+    fn wait(&self, seen: &mut u64, timeout: Option<Duration>) {
+        let woken = lock(&self.wake.0);
+        let woken = match timeout {
+            Some(timeout) => {
+                self.wake
+                    .1
+                    .wait_timeout_while(woken, timeout, |n| *n == *seen)
+                    .unwrap_or_else(|e| e.into_inner())
+                    .0
+            }
+            None => self
+                .wake
+                .1
+                .wait_while(woken, |n| *n == *seen)
+                .unwrap_or_else(|e| e.into_inner()),
+        };
+        *seen = *woken;
+    }
+}
+
+/// What the recorder looks every [`TICK`]: how long the session carried
+/// anything, its speed, its drops, and whether the tunnel has carried
+/// nothing back for a minute.
+#[derive(Default)]
+struct Sampler {
+    epoch: u64,
+    last: Option<(Instant, u64, [u64; 4])>,
+    window: VecDeque<(Instant, u64)>,
+    /// Since when packets went to the exit and none came back, how many
+    /// packets and questions went meanwhile, and when the last went.
+    stalled: Option<(Instant, u64, u64, Instant)>,
+    in_drop: bool,
+    /// The session was said to end, for a long drop.
+    ended: bool,
+}
+
+impl Sampler {
+    /// Whether, at `now`, the tunnel has carried nothing back for
+    /// [`UNSERVED_AFTER`], this phone sending meanwhile as a drop counts it
+    /// and still sending (something went within the last [`DROP_AFTER`]):
+    /// the moment to ask the exit's payment service. Where so, when the
+    /// stall began, which tells one stall from the next.
+    fn stalled_long(&self, now: Instant) -> Option<Instant> {
+        self.stalled
+            .filter(|&(since, packets, questions, last)| {
+                (questions > 0 || packets >= DROP_PACKETS)
+                    && now.duration_since(since) >= UNSERVED_AFTER
+                    && now.duration_since(last) <= DROP_AFTER
+            })
+            .map(|(since, ..)| since)
+    }
+
+    /// A look, at `now` (monotonic) and `wall` (unix seconds). Whether the
+    /// session is to end: a drop has lasted [`LONG_DROP`] (said once of a
+    /// session).
+    fn tick(&mut self, t: &Tally, now: Instant, wall: u64) -> bool {
+        let epoch = t.epoch();
+        if epoch != self.epoch {
+            *self = Sampler {
+                epoch,
+                ..Sampler::default()
+            };
+        }
+        let ours = || t.epoch() == epoch;
+        let load = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        let counts = [
+            load(&t.packets_to),
+            load(&t.packets_from),
+            load(&t.queries),
+            load(&t.answers),
+        ];
+        let from_bytes = load(&t.bytes_from);
+        let mut ends = false;
+        if let Some((then, then_wall, before)) = self.last {
+            let packets = counts[0].saturating_sub(before[0]);
+            let questions = counts[2].saturating_sub(before[2]);
+            let (sent, got) = (
+                packets + questions > 0,
+                counts[1] > before[1] || counts[3] > before[3],
+            );
+            if (sent || got) && ours() {
+                t.active_secs.fetch_add(
+                    now.duration_since(then).as_secs_f64().round() as u64,
+                    Ordering::Relaxed,
+                );
+            }
+            if got || wall.saturating_sub(then_wall) > ASLEEP {
+                (self.stalled, self.in_drop) = (None, false);
+            } else if sent {
+                let (since, stalled_packets, stalled_questions, last) =
+                    self.stalled.get_or_insert((then, 0, 0, now));
+                *stalled_packets += packets;
+                *stalled_questions += questions;
+                *last = now;
+                let reached = load(&t.first_from_ms) != 0;
+                let telling = *stalled_questions > 0 || *stalled_packets >= DROP_PACKETS;
+                let lasted = now.duration_since(*since);
+                if reached && telling && lasted >= DROP_AFTER && ours() {
+                    if !self.in_drop {
+                        t.drops.fetch_add(1, Ordering::Relaxed);
+                        self.in_drop = true;
+                    }
+                    if lasted >= LONG_DROP && !self.ended {
+                        (ends, self.ended) = (true, true);
+                    }
+                }
+            }
+        }
+        self.last = Some((now, wall, counts));
+        self.window.push_back((now, from_bytes));
+        while self
+            .window
+            .front()
+            .is_some_and(|(at, _)| now.duration_since(*at) > PEAK_KEPT)
+        {
+            self.window.pop_front();
+        }
+        if let Some(&(at, bytes)) = self.window.front() {
+            let over = now.duration_since(at);
+            let came = from_bytes.saturating_sub(bytes);
+            if over >= PEAK_OVER && came > PEAK_LEAST && ours() {
+                let bps = (came as f64 * 8.0 / over.as_secs_f64()) as u64;
+                t.peak_bps.fetch_max(bps, Ordering::Relaxed);
+            }
+        }
+        ends
+    }
+}
+
+/// What the exit's terms say of this phone's package.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Package {
+    /// None, or one that is not live.
+    NotLive,
+    /// Live. `ipv4`: carried over IPv4 too; false where another client of
+    /// the exit derives the same inner IPv4 address, and this phone, which
+    /// sends IPv4 alone through an exit, is not carried at all then.
+    Live { ipv4: bool },
+}
+
+/// What the terms (a `GET /v1/terms` answer's body) say of the asker's
+/// package (`you.package`): its standing, and whether it is carried over
+/// IPv4 (true where not said, as before the exit said it); none where they
+/// are not as they should be.
+pub fn package_in(body: &[u8]) -> Option<Package> {
+    let terms: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let package = match terms
+        .as_object()?
+        .get("you")
+        .and_then(|you| you.get("package"))
+    {
+        None | Some(serde_json::Value::Null) => return Some(Package::NotLive),
+        Some(package) => package,
+    };
+    let ipv4 = match package.get("ipv4") {
+        None => true,
+        Some(serde_json::Value::Bool(ipv4)) => *ipv4,
+        Some(_) => return None,
+    };
+    match package.get("standing")?.as_str()? {
+        "live" => Some(Package::Live { ipv4 }),
+        _ => Some(Package::NotLive),
+    }
+}
+
+/// How the recorder asks: the exit's payment service, and the tunnel.
+pub trait Ask: Send + Sync {
+    /// What the exit at `exit`, named `npub`, says of this phone's package;
+    /// none where it did not answer as it should.
+    fn package(&self, npub: &str, exit: Ipv6Addr) -> Option<Package>;
+    /// One echo request to [`PING_TO`], sent through the tunnel; false
+    /// where it could not be sent.
+    fn ping(&self) -> bool;
+}
+
+/// What the recorder needs of the exit switch.
+pub trait Switch: Send + Sync {
+    fn record(&self) -> &Record;
+    /// The selected exit: its fips address and npub.
+    fn selected_exit(&self) -> Option<(Ipv6Addr, String)>;
+    /// The session under way ended, the exit unchanged: into the history,
+    /// and the next begins.
+    fn split(&self, now: u64);
+    /// The file written again, with the session under way.
+    fn write_now(&self, now: u64);
+}
+
+/// The exit's answer, of the session numbered `epoch` with `exit`: `live`,
+/// and `unserved`, when it was not served as paid. Noted only where that
+/// session is the one under way, held as a session's end is.
+fn note(switch: &dyn Switch, epoch: u64, exit: Ipv6Addr, live: bool, unserved: Option<u64>) {
+    let record = switch.record();
+    record.held(|| {
+        let t = &record.tally;
+        if t.epoch() != epoch || switch.selected_exit().map(|(addr, _)| addr) != Some(exit) {
+            return;
+        }
+        if live {
+            t.paid.store(1, Ordering::Relaxed);
+        }
+        if let Some(at) = unserved {
+            let _ = t
+                .unserved
+                .compare_exchange(0, at.max(1), Ordering::Relaxed, Ordering::Relaxed);
+        }
+    });
+}
+
+/// Whether, the ping sent, anything came back from the exit within
+/// [`PING_WAIT`]: anything at all, the echo's reply or not. None where it
+/// could not be sent.
+fn pinged(tally: &Tally, ask: &dyn Ask, wait: Duration) -> Option<bool> {
+    let before = tally.heard_from_exit();
+    if !ask.ping() {
+        return None;
+    }
+    let since = Instant::now();
+    while since.elapsed() < wait {
+        if tally.heard_from_exit() != before {
+            return Some(true);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Some(tally.heard_from_exit() != before)
+}
+
+/// When the recorder asks: once a session is reached, whether it is paid;
+/// and once in each time the tunnel carried nothing back for a minute,
+/// whether it is served as paid. One question at a time, in a thread of its
+/// own, so that the looks go on meanwhile; one that got no answer is asked
+/// again, [`AGAIN`] later.
+struct Asking {
+    busy: Arc<AtomicBool>,
+    /// The session whose `paid` was answered: its epoch, one more (0 for
+    /// none).
+    paid_answered: Arc<AtomicU64>,
+    /// The stall whose question was answered: when it began.
+    stall_answered: Arc<Mutex<Option<Instant>>>,
+    /// When a question last got no answer (unix seconds).
+    failed: Arc<AtomicU64>,
+    ping_wait: Duration,
+}
+
+impl Asking {
+    fn new() -> Asking {
+        Asking {
+            busy: Arc::new(AtomicBool::new(false)),
+            paid_answered: Arc::new(AtomicU64::new(0)),
+            stall_answered: Arc::new(Mutex::new(None)),
+            failed: Arc::new(AtomicU64::new(0)),
+            ping_wait: PING_WAIT,
+        }
+    }
+
+    /// A look: `stalled` is the sampler's `stalled_long`.
+    fn look<S: Switch + 'static>(
+        &self,
+        switch: &Arc<S>,
+        ask: &Arc<dyn Ask>,
+        stalled: Option<Instant>,
+    ) {
+        let t = &switch.record().tally;
+        let epoch = t.epoch();
+        let answered = *lock(&self.stall_answered);
+        let stall = stalled
+            .filter(|since| answered != Some(*since) && t.unserved.load(Ordering::Relaxed) == 0);
+        let reached = t.first_from_ms.load(Ordering::Relaxed) != 0;
+        let paid = reached && self.paid_answered.load(Ordering::Relaxed) != epoch + 1;
+        if stall.is_none() && !paid {
+            return;
+        }
+        let now = unix_now();
+        if now.saturating_sub(self.failed.load(Ordering::Relaxed)) < AGAIN.as_secs() {
+            return;
+        }
+        let Some((exit, npub)) = switch.selected_exit() else {
+            return;
+        };
+        // One at a time: what is not asked now is asked at a later look.
+        if self.busy.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let (switch, ask, busy) = (switch.clone(), ask.clone(), self.busy.clone());
+        let (paid_answered, stall_answered, failed) = (
+            self.paid_answered.clone(),
+            self.stall_answered.clone(),
+            self.failed.clone(),
+        );
+        let ping_wait = self.ping_wait;
+        let asked = std::thread::Builder::new()
+            .name("served".into())
+            .spawn(move || {
+                match ask.package(&npub, exit) {
+                    None => failed.store(unix_now().max(1), Ordering::Relaxed),
+                    Some(package) => {
+                        let live = matches!(package, Package::Live { .. });
+                        if reached || live {
+                            paid_answered.store(epoch + 1, Ordering::Relaxed);
+                        }
+                        if stall.is_some() {
+                            *lock(&stall_answered) = stall;
+                        }
+                        // Not served: live, carried over IPv4, and the tunnel,
+                        // tried, gave nothing back.
+                        let unserved =
+                            matches!((stall, package), (Some(_), Package::Live { ipv4: true }))
+                                && pinged(&switch.record().tally, &*ask, ping_wait) == Some(false);
+                        note(&*switch, epoch, exit, live, unserved.then_some(now));
+                    }
+                }
+                busy.store(false, Ordering::SeqCst);
+            });
+        if asked.is_err() {
+            self.busy.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+/// The recorder: looks at the tally every [`TICK`] while an exit is
+/// selected, and not at all while none is (the tunnel idle costs no
+/// wakeups); ends a session that is over, writes the file every
+/// [`EVERY`], and asks what served as paid needs. Until `running` is
+/// cleared and the record woken.
+pub fn spawn<S: Switch + 'static>(
+    switch: Arc<S>,
+    ask: Arc<dyn Ask>,
+    running: Arc<AtomicBool>,
+) -> std::io::Result<std::thread::JoinHandle<()>> {
+    std::thread::Builder::new()
+        .name("exit-history".into())
+        .spawn(move || {
+            let (mut sampler, asking) = (Sampler::default(), Asking::new());
+            let (mut written, mut seen) = (Instant::now(), 0);
+            while running.load(Ordering::Relaxed) && !switch.record().finished() {
+                let timeout = switch.selected_exit().map(|_| TICK);
+                switch.record().wait(&mut seen, timeout);
+                if !running.load(Ordering::Relaxed) || switch.record().finished() {
+                    break;
+                }
+                if switch.selected_exit().is_none() {
+                    continue;
+                }
+                let (now, wall) = (Instant::now(), unix_now());
+                let t = &switch.record().tally;
+                let long_drop = sampler.tick(t, now, wall);
+                asking.look(&switch, &ask, sampler.stalled_long(now));
+                if t.over(wall, long_drop) {
+                    switch.split(wall);
+                }
+                if written.elapsed() >= EVERY {
+                    switch.write_now(wall);
+                    written = now;
+                }
+            }
+        })
+}
+
+/// The Internet checksum (RFC 1071) of `data`.
+fn checksum(data: &[u8]) -> u16 {
+    let mut sum: u32 = data
+        .chunks(2)
+        .map(|pair| u32::from(u16::from_be_bytes([pair[0], *pair.get(1).unwrap_or(&0)])))
+        .sum();
+    while sum > 0xffff {
+        sum = (sum & 0xffff) + (sum >> 16);
+    }
+    !(sum as u16)
+}
+
+/// An IPv4 echo request from `from` to `to`, whole, of eight bytes of its
+/// own.
+pub fn echo_request(from: Ipv4Addr, to: Ipv4Addr, id: u16, seq: u16) -> Vec<u8> {
+    let mut packet = vec![0u8; 20];
+    packet[0] = 0x45;
+    packet[2..4].copy_from_slice(&36u16.to_be_bytes());
+    packet[8] = 64;
+    packet[9] = 1;
+    packet[12..16].copy_from_slice(&from.octets());
+    packet[16..20].copy_from_slice(&to.octets());
+    let sum = checksum(&packet);
+    packet[10..12].copy_from_slice(&sum.to_be_bytes());
+    let mut body = [0u8; 16];
+    body[0] = 8;
+    body[4..6].copy_from_slice(&id.to_be_bytes());
+    body[6..8].copy_from_slice(&seq.to_be_bytes());
+    body[8..].copy_from_slice(b"fips2go!");
+    let sum = checksum(&body);
+    body[2..4].copy_from_slice(&sum.to_be_bytes());
+    packet.extend_from_slice(&body);
+    packet
+}
+
+/// How the engine asks: the payment service over the mesh link, from this
+/// phone's fips address; the ping through the exit switch, handed to the
+/// node as the pump hands a packet.
+pub struct MeshAsk {
+    pub mesh: Arc<crate::meshhttp::MeshLink>,
+    pub switch: Arc<crate::exit::ExitSwitch>,
+}
+
+impl Ask for MeshAsk {
+    fn package(&self, npub: &str, exit: Ipv6Addr) -> Option<Package> {
+        let host = vec![("Host".to_string(), format!("{npub}.fips:{PAY_PORT}"))];
+        let answer = crate::meshhttp::get(
+            &self.mesh,
+            npub,
+            exit,
+            PAY_PORT,
+            "/v1/terms",
+            &host,
+            ASK_TIMEOUT,
+        )
+        .ok()?;
+        (answer.status == 200)
+            .then(|| package_in(&answer.body))
+            .flatten()
+    }
+
+    fn ping(&self) -> bool {
+        let id = (crate::meshhttp::random_u64() as u16) | 1;
+        let packet = echo_request(self.switch.inner(), PING_TO, id, 1);
+        let crate::exit::Outbound::Mesh(packets) = self.switch.outbound(&packet) else {
+            return false;
+        };
+        for mut outer in packets.clone() {
+            if !matches!(
+                self.mesh.processor.process(&mut outer),
+                fips::TunPacketAction::Forward
+            ) {
+                return false;
+            }
+            if self.mesh.outbound_tx.blocking_send(outer).is_err() {
+                return false;
+            }
+        }
+        self.switch.sent(&packets);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WALL: u64 = 1_800_000_000;
+    const VECTORS: &str = include_str!("history_vectors.json");
+
+    fn session(start: u64, exit: &str) -> proto::Session {
+        proto::Session {
+            start,
+            end: start + 60,
+            exit: exit.parse().unwrap(),
+            npub: None,
+            reached: true,
+            connect_ms: None,
+            latency_ms: None,
+            peak_bps: None,
+            drops: 0,
+            seconds: 60,
+            bytes_to: 1,
+            bytes_from: 2,
+            paid: false,
+            unserved: None,
+        }
+    }
+
+    /// The line this app writes is the one fips-exit's reader is held to:
+    /// the vectors' `line`, written here from its fields.
+    #[test]
+    fn the_line_is_the_vectors() {
+        let vectors: serde_json::Value = serde_json::from_str(VECTORS).unwrap();
+        let line = vectors["line"]["text"].as_str().unwrap();
+        let read = proto::Session::read(line).unwrap();
+        assert_eq!(Line::of(&read).text, line);
+        assert!(read.paid, "the vectors' line is of a paid session");
+    }
+
+    #[test]
+    fn what_is_kept_is_the_newest_of_the_exits_used_last() {
+        let now = WALL;
+        let mut lines: Vec<Line> = (0..(PER_EXIT as u64 + 5))
+            .map(|n| Line::of(&session(now - 10_000 + n, "fd00::1")))
+            .collect();
+        lines.push(Line::of(&session(now - YEAR - 61, "fd00::2")));
+        let kept = kept(lines, now);
+        assert_eq!(
+            kept.len(),
+            PER_EXIT,
+            "the newest of one exit, and nothing older than a year"
+        );
+        assert_eq!(kept[0].start, now - 10_000 + 5, "the oldest of them first");
+        let many: Vec<Line> = (0..(EXITS as u64 + 3))
+            .map(|n| Line::of(&session(now - 5000 + n, &format!("fd00::{:x}", n + 16))))
+            .collect();
+        let kept = super::kept(many, now);
+        assert_eq!(kept.len(), EXITS);
+        assert!(
+            !kept.iter().any(|line| line.exit == "fd00::10"),
+            "the exit used longest ago went first"
+        );
+    }
+
+    /// A switch for the tests: one exit, or none.
+    struct Fake {
+        record: Record,
+        exit: Mutex<Option<(Ipv6Addr, String)>>,
+    }
+
+    impl Fake {
+        fn new(dir: &Path) -> Arc<Fake> {
+            let fake = Arc::new(Fake {
+                record: Record::default(),
+                exit: Mutex::new(Some(("fd12::1".parse().unwrap(), "npub1exit".into()))),
+            });
+            fake.record.keep(&dir.join("exit-history"));
+            fake.record.tally.reset(WALL);
+            fake
+        }
+    }
+
+    impl Switch for Fake {
+        fn record(&self) -> &Record {
+            &self.record
+        }
+        fn selected_exit(&self) -> Option<(Ipv6Addr, String)> {
+            lock(&self.exit).clone()
+        }
+        fn split(&self, now: u64) {
+            self.record.end_with(now, || {
+                let exit = self.selected_exit();
+                let ended = self
+                    .record
+                    .tally
+                    .session(exit.as_ref().map(|(a, n)| (*a, n.as_str())), now);
+                self.record.tally.reset(now);
+                ended
+            });
+        }
+        fn write_now(&self, now: u64) {
+            self.record.write_with(now, || {
+                let exit = self.selected_exit();
+                self.record
+                    .tally
+                    .session(exit.as_ref().map(|(a, n)| (*a, n.as_str())), now)
+            });
+        }
+    }
+
+    fn dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("fips2go-history-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A session is written as fips-exit's reader reads it, with what the
+    /// tunnel and the resolver counted; one that sent nothing is not; the
+    /// file keeps what it held, and a line this app does not know.
+    #[test]
+    fn the_sessions_are_written_and_read_back() {
+        let dir = dir("written");
+        let path = dir.join("exit-history");
+        let before = format!(
+            "# old\nstart={} end={} exit=fd00::9 reached=0 drops=0 seconds=0 bytes_to=0 bytes_from=0 later=1\n",
+            WALL - 1000,
+            WALL - 900
+        );
+        std::fs::write(&path, before).unwrap();
+        let fake = Fake::new(&dir);
+        let t = &fake.record.tally;
+        t.sent(100);
+        t.heard(1000);
+        for ms in [40, 42, 300, 500, 600, 700, 800, 900, 950, 990] {
+            t.asked();
+            t.answered(ms);
+        }
+        fake.split(WALL + 3600);
+        fake.split(WALL + 3700);
+        let sessions = sessions_in(&path);
+        assert_eq!(
+            sessions.len(),
+            2,
+            "the one before, and this run's: none of nothing sent"
+        );
+        let s = &sessions[1];
+        assert_eq!((s.start, s.end, s.reached), (WALL, WALL + 3600, true));
+        assert_eq!(
+            (s.bytes_to, s.bytes_from, s.latency_ms, s.npub.as_deref()),
+            (100, 1000, Some(40), Some("npub1exit"))
+        );
+        assert!(
+            std::fs::read_to_string(&path).unwrap().contains(" later=1"),
+            "a word of a later app kept"
+        );
+        // What is under way, written as it stands.
+        t.sent(5);
+        fake.write_now(WALL + 3800);
+        assert_eq!(sessions_in(&path).len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A file that cannot be read is not written over.
+    #[test]
+    fn a_file_that_cannot_be_read_is_left_as_it_is() {
+        let dir = dir("unreadable");
+        std::fs::create_dir_all(dir.join("exit-history")).unwrap();
+        let fake = Fake::new(&dir);
+        fake.record.tally.sent(1);
+        fake.split(WALL + 60);
+        assert!(dir.join("exit-history").is_dir());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn at(base: Instant, s: u64) -> Instant {
+        base + Duration::from_secs(s)
+    }
+
+    /// Drops, a long one ending the session, and the minute with nothing
+    /// back that is the time to ask: still sending, and ended by anything
+    /// from the exit.
+    #[test]
+    fn drops_and_the_time_to_ask() {
+        let t = Tally::default();
+        t.reset(WALL);
+        let base = Instant::now();
+        let mut sampler = Sampler::default();
+        sampler.tick(&t, at(base, 0), WALL);
+        // Never reached: no drop, but a minute of nothing back is the time
+        // to ask.
+        for s in (3..=60).step_by(3) {
+            t.sent(100);
+            t.sent(100);
+            assert!(!sampler.tick(&t, at(base, s), WALL + s));
+        }
+        assert_eq!(
+            t.drops.load(Ordering::Relaxed),
+            0,
+            "not after nothing ever came back"
+        );
+        assert_eq!(sampler.stalled_long(at(base, 60)), Some(at(base, 0)));
+        // Something back: no longer.
+        t.heard(10);
+        sampler.tick(&t, at(base, 63), WALL + 63);
+        assert!(sampler.stalled_long(at(base, 63)).is_none());
+        // Reached, then nothing back while sending: a drop after 20 s, once.
+        for s in (66..=126).step_by(3) {
+            for _ in 0..3 {
+                t.sent(100);
+            }
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        assert_eq!(t.drops.load(Ordering::Relaxed), 1);
+        // A burst, then nothing sent: not still sending.
+        t.heard(1);
+        sampler.tick(&t, at(base, 129), WALL + 129);
+        for s in (132..=138).step_by(3) {
+            for _ in 0..10 {
+                t.sent(1);
+            }
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        for s in (141..=210).step_by(3) {
+            sampler.tick(&t, at(base, s), WALL + s);
+        }
+        assert!(
+            sampler.stalled_long(at(base, 210)).is_none(),
+            "the last sent more than 20 s ago"
+        );
+        // Ten minutes of it: the session ends, once.
+        let mut ended = 0;
+        for s in (213..=900).step_by(3) {
+            t.asked();
+            ended += u32::from(sampler.tick(&t, at(base, s), WALL + s));
+        }
+        assert_eq!(ended, 1);
+        // A sleep (the wall clock ran on, the monotonic one did not) is no
+        // stall.
+        t.reset(WALL);
+        let mut sampler = Sampler::default();
+        sampler.tick(&t, at(base, 0), WALL);
+        t.sent(1);
+        t.heard(1);
+        for s in (3..=90).step_by(3) {
+            t.asked();
+            sampler.tick(&t, at(base, s), WALL + s * 100);
+        }
+        assert!(sampler.stalled_long(at(base, 90)).is_none());
+    }
+
+    /// A session that reached nothing ends with its day, ten minutes after
+    /// it first sent at least.
+    #[test]
+    fn an_unreached_session_ends_with_its_day() {
+        let t = Tally::default();
+        let midnight = (WALL / DAY + 1) * DAY;
+        t.reset(midnight - 60);
+        t.first_to_ms
+            .store((midnight - 60) * 1000, Ordering::Relaxed);
+        assert!(!t.over(midnight - 1, false));
+        assert!(
+            !t.over(midnight + 500, false),
+            "ten minutes after it first sent"
+        );
+        assert!(t.over(midnight + 540, false));
+        t.heard(1);
+        assert!(!t.over(midnight + 540, false), "reached");
+        assert!(t.over(midnight, true), "a long drop");
+    }
+
+    #[test]
+    fn the_package_is_read_from_the_terms() {
+        let terms = |package: &str| {
+            format!(r#"{{"version":1,"you":{{"address":"fd99::2","package":{package}}}}}"#)
+        };
+        let live = terms(r#"{"id":"p1","standing":"live","bytes_left":7,"members":1,"ipv4":true}"#);
+        assert_eq!(
+            package_in(live.as_bytes()),
+            Some(Package::Live { ipv4: true })
+        );
+        let seat = terms(r#"{"standing":"live","ipv4":false}"#);
+        assert_eq!(
+            package_in(seat.as_bytes()),
+            Some(Package::Live { ipv4: false })
+        );
+        let unsaid = terms(r#"{"standing":"live"}"#);
+        assert_eq!(
+            package_in(unsaid.as_bytes()),
+            Some(Package::Live { ipv4: true }),
+            "as before the exit said it"
+        );
+        assert_eq!(
+            package_in(terms(r#"{"standing":"used-up"}"#).as_bytes()),
+            Some(Package::NotLive)
+        );
+        assert_eq!(package_in(terms("null").as_bytes()), Some(Package::NotLive));
+        assert_eq!(package_in(br#"{"version":1}"#), Some(Package::NotLive));
+        for wrong in [
+            &b"[]"[..],
+            b"",
+            b"{\"you\":{\"package\":{}}}",
+            b"{\"you\":{\"package\":{\"standing\":1}}}",
+        ] {
+            assert_eq!(
+                package_in(wrong),
+                None,
+                "{}",
+                String::from_utf8_lossy(wrong)
+            );
+        }
+        let odd_seat = terms(r#"{"standing":"live","ipv4":1}"#);
+        assert_eq!(package_in(odd_seat.as_bytes()), None);
+    }
+
+    #[test]
+    fn the_ping_is_whole() {
+        let packet = echo_request(Ipv4Addr::new(100, 64, 1, 2), PING_TO, 7, 1);
+        assert_eq!((packet.len(), packet[9], packet[20]), (36, 1, 8));
+        assert_eq!(checksum(&packet[..20]), 0, "the header's");
+        assert_eq!(checksum(&packet[20..]), 0, "the ICMP part's");
+    }
+
+    /// What the exit's payment service and the tunnel say, for the tests.
+    struct Answers {
+        package: Mutex<Option<Package>>,
+        asked: AtomicU64,
+        pings: AtomicU64,
+        /// Something comes back when pinged, into this tally.
+        echo: Option<Arc<Fake>>,
+    }
+
+    impl Ask for Answers {
+        fn package(&self, _npub: &str, _exit: Ipv6Addr) -> Option<Package> {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            *lock(&self.package)
+        }
+        fn ping(&self) -> bool {
+            self.pings.fetch_add(1, Ordering::SeqCst);
+            if let Some(fake) = &self.echo {
+                fake.record.tally.heard(64);
+            }
+            true
+        }
+    }
+
+    fn answers(package: Option<Package>, echo: Option<Arc<Fake>>) -> Arc<Answers> {
+        Arc::new(Answers {
+            package: Mutex::new(package),
+            asked: AtomicU64::new(0),
+            pings: AtomicU64::new(0),
+            echo,
+        })
+    }
+
+    /// Until the question under way is answered.
+    fn settle(asking: &Asking) {
+        let since = Instant::now();
+        while asking.busy.load(Ordering::SeqCst) && since.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Paid once reached; unserved only where the package is live, carried
+    /// over IPv4, and the ping gets nothing back; asked once a stall, and
+    /// again a minute after no answer.
+    #[test]
+    fn served_as_paid_is_asked_and_noted() {
+        let dir = dir("served");
+        let fake = Fake::new(&dir);
+        let switch: Arc<Fake> = fake.clone();
+        let t = &fake.record.tally;
+        let base = Instant::now();
+        let mut asking = Asking::new();
+        asking.ping_wait = Duration::from_millis(300);
+        // Live, the ping unanswered: paid, then unserved.
+        let live = answers(Some(Package::Live { ipv4: true }), None);
+        let ask: Arc<dyn Ask> = live.clone();
+        t.sent(1);
+        t.heard(1);
+        asking.look(&switch, &ask, None);
+        settle(&asking);
+        assert_eq!(
+            (
+                t.paid.load(Ordering::Relaxed),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (1, 0)
+        );
+        asking.look(&switch, &ask, None);
+        settle(&asking);
+        assert_eq!(
+            live.asked.load(Ordering::SeqCst),
+            1,
+            "paid is asked once a session"
+        );
+        asking.look(&switch, &ask, Some(base));
+        settle(&asking);
+        assert_eq!(live.pings.load(Ordering::SeqCst), 1);
+        assert_ne!(t.unserved.load(Ordering::Relaxed), 0);
+        assert!(
+            fake.record
+                .tally
+                .session(Some(("fd12::1".parse().unwrap(), "npub1exit")), WALL + 60)
+                .unwrap()
+                .unserved
+                .is_some()
+        );
+        // A new session: the ping answered is no unserved.
+        t.reset(WALL + 100);
+        let echoed = answers(Some(Package::Live { ipv4: true }), Some(fake.clone()));
+        let ask: Arc<dyn Ask> = echoed.clone();
+        asking.look(&switch, &ask, Some(at(base, 100)));
+        settle(&asking);
+        assert_eq!(
+            (
+                echoed.pings.load(Ordering::SeqCst),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (1, 0)
+        );
+        // The same stall is not asked about again.
+        asking.look(&switch, &ask, Some(at(base, 100)));
+        settle(&asking);
+        assert_eq!(echoed.asked.load(Ordering::SeqCst), 1);
+        // No IPv4 seat: not pinged, never unserved.
+        let seat = answers(Some(Package::Live { ipv4: false }), None);
+        let ask: Arc<dyn Ask> = seat.clone();
+        asking.look(&switch, &ask, Some(at(base, 200)));
+        settle(&asking);
+        assert_eq!(
+            (
+                seat.pings.load(Ordering::SeqCst),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (0, 0)
+        );
+        // Not live: not pinged.
+        let over = answers(Some(Package::NotLive), None);
+        let ask: Arc<dyn Ask> = over.clone();
+        asking.look(&switch, &ask, Some(at(base, 300)));
+        settle(&asking);
+        assert_eq!(
+            (
+                over.pings.load(Ordering::SeqCst),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (0, 0)
+        );
+        // No answer: not asked again within a minute.
+        let silent = answers(None, None);
+        let ask: Arc<dyn Ask> = silent.clone();
+        asking.look(&switch, &ask, Some(at(base, 400)));
+        settle(&asking);
+        asking.look(&switch, &ask, Some(at(base, 400)));
+        settle(&asking);
+        assert_eq!(silent.asked.load(Ordering::SeqCst), 1);
+        asking.failed.store(unix_now() - 61, Ordering::Relaxed);
+        asking.look(&switch, &ask, Some(at(base, 400)));
+        settle(&asking);
+        assert_eq!(silent.asked.load(Ordering::SeqCst), 2, "a minute later");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An answer goes into the session it was asked in, and no other.
+    #[test]
+    fn an_answer_goes_into_its_own_session() {
+        let dir = dir("own");
+        let fake = Fake::new(&dir);
+        let t = &fake.record.tally;
+        let exit: Ipv6Addr = "fd12::1".parse().unwrap();
+        let epoch = t.epoch();
+        note(&*fake, epoch, exit, true, Some(WALL + 5));
+        assert_eq!(
+            (
+                t.paid.load(Ordering::Relaxed),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (1, WALL + 5)
+        );
+        t.reset(WALL + 10);
+        note(&*fake, epoch, exit, true, Some(WALL + 20));
+        assert_eq!(
+            (
+                t.paid.load(Ordering::Relaxed),
+                t.unserved.load(Ordering::Relaxed)
+            ),
+            (0, 0)
+        );
+        note(
+            &*fake,
+            t.epoch(),
+            "fd12::2".parse().unwrap(),
+            true,
+            Some(WALL + 20),
+        );
+        assert_eq!(t.unserved.load(Ordering::Relaxed), 0, "another exit");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The recorder: no looks while no exit is selected; a stop wakes it.
+    #[test]
+    fn the_recorder_stops_when_woken() {
+        let dir = dir("recorder");
+        let fake = Fake::new(&dir);
+        *lock(&fake.exit) = None;
+        let running = Arc::new(AtomicBool::new(true));
+        let ask: Arc<dyn Ask> = answers(None, None);
+        let handle = spawn(fake.clone(), ask, running.clone()).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        running.store(false, Ordering::Relaxed);
+        fake.record.wake();
+        let since = Instant::now();
+        handle.join().unwrap();
+        assert!(since.elapsed() < Duration::from_secs(1));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
