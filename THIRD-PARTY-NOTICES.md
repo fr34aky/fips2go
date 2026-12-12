@@ -13,8 +13,8 @@ build time and do not ship).
 [fips](https://github.com/jmcorgan/fips) v0.6.0-dev (crates `fips-mesh`
 and `fips-core`) — MIT License, Copyright (c) Johnathan Corgan. The mesh
 daemon this app embeds (via the `fr34aky/fips` fork, branch
-`android-hooks`, git dependency at rev 8b8433a, which adds the embedder
-hooks under the same license).
+`android-hooks-2026-12`, git dependency at rev eb6b539, which adds the
+embedder hooks under the same license).
 
 ## fips-pub-domains
 
@@ -27,7 +27,8 @@ app's DNS proxy runs.
 ## fips-exit
 
 [fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
-v0.5.0, the `payd/proto` crate; git dependency at rev 0a13f7b) — MIT
+v0.7.0, the `payd/proto` crate; git dependency at rev 2d1f4b5, the
+fips-exit 0.14.0 release) — MIT
 License, Copyright (c) fr34aky. What an exit's advert on Nostr says, an
 organization's list of the exits it runs, and the limits on what its
 payment service answers, as fips-exit's exits write them: the reader the
@@ -61,12 +62,16 @@ crates.io per MPL §3.2(b).
 | async-trait | 0.1.92 | MIT OR Apache-2.0 |
 | async-utility | 0.3.2 | MIT |
 | async-wsocket | 0.13.2 | MIT |
+| async-wsocket | 0.17.0 | MIT |
 | atomic-destructor | 0.3.0 | MIT |
 | base64 | 0.22.1 | MIT OR Apache-2.0 |
 | bech32 | 0.11.1 | MIT |
 | bech32 | 0.12.0 | MIT |
+| bitcoin-consensus-encoding | 1.1.0 | CC0-1.0 |
+| bitcoin-internals | 0.6.0 | CC0-1.0 |
 | bitcoin-io | 0.1.101 | CC0-1.0 |
 | bitcoin_hashes | 0.14.101 | CC0-1.0 |
+| bitcoin_hashes | 1.2.0 | CC0-1.0 |
 | bitflags | 1.3.2 | MIT/Apache-2.0 |
 | bitflags | 2.13.1 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
@@ -77,8 +82,8 @@ crates.io per MPL §3.2(b).
 | castaway | 0.2.4 | MIT |
 | cesu8 | 1.1.0 | Apache-2.0/MIT |
 | cfg-if | 1.0.4 | MIT OR Apache-2.0 |
-| chacha20 | 0.10.1 | MIT OR Apache-2.0 |
 | chacha20 | 0.9.1 | Apache-2.0 OR MIT |
+| chacha20 | 0.10.1 | MIT OR Apache-2.0 |
 | chacha20poly1305 | 0.10.1 | Apache-2.0 OR MIT |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | clap | 4.6.6 | MIT OR Apache-2.0 |
@@ -118,6 +123,7 @@ crates.io per MPL §3.2(b).
 | equivalent | 1.0.2 | Apache-2.0 OR MIT |
 | errno | 0.3.14 | MIT OR Apache-2.0 |
 | etherparse | 0.20.3 | MIT OR Apache-2.0 |
+| faster-hex | 0.10.1 | MIT |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | flume | 0.12.0 | Apache-2.0/MIT |
 | foldhash | 0.2.0 | Zlib |
@@ -138,10 +144,12 @@ crates.io per MPL §3.2(b).
 | hash32 | 0.3.1 | MIT OR Apache-2.0 |
 | hashbrown | 0.16.1 | MIT OR Apache-2.0 |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 |
+| heapless | 0.8.0 | MIT OR Apache-2.0 |
 | heapless | 0.9.3 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
 | hex | 0.4.3 | MIT OR Apache-2.0 |
 | hex-conservative | 0.2.2 | CC0-1.0 |
+| hex-conservative | 1.2.0 | CC0-1.0 |
 | hickory-net | 0.26.3 | MIT OR Apache-2.0 |
 | hickory-proto | 0.26.3 | MIT OR Apache-2.0 |
 | hickory-resolver | 0.26.3 | MIT OR Apache-2.0 |
@@ -193,6 +201,7 @@ crates.io per MPL §3.2(b).
 | managed | 0.8.0 | 0BSD |
 | matchers | 0.2.0 | MIT |
 | mdns-sd | 0.20.3 | Apache-2.0 OR MIT |
+| mdns-sd | 0.22.1 | Apache-2.0 OR MIT |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | mio | 1.2.2 | MIT |
 | moka | 0.12.16 | (MIT OR Apache-2.0) AND Apache-2.0 |
@@ -200,16 +209,21 @@ crates.io per MPL §3.2(b).
 | negentropy | 0.5.0 | MIT |
 | nix | 0.31.3 | MIT |
 | nostr | 0.44.8 | MIT |
+| nostr | 0.45.10 | MIT |
 | nostr-database | 0.44.0 | MIT |
+| nostr-database | 0.45.2 | MIT |
 | nostr-gossip | 0.44.0 | MIT |
+| nostr-gossip | 0.45.1 | MIT |
 | nostr-relay-pool | 0.44.3 | MIT |
 | nostr-sdk | 0.44.1 | MIT |
+| nostr-sdk | 0.45.7 | MIT |
 | nu-ansi-term | 0.50.3 | MIT |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 |
 | num_threads | 0.1.7 | MIT OR Apache-2.0 |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | opaque-debug | 0.3.1 | MIT OR Apache-2.0 |
+| opaquerr | 0.2.1 | MIT |
 | option-ext | 0.2.0 | MPL-2.0 |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
@@ -226,14 +240,14 @@ crates.io per MPL §3.2(b).
 | psl-types | 2.0.11 | MIT/Apache-2.0 |
 | qrcode | 0.14.1 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
-| rand | 0.10.2 | MIT OR Apache-2.0 |
 | rand | 0.8.7 | MIT OR Apache-2.0 |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
+| rand | 0.10.2 | MIT OR Apache-2.0 |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
 | rand_chacha | 0.9.0 | MIT OR Apache-2.0 |
-| rand_core | 0.10.1 | MIT OR Apache-2.0 |
 | rand_core | 0.6.4 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 |
 | ratatui | 0.30.2 | MIT |
 | ratatui-core | 0.1.2 | MIT |
 | ratatui-crossterm | 0.1.2 | MIT |
@@ -296,10 +310,13 @@ crates.io per MPL §3.2(b).
 | tinyvec | 1.12.0 | Zlib OR Apache-2.0 OR MIT |
 | tinyvec_macros | 0.1.1 | MIT OR Apache-2.0 OR Zlib |
 | tokio | 1.53.1 | MIT |
+| tokio-happy-eyeballs | 0.1.0 | MIT |
 | tokio-macros | 2.7.2 | MIT |
 | tokio-rustls | 0.26.4 | MIT OR Apache-2.0 |
 | tokio-socks | 0.5.3 | MIT |
+| tokio-stream | 0.1.19 | MIT |
 | tokio-tungstenite | 0.26.2 | MIT |
+| tokio-tungstenite | 0.28.0 | MIT |
 | tokio-util | 0.7.19 | MIT |
 | tracing | 0.1.44 | MIT |
 | tracing-attributes | 0.1.31 | MIT |
@@ -308,12 +325,14 @@ crates.io per MPL §3.2(b).
 | tracing-subscriber | 0.3.23 | MIT |
 | tun | 0.8.14 | WTFPL |
 | tungstenite | 0.26.2 | MIT OR Apache-2.0 |
+| tungstenite | 0.28.0 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.24 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
 | unicode-truncate | 2.0.1 | MIT OR Apache-2.0 |
 | unicode-width | 0.2.2 | MIT OR Apache-2.0 |
 | universal-hash | 0.5.1 | MIT OR Apache-2.0 |
+| universal-time | 0.3.1 | MIT |
 | unsafe-libyaml | 0.2.11 | MIT |
 | untrusted | 0.9.0 | ISC |
 | url | 2.5.9 | MIT OR Apache-2.0 |

@@ -276,7 +276,7 @@ fn summaries(
     npubs
         .into_iter()
         .filter_map(|npub| {
-            let peer = fips::identity::PeerIdentity::from_npub(npub).ok()?;
+            let peer = fips::fips_core::identity::PeerIdentity::from_npub(npub).ok()?;
             let exit = std::net::Ipv6Addr::from(*peer.address().as_bytes());
             // An npub, read as one: it names no other file.
             let bought = shop_dir

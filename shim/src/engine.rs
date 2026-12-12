@@ -251,7 +251,10 @@ fn start_inner(
     // that fips found none for one is said once in this run, not at every
     // retry.
     crate::logbuf::set_addressless_peers(pinned_servers);
-    let mut node = fips::Node::new(fips_config).map_err(|e| format!("node init: {e}"))?;
+    // The identity goes beside the configuration: without it fips would run
+    // the node with a new key (`ShimConfig::identity`).
+    let mut node = fips::Node::with_identity(shim_config.identity()?, fips_config)
+        .map_err(|e| format!("node init: {e}"))?;
     // The Bluetooth seam, before start(): the transport is built over this
     // slot, and runs with or without a radio in it (`ble.rs`).
     // Armed for any Bluetooth transport in the config, so one declared in
@@ -1545,7 +1548,7 @@ mod tests {
             "enable_nostr": false,
             "enable_fips_dns": false, // avoid [::1]:5354 collisions on the host
             "forward_clearnet": false, // no tun/clearnet in the host test
-            "battery_saver": false, // keep the 1s tick so the snapshot publishes fast
+            "battery_saver": false, // fips's default timers
             "log_level": "warn",
         })
         .to_string();

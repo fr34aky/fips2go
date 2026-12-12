@@ -54,11 +54,12 @@ pub struct ShimConfig {
     /// default; the host tests disable it (no clearnet to forward).
     #[serde(default = "default_true")]
     pub forward_clearnet: bool,
-    /// Relax node timers for mobile to cut CPU/radio wakeups: maintenance tick
-    /// 1→5s, link heartbeat 10→20s, link-dead 30→60s. Heartbeat stays under
-    /// the ~30s aggressive-NAT UDP timeout so mappings don't expire. On by
-    /// default; pair with a battery-optimization exemption so Doze doesn't
-    /// kill the service.
+    /// Relax node timers for mobile to cut CPU/radio wakeups: link heartbeat
+    /// 10→20s, link-dead 30→60s. Heartbeat stays under the ~30s
+    /// aggressive-NAT UDP timeout so mappings don't expire. fips's own tick is
+    /// fixed at 1s (it relaxed that to 5s too, until fips removed the
+    /// setting). On by default; pair with a battery-optimization exemption so
+    /// Doze doesn't kill the service.
     #[serde(default = "default_true")]
     pub battery_saver: bool,
     /// mDNS LAN peer discovery. Off by default: the required MulticastLock
@@ -248,7 +249,7 @@ pub struct HotspotConfig {
 /// Resolve an npub to its `.fips` mesh address (pure computation). Returns
 /// `(npub, address)`.
 pub fn resolve_npub(npub: &str) -> Result<(String, String), String> {
-    let peer = fips::identity::PeerIdentity::from_npub(npub.trim())
+    let peer = fips::fips_core::identity::PeerIdentity::from_npub(npub.trim())
         .map_err(|e| format!("invalid npub: {e}"))?;
     Ok((peer.npub(), peer.address().to_ipv6().to_string()))
 }
@@ -316,13 +317,16 @@ pub const BLE_MAX_CONNECTIONS: usize = 3;
 /// Java string JNI could not read (it arrives empty), offered a new
 /// identity as the one restored. [`generate_identity`] makes one.
 pub fn derive_identity(nsec: &str) -> Result<IdentityInfo, String> {
+    identity_of(nsec).map(|identity| identity_info(&identity))
+}
+
+/// The identity of a secret key, as [`derive_identity`] reads it.
+fn identity_of(nsec: &str) -> Result<fips::Identity, String> {
     let nsec = nsec.trim();
     if nsec.is_empty() {
         return Err("no key".to_string());
     }
-    let identity =
-        fips::Identity::from_secret_str(nsec).map_err(|e| format!("invalid nsec: {e}"))?;
-    Ok(identity_info(&identity))
+    fips::Identity::from_secret_str(nsec).map_err(|e| format!("invalid nsec: {e}"))
 }
 
 /// A new node identity, with a new secret key.
@@ -332,7 +336,7 @@ pub fn generate_identity() -> IdentityInfo {
 
 fn identity_info(identity: &fips::Identity) -> IdentityInfo {
     IdentityInfo {
-        nsec: fips::identity::encode_nsec(&identity.keypair().secret_key()),
+        nsec: fips::fips_core::identity::encode_nsec(&identity.keypair().secret_key()),
         npub: identity.npub(),
         address: identity.address().to_ipv6().to_string(),
         inner_ipv4: crate::exit::inner_ipv4(identity.address().as_bytes()).to_string(),
@@ -342,6 +346,14 @@ fn identity_info(identity: &fips::Identity) -> IdentityInfo {
 impl ShimConfig {
     pub fn from_json(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|e| format!("config parse: {e}"))
+    }
+
+    /// The node's identity, from the key in the Keystore. fips takes it
+    /// beside its configuration (`Node::with_identity`), not in it: the
+    /// configuration has no key of its own any more, and a node made
+    /// without one would run with a new key at every start.
+    pub fn identity(&self) -> Result<fips::Identity, String> {
+        identity_of(&self.nsec)
     }
 
     /// Build the in-memory `fips::Config` the same way `fips.yaml` would:
@@ -368,7 +380,6 @@ impl ShimConfig {
         {
             let mut config: fips::Config =
                 serde_yaml::from_str(yaml).map_err(|e| format!("fips.yaml parse: {e}"))?;
-            config.node.identity.nsec = Some(identity.nsec); // Keystore, not YAML
             config.tun.enabled = true; // app-owned seam
             config.node.control.enabled = false; // no unix control socket
             if config.transports.udp.is_empty() {
@@ -403,7 +414,6 @@ impl ShimConfig {
 
         let mut config = fips::Config::new();
         let own_address = identity.address;
-        config.node.identity.nsec = Some(identity.nsec);
         let udp_bind = self
             .udp_bind
             .clone()
@@ -515,13 +525,13 @@ impl ShimConfig {
             config.node.rendezvous.nostr.stun_servers = self.stun_servers.clone();
         }
         if self.battery_saver {
-            // Fewer CPU/radio wakeups on mobile; heartbeat stays < the ~30s
-            // aggressive-NAT UDP timeout so mappings don't expire.
-            config.node.tick_interval_secs = 5;
+            // Fewer radio wakeups on mobile; heartbeat stays < the ~30s
+            // aggressive-NAT UDP timeout so mappings don't expire. The node's
+            // own tick is fixed at one second by fips (a link rekey must cut
+            // over within one), so it is not ours to relax.
             config.node.heartbeat_interval_secs = 20;
             config.node.link_dead_timeout_secs = 60;
             tracing::info!(
-                tick_secs = config.node.tick_interval_secs,
                 heartbeat_secs = config.node.heartbeat_interval_secs,
                 link_dead_secs = config.node.link_dead_timeout_secs,
                 "battery saver: relaxed node timers",
