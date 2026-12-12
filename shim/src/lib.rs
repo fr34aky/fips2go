@@ -16,6 +16,7 @@ pub mod exitfind;
 pub mod runby;
 pub mod filter;
 pub mod forward;
+pub mod history;
 pub mod fragment;
 mod jni_api;
 pub mod logbuf;

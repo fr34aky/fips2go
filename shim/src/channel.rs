@@ -806,6 +806,10 @@ impl Payer<'_> {
         else {
             return;
         };
+        // What the channel paid into it so far: what weighs the package in
+        // the list of exits.
+        let balance = view["balance"].as_u64().unwrap_or(0);
+        let _ = self.shop.kept.keep_bought(package, &record.id(), balance);
         if let Some(key) = view["key"].as_str().filter(|key| crate::shop::is_key(key)) {
             let _ = self.shop.kept.keep_key(package, key);
             return;
