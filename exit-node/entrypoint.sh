@@ -74,7 +74,8 @@ if [ "$ADVERTISE" = 1 ]; then
   [[ "$ADVERT_INTERVAL" =~ ^[0-9]+$ ]] && [ "$ADVERT_INTERVAL" -ge 300 ] && [ "$ADVERT_INTERVAL" -le 86400 ] ||
     die "ADVERT_INTERVAL must be a number of seconds from 300 to 86400"
   # shellcheck disable=SC2086
-  $ADV check "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" "${ADVERT_COUNTRY:-}" ${ADVERT_RELAYS:-} ||
+  $ADV check "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" "${ADVERT_COUNTRY:-}" "${ADVERT_OPERATOR:-}" \
+    ${ADVERT_RELAYS:-} ||
     die "the advert is invalid (see above)"
 fi
 
@@ -275,7 +276,8 @@ advertise() {
   while :; do
     # shellcheck disable=SC2086
     $ADV publish "$DATA/fips.key" "$ADVERT_ACCESS" "${ADVERT_NAME:-}" "${ADVERT_ABOUT:-}" \
-      "${ADVERT_COUNTRY:-}" $((ADVERT_INTERVAL * 3)) $relays > "$RUN/advert.out" 2>&1 && status=0 || status=$?
+      "${ADVERT_COUNTRY:-}" "${ADVERT_OPERATOR:-}" $((ADVERT_INTERVAL * 3)) $relays --list ${ADVERT_RELAYS:-} \
+      > "$RUN/advert.out" 2>&1 && status=0 || status=$?
     case $status in
       0) log "advert published ($ADVERT_ACCESS): $(tr '\n' ' ' < "$RUN/advert.out")" ;;
       3) log "advert published ($ADVERT_ACCESS), not on every relay: $(tr '\n' ' ' < "$RUN/advert.out")" ;;
@@ -283,6 +285,8 @@ advertise() {
     esac
     if [ "$status" != 0 ] && [ "$again" -le 240 ]; then
       # Again soon, to the relays that missed it: one line each, "<url>: <why>".
+      # (With ADVERT_OPERATOR, the lines about its list start with "operator",
+      # and its list is asked of all of ADVERT_RELAYS, on a retry too: --list.)
       if [ "$status" = 3 ]; then
         relays=$(grep -E '^wss?://' "$RUN/advert.out" | grep -v ': accepted' | cut -d' ' -f1 | sed 's/:$//' | tr '\n' ' ')
       fi

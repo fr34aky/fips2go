@@ -126,19 +126,56 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
   only, and the container's own network namespace on a Docker bridge would
   keep multicast off the LAN anyway. For an exit found on its Wi-Fi, run
   fips-exit on the host.
-- **Not who runs it.** Built from `main` for a few days in December 2026,
-  never in a release, `advert.py operator` could name the exit's operator,
-  by their own Nostr key, in each advert; it was taken out again, as in
-  fips-exit 0.9.0. `advert.py` reads `/data/operator.json` no more: delete
-  it (`docker compose exec fips-exit rm /data/operator.json`). The last
-  advert that named you runs out within three `ADVERT_INTERVAL`s; until
-  the date you signed for, whoever holds the exit's key could put your
-  signature in an advert again.
+- **`/data/operator.json`** is read no more. Built from `main` for a few
+  days in December 2026, never in a release, `advert.py operator` named the
+  exit's operator by their own key and signature; it was taken out again,
+  as in fips-exit 0.9.0, and [Run by an organization](#run-by-an-organization)
+  took its place. Delete the file
+  (`docker compose exec fips-exit rm /data/operator.json`); until the date
+  you signed for, whoever holds the exit's key could put that signature in
+  an advert again.
+
+### Run by an organization
+
+For a company, or another organization, that offers exits and wants its
+name on them, as a VPN provider has its name on its servers. A person
+running an exit at home does not need it, and should not put their own npub
+there: it would tie them, in public and for good, to whatever strangers
+send through the exit. An exit without it is listed as before.
+
+```yaml
+      ADVERT_OPERATOR: "npub1…"      # the organization's npub
+```
+
+- The advert then names the organization (`["operator", <its key, hex>]`),
+  as [fips-exit](https://github.com/fr34aky/fips-exit)'s `OPERATOR` does.
+  That alone proves nothing: any exit can name any npub. The app (0.20.0
+  on) shows the exit as *Run by* the organization only where the
+  organization's own list of its exits, signed with its key, names the exit
+  too; an exit whose advert names it and whose list does not is shown as
+  run by nobody.
+- The organization signs that list itself, with its own Nostr signer,
+  never on an exit. fips-exit's `fips-exit-pay operator`, on any machine,
+  prints the list to be signed (`--exits "npub1…exit1 npub1…exit2"`, a name
+  and a note) and publishes the signed one; the format is in fips-exit's
+  `docs/reputation.md`. An exit is taken off by signing the list again
+  without it. This exit's npub is in the log line `exit node up`
+  (`docker compose logs | grep "exit node up"`).
+- Each advert run then asks all of `ADVERT_RELAYS` for the organization's
+  newest list (a retry, which sends the advert only to the relays that
+  missed it, too), checks it as the app does, logs whether it names this exit,
+  and sends it, as it was signed, to those of the relays that answered
+  without it: the relay on the mesh above all, which the organization may
+  not reach and which is all a phone without internet reads. It cannot
+  change the list, nor bring an older one back. The log lines about it
+  start with `operator`.
+- Only an npub is taken: a typo, a key in hex or an `nsec` stops the exit
+  at start, like a bad relay.
 
 The event, for anyone writing another client: kind `30078`, tags
 `["d","fips-exit"]`, `["v","1"]`, `["access","open"|"allow-list"]`, optional
-`["name",…]`, `["about",…]` and `["country",…]`, and a NIP-40
-`["expiration",…]`; empty content. A reader ignores tags it does not know,
+`["name",…]`, `["about",…]`, `["country",…]` and `["operator",<64 hex>]`, and
+a NIP-40 `["expiration",…]`; empty content. A reader ignores tags it does not know,
 and drops an advert whose `country` is not one of the codes ISO 3166-1 has
 assigned. `advert.py` is the whole implementation, standard library only.
 Open and allow-list exits run with

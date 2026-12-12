@@ -42,6 +42,7 @@ services:
       # ADVERT_NAME: "My exit"          # up to 40 characters
       # ADVERT_ABOUT: "Zurich, Init7"   # up to 200 characters
       # ADVERT_COUNTRY: "CH"            # where traffic leaves: ISO 3166-1, two capitals
+      # ADVERT_OPERATOR: "npub1…"       # an organization that runs it (README: Run by an organization)
       # ADVERT_INTERVAL: "3600"         # seconds between publications
       # Extra destinations clients may never reach. Private ranges and this
       # network's public address (below) are always blocked.

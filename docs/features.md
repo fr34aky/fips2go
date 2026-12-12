@@ -62,7 +62,7 @@ usable on a device you also use for everything else.
   *Announced on this network*. An exit run by an organization that wants
   to be known shows *Run by* its name and npub, where the exit names the
   organization and the organization's own signed list names the exit
-  (fips-exit's *Run by*); the app keeps the newest list it has seen of
+  (fips-exit's *Run by*; the exit container's `ADVERT_OPERATOR`); the app keeps the newest list it has seen of
   each, so a list taken back stays taken back. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
   sells access in packages: *Buy* opens its terms, and a package is paid

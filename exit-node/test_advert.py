@@ -20,7 +20,34 @@ import advert as a  # noqa: E402
 import exitctl as x  # noqa: E402
 
 KEY = bytes.fromhex("0000000000000000000000000000000000000000000000000000000000000003")
+OPERATOR_KEY = bytes.fromhex("0000000000000000000000000000000000000000000000000000000000000005")
 ZERO = bytes(32)
+HERE = pathlib.Path(__file__).resolve().parent
+# fips-exit's cases (payd/proto/vectors/advert.json and operator.json), as the
+# shim holds its reader to them.
+ADVERT_VECTORS = json.loads((HERE / ".." / "shim" / "src" / "exitfind_vectors.json").read_text())
+OPERATOR_VECTORS = json.loads((HERE / ".." / "shim" / "src" / "exitfind_operator_vectors.json").read_text())
+
+
+def bech32(hrp: str, data: bytes) -> str:
+    """The bech32 of 32 bytes, as an npub or nsec is written."""
+    acc, bits, values = 0, 0, []
+    for byte in data:
+        acc = (acc << 8) | byte
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            values.append((acc >> bits) & 31)
+    if bits:
+        values.append((acc << (5 - bits)) & 31)
+    expanded = [ord(c) >> 5 for c in hrp] + [0] + [ord(c) & 31 for c in hrp]
+    poly = x._polymod(expanded + values + [0] * 6) ^ 1  # noqa: SLF001
+    return hrp + "1" + "".join(x.CHARSET[c] for c in values + [(poly >> 5 * (5 - i)) & 31 for i in range(6)])
+
+
+OPERATOR = a.pubkey(OPERATOR_KEY).hex()
+OPERATOR_NPUB = bech32("npub", a.pubkey(OPERATOR_KEY))
+EXIT = a.pubkey(KEY).hex()
 
 
 class Schnorr(unittest.TestCase):
@@ -117,6 +144,27 @@ class Event(unittest.TestCase):
             [["d", "fips-exit"], ["v", "1"], ["access", "open"], ["country", "IS"], ["expiration", "1800010800"]],
         )
 
+    def test_the_operator_goes_after_the_country_as_fips_exit_writes_it(self):
+        case = next(c for c in ADVERT_VECTORS["write"] if c["case"] == "an exit that names its operator, after the country")
+        ad = case["advert"]
+        e = self.event(access=ad["access"], name=ad["name"], about=ad["about"], country=ad["country"],
+                       operator=ad["operator"], ttl=ad["expires"] - case["now"], now=case["now"])
+        self.assertEqual(e["tags"], case["tags"])
+        self.assertNotIn("operator", [t[0] for t in self.event()["tags"]])
+        for wrong in ("0A" * 32, OPERATOR_NPUB, "0a" * 31):
+            with self.subTest(wrong), self.assertRaises(a.AdvertError):
+                self.event(operator=wrong)
+
+    def test_the_operator_is_named_by_its_npub_only(self):
+        self.assertEqual(a.check_operator(OPERATOR_NPUB), OPERATOR)
+        self.assertEqual(a.check_operator(" " + OPERATOR_NPUB.upper() + "\n"), OPERATOR)
+        self.assertEqual(a.check_operator(""), "")
+        # A secret key, the key in hex, a typo: refused, and said what it is for.
+        for wrong in (bech32("nsec", OPERATOR_KEY), OPERATOR, OPERATOR_NPUB[:-1] + "q", "npub1notreally"):
+            with self.subTest(wrong), self.assertRaises(a.AdvertError) as caught:
+                a.check_operator(wrong)
+            self.assertIn("ADVERT_OPERATOR is the npub of the organization that runs this exit", str(caught.exception))
+
     # fips-exit's list (payd/proto/vectors/advert.json, "countries"), as it
     # is there: the two publishers take and refuse the same codes.
     FIPS_EXIT_COUNTRIES = (
@@ -192,11 +240,15 @@ class Relays(unittest.TestCase):
         self.assertIn(f'"{a.DEFAULT_RELAYS[0]}"', app.read_text())
 
     def test_check_command(self):
-        self.assertEqual(a.main(["check", "open", "My exit", "", "", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", "", ""]), 1)
-        self.assertEqual(a.main(["check", "paid", "", "", "", "wss://relay.example.org"]), 1)
-        self.assertEqual(a.main(["check", "open", "", "", "Germany", "wss://relay.example.org"]), 1)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", OPERATOR_NPUB, "wss://relay.example.org"]), 0)
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(a.main(["check", "open", "My exit", "", "", ""]), 1)
+            self.assertEqual(a.main(["check", "paid", "", "", "", "", "wss://relay.example.org"]), 1)
+            self.assertEqual(a.main(["check", "open", "", "", "Germany", "", "wss://relay.example.org"]), 1)
+            self.assertEqual(a.main(["check", "open", "", "", "", OPERATOR, "wss://relay.example.org"]), 1)
+        self.assertIn("advert: ADVERT_OPERATOR is the npub of the organization that runs this exit", said.getvalue())
 
     def test_event_command(self):
         with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
@@ -204,10 +256,12 @@ class Relays(unittest.TestCase):
             key.flush()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", "3600"]), 0)
-            self.assertIn(["country", "CH"], json.loads(out.getvalue())["tags"])
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", OPERATOR_NPUB, "3600"]), 0)
+            tags = json.loads(out.getvalue())["tags"]
+            self.assertIn(["country", "CH"], tags)
+            self.assertIn(["operator", OPERATOR], tags)
             with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "3600"]), 1)
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "", "3600"]), 1)
 
 
 class LocalRelay:
@@ -389,7 +443,7 @@ class Publishing(unittest.TestCase):
             key.write(KEY.hex())
             key.flush()
             with contextlib.redirect_stdout(out):
-                code = a.main(["publish", key.name, "open", "", "", "", "3600", slow.url, reject.url, good.url])
+                code = a.main(["publish", key.name, "open", "", "", "", "", "3600", slow.url, reject.url, good.url])
         self.assertEqual(code, 3, "some relays took it")
         # The entrypoint takes a line that starts with a URL for a relay to
         # try again: a relay's remark stays on its own line.
@@ -401,6 +455,303 @@ class Publishing(unittest.TestCase):
                 f"{good.url}: accepted",
             ],
         )
+
+
+
+class OperatorList(unittest.TestCase):
+    """An organization's list as the exit checks it before it says whether
+    it names the exit, and before it carries it: against the cases the
+    shim's reader (fips-exit-proto) is held to."""
+
+    def test_a_list_is_read_as_the_vectors_say(self):
+        self.assertGreaterEqual(len(OPERATOR_VECTORS["read"]), 20)
+        for case in OPERATOR_VECTORS["read"]:
+            with self.subTest(case["case"]):
+                exits = a.operator_list_read(case["tags"], case["created_at"], case["now"])
+                want = case["list"]
+                self.assertEqual(exits, None if want is None else want["exits"])
+
+    def test_the_newer_list_is_the_one_the_vectors_say(self):
+        for case in OPERATOR_VECTORS["order"]:
+            with self.subTest(case["case"]):
+                at = lambda side: (case[side]["created_at"], case[side]["id"])  # noqa: E731
+                self.assertEqual(a.newer(at("list"), at("than")), case["newer"])
+
+    def test_an_event_holds_only_as_it_was_signed(self):
+        event = a.signed(OPERATOR_KEY, [["d", a.OPERATOR_LIST_D], ["name", "Ex\u00e4mple"]], 1_800_000_000, ZERO)
+        self.assertTrue(a.event_holds(event))
+        for field, value in (("tags", [["d", a.OPERATOR_LIST_D]]), ("created_at", 1_800_000_001), ("content", "x"),
+                             ("pubkey", EXIT), ("sig", "00" * 64), ("id", "00" * 32), ("kind", "30078"),
+                             ("tags", [["d", 1]]), ("created_at", -1), ("created_at", True),
+                             ("tags", [["d", "\ud800"]])):
+            with self.subTest(field=field, value=value):
+                self.assertFalse(a.event_holds(dict(event, **{field: value})))
+        self.assertFalse(a.event_holds({"id": event["id"]}))
+        self.assertFalse(a.event_holds("an event"))
+
+
+class ListRelay:
+    """A relay on 127.0.0.1 that answers a REQ with the events it holds
+    (whatever the filter: the exit checks what comes back) and then EOSE,
+    and keeps what it is sent, saying OK. With `closed` it refuses the REQ;
+    with `silent` it upgrades and then says nothing."""
+
+    def __init__(self, *events, mode="good"):
+        self.held, self.sent, self.mode, self.questions = list(events), [], mode, []
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.url = f"ws://127.0.0.1:{self.server.getsockname()[1]}"
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def close(self):
+        self.server.close()
+
+    def _accept(self):
+        while True:
+            try:
+                conn, _ = self.server.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
+
+    @staticmethod
+    def _frame(conn):
+        exact = LocalRelay._exact
+        b0, b1 = exact(conn, 2)
+        n = b1 & 0x7F
+        if n == 126:
+            (n,) = struct.unpack(">H", exact(conn, 2))
+        elif n == 127:
+            (n,) = struct.unpack(">Q", exact(conn, 8))
+        mask = exact(conn, 4)
+        return bytes(b ^ mask[i % 4] for i, b in enumerate(exact(conn, n)))
+
+    @staticmethod
+    def _text(text):
+        data = text.encode()
+        if len(data) < 126:
+            return bytes([0x81, len(data)]) + data
+        if len(data) < 65536:
+            return bytes([0x81, 126]) + struct.pack(">H", len(data)) + data
+        return bytes([0x81, 127]) + struct.pack(">Q", len(data)) + data
+
+    def _serve(self, conn):
+        with conn:
+            try:
+                head = b""
+                while b"\r\n\r\n" not in head:
+                    head += LocalRelay._exact(conn, 1)
+                conn.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n")
+                while True:
+                    msg = json.loads(self._frame(conn))
+                    if msg[0] == "REQ":
+                        self.questions.append(msg[2])
+                        if self.mode == "silent":
+                            time.sleep(5)
+                            return
+                        if self.mode == "closed":
+                            conn.sendall(self._text(json.dumps(["CLOSED", msg[1], "restricted: not for you"])))
+                            continue
+                        for event in self.held:
+                            conn.sendall(self._text(json.dumps(["EVENT", msg[1], event])))
+                        conn.sendall(self._text(json.dumps(["EOSE", msg[1]])))
+                    elif msg[0] == "EVENT":
+                        self.sent.append(msg[1])
+                        conn.sendall(self._text(json.dumps(["OK", msg[1]["id"], True, ""])))
+                    elif msg[0] == "CLOSE":
+                        return
+            except (OSError, ValueError):
+                pass
+
+
+class Carrying(unittest.TestCase):
+    """After the advert, the organization's newest list: whether it names
+    this exit, and carried, as it was signed, to the relays that answered
+    without it."""
+
+    DEADLINE = 2
+    NOW = int(time.time())
+
+    def a_list(self, at, *exits, key=OPERATOR_KEY, name="Example Networks"):
+        return a.signed(key, [["d", a.OPERATOR_LIST_D], ["name", name]] + [["p", e] for e in exits], at)
+
+    def relay(self, *events, mode="good"):
+        r = ListRelay(*events, mode=mode)
+        self.addCleanup(r.close)
+        return r
+
+    def run_it(self, *relays, exit_key=EXIT):
+        return a.operator_list(OPERATOR, OPERATOR_NPUB, exit_key, [r.url for r in relays], timeout=self.DEADLINE)
+
+    def test_the_newest_list_is_said_and_carried_where_it_is_not(self):
+        newest, older = self.a_list(self.NOW - 60, EXIT), self.a_list(self.NOW - 3600, EXIT, "0c" * 32)
+        has, has_older, has_none = self.relay(newest, older), self.relay(older), self.relay()
+        lines = self.run_it(has, has_older, has_none)
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.NOW - 60))
+        self.assertEqual(lines, [
+            f"operator {OPERATOR_NPUB}: its list of {when} names this exit",
+            f"operator's list on {has_older.url}: carried",
+            f"operator's list on {has_none.url}: carried",
+        ])
+        self.assertEqual((has.sent, has_older.sent, has_none.sent), ([], [newest], [newest]))
+        # What was asked: the organization's lists, and nothing else.
+        self.assertEqual(has.questions[0], {"kinds": [30078], "authors": [OPERATOR], "#d": [a.OPERATOR_LIST_D],
+                                            "limit": a.MOST})
+
+    def test_a_list_that_takes_the_exit_off_is_carried_too_and_said(self):
+        off = self.a_list(self.NOW - 60, "0c" * 32)
+        has, has_older = self.relay(off), self.relay(self.a_list(self.NOW - 7200, EXIT))
+        lines = self.run_it(has, has_older)
+        self.assertIn("does not name this exit: the app shows it as run by nobody until the organization signs one "
+                      "that does", lines[0])
+        self.assertEqual(has_older.sent, [off])
+
+    def test_what_does_not_hold_is_not_carried(self):
+        forged = dict(self.a_list(self.NOW - 60, EXIT), sig="00" * 64)
+        ahead = self.a_list(self.NOW + 3600, EXIT)
+        someone_elses = self.a_list(self.NOW - 60, EXIT, key=KEY)
+        out_of_form = a.signed(OPERATOR_KEY, [["d", a.OPERATOR_LIST_D], ["p", EXIT], ["t", "x"]], self.NOW - 60)
+        an_advert = a.signed(OPERATOR_KEY, [["d", "fips-exit"], ["p", EXIT]], self.NOW - 60)
+        has, has_none = self.relay(forged, ahead, someone_elses, out_of_form, an_advert, "not an event"), self.relay()
+        self.assertEqual(self.run_it(has, has_none), [
+            f"operator {OPERATOR_NPUB}: no relay has a list of its: the organization has to sign one and publish it "
+            "(fips-exit-pay operator, or any Nostr tool)"])
+        self.assertEqual(has_none.sent, [])
+
+    def test_a_relay_that_cannot_be_asked_does_not_stop_the_others(self):
+        newest = self.a_list(self.NOW - 60, EXIT)
+        listener = socket.create_server(("127.0.0.1", 0))
+        gone = "ws://127.0.0.1:%d" % listener.getsockname()[1]
+        listener.close()
+        has, closed, has_none = self.relay(newest), self.relay(mode="closed"), self.relay()
+        lines = a.operator_list(OPERATOR, OPERATOR_NPUB, EXIT, [gone, has.url, closed.url, has_none.url],
+                                timeout=self.DEADLINE)
+        self.assertTrue(lines[0].startswith(f"operator's list on {gone}: not asked: "), lines)
+        self.assertEqual(lines[1], f"operator's list on {closed.url}: not asked: the relay would not say: "
+                                   "restricted: not for you")
+        self.assertEqual(lines[3:], [f"operator's list on {has_none.url}: carried"])
+        self.assertEqual(has_none.sent, [newest])
+        self.assertEqual(closed.sent, [], "a relay that would not say is not sent to")
+
+    def test_relays_not_asked_are_not_counted_as_having_no_list(self):
+        listener = socket.create_server(("127.0.0.1", 0))
+        gone = "ws://127.0.0.1:%d" % listener.getsockname()[1]
+        listener.close()
+        has_none = self.relay()
+        lines = a.operator_list(OPERATOR, OPERATOR_NPUB, EXIT, [gone, has_none.url], timeout=self.DEADLINE)
+        self.assertEqual(lines[1], f"operator {OPERATOR_NPUB}: none of the relays that answered has a list of its, "
+                                   "and 1 could not be asked")
+
+    def test_a_copy_with_the_id_and_signature_of_a_list_but_not_its_exits_is_not_taken(self):
+        genuine = self.a_list(self.NOW - 60, "0c" * 32)
+        tampered = dict(genuine, tags=genuine["tags"] + [["p", EXIT]])
+        lying, has = self.relay(tampered), self.relay(genuine)
+        lines = self.run_it(lying, has)
+        self.assertIn("does not name this exit", lines[0])
+        self.assertEqual(lying.sent, [genuine], "where a relay has only a copy that does not hold, it lacks the list")
+        self.assertEqual(has.sent, [])
+
+    def test_each_signature_is_checked_once_and_only_where_it_could_count(self):
+        newest, older = self.a_list(self.NOW - 60, EXIT), self.a_list(self.NOW - 3600, EXIT)
+        strangers = [self.a_list(self.NOW - i, EXIT, key=KEY) for i in range(5)]
+        relays = [self.relay(older, newest, *strangers) for _ in range(3)]
+        real_verify, checked = a.verify, []
+        with mock.patch.object(a, "verify", lambda *args: checked.append(args) or real_verify(*args)):
+            lines = self.run_it(*relays)
+        self.assertIn("names this exit", lines[0])
+        self.assertEqual(len(checked), 1, "the newest, once: not the older one, nor what another key signed")
+        # A forged newest costs one check more, and the genuine one is still found.
+        forged = dict(self.a_list(self.NOW - 30, EXIT), sig="11" * 64)
+        checked.clear()
+        with mock.patch.object(a, "verify", lambda *args: checked.append(args) or real_verify(*args)):
+            lines = self.run_it(self.relay(forged, newest), self.relay(newest))
+        self.assertEqual(len(checked), 2)
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.NOW - 60))
+        self.assertEqual(lines, [f"operator {OPERATOR_NPUB}: its list of {when} names this exit"])
+
+    def test_no_relay_answering_is_said(self):
+        listener = socket.create_server(("127.0.0.1", 0))
+        gone = "ws://127.0.0.1:%d" % listener.getsockname()[1]
+        listener.close()
+        lines = a.operator_list(OPERATOR, OPERATOR_NPUB, EXIT, [gone], timeout=self.DEADLINE)
+        self.assertEqual(lines[-1], f"operator {OPERATOR_NPUB}: no relay answered, its list not looked for")
+
+    def test_a_silent_relay_is_given_up_on_at_the_deadline(self):
+        newest = self.a_list(self.NOW - 60, EXIT)
+        silent, has = self.relay(mode="silent"), self.relay(newest)
+        start = time.monotonic()
+        lines = a.operator_list(OPERATOR, OPERATOR_NPUB, EXIT, [silent.url, has.url], timeout=0.5)
+        self.assertLess(time.monotonic() - start, 0.5 * 2 + 2)
+        self.assertEqual(lines[0], f"operator's list on {silent.url}: not asked: {a.LATE}")
+
+    def test_fetch_stops_at_the_most_it_asked_for(self):
+        lists = [self.a_list(self.NOW - 60 - i, EXIT) for i in range(5)]
+        r = self.relay(*lists)
+        self.assertEqual(a.fetch({"kinds": [30078]}, r.url, timeout=self.DEADLINE, most=3), lists[:3])
+        self.assertEqual(r.questions[0]["limit"], 3)
+
+    def test_publish_names_the_operator_and_says_its_list_after_the_relays(self):
+        newest = self.a_list(self.NOW - 60, EXIT)
+        has, has_none = self.relay(newest), self.relay()
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, mock.patch.object(a, "DEADLINE", self.DEADLINE):
+            key.write(KEY.hex())
+            key.flush()
+            with contextlib.redirect_stdout(out):
+                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600", has.url, has_none.url])
+        self.assertEqual(code, 0)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[:2], [f"{has.url}: accepted", f"{has_none.url}: accepted"])
+        self.assertTrue(lines[2].startswith(f"operator {OPERATOR_NPUB}: its list of "), lines)
+        self.assertEqual(lines[3:], [f"operator's list on {has_none.url}: carried"])
+        # The entrypoint sends the advert again to a relay on a line that starts
+        # with its URL and does not say accepted: no list line does.
+        self.assertEqual([line for line in lines if line.startswith("ws") and ": accepted" not in line], [])
+        advert = next(e for e in has.sent if e["tags"][0] == ["d", "fips-exit"])
+        self.assertIn(["operator", OPERATOR], advert["tags"])
+        self.assertEqual([e for e in has_none.sent if e["id"] == newest["id"]], [newest])
+
+    def test_a_retry_asks_every_relay_for_the_list(self):
+        # The entrypoint sends the advert again only to the relays that missed
+        # it, and names all of ADVERT_RELAYS after --list: the list is still
+        # asked of all, and carried to the relay on the mesh that missed both.
+        newest = self.a_list(self.NOW - 60, EXIT)
+        public, mesh = self.relay(newest), self.relay()
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, mock.patch.object(a, "DEADLINE", self.DEADLINE):
+            key.write(KEY.hex())
+            key.flush()
+            with contextlib.redirect_stdout(out):
+                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600", mesh.url,
+                               "--list", public.url, mesh.url])
+        self.assertEqual(code, 0)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], f"{mesh.url}: accepted")
+        self.assertTrue(lines[1].startswith(f"operator {OPERATOR_NPUB}: its list of "), lines)
+        self.assertEqual(lines[2:], [f"operator's list on {mesh.url}: carried"])
+        self.assertEqual(public.sent, [], "the advert went only where it was missed")
+        self.assertEqual([e["id"] for e in mesh.sent if e["id"] == newest["id"]], [newest["id"]])
+        # What follows --list is held to what a relay is, like the rest, and
+        # before anything is sent.
+        before = len(mesh.sent)
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            key.write(KEY.hex())
+            key.flush()
+            self.assertEqual(a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600",
+                                     mesh.url, "--list", "http://not-a-relay"]), 1)
+        self.assertIn("not a relay URL (ws:// or wss://): 'http://not-a-relay'", said.getvalue())
+        self.assertEqual(len(mesh.sent), before)
+
+    def test_publish_without_an_operator_asks_for_no_list(self):
+        r = self.relay(self.a_list(self.NOW - 60, EXIT))
+        out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key, mock.patch.object(a, "DEADLINE", self.DEADLINE):
+            key.write(KEY.hex())
+            key.flush()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(a.main(["publish", key.name, "open", "", "", "", "", "3600", r.url]), 0)
+        self.assertEqual(out.getvalue().splitlines(), [f"{r.url}: accepted"])
+        self.assertEqual(r.questions, [])
 
 
 if __name__ == "__main__":
