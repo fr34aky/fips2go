@@ -31,6 +31,7 @@
 //! package is managed by its key only: the exit tells neither to a node
 //! that has lost it.
 
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -47,6 +48,9 @@ pub const MAX_TOKEN: usize = 24 * 1024;
 /// Orders and keys remembered for an exit: the newest.
 const ORDERS: usize = 20;
 const KEYS: usize = 32;
+/// Purchases remembered for an exit, the sat each paid into which package:
+/// the newest. As fips-exit-pay keeps them.
+const BOUGHT: usize = 100;
 /// How often the same is sent again where it is not known what became of
 /// it: the same token is the same purchase, and the same order asked for
 /// again within a minute is the same order.
@@ -434,6 +438,48 @@ impl Kept {
         })
     }
 
+    /// Keep that `sat` were paid into `package` by `by`, an order or a
+    /// channel: each purchase once, the same told again taking the place of
+    /// what was kept of it (a channel's as its balance grows); nothing of a
+    /// name not as the exit's are, or of nothing paid. What the list of
+    /// exits weighs each package by (`exitfind.rs`): the history holds no
+    /// amounts. As fips-exit-pay's `Kept::keep_bought`.
+    pub fn keep_bought(&self, package: &str, by: &str, sat: u64) -> Result<(), String> {
+        if !is_package_id(package) || by.is_empty() || by.len() > 128 || sat == 0 {
+            return Ok(());
+        }
+        let entry = json!({ "package": package, "by": by, "sat": sat });
+        let kept = self.read();
+        if kept["bought"]
+            .as_array()
+            .is_some_and(|bought| bought.contains(&entry))
+        {
+            return Ok(());
+        }
+        self.change(|kept| {
+            let mut bought: Vec<Value> = kept["bought"].as_array().cloned().unwrap_or_default();
+            bought.retain(|b| b["by"] != by);
+            bought.push(entry);
+            let from = bought.len().saturating_sub(BOUGHT);
+            kept["bought"] = Value::Array(bought.split_off(from));
+        })
+    }
+
+    /// The sat paid into each package, as kept.
+    pub fn bought(&self) -> HashMap<String, u64> {
+        let mut paid: HashMap<String, u64> = HashMap::new();
+        for b in self.read()["bought"].as_array().into_iter().flatten() {
+            if let (Some(package), Some(sat)) = (
+                b["package"].as_str().filter(|id| is_package_id(id)),
+                b["sat"].as_u64(),
+            ) {
+                let sum = paid.entry(package.to_string()).or_default();
+                *sum = sum.saturating_add(sat);
+            }
+        }
+        paid
+    }
+
     /// The order `id` as it was kept when it was made.
     pub fn order(&self, id: &str) -> Option<Value> {
         self.read()["orders"]
@@ -761,6 +807,10 @@ impl Shop<'_> {
     fn bought(&self, bought: &Value) -> Value {
         forget_meter(self.npub);
         let package = text(&bought["package"], "id", 20);
+        let paid = bought["paid_sat"].as_u64().unwrap_or(0);
+        let _ = self
+            .kept
+            .keep_bought(&package, &text(bought, "order", 20), paid);
         let key = bought["key"]
             .as_str()
             .filter(|k| is_key(k) && is_package_id(&package));
@@ -905,6 +955,8 @@ impl Shop<'_> {
         let package = text(&order["package"], "id", 20);
         if state == "paid" {
             forget_meter(self.npub);
+            let paid = order["paid_sat"].as_u64().unwrap_or(0);
+            let _ = self.kept.keep_bought(&package, id, paid);
         }
         let paid_alone = order["state"] == "paid"
             && order["added"].as_bool() != Some(true)

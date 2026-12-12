@@ -167,7 +167,9 @@ object FipsNative {
      * Ethernet's, the phone is on; `""` for none). [country] (`""` for any)
      * lists only exits that say they are there: two capital letters, ISO
      * 3166-1. [keepDir] is where the organizations' lists of their exits are
-     * kept between searches (`shim/src/runby.rs`), and [ownExitsJson] the
+     * kept between searches (`shim/src/runby.rs`), [shopDir] where the shop
+     * keeps what it bought of each exit (each package's history weighs what
+     * was paid for it), and [ownExitsJson] the
      * npubs of the user's exit list, a JSON array: the lists of the
      * organizations that run those stay kept. Returns `{"exits": [{npub,
      * name, about, access, country, terms, created_at, expires,
@@ -184,7 +186,7 @@ object FipsNative {
      * `about` are already reduced to one printable line each. Blocking (up to
      * about [timeoutMs]) — call off the main thread.
      */
-    external fun findExits(timeoutMs: Int, country: String, lanInterface: String, keepDir: String, ownExitsJson: String): String
+    external fun findExits(timeoutMs: Int, country: String, lanInterface: String, keepDir: String, shopDir: String, ownExitsJson: String): String
 
     /**
      * The newest release the publisher announced on Nostr for a phone of

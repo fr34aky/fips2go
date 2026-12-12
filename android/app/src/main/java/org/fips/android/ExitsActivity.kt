@@ -120,6 +120,9 @@ class ExitsActivity : AppCompatActivity() {
         // Where the operators' lists are kept, and the user's own exits,
         // whose operators' lists stay kept (shim/src/runby.rs).
         val keepDir = File(filesDir, "exits").path
+        // What the shop bought of each exit: each package weighs what was
+        // paid for it in the history's verdict.
+        val shopDir = ShopActivity.shopDir(this).path
         val ownExits = JSONArray(CS.exitNodes(this).map { it.npub }).toString()
         thread(name = "fips-find-exits") {
             // Wi-Fi filters multicast out unless a lock asks otherwise: the
@@ -135,7 +138,7 @@ class ExitsActivity : AppCompatActivity() {
                 null
             }
             val json = try {
-                FipsNative.findExits(SEARCH_MS, country, lan ?: "", keepDir, ownExits)
+                FipsNative.findExits(SEARCH_MS, country, lan ?: "", keepDir, shopDir, ownExits)
             } catch (e: Throwable) {
                 JSONObject().put("error", e.toString()).toString()
             } finally {
@@ -318,8 +321,10 @@ class ExitsActivity : AppCompatActivity() {
         if (history.optString("state") == "avoid") {
             // Not served as paid says more than not reached: it is said
             // where both hold, as fips-exit-pay find says it.
-            lines += if (!history.isNull("unserved")) {
-                getString(R.string.exits_history_unserved, day(history.optLong("unserved")))
+            val unserved = !history.isNull("served_as_paid") && !history.optBoolean("served_as_paid")
+            lines += if (unserved) {
+                val at = if (history.isNull("unserved")) history.optLong("last") else history.optLong("unserved")
+                getString(R.string.exits_history_unserved, day(at))
             } else {
                 getString(R.string.exits_history_unreached, AVOID_AFTER, day(history.optLong("last")))
             }
@@ -342,8 +347,21 @@ class ExitsActivity : AppCompatActivity() {
             } else {
                 resources.getQuantityString(R.plurals.exits_history_drops, drops, drops)
             }
-            if (!history.isNull("served_as_paid") && history.optBoolean("served_as_paid")) {
-                lines += getString(R.string.exits_history_served_paid)
+        }
+        // Its packages that are over, each judged whole; and of the one in
+        // use, what went unserved so far, where any did: it is judged once
+        // it is over (fips-exit's docs/reputation.md, phase 1c).
+        val served = history.optInt("packages_served")
+        val over = served + history.optInt("packages_unserved")
+        if (over > 0) {
+            lines += getString(R.string.exits_history_packages, served, over)
+        }
+        history.optJSONObject("running")?.let { running ->
+            val seconds = running.optLong("seconds")
+            val unserved = running.optLong("unserved_seconds")
+            if (seconds > 0 && unserved > 0) {
+                val percent = ((unserved * 100 + seconds - 1) / seconds).toInt().coerceIn(1, 100)
+                lines += getString(R.string.exits_history_running, percent)
             }
         }
         knownSince?.let { lines += getString(R.string.exits_history_known_since, day(it)) }

@@ -203,15 +203,20 @@ Everything crosses JNI as JSON strings.
    `GET /v1/terms` of the selected exit over the in-process HTTP client,
    from this node's fips address, by its name (`<npub>.fips:5170`), once
    each session is reached and once in each time the tunnel has carried
-   nothing back for a minute; one question at a time, within ten seconds,
-   and again a minute after one that got no answer. Of the answer it reads
-   only `you.package`'s `standing` and `ipv4`, as JSON, a `200` only; what
-   it says becomes at most two words in the history (`paid`,
-   `unserved`), in the session it was asked in only (noted under the
-   history's lock, as a change of exit is). It is the exit's word about
-   itself: it can always say a package is not live and keep the word off
-   its record, and saying it is live while not carrying counts only
-   against it. Before `unserved`, the shim sends one packet of its own
+   nothing back for a minute, again each minute it goes on; one question
+   at a time, within ten seconds, and again a minute after one that got no
+   answer, then two, four, up to an hour. Of the answer it reads only
+   `you.package`'s `standing`, `ipv4`, `id` (only where it is `p` and 16
+   lowercase hex digits) and `until` (only a whole number), as JSON, a
+   `200` only; what it says becomes words in the history (`paid`,
+   `unserved`, `package`, `until`, `over`, and the seconds it counts
+   unserved), in the session it was asked in only (noted under the
+   history's lock, as a change of exit is). A package named after another
+   ends the session there. It is the exit's word about itself: it can
+   always say a package is not live and keep the word off its record, or
+   make up names to split its packages, and saying it is live while not
+   carrying counts only against it; leaving the name out does not take it
+   out of the judgement (fips-exit's `payd/proto/src/history.rs`). Before `unserved`, the shim sends one packet of its own
    making through the exit switch: an ICMP echo request from the inner
    IPv4 address to 1.1.1.1, wrapped and handed to the node as the pump
    hands any; what comes back is let in or dropped as any reply from the
@@ -219,7 +224,10 @@ Everything crosses JNI as JSON strings.
    the app's own, written whole and renamed into place; a line that does
    not read is passed over, a file that cannot be read is left alone, and
    nothing in it names a file. The exit list reads it, and a file `seen`
-   in the kept directory (npub and two numbers a line, the newest 1000).
+   in the kept directory (npub and two numbers a line, the newest 1000),
+   and the sat paid into each package as the shop keeps them in its file
+   of each exit (`bought`, the newest 100; `files/shop/<npub>.json`, the
+   npub read as one first, so it names no other file).
 
 ## Things that would be serious in this codebase
 

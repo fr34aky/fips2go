@@ -183,7 +183,8 @@
         <item quantity="many">%d انقطاعًا</item>
         <item quantity="other">%d انقطاع</item>
     </plurals>
-    <string name="exits_history_served_paid">خدمت كما دُفع لها</string>
+    <string name="exits_history_packages">باقات خُدمت كما دُفع لها: %1$d من %2$d</string>
+    <string name="exits_history_running">الباقة المستخدمة: %1$d%% من وقتها دون خدمة حتى الآن</string>
     <string name="exits_history_unserved">توقفت عن النقل في %1$s بينما كانت تقول إن باقة هذا الهاتف سارية</string>
     <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
     <string name="exits_history_known_since">معروفة منذ %1$s</string>

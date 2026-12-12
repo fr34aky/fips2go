@@ -214,12 +214,27 @@ pub struct Shown {
     pub latency_ms: Option<u64>,
     pub mbit_s: Option<f64>,
     pub drops: u64,
-    /// True where a session was paid and every one was served as paid;
-    /// false where one was not; none where none was paid.
+    /// Of its packages that are over: false where those it did not serve
+    /// as paid weigh more, in the sat this phone paid, than those it did;
+    /// true where it served them all; none otherwise, or where none is over.
     pub served_as_paid: Option<bool>,
     /// When it last stopped carrying while it said this phone's package
-    /// was live.
+    /// was live, of a package it did not serve as paid.
     pub unserved: Option<u64>,
+    /// Its packages that are over, and were in use: how many it served as
+    /// paid, and how many not. A paid session that names no package is one
+    /// of its own.
+    pub packages_served: usize,
+    pub packages_unserved: usize,
+    /// The package in use, not judged yet.
+    pub running: Option<Running>,
+}
+
+/// The package in use: its time in use and, of that, unserved, in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Running {
+    pub seconds: u64,
+    pub unserved_seconds: u64,
 }
 
 impl Shown {
@@ -234,16 +249,25 @@ impl Shown {
             drops: summary.drops,
             served_as_paid: summary.served_as_paid,
             unserved: summary.unserved,
+            packages_served: summary.packages_served,
+            packages_unserved: summary.packages_unserved,
+            running: summary.running.map(|running| Running {
+                seconds: running.seconds,
+                unserved_seconds: running.unserved_seconds,
+            }),
         }
     }
 }
 
 /// Of the exits that `raws` advertise, what `sessions` say of each, in the
-/// window before `now`: by npub, of those this phone used.
+/// window before `now`: by npub, of those this phone used. Each package
+/// weighs the sat this phone paid into it, as the shop keeps that in
+/// `shop_dir` (`shop::Kept::bought`); each the same where none is kept.
 fn summaries(
     raws: &[Raw],
     sessions: &[proto::history::Session],
     now: u64,
+    shop_dir: Option<&Path>,
 ) -> HashMap<String, proto::history::Summary> {
     if sessions.is_empty() {
         return HashMap::new();
@@ -254,7 +278,13 @@ fn summaries(
         .filter_map(|npub| {
             let peer = fips::identity::PeerIdentity::from_npub(npub).ok()?;
             let exit = std::net::Ipv6Addr::from(*peer.address().as_bytes());
-            Some((npub.to_string(), proto::history::summary(sessions, exit, now)?))
+            // An npub, read as one: it names no other file.
+            let bought = shop_dir
+                .map(|dir| crate::shop::Kept::at(dir, npub).bought())
+                .unwrap_or_default();
+            let sat_of = |package: &str| bought.get(package).copied();
+            let summary = proto::history::summary_weighed(sessions, exit, now, &sat_of)?;
+            Some((npub.to_string(), summary))
         })
         .collect()
 }
@@ -579,7 +609,8 @@ pub struct Found {
 /// relay. The operators' lists are kept in `keep_dir`, if one is named; the
 /// operators that run one of `own_exits` (the user's exit list, npubs; none
 /// where it could not be read) stay kept. What this phone's sessions say of
-/// each exit is read from `history` (fips2go's exit history), and when it
+/// each exit is read from `history` (fips2go's exit history), each package
+/// weighed by what the shop kept in `shop_dir` was paid for it, and when it
 /// was first listed is noted in `keep_dir`.
 #[allow(clippy::too_many_arguments)]
 pub fn find(
@@ -593,6 +624,7 @@ pub fn find(
     keep_dir: Option<&Path>,
     own_exits: Option<&[String]>,
     history: Option<&Path>,
+    shop_dir: Option<&Path>,
     timeout: Duration,
 ) -> Result<Found, String> {
     if country.is_some_and(|code| !proto::is_country(code)) {
@@ -647,7 +679,7 @@ pub fn find(
     raws.extend(lan);
     // What this phone's own sessions say of each: the order, and the line.
     let sessions = history.map(crate::history::sessions_in).unwrap_or_default();
-    let summaries = summaries(&raws, &sessions, now);
+    let summaries = summaries(&raws, &sessions, now, shop_dir);
     let standing = |npub: &str| {
         summaries
             .get(npub)
@@ -1533,7 +1565,7 @@ mod tests {
         };
         let sessions = vec![line(NOW - 7200, " paid=1"), line(NOW - 3600, "")];
         let raws = vec![raw(&exit.npub(), NOW - 10, &[])];
-        let summed = summaries(&raws, &sessions, NOW);
+        let summed = summaries(&raws, &sessions, NOW, None);
         let shown = Shown::of(&summed[&exit.npub()]);
         assert_eq!(
             shown,
@@ -1547,9 +1579,53 @@ mod tests {
                 drops: 2,
                 served_as_paid: Some(true),
                 unserved: None,
+                packages_served: 1,
+                packages_unserved: 0,
+                running: None,
             }
         );
-        assert!(summaries(&raws, &[], NOW).is_empty());
+        assert!(summaries(&raws, &[], NOW, None).is_empty());
+    }
+
+    /// Each package weighs what the shop kept was paid for it: one not
+    /// served as paid that cost more makes the exit one to avoid; the same
+    /// two, weighing the same, do not.
+    #[test]
+    fn packages_weigh_what_was_paid_for_them() {
+        let exit = fips::Identity::generate();
+        let addr = std::net::Ipv6Addr::from(*exit.address().as_bytes());
+        let line = |start: u64, extra: &str| {
+            proto::history::Session::read(&format!(
+                "start={start} end={} exit={addr} reached=1 drops=0 seconds=1000 bytes_to=1 \
+                 bytes_from=2 over=1 {extra}",
+                start + 1000
+            ))
+            .unwrap()
+        };
+        let sessions = vec![
+            line(NOW - 7200, "package=p1111111111111111"),
+            line(
+                NOW - 3600,
+                "package=p2222222222222222 unserved=1799996500 unserved_seconds=500",
+            ),
+        ];
+        let raws = vec![raw(&exit.npub(), NOW - 10, &[])];
+        let state = |summed: &HashMap<String, proto::history::Summary>| {
+            summed[&exit.npub()].standing.word()
+        };
+        assert_eq!(state(&summaries(&raws, &sessions, NOW, None)), "worked");
+        let dir = std::env::temp_dir().join(format!("fips2go-bought-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let kept = crate::shop::Kept::at(&dir, &exit.npub());
+        kept.keep_bought("p1111111111111111", "o0000000000000001", 100)
+            .unwrap();
+        kept.keep_bought("p2222222222222222", "o0000000000000002", 1000)
+            .unwrap();
+        assert_eq!(
+            state(&summaries(&raws, &sessions, NOW, Some(&dir))),
+            "avoid"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A country is asked for before the list is cut: the exits of one

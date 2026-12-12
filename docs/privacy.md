@@ -112,7 +112,10 @@ is never sent anywhere. While nothing links the phone to the mesh,
 nothing is counted against the exit. While an exit is selected, the app
 asks the exit's payment service, from your npub, what your package there
 is (the exit knows that anyway), once a session and
-when the tunnel has carried nothing back for a minute; a question that
+when the tunnel has carried nothing back for a minute, and each minute
+that goes on; the history keeps the name the exit gives the package and
+its date, and the list weighs each package by what the shop noted you
+paid for it, from its own files (`files/shop`); a question that
 got no answer is asked again a minute later, then two, four, up to an
 hour, so an exit with no payment service learns little more than that
 you use it, which it knows. Then, if the package is live, it sends one

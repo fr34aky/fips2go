@@ -468,7 +468,7 @@ pub extern "system" fn Java_org_fips_android_FipsNative_exitProbe(
     to_jstring(&env, &json)
 }
 
-/// `findExits(timeoutMs, country, lanInterface, keepDir, ownExitsJson)` →
+/// `findExits(timeoutMs, country, lanInterface, keepDir, shopDir, ownExitsJson)` →
 /// JSON, see [`crate::engine::find_exits_json`]. Blocking; call off the main
 /// thread.
 #[unsafe(no_mangle)]
@@ -479,15 +479,24 @@ pub extern "system" fn Java_org_fips_android_FipsNative_findExits(
     country: JString,
     lan_interface: JString,
     keep_dir: JString,
+    shop_dir: JString,
     own_exits_json: JString,
 ) -> jstring {
     let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 30_000) as u64);
     let country = from_jstring(&mut env, &country);
     let lan_interface = from_jstring(&mut env, &lan_interface);
     let keep_dir = from_jstring(&mut env, &keep_dir);
+    let shop_dir = from_jstring(&mut env, &shop_dir);
     let own_exits_json = from_jstring(&mut env, &own_exits_json);
     let json = std::panic::catch_unwind(|| {
-        crate::engine::find_exits_json(timeout, &country, &lan_interface, &keep_dir, &own_exits_json)
+        crate::engine::find_exits_json(
+            timeout,
+            &country,
+            &lan_interface,
+            &keep_dir,
+            &shop_dir,
+            &own_exits_json,
+        )
     })
     .unwrap_or_else(|_| serde_json::json!({ "error": "panic in findExits" }).to_string());
     to_jstring(&env, &json)

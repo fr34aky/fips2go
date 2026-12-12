@@ -72,8 +72,13 @@ usable on a device you also use for everything else.
   that worked
   are listed first, those to avoid last. *Avoid* is an exit that did not
   reach the phone's last three sessions on two days or more, or a paid one
-  that stopped carrying while its payment service said the package was
-  live. A
+  whose packages it did not serve as paid outweigh, in the sat the phone
+  paid for them, those it did. A package is judged once it is over
+  (spent, past its date, or another bought since): not served as paid
+  where, for more than a tenth of its time in use, nothing came back while
+  the exit's payment service said the package was live. The balloon says
+  how many of them were served as paid, and of the package in use, what
+  share of its time went unserved so far. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
   sells access in packages: *Buy* opens its terms, and a package is paid
   with a Cashu token pasted from a wallet, or a Lightning invoice or a

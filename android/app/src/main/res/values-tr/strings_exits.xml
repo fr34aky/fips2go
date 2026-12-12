@@ -123,7 +123,8 @@
         <item quantity="one">%d kesinti</item>
         <item quantity="other">%d kesinti</item>
     </plurals>
-    <string name="exits_history_served_paid">Ödendiği gibi hizmet verdi</string>
+    <string name="exits_history_packages">Ödendiği gibi hizmet verilen paketler: %2$d paketin %1$d tanesi</string>
+    <string name="exits_history_running">Kullanımdaki paket: şimdiye kadar zamanının %%%1$d kadarı hizmetsiz</string>
     <string name="exits_history_unserved">Bu telefonun paketinin etkin olduğunu söylerken %1$s tarihinde taşımayı bıraktı</string>
     <string name="exits_history_unreached">Son %1$d oturum ona ulaşamadı (sonuncusu %2$s)</string>
     <string name="exits_history_known_since">%1$s tarihinden beri biliniyor</string>

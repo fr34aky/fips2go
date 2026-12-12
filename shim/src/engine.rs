@@ -1076,6 +1076,7 @@ pub fn find_exits_json(
     country: &str,
     lan_interface: &str,
     keep_dir: &str,
+    shop_dir: &str,
     own_exits_json: &str,
 ) -> String {
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
@@ -1103,6 +1104,7 @@ pub fn find_exits_json(
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
     let own_exits: Option<Vec<String>> = serde_json::from_str(own_exits_json).ok();
     let keep_dir = Some(keep_dir.trim()).filter(|dir| !dir.is_empty()).map(std::path::Path::new);
+    let shop_dir = Some(shop_dir.trim()).filter(|dir| !dir.is_empty()).map(std::path::Path::new);
     match crate::exitfind::find(
         &link,
         &mesh,
@@ -1114,6 +1116,7 @@ pub fn find_exits_json(
         keep_dir,
         own_exits.as_deref(),
         config.exit_history_path.as_deref().map(std::path::Path::new),
+        shop_dir,
         timeout,
     ) {
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),

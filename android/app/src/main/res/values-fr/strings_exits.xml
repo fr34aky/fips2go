@@ -138,7 +138,8 @@
         <item quantity="many">%d coupures</item>
         <item quantity="other">%d coupures</item>
     </plurals>
-    <string name="exits_history_served_paid">A servi ce qui était payé</string>
+    <string name="exits_history_packages">Forfaits servis comme payés : %1$d sur %2$d</string>
+    <string name="exits_history_running">Forfait en cours : %1$d %% de son temps non servi jusqu’ici</string>
     <string name="exits_history_unserved">Il a cessé de transmettre le %1$s tout en disant que le forfait de ce téléphone était actif</string>
     <string name="exits_history_unreached">Les %1$d dernières sessions ne l\'ont pas atteint (la dernière le %2$s)</string>
     <string name="exits_history_known_since">Connu depuis le %1$s</string>

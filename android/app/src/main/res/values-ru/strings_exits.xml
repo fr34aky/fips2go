@@ -153,7 +153,8 @@
         <item quantity="many">%d обрывов</item>
         <item quantity="other">%d обрыва</item>
     </plurals>
-    <string name="exits_history_served_paid">Обслуживал как оплачено</string>
+    <string name="exits_history_packages">Пакеты, обслуженные как оплачено: %1$d из %2$d</string>
+    <string name="exits_history_running">Пакет в использовании: пока %1$d %% времени без обслуживания</string>
     <string name="exits_history_unserved">Перестал передавать %1$s, хотя сообщал, что пакет этого телефона действует</string>
     <string name="exits_history_unreached">Последние %1$d сеанса не достигли его (последний %2$s)</string>
     <string name="exits_history_known_since">Известен с %1$s</string>

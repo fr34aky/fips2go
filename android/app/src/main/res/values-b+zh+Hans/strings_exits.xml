@@ -108,7 +108,8 @@
     <plurals name="exits_history_drops">
         <item quantity="other">中断 %d 次</item>
     </plurals>
-    <string name="exits_history_served_paid">按付费提供了服务</string>
+    <string name="exits_history_packages">按付费提供服务的套餐：%2$d 个中 %1$d 个</string>
+    <string name="exits_history_running">使用中的套餐：迄今 %1$d%% 的时间未获服务</string>
     <string name="exits_history_unserved">它在 %1$s 停止转发，同时却声称本机的套餐有效</string>
     <string name="exits_history_unreached">最近 %1$d 次会话都未能连通它（最近一次在 %2$s）</string>
     <string name="exits_history_known_since">自 %1$s 起已知</string>
