@@ -120,10 +120,12 @@ What was checked on a device or in tests, measured, and what is known not to wor
   emulator with the local transport set to device transfer. The app cannot
   prevent the kill: data extraction rules that leave out every file stop
   the copying, not the kill, and in a transfer Android ignores an app's
-  own key/value backup agent (both tried). Android starts the service
-  again afterwards (it was started sticky), with nothing to say what to
-  do, and it does not connect then: the VPN stays down until it is
-  connected again, and the selected apps' traffic, an exit's with it, goes
-  out over the phone's own connection meanwhile, unnoticed with the app
-  off screen (Always-on VPN and its lockdown are declared unsupported for
-  the same reason).
+  own key/value backup agent (both tried). The VPN stays down until it is
+  connected again: Android starts the service again only where its last
+  start asked for that (a connect does; a change of settings while
+  connected does not), and then with nothing to say what to do, and the
+  service does not connect then. The selected apps' traffic, an exit's
+  with it, goes out over the phone's own connection meanwhile, unnoticed
+  with the app off screen: with Always-on VPN declared unsupported (the
+  service has no start path without the UI), nothing restarts the VPN or
+  blocks that traffic.
