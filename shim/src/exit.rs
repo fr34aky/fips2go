@@ -413,7 +413,7 @@ impl ExitSwitch {
         let route = match npub {
             None => None,
             Some(n) => {
-                let peer = fips::identity::PeerIdentity::from_npub(n)
+                let peer = fips::fips_core::identity::PeerIdentity::from_npub(n)
                     .map_err(|e| format!("exit node npub: {e}"))?;
                 let addr = *peer.address().as_bytes();
                 if addr == self.ours {
@@ -1468,16 +1468,10 @@ mod tests {
     /// over loopback UDP, as in the smoke test.
     #[test]
     fn fips_carries_ipv4_in_ipv6_between_nodes() {
-        use fips::identity::encode_nsec;
         use std::time::{Duration, Instant};
 
-        fn config(
-            id: &fips::Identity,
-            port: u16,
-            peer: Option<fips::config::PeerConfig>,
-        ) -> fips::Config {
+        fn config(port: u16, peer: Option<fips::config::PeerConfig>) -> fips::Config {
             let mut c = fips::Config::new();
-            c.node.identity.nsec = Some(encode_nsec(&id.keypair().secret_key()));
             c.transports.udp = fips::config::TransportInstances::Single(fips::config::UdpConfig {
                 bind_addr: Some(format!("127.0.0.1:{port}")),
                 ..Default::default()
@@ -1507,8 +1501,8 @@ mod tests {
             .build()
             .unwrap();
         let delivered = rt.block_on(async move {
-            let mut a = fips::Node::new(config(&id_a, port_a, None)).unwrap();
-            let mut b = fips::Node::new(config(&id_b, port_b, Some(peer))).unwrap();
+            let mut a = fips::Node::with_identity(id_a, config(port_a, None)).unwrap();
+            let mut b = fips::Node::with_identity(id_b, config(port_b, Some(peer))).unwrap();
             let (a_out, _a_in) = a.enable_app_owned_tun();
             let (_b_out, b_in) = b.enable_app_owned_tun();
             a.start().await.unwrap();

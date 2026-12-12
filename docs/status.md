@@ -19,7 +19,10 @@ What was checked on a device or in tests, measured, and what is known not to wor
   per-thread `/proc` deltas): `battery_saver` cuts the shim's idle CPU ~40%
   (5.5 vs 9.2 ms CPU/s) and process wakeups ~19% (19.3 vs 23.9 wake/s) —
   mostly via the relaxed maintenance tick and halved heartbeats (encrypt
-  wakeups 0.6 vs 2.0/s). The pump's former 250 ms stop-flag tick (12 wake/s
+  wakeups 0.6 vs 2.0/s). Measured with a 5 s tick, which fips no longer
+  allows: since the fips of December 2026 its tick is one second, fixed (a
+  link rekey must cut over within one), and the profile relaxes only the
+  heartbeats and the dead-link timeout. The pump's former 250 ms stop-flag tick (12 wake/s
   across 3 threads, ~62% of process wakeups) has since been eliminated
   (eventfd in the reader's poll, stop sentinel / channel-close instead of
   recv timeouts): re-measured, the pump now contributes ~0 idle wakeups and

@@ -13,7 +13,6 @@
 
 use std::time::{Duration, Instant};
 
-use fips::identity::encode_nsec;
 use fips::{Config, Identity, Node};
 
 const PORT_A: u16 = 39411;
@@ -21,10 +20,10 @@ const PORT_B: u16 = 39412;
 const MARKER: &[u8] = b"FIPS_ANDROID_SMOKE_PING";
 const TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Build a config the way the Android shim will: entirely in memory.
-fn build_config(identity: &Identity, port: u16, peer: Option<fips::config::PeerConfig>) -> Config {
+/// Build a config the way the Android shim does: entirely in memory. The
+/// identity goes beside it, to `Node::with_identity`.
+fn build_config(port: u16, peer: Option<fips::config::PeerConfig>) -> Config {
     let mut config = Config::new();
-    config.node.identity.nsec = Some(encode_nsec(&identity.keypair().secret_key()));
     config.transports.udp = fips::config::TransportInstances::Single(fips::config::UdpConfig {
         bind_addr: Some(format!("127.0.0.1:{port}")),
         ..Default::default()
@@ -93,9 +92,8 @@ async fn main() {
     println!("node B: {} @ {}", id_b.npub(), id_b.address().to_ipv6());
 
     // B dials A; links are bidirectional once the FMP handshake completes.
-    let config_a = build_config(&id_a, PORT_A, None);
+    let config_a = build_config(PORT_A, None);
     let config_b = build_config(
-        &id_b,
         PORT_B,
         Some(fips::config::PeerConfig::new(
             id_a.npub(),
@@ -104,10 +102,10 @@ async fn main() {
         )),
     );
 
-    let mut node_a = Node::new(config_a).expect("node A construction");
-    let mut node_b = Node::new(config_b).expect("node B construction");
+    let mut node_a = Node::with_identity(id_a.clone(), config_a).expect("node A construction");
+    let mut node_b = Node::with_identity(id_b.clone(), config_b).expect("node B construction");
 
-    // The Android seam: must be called after Node::new, before start().
+    // The Android seam: must be called after the node is made, before start().
     let (a_outbound_tx, _a_inbound_rx) = node_a.enable_app_owned_tun();
     let (_b_outbound_tx, b_inbound_rx) = node_b.enable_app_owned_tun();
 
