@@ -195,7 +195,7 @@
         <item quantity="one">%d drop</item>
         <item quantity="other">%d drops</item>
     </plurals>
-    <!-- Details balloon, a line of its own: of this phone's packages at a paid exit that are over (spent, past their date, or another bought since), how many it carried as paid, that is with no more than a tenth of the time in use going without anything back while it said the package was live. %1$d: packages served as paid; %2$d: all packages that are over -->
+    <!-- Details balloon, a line of its own: of this phone's packages at a paid exit that are over (spent, past their date, or another one used since), how many it carried as paid, that is with no more than a tenth of the time in use going without anything back while it said the package was live. %1$d: packages served as paid; %2$d: all packages that are over -->
     <string name="exits_history_packages">Packages served as paid: %1$d of %2$d</string>
     <!-- Details balloon, a line of its own: of the package in use, the share of its time so far in which nothing came back while the exit said the package was live; it is judged once the package is over, more than a tenth being not served as paid. %1$d: a percentage, 1 to 100 -->
     <string name="exits_history_running">Package in use: %1$d%% of its time unserved so far</string>

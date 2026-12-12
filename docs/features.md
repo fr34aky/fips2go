@@ -74,7 +74,7 @@ usable on a device you also use for everything else.
   reach the phone's last three sessions on two days or more, or a paid one
   whose packages it did not serve as paid outweigh, in the sat the phone
   paid for them, those it did. A package is judged once it is over
-  (spent, past its date, or another bought since): not served as paid
+  (spent, past its date, or another used since): not served as paid
   where, for more than a tenth of its time in use, nothing came back while
   the exit's payment service said the package was live. The balloon says
   how many of them were served as paid, and of the package in use, what
