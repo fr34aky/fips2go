@@ -109,3 +109,21 @@ What was checked on a device or in tests, measured, and what is known not to wor
   the real update instead (same version, same hash) and asked no mirror;
   the cache is cleaned at app start since. Not tried: a mirror that
   stalls, or one behind a Bluetooth link.
+- **A backup can stop the VPN.** `allowBackup="false"` keeps the app out of
+  Android's cloud backup, but not out of a device-to-device transfer
+  (Android 12 on, for an app that targets 31 or later, as this one does),
+  nor out of a backup app that presents itself as one. Such a backup
+  copies all of the app's files, the wallet's with them (wallet.md), and
+  ends, as every full-data backup does, with Android killing the app's
+  process, on screen or not, and the VPN with it. Seen on the Pixel 9 Pro
+  (GrapheneOS, 2026-12-12) during a backup sweep; reproduced on an API 34
+  emulator with the local transport set to device transfer. The app cannot
+  prevent the kill: data extraction rules that leave out every file stop
+  the copying, not the kill, and in a transfer Android ignores an app's
+  own key/value backup agent (both tried). Android starts the service
+  again afterwards (it was started sticky), with nothing to say what to
+  do, and it does not connect then: the VPN stays down until it is
+  connected again, and the selected apps' traffic, an exit's with it, goes
+  out over the phone's own connection meanwhile, unnoticed with the app
+  off screen (Always-on VPN and its lockdown are declared unsupported for
+  the same reason).
