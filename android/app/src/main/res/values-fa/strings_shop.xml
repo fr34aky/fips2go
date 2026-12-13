@@ -166,4 +166,26 @@
     <string name="shop_key_message">کلید آن:\n\n%1$s\n\nهر کس آن را داشته باشد می‌بیند چه کسانی در بسته هستند، اعضا را از آن خارج می‌کند و به حجم آن می‌افزاید. آن را به دستگاه دیگری از خودتان بدهید تا آن هم در بسته قرار بگیرد.</string>
     <string name="shop_clip_package_key">کلید بسته</string>
     <string name="shop_key_copied">کلید کپی شد</string>
+    <string name="shop_reports_header">گزارش‌ها</string>
+    <string name="shop_report">گزارش یک مشکل</string>
+    <string name="shop_report_none">هیچ خریدی در اینجا توکن گزارش ندارد.</string>
+    <string name="shop_report_waiting">توکن‌های گزارشِ یکی از خریدهای اینجا هنوز امضا نشده‌اند: دفعهٔ بعد که فروشگاه این خروجی باز شود، دوباره درخواست می‌شوند.</string>
+    <string name="shop_report_due">گزارش «%1$s» برای %2$s، با پشتوانهٔ %3$d sat: از %4$s به بعد فرستاده می‌شود.</string>
+    <string name="shop_report_sent">گزارش «%1$s» برای %2$s، با پشتوانهٔ %3$d sat: در %4$s فرستاده شد.</string>
+    <string name="shop_report_not_sent">گزارش «%1$s» برای %2$s، با پشتوانهٔ %3$d sat: فرستاده نشد، چون منقضی شد یا گزارش قبلی هنگام ساخته‌شدنش فرستاده شد. برای جایگزینی، دوباره گزارش دهید.</string>
+    <string name="report_title">گزارش مشکلی با این خروجی</string>
+    <string name="report_about">گزارش با کلیدی از آنِ خودش به رله‌های عمومی Nostr می‌رود، هرگز با npub این گوشی، و توکن‌های گزارشِ یکی از خریدهای اینجا را با خود دارد تا خوانندگان بدانند که هزینه‌اش پرداخت شده است. ۲ تا ۲۶ ساعت دیگر، در زمانی که تصادفی انتخاب می‌شود، فرستاده می‌شود. رله‌ها نشانی IP این گوشی را می‌بینند.</string>
+    <string name="report_problem_unreachable">دسترس‌ناپذیر</string>
+    <string name="report_problem_unreachable_about">پرداخت را گرفت و نمی‌شد به آن دسترسی پیدا کرد.</string>
+    <string name="report_problem_not_served">خدمت نداد</string>
+    <string name="report_problem_not_served_about">در حالی که بسته هنوز داده و زمان داشت، از عبور دادن ترافیک دست کشید.</string>
+    <string name="report_problem_broken">خراب</string>
+    <string name="report_problem_broken_about">دسترس‌پذیر بود، اما چیزی از آن عبور نکرد، یا به نام‌ها پاسخ داده نشد.</string>
+    <string name="report_problem_advert_wrong">آگهی نادرست</string>
+    <string name="report_problem_advert_wrong_about">آنچه دربارهٔ خودش می‌گوید درست نیست: کشورش یا سرعتش.</string>
+    <string name="report_day">روزی که رخ داد (UTC)</string>
+    <string name="report_send">گزارش</string>
+    <string name="report_made">گزارش «%1$s» برای %2$s ساخته شد، با پشتوانهٔ توکن‌های گزارش به ارزش %3$d sat. از %4$s به بعد به رله‌های عمومی فرستاده می‌شود.</string>
+    <string name="report_replaces">جایگزین گزارشی می‌شود که پیش‌تر ساخته شده بود.</string>
+    <string name="report_not_made">گزارش ساخته نشد: %s</string>
 </resources>

@@ -388,6 +388,37 @@ pub extern "system" fn Java_org_fips_android_FipsNative_shop(
     to_jstring(&env, &json)
 }
 
+/// `reports(action, paramsJson, dir)` → JSON, see [`crate::report::json`]:
+/// what this phone keeps to report a problem with at an exit (`list`), a
+/// report made (`make`), what is due sent to the public relays (`send`),
+/// and when the job that sends is to run (`next`, in every answer but
+/// `list`'s). Needs no running node: the app's own connections leave by the
+/// phone's network, never through an exit. `send` blocks, some seconds for
+/// each report due; the rest read and write the shop's files. Call off the
+/// main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_reports(
+    mut env: JNIEnv,
+    _class: JClass,
+    action: JString,
+    params_json: JString,
+    dir: JString,
+) -> jstring {
+    let action = from_jstring(&mut env, &action);
+    let params = from_jstring(&mut env, &params_json);
+    let dir = from_jstring(&mut env, &dir);
+    let json = std::panic::catch_unwind(|| {
+        if dir.is_empty() {
+            return serde_json::json!({ "error": "no directory", "code": "failed" }).to_string();
+        }
+        let params: serde_json::Value = serde_json::from_str(&params).unwrap_or_else(|_| serde_json::json!({}));
+        let now = crate::history::unix_now();
+        crate::report::json(&action, &params, std::path::Path::new(&dir), now).to_string()
+    })
+    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in reports", "code": "failed" }).to_string());
+    to_jstring(&env, &json)
+}
+
 /// `features()` → what this build has: `{"wallet": bool}`. The app asks
 /// before it shows anything of a wallet; the wallet's own export exists only
 /// in a build with it.

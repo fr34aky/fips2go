@@ -136,8 +136,25 @@ The app keeps them with what it keeps of the exit (`files/shop`), with
 the key a report of that purchase would be signed with, a key of its own
 and not your npub, for 90 days. Tokens of a paid order that the exit
 had not signed yet are asked for again, by that order, each time the
-exit's shop opens. Nothing is sent with them yet: reporting a problem
-comes with a later release.
+exit's shop opens.
+
+**When you report a problem** (only when you tap *Report a problem* on an
+exit's shop), the report says the exit, one of four problems and the day
+(UTC), nothing more, and is signed with that purchase's report key, never
+your npub. It carries tokens worth the largest power of ten not over the
+price (100 of a 350 sat purchase), as other buyers' reports do, and with
+it go the exit's certificate of their keys. It goes 2 to 26 hours later,
+at a time drawn at random, and then a random wait of up to an hour more,
+to the public relays exits publish to: never to a relay on the mesh, which
+would know your npub, and never through the exit, as the app's own
+connections never go through the VPN. Each report goes on connections of
+its own, so no connection carries two report keys; but reports due at
+about the same time go out together, and all of them from your IP
+address, which the relays learn: a relay can tell that reports from one
+address are likely one buyer's. The exit knows who bought what: a report narrows it down
+to those who bought at least its weight there in that time, which at an
+exit with few buyers can be you alone. A later report of the same purchase
+replaces the earlier.
 
 **The relays on the mesh** in your Settings are reached from your node, so
 they learn your npub, not your IP address. The app lists one by default,

@@ -163,4 +163,26 @@
     <string name="shop_key_message">Его ключ:\n\n%1$s\n\nТот, у кого он есть, видит, кто в пакете, может исключать из него участников и пополнять его. Передайте его другому своему устройству, чтобы и его добавить в пакет.</string>
     <string name="shop_clip_package_key">ключ пакета</string>
     <string name="shop_key_copied">Ключ скопирован</string>
+    <string name="shop_reports_header">Жалобы</string>
+    <string name="shop_report">Сообщить о проблеме</string>
+    <string name="shop_report_none">Ни у одной покупки здесь нет токенов для жалоб.</string>
+    <string name="shop_report_waiting">Токены для жалоб одной из покупок здесь ещё не подписаны: они будут запрошены снова, когда магазин этого выходного узла откроется в следующий раз.</string>
+    <string name="shop_report_due">Жалоба «%1$s» за %2$s, подкреплена %3$d sat: уйдёт начиная с %4$s.</string>
+    <string name="shop_report_sent">Жалоба «%1$s» за %2$s, подкреплена %3$d sat: отправлена %4$s.</string>
+    <string name="shop_report_not_sent">Жалоба «%1$s» за %2$s, подкреплена %3$d sat: не отправлена, так как истекла или предыдущая ушла, пока она создавалась. Пожалуйтесь снова, чтобы заменить её.</string>
+    <string name="report_title">Сообщить о проблеме с этим выходным узлом</string>
+    <string name="report_about">Жалоба уходит на публичные реле Nostr под собственным ключом, никогда не под npub этого телефона, и несёт токены для жалоб одной из покупок здесь, чтобы читатели знали, что за неё заплачено. Она уйдёт через 2–26 часов, в случайно выбранное время. Реле видят IP-адрес этого телефона.</string>
+    <string name="report_problem_unreachable">Недоступен</string>
+    <string name="report_problem_unreachable_about">Он принял оплату, и до него не удалось достучаться.</string>
+    <string name="report_problem_not_served">Не обслужил</string>
+    <string name="report_problem_not_served_about">Он перестал передавать трафик, пока у пакета ещё оставались данные и время.</string>
+    <string name="report_problem_broken">Неисправен</string>
+    <string name="report_problem_broken_about">Доступен, но через него ничего не проходило или имена не разрешались.</string>
+    <string name="report_problem_advert_wrong">Объявление ложно</string>
+    <string name="report_problem_advert_wrong_about">То, что он говорит о себе, неправда: его страна или скорость.</string>
+    <string name="report_day">День, когда это случилось (UTC)</string>
+    <string name="report_send">Пожаловаться</string>
+    <string name="report_made">Жалоба «%1$s» за %2$s создана, подкреплена токенами для жалоб на %3$d sat. Она уйдёт на публичные реле начиная с %4$s.</string>
+    <string name="report_replaces">Она заменяет жалобу, созданную ранее.</string>
+    <string name="report_not_made">Жалоба не создана: %s</string>
 </resources>

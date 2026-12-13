@@ -172,4 +172,26 @@
     <string name="shop_key_message">A chave dele:\n\n%1$s\n\nQuem a tiver vê quem está no pacote, remove membros dele e o recarrega. Dê a chave a outro dispositivo seu para colocá-lo no pacote também.</string>
     <string name="shop_clip_package_key">chave do pacote</string>
     <string name="shop_key_copied">Chave copiada</string>
+    <string name="shop_reports_header">Relatos</string>
+    <string name="shop_report">Relatar um problema</string>
+    <string name="shop_report_none">Nenhuma compra aqui tem tokens de relato.</string>
+    <string name="shop_report_waiting">Os tokens de relato de uma compra aqui ainda não foram assinados: são pedidos de novo na próxima vez que a loja desta saída for aberta.</string>
+    <string name="shop_report_due">Relato “%1$s” de %2$s, respaldado por %3$d sat: sai a partir de %4$s.</string>
+    <string name="shop_report_sent">Relato “%1$s” de %2$s, respaldado por %3$d sat: enviado em %4$s.</string>
+    <string name="shop_report_not_sent">Relato “%1$s” de %2$s, respaldado por %3$d sat: não enviado, pois expirou ou o anterior saiu enquanto ele era feito. Relate de novo para substituí-lo.</string>
+    <string name="report_title">Relatar um problema com esta saída</string>
+    <string name="report_about">O relato vai para relays públicos do Nostr com uma chave própria, nunca com a npub deste celular, e leva tokens de relato de uma compra aqui, para que quem o ler saiba que foi pago. Ele sai daqui a 2 a 26 horas, num horário sorteado. Os relays veem o endereço IP deste celular.</string>
+    <string name="report_problem_unreachable">Inalcançável</string>
+    <string name="report_problem_unreachable_about">Recebeu o pagamento e não pôde ser alcançada.</string>
+    <string name="report_problem_not_served">Não servido</string>
+    <string name="report_problem_not_served_about">Parou de transportar enquanto o pacote ainda tinha dados e tempo.</string>
+    <string name="report_problem_broken">Quebrada</string>
+    <string name="report_problem_broken_about">Alcançada, mas nada passou por ela, ou os nomes não foram respondidos.</string>
+    <string name="report_problem_advert_wrong">Anúncio errado</string>
+    <string name="report_problem_advert_wrong_about">O que ela diz de si não é verdade: seu país ou sua velocidade.</string>
+    <string name="report_day">O dia em que aconteceu (UTC)</string>
+    <string name="report_send">Relatar</string>
+    <string name="report_made">Relato “%1$s” de %2$s feito, respaldado por tokens de relato por %3$d sat. Ele vai para relays públicos a partir de %4$s.</string>
+    <string name="report_replaces">Ele substitui o relato feito antes.</string>
+    <string name="report_not_made">O relato não foi feito: %s</string>
 </resources>

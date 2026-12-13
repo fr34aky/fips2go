@@ -168,4 +168,26 @@
     <string name="shop_key_message">مفتاحها:\n\n%1$s\n\nمن يملكه يرى من في الباقة، ويُخرج الأعضاء منها، ويضيف إليها. أعطه لجهاز آخر لك لتضعه في الباقة أيضًا.</string>
     <string name="shop_clip_package_key">مفتاح الباقة</string>
     <string name="shop_key_copied">نُسخ المفتاح</string>
+    <string name="shop_reports_header">البلاغات</string>
+    <string name="shop_report">الإبلاغ عن مشكلة</string>
+    <string name="shop_report_none">لا توجد هنا عملية شراء تحمل رموز إبلاغ.</string>
+    <string name="shop_report_waiting">لم تُوقَّع بعد رموز الإبلاغ الخاصة بإحدى عمليات الشراء هنا: ستُطلب مجددًا عند فتح متجر عقدة الخروج هذه في المرة القادمة.</string>
+    <string name="shop_report_due">بلاغ «%1$s» عن يوم %2$s، مدعوم بـ %3$d sat: يُرسَل ابتداءً من %4$s.</string>
+    <string name="shop_report_sent">بلاغ «%1$s» عن يوم %2$s، مدعوم بـ %3$d sat: أُرسل في %4$s.</string>
+    <string name="shop_report_not_sent">بلاغ «%1$s» عن يوم %2$s، مدعوم بـ %3$d sat: لم يُرسَل، لأن صلاحيته انتهت أو لأن البلاغ السابق أُرسل أثناء إنشائه. أبلِغ مجددًا لاستبداله.</string>
+    <string name="report_title">الإبلاغ عن مشكلة في عقدة الخروج هذه</string>
+    <string name="report_about">يُرسَل البلاغ إلى مرحّلات Nostr عامة بمفتاح خاص به، ولا يُرسَل أبدًا بمفتاح npub الخاص بهذا الهاتف، ويحمل رموز إبلاغ من عملية شراء هنا، ليعرف القرّاء أنه مدفوع. يُرسَل بعد 2 إلى 26 ساعة من الآن، في وقت يُختار عشوائيًا. ترى المرحّلات عنوان IP لهذا الهاتف.</string>
+    <string name="report_problem_unreachable">يتعذّر الوصول إليها</string>
+    <string name="report_problem_unreachable_about">أخذت الدفعة وتعذّر الوصول إليها.</string>
+    <string name="report_problem_not_served">لم تُقدِّم الخدمة</string>
+    <string name="report_problem_not_served_about">توقفت عن النقل بينما كان في الباقة بيانات ووقت متبقيان.</string>
+    <string name="report_problem_broken">معطّلة</string>
+    <string name="report_problem_broken_about">أمكن الوصول إليها، لكن لم يمرّ عبرها شيء، أو لم يُجَب عن الأسماء.</string>
+    <string name="report_problem_advert_wrong">الإعلان خاطئ</string>
+    <string name="report_problem_advert_wrong_about">ما تقوله عن نفسها غير صحيح: بلدها أو سرعتها.</string>
+    <string name="report_day">اليوم الذي حدث فيه ذلك (UTC)</string>
+    <string name="report_send">إبلاغ</string>
+    <string name="report_made">أُنشئ بلاغ «%1$s» عن يوم %2$s، مدعومًا برموز إبلاغ بقيمة %3$d sat. يُرسَل إلى المرحّلات العامة ابتداءً من %4$s.</string>
+    <string name="report_replaces">يحلّ محلّ البلاغ الذي أُنشئ من قبل.</string>
+    <string name="report_not_made">لم يُنشأ البلاغ: %s</string>
 </resources>

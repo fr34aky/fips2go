@@ -212,6 +212,22 @@ Everything crosses JNI as JSON strings.
    each unblinded and checked against its key in the certificate kept with
    them; one that fails makes them all none. What is kept is 100 purchases
    at the most, for 90 days, whatever a relay or the exit sends.
+   A report (`shim/src/report.rs`, `FipsNative.reports`) is made only from
+   *Report a problem*, of the shop's file alone: it asks nothing of the
+   exit, and the file is named by the npub as the shop writes it (decoded
+   and written again, so nothing else names a file). The day is one the
+   list offered, checked again: a day's start, not to come, and late
+   enough that the report is still taken when it goes. It is signed with
+   the purchase's report key (nostr-sdk), carries fips-exit-proto's tags
+   (`Report::tags`), and is kept with a time drawn between 2 and 26 hours
+   ahead. A job of the app's own (`ReportJob`, a `JobService` that only the
+   system can bind, set for that time and a fresh wait of up to an hour,
+   with a network; no new permission) sends what is due to the `wss://`
+   relays of `exitfind::ADVERT_RELAYS` alone, the exit's certificate of the
+   tokens first, each purchase's on a client of its own; the app's own
+   sockets never enter the VPN. A report one relay took is kept as sent;
+   one that expired, or was made while the one before it went out, is
+   given up. Nothing the relays answer is kept but whether each took it.
 
 11. **The exit's terms, asked by the exit history** (only while an exit
    is selected, and the history is kept): `shim/src/history.rs` asks

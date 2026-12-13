@@ -156,4 +156,26 @@
     <string name="shop_key_message">Kuncinya:\n\n%1$s\n\nSiapa pun yang memegangnya dapat melihat siapa yang ada di paket ini, mengeluarkan anggota, dan menambah isinya. Berikan kepada perangkat Anda yang lain agar perangkat itu juga masuk ke paket ini.</string>
     <string name="shop_clip_package_key">kunci paket</string>
     <string name="shop_key_copied">Kunci disalin</string>
+    <string name="shop_reports_header">Laporan</string>
+    <string name="shop_report">Laporkan masalah</string>
+    <string name="shop_report_none">Tidak ada pembelian di sini yang memiliki token laporan.</string>
+    <string name="shop_report_waiting">Token laporan dari sebuah pembelian di sini belum ditandatangani: token itu diminta lagi saat toko node keluar ini dibuka berikutnya.</string>
+    <string name="shop_report_due">Laporan “%1$s” untuk %2$s, didukung %3$d sat: dikirim mulai %4$s.</string>
+    <string name="shop_report_sent">Laporan “%1$s” untuk %2$s, didukung %3$d sat: dikirim pada %4$s.</string>
+    <string name="shop_report_not_sent">Laporan “%1$s” untuk %2$s, didukung %3$d sat: tidak dikirim, karena sudah kedaluwarsa atau laporan sebelumnya terkirim saat laporan ini dibuat. Laporkan lagi untuk menggantinya.</string>
+    <string name="report_title">Laporkan masalah dengan node keluar ini</string>
+    <string name="report_about">Laporan dikirim ke relay Nostr publik dengan kuncinya sendiri, tidak pernah dengan npub ponsel ini, dan membawa token laporan dari sebuah pembelian di sini, sehingga pembaca tahu laporan itu dibayar. Laporan dikirim 2 sampai 26 jam dari sekarang, pada waktu yang dipilih acak. Relay melihat alamat IP ponsel ini.</string>
+    <string name="report_problem_unreachable">Tidak terjangkau</string>
+    <string name="report_problem_unreachable_about">Node ini menerima pembayaran dan tidak dapat dijangkau.</string>
+    <string name="report_problem_not_served">Tidak dilayani</string>
+    <string name="report_problem_not_served_about">Node ini berhenti meneruskan saat paket masih memiliki data dan waktu.</string>
+    <string name="report_problem_broken">Rusak</string>
+    <string name="report_problem_broken_about">Terjangkau, tetapi tidak ada yang lewat melaluinya, atau nama tidak dijawab.</string>
+    <string name="report_problem_advert_wrong">Iklan salah</string>
+    <string name="report_problem_advert_wrong_about">Apa yang dikatakannya tentang dirinya tidak benar: negaranya, atau kecepatannya.</string>
+    <string name="report_day">Hari kejadiannya (UTC)</string>
+    <string name="report_send">Laporkan</string>
+    <string name="report_made">Laporan “%1$s” untuk %2$s dibuat, didukung token laporan senilai %3$d sat. Laporan dikirim ke relay publik mulai %4$s.</string>
+    <string name="report_replaces">Laporan ini menggantikan laporan yang dibuat sebelumnya.</string>
+    <string name="report_not_made">Laporan tidak dibuat: %s</string>
 </resources>

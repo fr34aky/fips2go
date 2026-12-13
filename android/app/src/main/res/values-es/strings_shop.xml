@@ -161,4 +161,26 @@
     <string name="shop_key_message">Su clave:\n\n%1$s\n\nQuien la tenga ve quién está en el paquete, puede sacar miembros y añadirle más. Dásela a otro dispositivo tuyo para meterlo también en el paquete.</string>
     <string name="shop_clip_package_key">clave del paquete</string>
     <string name="shop_key_copied">Clave copiada</string>
+    <string name="shop_reports_header">Reportes</string>
+    <string name="shop_report">Reportar un problema</string>
+    <string name="shop_report_none">Ninguna compra aquí tiene tokens de reporte.</string>
+    <string name="shop_report_waiting">Los tokens de reporte de una compra aquí aún no están firmados: se vuelven a pedir la próxima vez que se abra la tienda de este nodo de salida.</string>
+    <string name="shop_report_due">Reporte «%1$s» del %2$s, respaldado por %3$d sat: sale a partir del %4$s.</string>
+    <string name="shop_report_sent">Reporte «%1$s» del %2$s, respaldado por %3$d sat: enviado el %4$s.</string>
+    <string name="shop_report_not_sent">Reporte «%1$s» del %2$s, respaldado por %3$d sat: no enviado, porque caducó o el anterior salió mientras se hacía. Repórtalo de nuevo para reemplazarlo.</string>
+    <string name="report_title">Reportar un problema con este nodo de salida</string>
+    <string name="report_about">El reporte va a relés públicos de Nostr con una clave propia, nunca con la npub de este teléfono, y lleva tokens de reporte de una compra aquí, para que quien lo lea sepa que fue pagado. Sale dentro de 2 a 26 horas, a una hora elegida al azar. Los relés ven la dirección IP de este teléfono.</string>
+    <string name="report_problem_unreachable">Inalcanzable</string>
+    <string name="report_problem_unreachable_about">Aceptó el pago y no se pudo alcanzar.</string>
+    <string name="report_problem_not_served">No servido</string>
+    <string name="report_problem_not_served_about">Dejó de transportar tráfico mientras el paquete aún tenía datos y tiempo.</string>
+    <string name="report_problem_broken">Averiado</string>
+    <string name="report_problem_broken_about">Se alcanzó, pero nada pasó a través de él, o no se respondieron los nombres.</string>
+    <string name="report_problem_advert_wrong">Anuncio falso</string>
+    <string name="report_problem_advert_wrong_about">Lo que dice de sí mismo no es cierto: su país o su velocidad.</string>
+    <string name="report_day">El día en que ocurrió (UTC)</string>
+    <string name="report_send">Reportar</string>
+    <string name="report_made">Reporte «%1$s» del %2$s hecho, respaldado por tokens de reporte por %3$d sat. Sale a relés públicos a partir del %4$s.</string>
+    <string name="report_replaces">Reemplaza el reporte hecho antes.</string>
+    <string name="report_not_made">No se hizo el reporte: %s</string>
 </resources>

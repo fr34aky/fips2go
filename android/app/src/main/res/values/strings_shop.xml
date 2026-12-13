@@ -300,4 +300,27 @@
     <string name="shop_clip_package_key">package key</string>
     <!-- Confirmation after copying the key. -->
     <string name="shop_key_copied">Key copied</string>
+    <!-- Report a problem with an exit (shim/src/report.rs; fips-exit's docs/reputation.md, phase 3). A report says one of four problems, of a day (UTC), backed by report tokens worth some sat; it goes to public Nostr relays 2 to 26 hours after it is made. %1$s is the problem's name, %2$s the day, %3$d the sat, %4$s a date and time. -->
+    <string name="shop_reports_header">Reports</string>
+    <string name="shop_report">Report a problem</string>
+    <string name="shop_report_none">No purchase here holds report tokens.</string>
+    <string name="shop_report_waiting">The report tokens of a purchase here are not signed yet: they are asked for again the next time this exit\'s shop opens.</string>
+    <string name="shop_report_due">Report “%1$s” for %2$s, backed by %3$d sat: goes out from %4$s on.</string>
+    <string name="shop_report_sent">Report “%1$s” for %2$s, backed by %3$d sat: sent on %4$s.</string>
+    <string name="shop_report_not_sent">Report “%1$s” for %2$s, backed by %3$d sat: not sent, as it expired, or the one before went out while it was made. Report again to replace it.</string>
+    <string name="report_title">Report a problem with this exit</string>
+    <string name="report_about">The report goes to public Nostr relays under a key of its own, never this phone\'s npub, and carries report tokens of a purchase here, so readers know it was paid for. It goes out 2 to 26 hours from now, at a time drawn at random. The relays see this phone\'s IP address.</string>
+    <string name="report_problem_unreachable">Unreachable</string>
+    <string name="report_problem_unreachable_about">It took the payment and could not be reached.</string>
+    <string name="report_problem_not_served">Not served</string>
+    <string name="report_problem_not_served_about">It stopped carrying while the package had data and time left.</string>
+    <string name="report_problem_broken">Broken</string>
+    <string name="report_problem_broken_about">Reached, but nothing went through it, or names were not answered.</string>
+    <string name="report_problem_advert_wrong">Advert wrong</string>
+    <string name="report_problem_advert_wrong_about">What it says of itself is not so: its country, or its speed.</string>
+    <string name="report_day">The day it happened (UTC)</string>
+    <string name="report_send">Report</string>
+    <string name="report_made">Report “%1$s” for %2$s made, backed by report tokens for %3$d sat. It goes to public relays from %4$s on.</string>
+    <string name="report_replaces">It replaces the report made before.</string>
+    <string name="report_not_made">The report was not made: %s</string>
 </resources>
