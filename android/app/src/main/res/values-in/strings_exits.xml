@@ -115,6 +115,10 @@
     <string name="exits_history_unreached">%1$d sesi terakhir tidak menjangkaunya (terakhir %2$s)</string>
     <string name="exits_history_known_since">Dikenal sejak %1$s</string>
     <string name="exits_history_own">Dari sesi ponsel ini sendiri; tidak ada yang dipublikasikan.</string>
+    <string name="exits_says_both">Katanya: %1$s Mbit/s, aktif %2$s%% dari 30 hari terakhir</string>
+    <string name="exits_says_uplink">Katanya: %1$s Mbit/s</string>
+    <string name="exits_says_up">Katanya: aktif %1$s%% dari 30 hari terakhir</string>
+    <string name="exits_says_word">Apa yang dikatakannya tentang dirinya adalah kata operatornya: tidak ada yang memeriksanya di sini.</string>
 
     <string name="exits_header_this_phone">Ponsel ini</string>
     <string name="exits_own_npub_summary">Node keluar yang tidak terbuka hanya membawa lalu lintas untuk npub yang diizinkan operatornya. Kirimkan npub ini kepada mereka:</string>

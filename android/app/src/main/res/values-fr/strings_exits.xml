@@ -145,6 +145,10 @@
     <string name="exits_history_unreached">Les %1$d dernières sessions ne l\'ont pas atteint (la dernière le %2$s)</string>
     <string name="exits_history_known_since">Connu depuis le %1$s</string>
     <string name="exits_history_own">D\'après les propres sessions de ce téléphone ; rien n\'en est publié.</string>
+    <string name="exits_says_both">Elle annonce : %1$s Mbit/s, en service %2$s %% des 30 derniers jours</string>
+    <string name="exits_says_uplink">Elle annonce : %1$s Mbit/s</string>
+    <string name="exits_says_up">Elle annonce : en service %1$s %% des 30 derniers jours</string>
+    <string name="exits_says_word">Ce qu\'elle dit d\'elle-même est la parole de son exploitant : rien ici ne le vérifie.</string>
 
     <string name="exits_header_this_phone">Ce téléphone</string>
     <string name="exits_own_npub_summary">Une sortie qui n’est pas ouverte ne transporte que le trafic des npub que son opérateur a autorisés. Envoyez-lui celui-ci :</string>

@@ -160,6 +160,10 @@
     <string name="exits_history_unreached">Останні %1$d сеанси не досягли його (останній %2$s)</string>
     <string name="exits_history_known_since">Відомий з %1$s</string>
     <string name="exits_history_own">За власними сеансами цього телефона; нічого з цього не публікується.</string>
+    <string name="exits_says_both">За його словами: %1$s Мбіт/с, працював %2$s %% останніх 30 днів</string>
+    <string name="exits_says_uplink">За його словами: %1$s Мбіт/с</string>
+    <string name="exits_says_up">За його словами: працював %1$s %% останніх 30 днів</string>
+    <string name="exits_says_word">Те, що він каже про себе, — слово його оператора: тут це нічим не перевіряється.</string>
 
     <string name="exits_header_this_phone">Цей телефон</string>
     <string name="exits_own_npub_summary">Вихідний вузол, який не є відкритим, передає трафік лише для npub, дозволених його оператором. Надішліть операторові цей npub:</string>

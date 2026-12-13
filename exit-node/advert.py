@@ -8,11 +8,11 @@ advertise that exit. Standard library only, like exitctl.py: the signature
 (BIP-340) and the WebSocket client are written out here so the container
 needs no further tool, and so both can be tested.
 
-    advert.py check   ACCESS NAME ABOUT COUNTRY OPERATOR RELAY...
+    advert.py check   ACCESS NAME ABOUT COUNTRY OPERATOR UPLINK RELAY...
                                                           validate, print nothing
-    advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR TTL
+    advert.py event   KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR UPLINK TTL
                                                           the signed event (stdout)
-    advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR TTL RELAY... [--list RELAY...]
+    advert.py publish KEYFILE ACCESS NAME ABOUT COUNTRY OPERATOR UPLINK TTL RELAY... [--list RELAY...]
                                                           sign and send, to every relay at
                                                           once; one line per relay, in the
                                                           order named; ends 0 when every
@@ -26,7 +26,7 @@ needs no further tool, and so both can be tested.
                                                           sends the advert to fewer), or
                                                           else of the advert's
 
-NAME, ABOUT, COUNTRY and OPERATOR may each be "" for none.
+NAME, ABOUT, COUNTRY, OPERATOR and UPLINK may each be "" for none.
 
 The event (the contract with the phone, shim/src/exitfind.rs):
 
@@ -39,6 +39,7 @@ The event (the contract with the phone, shim/src/exitfind.rs):
              ["about", <up to 200 characters>]      optional
              ["country", <ISO 3166-1 alpha-2>]      optional: "DE", "IS", …
              ["operator", <a key, 64 hex digits>]   optional: who runs it (below)
+             ["uplink", <Mbit/s, 1 to 100000>]      optional: the operator's word
              ["expiration", <unix seconds>]         NIP-40
     content  ""
 
@@ -52,7 +53,11 @@ codes, as fips-exit's reader does (the phone reads with fips-exit's own,
 is not shown rather than half shown. A phone from before country ignores
 the tag, as it ignores any tag it does not know. The same tag, with the same
 codes, is in the adverts of fips-exit (github.com/fr34aky/fips-exit,
-docs/paid-exit.md). The advert expires TTL seconds after it was made and is
+docs/paid-exit.md). `uplink` is the operator's word for the uplink's speed,
+in Mbit/s, as fips-exit's UPLINK_MBIT says it (its docs/reputation.md, The
+exit's own figures); the phone shows it as the exit's word. fips-exit also
+says how much of the last 30 days the exit was up (`up`), as its own hourly
+runs found it; this container does not measure that. The advert expires TTL seconds after it was made and is
 published again well before that, so an exit that has gone away drops out of
 the lists by itself.
 
@@ -108,6 +113,8 @@ VERSION = "1"
 ACCESS = ("open", "allow-list")
 MAX_NAME = 40
 MAX_ABOUT = 200
+# The fastest uplink an advert may say, in Mbit/s: fips-exit's MAX_UPLINK_MBIT.
+MAX_UPLINK_MBIT = 100_000
 MAX_RELAYS = 12
 # What `default` stands for in ADVERT_RELAYS: where the app and fips-exit's
 # clients look (fips-exit-proto's DEFAULT_RELAYS, in payd/proto/src/lib.rs of
@@ -323,10 +330,24 @@ def check_operator(npub: str) -> str:
         raise AdvertError(f"ADVERT_OPERATOR is the npub of the organization that runs this exit: {e}") from None
 
 
+def check_uplink(text: str):
+    """The uplink an operator named, in Mbit/s, or None for none: a whole
+    number from 1 to MAX_UPLINK_MBIT, written as the advert writes it (no
+    sign, no leading zero), as fips-exit's UPLINK_MBIT is."""
+    text = text.strip()
+    if not text:
+        return None
+    if not (re.fullmatch(r"[1-9][0-9]{0,5}", text) and int(text) <= MAX_UPLINK_MBIT):
+        raise AdvertError(f"ADVERT_UPLINK_MBIT is the uplink's speed in Mbit/s, 1 to {MAX_UPLINK_MBIT}, "
+                          f"not {text[:20]!r}")
+    return int(text)
+
+
 def build_event(seckey: bytes, access: str, name: str, about: str, ttl: int, now=None, aux=None, country="",
-                operator=""):
+                operator="", uplink=None):
     """The signed advert, as a dict ready for `["EVENT", …]`. `operator` is
-    a key in hex (check_operator), or "" for none."""
+    a key in hex (check_operator), or "" for none; `uplink` Mbit/s
+    (check_uplink), or None for none."""
     if access not in ACCESS:
         raise AdvertError(f"access must be one of {', '.join(ACCESS)}")
     if not 300 <= ttl <= 30 * 86400:
@@ -344,6 +365,10 @@ def build_event(seckey: bytes, access: str, name: str, about: str, ttl: int, now
         if not HEX_KEY.fullmatch(operator):
             raise AdvertError("the operator is not a key: 64 lowercase hex digits")
         tags.append(["operator", operator])
+    if uplink is not None:
+        if not (isinstance(uplink, int) and not isinstance(uplink, bool) and 1 <= uplink <= MAX_UPLINK_MBIT):
+            raise AdvertError(f"the uplink is 1 to {MAX_UPLINK_MBIT} Mbit/s")
+        tags.append(["uplink", str(uplink)])
     tags.append(["expiration", str(now + ttl)])
     return signed(seckey, tags, now, aux)
 
@@ -807,26 +832,28 @@ def main(argv):
     cmd, args = argv[0], argv[1:]
     try:
         if cmd == "check":
-            access, name, about, country, operator = args[:5]
+            access, name, about, country, operator, uplink = args[:6]
             if access not in ACCESS:
                 raise AdvertError(f"access must be one of {', '.join(ACCESS)}")
             clean(name, MAX_NAME, "ADVERT_NAME")
             clean(about, MAX_ABOUT, "ADVERT_ABOUT")
             check_country(country)
             check_operator(operator)
-            parse_relays(" ".join(args[5:]))
+            check_uplink(uplink)
+            parse_relays(" ".join(args[6:]))
         elif cmd == "event":
-            keyfile, access, name, about, country, operator, ttl = args
+            keyfile, access, name, about, country, operator, uplink, ttl = args
             print(json.dumps(build_event(read_key(keyfile), access, name, about, int(ttl), country=country,
-                                         operator=check_operator(operator))))
+                                         operator=check_operator(operator), uplink=check_uplink(uplink))))
         elif cmd == "publish":
-            keyfile, access, name, about, country, npub, ttl = args[:7]
-            named = args[7:]
+            keyfile, access, name, about, country, npub, uplink, ttl = args[:8]
+            named = args[8:]
             listing = named[named.index("--list") + 1:] if "--list" in named else None
             relays = parse_relays(" ".join(named if listing is None else named[:named.index("--list")]))
             list_relays = relays if listing is None else parse_relays(" ".join(listing))
             operator = check_operator(npub)
-            event = build_event(read_key(keyfile), access, name, about, int(ttl), country=country, operator=operator)
+            event = build_event(read_key(keyfile), access, name, about, int(ttl), country=country, operator=operator,
+                                uplink=check_uplink(uplink))
             accepted = 0
             for url, (ok, said) in zip(relays, publish_all(event, relays, DEADLINE)):
                 if ok:

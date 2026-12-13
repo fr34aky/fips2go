@@ -130,6 +130,10 @@
     <string name="exits_history_unreached">Son %1$d oturum ona ulaşamadı (sonuncusu %2$s)</string>
     <string name="exits_history_known_since">%1$s tarihinden beri biliniyor</string>
     <string name="exits_history_own">Bu telefonun kendi oturumlarından; hiçbiri yayımlanmaz.</string>
+    <string name="exits_says_both">Kendi beyanı: %1$s Mbit/sn, son 30 günün %%%2$s kadarında çalışır durumda</string>
+    <string name="exits_says_uplink">Kendi beyanı: %1$s Mbit/sn</string>
+    <string name="exits_says_up">Kendi beyanı: son 30 günün %%%1$s kadarında çalışır durumda</string>
+    <string name="exits_says_word">Kendisi hakkında söyledikleri operatörünün sözüdür: burada hiçbir şey bunu doğrulamaz.</string>
 
     <string name="exits_header_this_phone">Bu telefon</string>
     <string name="exits_own_npub_summary">Açık olmayan bir çıkış, yalnızca operatörünün izin verdiği npub anahtarlarının trafiğini taşır. Operatöre bunu gönderin:</string>

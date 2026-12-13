@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
@@ -227,6 +228,7 @@ class ExitsActivity : AppCompatActivity() {
             val v = layoutInflater.inflate(R.layout.item_found_exit, list, false)
             v.findViewById<TextView>(R.id.found_title).text =
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
+            showOthers(v.findViewById(R.id.found_others), exit, name.ifEmpty { npub })
             showHistory(v.findViewById(R.id.found_history), exit)
             v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
                 "open" -> getString(R.string.exits_access_open)
@@ -274,6 +276,48 @@ class ExitsActivity : AppCompatActivity() {
             }
             list.addView(v)
         }
+    }
+
+    /**
+     * The (i) after a found exit's name, where there is anything of what
+     * others can see of it or of what it says of itself, and the balloon it
+     * opens ([othersDetails]). The chip after it stays this phone's own.
+     */
+    private fun showOthers(button: ImageButton, exit: JSONObject, label: String) {
+        val lines = othersDetails(exit)
+        if (lines.isEmpty()) {
+            button.visibility = View.GONE
+            button.setOnClickListener(null)
+            return
+        }
+        button.visibility = View.VISIBLE
+        button.contentDescription = getString(R.string.info_about, label)
+        button.setOnClickListener { InfoTips.show(it, lines.joinToString("\n")) }
+    }
+
+    /**
+     * The balloon behind the (i), a short line each, as fips-exit-pay find
+     * says the same: what the exit says of itself in its advert (`says`, its
+     * uplink and how much of the last 30 days it was up), which is its
+     * operator's word, and a last line that says so. None where there is
+     * nothing to say.
+     */
+    private fun othersDetails(exit: JSONObject): List<String> {
+        val lines = mutableListOf<String>()
+        exit.optJSONObject("says")?.let { says ->
+            val mbit = says.optLong("uplink_mbit").takeIf { !says.isNull("uplink_mbit") && it > 0 }
+            val up = says.optInt("up_permille", -1).takeIf { !says.isNull("up_permille") && it in 0..1000 }
+            val speed = mbit?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
+            // Per mille as a percentage to a tenth: 995 is 99.5, 1000 is 100.
+            val share = up?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()) }
+            when {
+                speed != null && share != null -> lines += getString(R.string.exits_says_both, speed, share)
+                speed != null -> lines += getString(R.string.exits_says_uplink, speed)
+                share != null -> lines += getString(R.string.exits_says_up, share)
+            }
+            if (speed != null || share != null) lines += getString(R.string.exits_says_word)
+        }
+        return lines
     }
 
     /**

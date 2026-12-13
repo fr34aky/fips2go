@@ -33,6 +33,17 @@
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+            <!-- What others can see of it and what it says of itself
+                 (fips-exit's docs/reputation.md, phases 3 and 4), in a
+                 balloon: shown where there is anything of that. -->
+            <ImageButton
+                android:id="@+id/found_others"
+                android:layout_width="40dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_info"
+                android:visibility="gone" />
+
             <!-- What this phone's own sessions through it say
                  (shim/src/history.rs): "Worked for you" or "Avoid";
                  tapping it opens the details. None for an exit it never

@@ -130,6 +130,10 @@
     <string name="exits_history_unreached">Die letzten %1$d Sitzungen haben es nicht erreicht (die letzte am %2$s)</string>
     <string name="exits_history_known_since">Bekannt seit %1$s</string>
     <string name="exits_history_own">Aus den eigenen Sitzungen dieses Smartphones; nichts davon wird veröffentlicht.</string>
+    <string name="exits_says_both">Laut eigener Angabe: %1$s Mbit/s, %2$s %% der letzten 30 Tage in Betrieb</string>
+    <string name="exits_says_uplink">Laut eigener Angabe: %1$s Mbit/s</string>
+    <string name="exits_says_up">Laut eigener Angabe: %1$s %% der letzten 30 Tage in Betrieb</string>
+    <string name="exits_says_word">Was er über sich sagt, ist das Wort seines Betreibers: Hier prüft es nichts.</string>
 
     <string name="exits_header_this_phone">Dieses Smartphone</string>
     <string name="exits_own_npub_summary">Ein Exit-Knoten, der nicht offen ist, leitet nur Verkehr für npubs weiter, die sein Betreiber zugelassen hat. Schick ihm diese:</string>

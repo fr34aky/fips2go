@@ -70,7 +70,10 @@ usable on a device you also use for everything else.
   they went, a measure a line, and when the phone first listed the
   exit. Nothing is counted while the phone has no link to the mesh. Those
   that worked
-  are listed first, those to avoid last. *Avoid* is an exit that did not
+  are listed first, those to avoid last. An (i) after an exit's name opens
+  what it says of itself in its advert, its operator's word: its uplink,
+  and from fips-exit how much of the last 30 days it was up (fips-exit's
+  reputation, phase 4; the exit container's `ADVERT_UPLINK_MBIT`). *Avoid* is an exit that did not
   reach the phone's last three sessions on two days or more, or a paid one
   whose packages it did not serve as paid outweigh, in the sat the phone
   paid for them, those it did. A package is judged once it is over

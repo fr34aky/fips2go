@@ -194,6 +194,9 @@ pub struct Advert {
     /// Who runs it, where both say it ([`runby`]); `None` otherwise, which
     /// makes an exit no less.
     pub operator: Option<RunBy>,
+    /// What the exit says of itself, where it says anything: the operator's
+    /// word, as `fips-exit-pay find --json`'s `says`.
+    pub says: Option<Says>,
     /// What this phone's own sessions say of it ([`crate::history`]),
     /// where it used it.
     pub history: Option<Shown>,
@@ -204,6 +207,16 @@ pub struct Advert {
     /// kept them ([`crate::tokens::counted`]; `fips-exit-pay find --json`'s
     /// `tokens`); none where it kept none.
     pub tokens: Option<Purchases>,
+}
+
+/// What an exit says of itself in its advert (fips-exit's
+/// `docs/reputation.md`, *The exit's own figures*): its uplink in Mbit/s,
+/// and how much of the last 30 days it was up, in per mille, as its own
+/// hourly runs found it. Either may be missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Says {
+    pub uplink_mbit: Option<u32>,
+    pub up_permille: Option<u16>,
 }
 
 /// Of this phone's purchases at an exit, those given tokens and those not.
@@ -473,6 +486,10 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         announced_here: false,
         names: read.operator,
         operator: None,
+        says: (read.uplink_mbit.is_some() || read.up_permille.is_some()).then_some(Says {
+            uplink_mbit: read.uplink_mbit,
+            up_permille: read.up_permille,
+        }),
         history: None,
         known_since: None,
         tokens: None,
@@ -773,7 +790,7 @@ pub fn find(
 
 /// The tags an advert has once: of each, the first is kept, as
 /// `fips_exit_proto` reads it.
-const ONCE: [&str; 11] = [
+const ONCE: [&str; 13] = [
     "d",
     "v",
     "access",
@@ -781,6 +798,8 @@ const ONCE: [&str; 11] = [
     "about",
     "country",
     "operator",
+    "uplink",
+    "up",
     "price",
     "pay",
     "port",
@@ -1368,6 +1387,7 @@ mod tests {
                 announced_here: false,
                 names: None,
                 operator: None,
+                says: None,
                 history: None,
                 known_since: None,
         tokens: None,
@@ -1385,6 +1405,19 @@ mod tests {
         assert_eq!(a.name, "");
         let a = advert_of(&with("country", Some("CH")), NOW).unwrap();
         assert_eq!(a.country.as_deref(), Some("CH"));
+        // What it says of itself, each figure on its own; one out of bounds
+        // says nothing, and the exit is listed without it.
+        let a = advert_of(&with("uplink", Some("100")), NOW).unwrap();
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(100), up_permille: None }));
+        let mut both = with("uplink", Some("1000"));
+        both.tags.push(vec!["up".into(), "995".into()]);
+        let a = advert_of(&both, NOW).unwrap();
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(1000), up_permille: Some(995) }));
+        let json = serde_json::to_value(&a).unwrap();
+        assert_eq!(json["says"], serde_json::json!({ "uplink_mbit": 1000, "up_permille": 995 }));
+        let a = advert_of(&with("up", Some("1001")), NOW).unwrap();
+        assert_eq!(a.says, None);
+        assert_eq!(serde_json::to_value(&a).unwrap()["says"], serde_json::Value::Null);
     }
 
     #[test]

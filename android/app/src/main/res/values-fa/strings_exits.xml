@@ -130,6 +130,10 @@
     <string name="exits_history_unreached">%1$d نشست آخر به آن نرسیدند (آخرین در %2$s)</string>
     <string name="exits_history_known_since">شناخته‌شده از %1$s</string>
     <string name="exits_history_own">از نشست‌های خود این گوشی؛ هیچ‌کدام منتشر نمی‌شود.</string>
+    <string name="exits_says_both">به گفتهٔ خودش: %1$s مگابیت بر ثانیه، %2$s%% از ۳۰ روز گذشته فعال</string>
+    <string name="exits_says_uplink">به گفتهٔ خودش: %1$s مگابیت بر ثانیه</string>
+    <string name="exits_says_up">به گفتهٔ خودش: %1$s%% از ۳۰ روز گذشته فعال</string>
+    <string name="exits_says_word">آنچه دربارهٔ خودش می‌گوید حرف گردانندهٔ آن است: اینجا چیزی آن را بررسی نمی‌کند.</string>
 
     <string name="exits_header_this_phone">این گوشی</string>
     <string name="exits_own_npub_summary">خروجی‌ای که باز نیست، فقط ترافیک npub‌هایی را جابه‌جا می‌کند که گرداننده‌اش مجاز کرده است. این یکی را برایش بفرستید:</string>

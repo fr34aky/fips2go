@@ -115,6 +115,10 @@
     <string name="exits_history_unreached">最近 %1$d 次会话都未能连通它（最近一次在 %2$s）</string>
     <string name="exits_history_known_since">自 %1$s 起已知</string>
     <string name="exits_history_own">来自本机自己的会话；不会公开任何内容。</string>
+    <string name="exits_says_both">它自称：%1$s Mbit/s，过去 30 天中 %2$s%% 的时间在线</string>
+    <string name="exits_says_uplink">它自称：%1$s Mbit/s</string>
+    <string name="exits_says_up">它自称：过去 30 天中 %1$s%% 的时间在线</string>
+    <string name="exits_says_word">它对自己的描述是其运营者的说法：这里不做任何核实。</string>
 
     <string name="exits_header_this_phone">本机</string>
     <string name="exits_own_npub_summary">非开放的出口节点只为其运营者允许的 npub 转发流量。请把下面这个发给运营者：</string>

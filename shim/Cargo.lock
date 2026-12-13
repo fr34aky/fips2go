@@ -1719,7 +1719,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1729,7 +1729,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1743,8 +1743,8 @@ dependencies = [
 
 [[package]]
 name = "fips-exit-proto"
-version = "0.9.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+version = "0.10.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",

@@ -190,6 +190,10 @@
     <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
     <string name="exits_history_known_since">معروفة منذ %1$s</string>
     <string name="exits_history_own">من جلسات هذا الهاتف نفسه؛ لا يُنشر شيء منها.</string>
+    <string name="exits_says_both">تقول عن نفسها: %1$s ميغابت/ث، وكانت تعمل %2$s%% من الثلاثين يومًا الأخيرة</string>
+    <string name="exits_says_uplink">تقول عن نفسها: %1$s ميغابت/ث</string>
+    <string name="exits_says_up">تقول عن نفسها: كانت تعمل %1$s%% من الثلاثين يومًا الأخيرة</string>
+    <string name="exits_says_word">ما تقوله عن نفسها هو كلام من يشغّلها: لا شيء هنا يتحقق منه.</string>
 
     <string name="exits_header_this_phone">هذا الهاتف</string>
     <string name="exits_own_npub_summary">عقدة الخروج غير المفتوحة لا تنقل الحركة إلا لمفاتيح npub التي سمح بها مشغّلها. أرسل إليه هذا المفتاح:</string>
