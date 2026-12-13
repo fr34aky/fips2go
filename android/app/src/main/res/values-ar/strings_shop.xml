@@ -190,4 +190,19 @@
     <string name="report_made">أُنشئ بلاغ «%1$s» عن يوم %2$s، مدعومًا برموز إبلاغ بقيمة %3$d sat. يُرسَل إلى المرحّلات العامة ابتداءً من %4$s.</string>
     <string name="report_replaces">يحلّ محلّ البلاغ الذي أُنشئ من قبل.</string>
     <string name="report_not_made">لم يُنشأ البلاغ: %s</string>
+    <string name="shop_report_named">باسم %s.</string>
+    <string name="report_withdraw">سحب</string>
+    <string name="report_withdrawn">سُحب: لن يُرسَل.</string>
+    <string name="report_withdraw_sent">لقد أُرسل بالفعل إلى المرحّلات: لا يمكن سحبه، بل استبداله ببلاغ لاحق فقط.</string>
+    <string name="report_not_withdrawn">لم يُسحب: %s</string>
+    <string name="report_name">ضع اسمك عليه</string>
+    <string name="report_name_title">أتضع اسمك على هذا البلاغ؟</string>
+    <string name="report_name_about">سيُطلب من تطبيق التوقيع لـ Nostr مفتاحك العام، ثم توقيع اسم على هذا البلاغ. سيرى كل من يقرأ البلاغ أن مفتاحك اشترى من عقدة الخروج هذه، وسيرى متابعوك اسمك بجانبه. بعد إرساله لا يمكن استعادته. ولا يكون أبدًا مفتاح fips الخاص بهذا الهاتف، الذي تعرفه عقدة الخروج.</string>
+    <string name="report_name_continue">متابعة</string>
+    <string name="report_name_rejected">لم يوقّع تطبيق التوقيع: لم يوضع اسم على البلاغ.</string>
+    <string name="report_name_failed">تعذّر سؤال تطبيق التوقيع: لم يوضع اسم على البلاغ.</string>
+    <string name="report_named_with">يُرسَل اسمك إلى المرحّلات مع البلاغ ابتداءً من %s.</string>
+    <string name="report_named_alone">يُرسَل اسمك إلى المرحّلات وحده ابتداءً من %s.</string>
+    <string name="report_name_own">هذا مفتاح fips الخاص بهذا الهاتف نفسه، الذي تعرفه عقدة الخروج: الاسم هو اسم مفتاح Nostr الخاص بك، لا اسم العقدة أبدًا.</string>
+    <string name="report_name_not_made">لم يوضع اسم على البلاغ: %s</string>
 </resources>

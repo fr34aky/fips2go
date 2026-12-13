@@ -180,4 +180,19 @@
     <string name="report_made">Signalement « %1$s » du %2$s fait, appuyé par des jetons de signalement pour %3$d sat. Il part vers des relais publics à partir du %4$s.</string>
     <string name="report_replaces">Il remplace le signalement fait auparavant.</string>
     <string name="report_not_made">Le signalement n’a pas été fait : %s</string>
+    <string name="shop_report_named">Au nom de %s.</string>
+    <string name="report_withdraw">Retirer</string>
+    <string name="report_withdrawn">Retiré : il ne sera pas envoyé.</string>
+    <string name="report_withdraw_sent">Il est déjà parti vers les relais : il ne peut pas être retiré, seulement remplacé par un signalement ultérieur.</string>
+    <string name="report_not_withdrawn">Il n’a pas été retiré : %s</string>
+    <string name="report_name">Y mettre votre nom</string>
+    <string name="report_name_title">Mettre votre nom à ce signalement ?</string>
+    <string name="report_name_about">Votre signataire Nostr est sollicité pour votre clé publique, puis pour signer un nom à ce signalement. Tous ceux qui liront le signalement verront que votre clé a acheté auprès de cette sortie, et ceux qui vous suivent verront votre nom à côté. Une fois parti, il ne peut plus être repris. Ce n’est jamais la clé fips de ce téléphone, que la sortie connaît.</string>
+    <string name="report_name_continue">Continuer</string>
+    <string name="report_name_rejected">Le signataire n’a pas signé : aucun nom n’a été mis au signalement.</string>
+    <string name="report_name_failed">Le signataire n’a pas pu être sollicité : aucun nom n’a été mis au signalement.</string>
+    <string name="report_named_with">Votre nom part vers les relais avec le signalement, à partir du %s.</string>
+    <string name="report_named_alone">Votre nom part vers les relais seul, à partir du %s.</string>
+    <string name="report_name_own">C’est la propre clé fips de ce téléphone, que la sortie connaît : un nom est celui de votre propre clé Nostr, jamais celui du nœud.</string>
+    <string name="report_name_not_made">Aucun nom n’a été mis au signalement : %s</string>
 </resources>

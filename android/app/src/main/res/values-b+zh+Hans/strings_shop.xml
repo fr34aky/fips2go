@@ -184,4 +184,19 @@
     <string name="report_made">已生成 %2$s 的报告“%1$s”，以 %3$d sat 的报告凭证为凭。它将于 %4$s 起发往公共中继。</string>
     <string name="report_replaces">它替换了之前生成的报告。</string>
     <string name="report_not_made">未生成报告：%s</string>
+    <string name="shop_report_named">署名：%s。</string>
+    <string name="report_withdraw">撤回</string>
+    <string name="report_withdrawn">已撤回：不会发出。</string>
+    <string name="report_withdraw_sent">它已发往中继：无法撤回，只能用之后的报告替换。</string>
+    <string name="report_not_withdrawn">未撤回：%s</string>
+    <string name="report_name">署上你的名字</string>
+    <string name="report_name_title">要在此报告上署名吗？</string>
+    <string name="report_name_about">将向你的 Nostr 签名应用请求你的公钥，然后请它为此报告签署一个署名。所有读到此报告的人都会看到你的密钥曾在此出口节点购买，关注你的人会在旁边看到你的名字。一旦发出便无法收回。它绝不会是本机的 fips 密钥，出口节点知道那个密钥。</string>
+    <string name="report_name_continue">继续</string>
+    <string name="report_name_rejected">签名应用未签名：报告未署名。</string>
+    <string name="report_name_failed">无法请求签名应用：报告未署名。</string>
+    <string name="report_named_with">你的署名将与报告一起于 %s 起发往中继。</string>
+    <string name="report_named_alone">你的署名将单独于 %s 起发往中继。</string>
+    <string name="report_name_own">这是本机自己的 fips 密钥，出口节点知道它：署名用的是你自己的 Nostr 密钥，绝不是节点的密钥。</string>
+    <string name="report_name_not_made">报告未署名：%s</string>
 </resources>

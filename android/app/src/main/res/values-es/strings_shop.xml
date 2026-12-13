@@ -183,4 +183,19 @@
     <string name="report_made">Reporte «%1$s» del %2$s hecho, respaldado por tokens de reporte por %3$d sat. Sale a relés públicos a partir del %4$s.</string>
     <string name="report_replaces">Reemplaza el reporte hecho antes.</string>
     <string name="report_not_made">No se hizo el reporte: %s</string>
+    <string name="shop_report_named">Con el nombre de %s.</string>
+    <string name="report_withdraw">Retirar</string>
+    <string name="report_withdrawn">Retirado: no se enviará.</string>
+    <string name="report_withdraw_sent">Ya salió hacia los relés: no se puede retirar, solo reemplazar con un reporte posterior.</string>
+    <string name="report_not_withdrawn">No se retiró: %s</string>
+    <string name="report_name">Poner tu nombre</string>
+    <string name="report_name_title">¿Poner tu nombre a este reporte?</string>
+    <string name="report_name_about">Se le pide a tu firmador de Nostr tu clave pública y luego que firme un nombre para este reporte. Todos los que lean el reporte verán que tu clave compró en este nodo de salida, y quienes te siguen verán tu nombre junto a él. Una vez enviado, no se puede retirar. Nunca es la clave fips de este teléfono, que el nodo de salida conoce.</string>
+    <string name="report_name_continue">Continuar</string>
+    <string name="report_name_rejected">El firmador no firmó: no se puso ningún nombre al reporte.</string>
+    <string name="report_name_failed">No se pudo consultar al firmador: no se puso ningún nombre al reporte.</string>
+    <string name="report_named_with">Tu nombre sale hacia los relés con el reporte, a partir del %s.</string>
+    <string name="report_named_alone">Tu nombre sale hacia los relés por sí solo, a partir del %s.</string>
+    <string name="report_name_own">Esa es la propia clave fips de este teléfono, que el nodo de salida conoce: un nombre es el de tu propia clave de Nostr, nunca el del nodo.</string>
+    <string name="report_name_not_made">No se puso ningún nombre al reporte: %s</string>
 </resources>
