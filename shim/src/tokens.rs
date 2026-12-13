@@ -72,7 +72,7 @@ pub fn current(period: u64, now: u64) -> bool {
     let current = tokens::period_of(now);
     period == current
         || (period == current + 1 && now.saturating_add(DAY) >= tokens::begins(period))
-        || (current > 0 && period + 1 == current && now < tokens::begins(current).saturating_add(DAY))
+        || (period.checked_add(1) == Some(current) && now < tokens::begins(current).saturating_add(DAY))
 }
 
 /// The exit's certificate, as the relays have it.
@@ -150,8 +150,8 @@ pub fn among(events: &[Value], exit: &[u8; 32], period: u64, keys: Option<&str>)
 /// buy from, as one asked for one author's would. The `mesh_relays` through
 /// their own loopback listeners, for this question only, and the
 /// `public_relays` only when `online`. Blocking, up to about `timeout`.
-/// What they gave, not yet checked, and how many relays answered of how
-/// many were asked.
+/// What they gave, not yet checked, and how many relays answered whole
+/// (said they sent all they have) of how many were asked.
 pub fn certificates(
     link: &Arc<MeshLink>,
     mesh_relays: &[String],
@@ -189,7 +189,7 @@ pub fn certificates(
 }
 
 /// Ask each of `urls` for the certificates of `period`, all at once, until
-/// `timeout`: the events they gave, and how many relays answered.
+/// `timeout`: the events they gave, and how many answered whole.
 async fn fetch(urls: &[String], period: u64, timeout: Duration) -> (Vec<Value>, usize) {
     let client = Client::default();
     let mut added = Vec::new();
@@ -214,27 +214,50 @@ async fn fetch(urls: &[String], period: u64, timeout: Duration) -> (Vec<Value>, 
         let (client, filter) = (client.clone(), filter.clone());
         asked.spawn(async move {
             let mut events = Vec::new();
+            // Whether the relay answered the question whole: it said it sent
+            // all it has (EOSE), or as many as are read. Not that it was
+            // reached: one reached that stops short, refuses (CLOSED), or is
+            // still sending at the deadline does not say the exit has no
+            // certificate, and a purchase is not held against the exit for it.
+            let mut whole = false;
             if let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now())
-                && let Ok(mut stream) = client.stream_events_from([url.as_str()], filter, left).await
+                && let Ok(relay) = client.relay(url.as_str()).await
             {
-                // Streamed, so the count is ours to bound.
-                while let Some(event) = stream.next().await {
-                    if let Ok(value) = serde_json::from_str::<Value>(&event.as_json()) {
-                        events.push(value);
+                // The stream ends alike at EOSE, at the deadline, and where
+                // the relay goes away: its EOSE is heard on its own
+                // notifications, which this client's question alone uses.
+                let mut heard = relay.notifications();
+                if let Ok(mut stream) = relay.stream_events(filter, left, ReqExitPolicy::ExitOnEOSE).await {
+                    // Streamed, so the count is ours to bound.
+                    while let Some(event) = stream.next().await {
+                        // A refusal, or authentication that failed.
+                        let Ok(event) = event else { break };
+                        if let Ok(value) = serde_json::from_str::<Value>(&event.as_json()) {
+                            events.push(value);
+                        }
+                        if events.len() >= CERTIFICATES_ASKED {
+                            whole = true;
+                            break;
+                        }
                     }
-                    if events.len() >= CERTIFICATES_ASKED {
-                        break;
+                }
+                loop {
+                    match heard.try_recv() {
+                        Ok(RelayNotification::Message { message: RelayMessage::EndOfStoredEvents(_) }) => whole = true,
+                        Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+                        Err(_) => break,
                     }
                 }
             }
-            let answered = client.relay(url.as_str()).await.is_ok_and(|relay| relay.stats().success() > 0);
-            (events, answered)
+            (events, whole)
         });
     }
     let (mut events, mut answered) = (Vec::new(), 0);
-    while let Some(Ok((given, reached))) = asked.join_next().await {
+    while let Some(joined) = asked.join_next().await {
+        // A relay's task that failed takes nothing from the others'.
+        let Ok((given, whole)) = joined else { continue };
         events.extend(given);
-        answered += usize::from(reached);
+        answered += usize::from(whole);
     }
     client.shutdown().await;
     (events, answered)
@@ -305,6 +328,64 @@ pub fn asked_again(entry: &Value) -> Option<Value> {
     Some(json!({ "keys": entry["keys"], "blinded": blinded }))
 }
 
+/// A payment channel is given tokens for this many sat or more that it paid
+/// since its last ones, or for what is left at its close (payd's
+/// `CHANNEL_STEP`, fips-exit's docs/reputation.md, *Payment channels*).
+pub const CHANNEL_STEP: u64 = 100;
+
+/// Ask, in the kept `entry` of a payment channel (`{"channel": <id>}` where
+/// it is new), for the tokens of what the channel paid from `from` sat to
+/// `balance`, with the exit's certificate `found`, at `now`. Under the
+/// channel's one report key, made with its first tokens. The entry waits
+/// for them then; what the request carries as its `tokens`. None where
+/// that is given no tokens.
+#[cfg(feature = "channels")]
+pub fn channel_asking(
+    entry: &mut Value,
+    exit: &[u8; 32],
+    found: &Found,
+    from: u64,
+    balance: u64,
+    now: u64,
+) -> Option<Value> {
+    let kept = (|| Some((unhex(entry["key"].as_str()?)?, unhex(entry["report"].as_str()?)?)))();
+    let (secret, report): ([u8; 32], [u8; 32]) = kept.unwrap_or_else(report_key);
+    let asked = blinded(balance.checked_sub(from)?, exit, &report, found)?;
+    if !entry["at"].is_u64() {
+        entry["at"] = json!(now);
+        entry["sent"] = Value::Null;
+    }
+    entry["sat"] = json!(balance);
+    entry["key"] = json!(tokens::hex(&secret));
+    entry["report"] = json!(tokens::hex(&report));
+    entry["keys"] = json!(found.certificate.key_set());
+    entry["asked"] = Value::Array(asked);
+    entry["from"] = json!(from);
+    entry["balance"] = json!(balance);
+    entry["certificate"] = found.event.clone();
+    channel_asked_again(entry)
+}
+
+/// What a channel's request carries as its `tokens` for what the kept
+/// `entry` waits for: the same messages, from the same balance, as the
+/// exit answers those with what it signed for them. None where it waits
+/// for none.
+pub fn channel_asked_again(entry: &Value) -> Option<Value> {
+    let mut sent = asked_again(entry)?;
+    sent["from"] = json!(entry["from"].as_u64()?);
+    Some(sent)
+}
+
+/// The certificates the kept `entry` was given tokens with: a channel's
+/// may be of more than one key set, where it lasted past a period's end.
+pub fn certificates_of(entry: &Value) -> Vec<Value> {
+    let mut all = entry["certificates"].as_array().cloned().unwrap_or_default();
+    if entry["certificate"].is_object() && !all.contains(&entry["certificate"]) {
+        all.push(entry["certificate"].clone());
+    }
+    all
+}
+
 /// Whether the kept `entry` waits for its signatures.
 pub fn waits(entry: &Value) -> bool {
     entry["asked"].as_array().is_some_and(|asked| !asked.is_empty())
@@ -361,6 +442,10 @@ pub fn given(entry: &mut Value, signatures: Option<&Value>, exit: &[u8; 32]) -> 
             let count = tokens.len();
             had.extend(tokens);
             entry["tokens"] = Value::Array(had);
+            // A channel's batches may each be of another certificate.
+            if entry["channel"].is_string() {
+                entry["certificates"] = Value::Array(certificates_of(entry));
+            }
             Given::Tokens(count, sat)
         }
         Err(why) => {
@@ -520,6 +605,26 @@ pub(crate) mod tests {
         let after = begins + 3600;
         assert!(current(700, after) && current(699, after) && !current(698, after) && !current(701, after));
         assert!(!current(699, begins + DAY) && !current(700, begins - DAY - 1));
+        // Whatever period an exit's terms name.
+        assert!(!current(u64::MAX, mid) && !current(u64::MAX - 1, mid));
+    }
+
+    /// Ask a relay for this period's certificates, as a purchase does: what
+    /// it gave, and whether it answered whole. By hand, against a relay that
+    /// holds an exit's certificate:
+    /// `CERTIFICATE_RELAY=wss://relay.example.org cargo test certificates_from_a_relay -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn certificates_from_a_relay() {
+        let url = std::env::var("CERTIFICATE_RELAY").expect("CERTIFICATE_RELAY");
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let (events, answered) = rt.block_on(fetch(&[url], tokens::period_of(now), Duration::from_secs(8)));
+        println!("{} certificate(s), answered whole: {answered}", events.len());
+        for event in &events {
+            println!("{}", event["tags"][0]);
+        }
+        assert_eq!(answered, 1);
     }
 
     #[test]

@@ -33,7 +33,8 @@ use fips_exit_pay::mint::{self, Mint};
 use fips_exit_pay::payer::{self, Back, How, NotLocked, Record, Said, State, Wanted};
 use serde_json::{Value, json};
 
-use crate::shop::{Answer, Failed, Shop, Stop, TRIES, code_of, failed, refusal, text, waiting};
+use crate::shop::{Answer, Failed, Shop, Stop, TRIES, code_of, failed, refusal, text, tokens_shown, waiting};
+use crate::tokens;
 
 /// How long a channel lasts where nothing else is said, in hours: the exit
 /// closes one at half its life, twelve hours at the most.
@@ -536,7 +537,8 @@ impl Payer<'_> {
         let mut record = self.open_here()?;
         let view = self.pay_through(&mut record, sat)?;
         self.keep_package_key(&record, &view);
-        Ok(json!({ "channel": shown(&record), "view": view_shown(&view), "paid": sat }))
+        let tokens = self.tokens_after(&record, &view);
+        Ok(json!({ "channel": shown(&record), "view": view_shown(&view), "paid": sat, "tokens": tokens }))
     }
 
     fn pay_through(&self, record: &mut Record, sat: u64) -> Result<Value, Stop> {
@@ -623,6 +625,7 @@ impl Payer<'_> {
             .clamp(1, room);
         let paid = self.pay_through(&mut record, sat)?;
         self.keep_package_key(&record, &paid);
+        self.tokens_after(&record, &paid);
         // Did it buy what the exit's price says, within a hundredth? And is
         // the package live for it?
         let bought = paid["bytes"]
@@ -663,7 +666,20 @@ impl Payer<'_> {
         let mut not_closed = None;
         if record.state != State::Locking {
             let id = record.id();
-            let mut view = match self.sent(&json!({ "channel": id, "close": true })) {
+            let sent = {
+                let sign = |balance| signed_at(&record, balance);
+                let channel = Signer::of(&record, &sign);
+                let (closing, asks) = self.closing(&channel);
+                let sent = self.sent(&closing);
+                let sent = if asks { self.closed_tokens(&id, &closing, sent) } else { sent };
+                // Only where the exit was reached: else closing waits on no
+                // more questions to it.
+                if sent.is_ok() {
+                    self.tokens_left(&channel);
+                }
+                sent
+            };
+            let mut view = match sent {
                 Ok(Ok(view)) => Some(view),
                 Ok(Err(answer))
                     if record.state == State::Locked
@@ -779,9 +795,10 @@ impl Payer<'_> {
         self.journal.channel_over(self.npub(), &id, Some(end)).map_err(|why| {
             failed(format!("{why}. What came home is not written down: closing it again brings it home again"))
         })?;
-        Ok(
-            json!({ "channel": id, "how": word, "balance": balance, "home_sat": sat, "token": token }),
-        )
+        let tokens = self.entry(&id).as_ref().map(tokens_shown);
+        Ok(json!({
+            "channel": id, "how": word, "balance": balance, "home_sat": sat, "token": token, "tokens": tokens,
+        }))
     }
 
     /// Set aside the channel that cannot be ended: nothing asks about it
@@ -835,6 +852,353 @@ impl Payer<'_> {
 }
 
 const CLOSED: &str = "the exit has closed the channel: close it here, and what is left comes home";
+
+/// What the tokens of a channel need of it: its id, whether it is open
+/// here, the most that was signed over, and the payer's signature on a
+/// balance it signed over before ([`signed_at`]).
+pub(crate) struct Signer<'a> {
+    pub id: String,
+    pub open: bool,
+    pub balance: u64,
+    pub sign: &'a dyn Fn(u64) -> Option<String>,
+}
+
+impl<'a> Signer<'a> {
+    fn of(record: &Record, sign: &'a dyn Fn(u64) -> Option<String>) -> Signer<'a> {
+        Signer { id: record.id(), open: record.state == State::Open, balance: record.balance, sign }
+    }
+}
+
+/// Tokens for what a channel pays (fips-exit's docs/reputation.md, *Payment
+/// channels*), as fips-exit-pay asks for them: under one report key for the
+/// channel, kept in one entry in the shop's `reports` with all it was
+/// given, for 100 sat or more paid since its last ones, and for what is left
+/// at its close. Asked in a request of their own after a payment, on a
+/// balance the exit has, so that a refusal of the tokens never refuses a
+/// payment; the close carries those for what is left, and is sent again
+/// without where they are refused.
+impl Payer<'_> {
+    /// What is kept of the tokens of channel `id`.
+    fn entry(&self, id: &str) -> Option<Value> {
+        self.shop.kept.reports().into_iter().rev().find(|kept| kept["channel"] == id)
+    }
+
+    /// Tokens for what `record` paid, after a payment the exit answered with
+    /// `view`; what the channel has of them now, for the screen.
+    fn tokens_after(&self, record: &Record, view: &Value) -> Option<Value> {
+        let sign = |balance| signed_at(record, balance);
+        let channel = Signer::of(record, &sign);
+        self.tokens(&channel, view);
+        self.entry(&channel.id).as_ref().map(tokens_shown)
+    }
+
+    /// Tokens for what `channel` paid since its last ones, where the exit's
+    /// `view` says that is 100 sat or more. What was asked before and not
+    /// answered is asked again first, as it was.
+    pub(crate) fn tokens(&self, channel: &Signer, view: &Value) {
+        if self.shop.exit.is_none() || !channel.open || view["state"] != "open" {
+            return;
+        }
+        let id = &channel.id;
+        let kept = self.entry(id);
+        if let Some(entry) = kept.as_ref().filter(|entry| tokens::waits(entry)) {
+            self.tokens_again(channel, entry);
+            return;
+        }
+        if kept.as_ref().is_some_and(|kept| kept["why"].is_string()) {
+            return;
+        }
+        let Some(from) = view["tokens_from"].as_u64() else {
+            if kept.is_none() {
+                self.names_none(id, view);
+            }
+            return;
+        };
+        // No more than the payer signed over, whatever the exit says it has.
+        let balance = view["balance"].as_u64().unwrap_or(0).min(channel.balance);
+        if balance < from.saturating_add(tokens::CHANNEL_STEP) {
+            return;
+        }
+        let Some(signature) = (channel.sign)(balance) else { return };
+        let Some(sent) = self.batch(id, kept, view, from, balance) else { return };
+        let asked = json!({ "channel": id, "balance": balance, "signature": signature, "tokens": sent });
+        self.tokens_sent(id, &asked);
+    }
+
+    /// What the kept `entry` of `channel` waits for, asked again as it was:
+    /// the exit answers it with what it signed, if it did, whatever the
+    /// channel is now.
+    fn tokens_again(&self, channel: &Signer, entry: &Value) {
+        let (Some(sent), Some(balance)) = (tokens::channel_asked_again(entry), entry["balance"].as_u64()) else {
+            return;
+        };
+        let Some(signature) = (channel.sign)(balance) else { return };
+        let asked = json!({ "channel": channel.id, "balance": balance, "signature": signature, "tokens": sent });
+        self.tokens_sent(&channel.id, &asked);
+    }
+
+    /// Tokens for what channel `id` paid from `from` to `balance`, as the
+    /// exit's `view` has it: blinded with the exit's certificate, and kept
+    /// before they are sent, or not asked for. Kept only where what is kept
+    /// of the channel is still `kept`: another call that asked for its
+    /// tokens meanwhile is not undone. What the request carries as its
+    /// `tokens`.
+    fn batch(&self, id: &str, kept: Option<Value>, view: &Value, from: u64, balance: u64) -> Option<Value> {
+        let exit = self.shop.exit?;
+        let found = self.certificate(kept.as_ref(), id, view)?;
+        let mut entry = kept.clone().unwrap_or_else(|| json!({ "channel": id }));
+        if let Some(package) = view["package"].as_str().filter(|package| crate::shop::is_package_id(package)) {
+            entry["package"] = json!(package);
+        }
+        let sent = tokens::channel_asking(&mut entry, &exit, &found, from, balance, self.now())?;
+        let changed = self.shop.kept.change_reports(self.now(), |reports| {
+            let at = reports.iter().rposition(|kept| kept["channel"] == id);
+            if at.map(|at| &reports[at]) != kept.as_ref() {
+                return false;
+            }
+            if let Some(at) = at {
+                reports.remove(at);
+            }
+            reports.push(entry);
+            true
+        });
+        match changed {
+            Ok(true) => Some(sent),
+            // Another call asks for them.
+            Ok(false) => None,
+            Err(why) => {
+                tracing::warn!(error = %why, "no tokens asked for the channel: what unblinds them cannot be kept");
+                None
+            }
+        }
+    }
+
+    /// The exit's certificate for channel `id`'s next tokens: the one its
+    /// tokens were given with before, where the terms still name its keys,
+    /// or else the relays'. None where tokens are not to be asked for now.
+    fn certificate(&self, kept: Option<&Value>, id: &str, view: &Value) -> Option<tokens::Found> {
+        let exit = self.shop.exit?;
+        let terms = match self.shop.terms_of() {
+            Ok(terms) => terms,
+            Err(stop) => {
+                tracing::info!("the exit's terms could not be read ({}): the channel's tokens wait", stop.said);
+                return None;
+            }
+        };
+        if let (Some((period, keys)), Some(kept)) = (tokens::named(&terms), kept)
+            && tokens::current(period, self.now())
+        {
+            for event in tokens::certificates_of(kept) {
+                let tags: Option<Vec<Vec<String>>> = serde_json::from_value(event["tags"].clone()).ok();
+                let certificate = tags
+                    .zip(event["created_at"].as_u64())
+                    .and_then(|(tags, created_at)| fips_exit_proto::tokens::Certificate::read(&tags, created_at));
+                if let Some(certificate) =
+                    certificate.filter(|certificate| certificate.period == period && certificate.key_set() == keys)
+                {
+                    return Some(tokens::Found { certificate, event });
+                }
+            }
+        }
+        // Read not long ago, and no relay answered: not again yet.
+        if relays_again(self.npub()) > self.now() {
+            return None;
+        }
+        match self.shop.certified(&terms, &exit) {
+            Ok(found) => Some(found),
+            Err((why, true)) => {
+                self.without(id, view, why);
+                None
+            }
+            // Perhaps this phone's doing: read again a while later.
+            Err((why, false)) => {
+                relays_again_at(self.npub(), self.now() + RELAYS_AGAIN);
+                tracing::info!("{why}: the channel's tokens are asked for with a later payment");
+                None
+            }
+        }
+    }
+
+    /// The exit's answer to the first payment of channel `id`, `view`, names
+    /// no tokens: an exit that gives none, where its terms name no token
+    /// keys, which is kept; else, a fault of the moment, and the next
+    /// payment looks again.
+    fn names_none(&self, id: &str, view: &Value) {
+        if let Ok(terms) = self.shop.terms_of()
+            && tokens::named(&terms).is_none()
+        {
+            self.without(id, view, "the exit gives no tokens");
+        }
+    }
+
+    /// Channel `id` is paid without tokens from now on, by the exit's doing,
+    /// `why`: kept so. Those it was given before are kept.
+    fn without(&self, id: &str, view: &Value, why: &str) {
+        let (now, balance) = (self.now(), view["balance"].as_u64().unwrap_or(0));
+        let package = view["package"]
+            .as_str()
+            .filter(|package| crate::shop::is_package_id(package))
+            .map(str::to_string);
+        let _ = self.shop.kept.change_reports(now, |reports| {
+            match reports.iter_mut().rev().find(|kept| kept["channel"] == id) {
+                Some(kept) => {
+                    kept["why"] = json!(why);
+                    kept["by_exit"] = json!(true);
+                    kept["asked"] = json!([]);
+                }
+                None => {
+                    let mut entry = tokens::without(balance, now, why, true);
+                    entry["channel"] = json!(id);
+                    if let Some(package) = package {
+                        entry["package"] = json!(package);
+                    }
+                    reports.push(entry);
+                }
+            }
+        });
+    }
+
+    /// Send what asks for channel `id`'s tokens, `asked`, and see what came
+    /// of it: dropped where the exit says they were not given, asked again
+    /// with the next payment where that is not known.
+    fn tokens_sent(&self, id: &str, asked: &Value) {
+        match self.sent(asked) {
+            Ok(Ok(view)) => self.tokens_came(id, &asked["tokens"], &view),
+            Ok(Err(answer)) if not_given(&answer) => self.batch_dropped(id),
+            Ok(Err(_)) | Err(_) => {}
+        }
+    }
+
+    /// What the exit's answer `view` carries of channel `id`'s tokens, asked
+    /// as `sent`: none where what the channel waits for is no longer that
+    /// (another call's, settled meanwhile).
+    fn tokens_came(&self, id: &str, sent: &Value, view: &Value) {
+        if self.entry(id).as_ref().and_then(tokens::channel_asked_again).as_ref() != Some(sent) {
+            return;
+        }
+        let package = view["package"].as_str().unwrap_or_default();
+        self.shop.tokens_came(("channel", id), "", package, view, false);
+    }
+
+    /// What channel `id` waits for is not given: dropped.
+    fn batch_dropped(&self, id: &str) {
+        if self.entry(id).is_some_and(|entry| tokens::waits(&entry)) {
+            let _ = self.shop.kept.change_reports(self.now(), |reports| {
+                if let Some(kept) = reports.iter_mut().rev().find(|kept| kept["channel"] == id) {
+                    kept["asked"] = json!([]);
+                }
+            });
+        }
+    }
+
+    /// What asks the exit to close `channel`: with tokens for what is left
+    /// of it since its last ones, where there is any, and whether it does.
+    /// What it waits for is asked again first; where that is still not
+    /// known (the exit away, say), the close asks for none, and nothing more
+    /// is asked of the exit before it.
+    fn closing(&self, channel: &Signer) -> (Value, bool) {
+        let id = &channel.id;
+        let plain = json!({ "channel": id, "close": true });
+        if self.shop.exit.is_none() || !channel.open {
+            return (plain, false);
+        }
+        if let Some(entry) = self.entry(id).filter(tokens::waits) {
+            self.tokens_again(channel, &entry);
+        }
+        let kept = self.entry(id);
+        if kept.as_ref().is_some_and(|kept| kept["why"].is_string() || tokens::waits(kept)) {
+            return (plain, false);
+        }
+        let view = match (self.shop.ask)("GET", &format!("/v1/channel/{id}"), None) {
+            Ok(answer) if answer.status == 200 => answer.body,
+            _ => return (plain, false),
+        };
+        let (Some(from), Some(balance)) = (view["tokens_from"].as_u64(), view["balance"].as_u64()) else {
+            return (plain, false);
+        };
+        // The close names the balance the exit has: tokens for it only where
+        // the payer signed it over.
+        if balance <= from || (channel.sign)(balance).is_none() {
+            return (plain, false);
+        }
+        match self.batch(id, kept, &view, from, balance) {
+            Some(sent) => (json!({ "channel": id, "close": true, "balance": balance, "tokens": sent }), true),
+            None => (plain, false),
+        }
+    }
+
+    /// What came of a close that asked for tokens, `sent`: where the exit
+    /// refused it, it is asked to close the channel without them. They are
+    /// dropped where the refusal says they were not given, and asked again
+    /// once the channel is closed where it does not.
+    fn closed_tokens(
+        &self,
+        id: &str,
+        closing: &Value,
+        sent: Result<Result<Value, Answer>, Stop>,
+    ) -> Result<Result<Value, Answer>, Stop> {
+        match sent {
+            Ok(Err(answer)) if answer.body["code"] != "no-such-channel" => {
+                if not_given(&answer) {
+                    self.batch_dropped(id);
+                }
+                tracing::info!(
+                    "the exit does not close the channel with tokens for what is left of it ({}): it is asked to \
+                     close it without",
+                    refusal(&answer)
+                );
+                self.sent(&json!({ "channel": id, "close": true }))
+            }
+            Ok(Ok(view)) => {
+                self.tokens_came(id, &closing["tokens"], &view);
+                Ok(Ok(view))
+            }
+            other => other,
+        }
+    }
+
+    /// What `channel` still waits for once its close was asked for, asked
+    /// again: the exit gives what it signed whatever the channel is.
+    fn tokens_left(&self, channel: &Signer) {
+        if let Some(entry) = self.entry(&channel.id).filter(tokens::waits) {
+            self.tokens_again(channel, &entry);
+        }
+    }
+}
+
+/// How long paying through a channel waits before it reads the relays
+/// again for the exit's certificate, where none of them answered.
+const RELAYS_AGAIN: u64 = 600;
+
+/// When the relays are next read for each exit's channel certificate: a
+/// payment is a call of its own, and paying as it is used makes one every
+/// look.
+static RELAYS_READ: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
+
+fn relays_again(npub: &str) -> u64 {
+    let read = RELAYS_READ.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    read.as_ref().and_then(|read| read.get(npub).copied()).unwrap_or(0)
+}
+
+fn relays_again_at(npub: &str, at: u64) {
+    let mut read = RELAYS_READ.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    read.get_or_insert_with(HashMap::new).insert(npub.to_string(), at);
+}
+
+/// The payer's signature on `balance` of channel `record`, where it signed
+/// that balance over before: no other is signed for tokens, so that asking
+/// for them gives the exit nothing it did not have.
+fn signed_at(record: &Record, balance: u64) -> Option<String> {
+    let signed = balance == record.balance || record.signed.contains(&balance);
+    signed.then(|| record.sign(balance).ok()).flatten()
+}
+
+/// Does the exit's refusal `answer` say that what it was asked for was not
+/// given? A refusal of what was asked (4xx), and not one to ask again
+/// (429), nor a fault of its own, which can come after it kept them.
+fn not_given(answer: &Answer) -> bool {
+    (400..500).contains(&answer.status) && answer.status != 429
+}
 
 fn f_said(f: &Failed) -> String {
     match f {
@@ -924,4 +1288,321 @@ pub fn keep(npub: &str, look: impl Fn() -> Value + Send + 'static) -> bool {
         return false;
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::{Cell, RefCell};
+    use std::path::Path;
+
+    use super::*;
+    use crate::shop::tests::{NOW, PACKAGE, dir, ok, relays_with_tokens, signed_for, terms, terms_with_tokens};
+    use crate::shop::{Ask, Kept};
+    use crate::tokens::tests::key_of;
+
+    const CHANNEL: &str = "c0ffee0000000000000000000000000000000000000000000000000000000001";
+
+    /// A payer at the exit `npub` whose key is `key_of(7)`, keeping what is
+    /// kept in `at`, asking the exit by `ask` and the relays by
+    /// `certificates`. Each test has an npub of its own: when the relays are
+    /// next read is kept for each exit, in this process.
+    fn payer_at<T>(
+        at: &Path,
+        npub: &str,
+        ask: &Ask,
+        certificates: &dyn Fn(u64) -> (Vec<Value>, usize, usize),
+        run: impl FnOnce(&Payer) -> T,
+    ) -> T {
+        let shop = Shop {
+            ask,
+            npub,
+            kept: Kept::at(at, npub),
+            now: NOW,
+            pace: Duration::ZERO,
+            exit: Some(key_of(7)),
+            certificates,
+        };
+        let journal = Journal::at(Some(&at.join("channels").display().to_string()), &|_| None);
+        run(&Payer { shop: &shop, journal })
+    }
+
+    /// The relays of an exit that signs tokens, all answering.
+    fn relays(_: u64) -> (Vec<Value>, usize, usize) {
+        (relays_with_tokens(), 1, 1)
+    }
+
+    /// Relays that give nothing: none answered.
+    fn no_relay(_: u64) -> (Vec<Value>, usize, usize) {
+        (Vec::new(), 0, 1)
+    }
+
+    /// The payer's signature on any balance it signed over: `most`, or one
+    /// in `before`.
+    fn signs(most: u64, before: &[u64]) -> impl Fn(u64) -> Option<String> + '_ {
+        move |balance| (balance == most || before.contains(&balance)).then(|| format!("signature-{balance}"))
+    }
+
+    fn open(balance: u64, sign: &dyn Fn(u64) -> Option<String>) -> Signer<'_> {
+        Signer { id: CHANNEL.into(), open: true, balance, sign }
+    }
+
+    /// The exit's view of the channel at `balance`, its next tokens from
+    /// `from` where it gives them.
+    fn view(balance: u64, from: Option<u64>) -> Value {
+        let mut view = json!({ "channel": CHANNEL, "state": "open", "balance": balance, "package": PACKAGE });
+        if let Some(from) = from {
+            view["tokens_from"] = json!(from);
+        }
+        view
+    }
+
+    /// `terms`, as the exit `npub` says them.
+    fn of(npub: &str, mut terms: Value) -> Value {
+        terms["exit"]["npub"] = json!(npub);
+        terms
+    }
+
+    /// The exit `npub`, which signs what a channel asks for, from what it
+    /// asks.
+    fn signing<'a>(
+        npub: &'a str,
+        asked: &'a RefCell<Vec<Value>>,
+    ) -> impl Fn(&str, &str, Option<&Value>) -> Result<Answer, Failed> + 'a {
+        move |method, path, body| match (method, path) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            ("POST", "/v1/channel") => {
+                let body = body.unwrap().clone();
+                asked.borrow_mut().push(body.clone());
+                let (balance, from) = (body["balance"].as_u64().unwrap(), body["tokens"]["from"].as_u64().unwrap());
+                let mut answer = view(balance, Some(balance));
+                answer["tokens"] = signed_for(&body["tokens"], balance - from);
+                ok(200, answer)
+            }
+            _ => panic!("asked {method} {path}"),
+        }
+    }
+
+    fn entry(at: &Path, npub: &str) -> Value {
+        let kept = Kept::at(at, npub).reports();
+        assert_eq!(kept.len(), 1, "{kept:?}");
+        kept[0].clone()
+    }
+
+    #[test]
+    fn a_channel_is_given_tokens_for_each_hundred_sat_it_paid_in_one_entry() {
+        let (at, npub) = (dir("channel-tokens"), "npub1channelgiven");
+        let asked = RefCell::new(Vec::new());
+        let ask = signing(npub, &asked);
+        // 150 sat paid since none: asked for, in a request of their own.
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        let sent = asked.borrow()[0].clone();
+        assert_eq!((&sent["channel"], &sent["balance"], &sent["signature"]), (&json!(CHANNEL), &json!(150), &json!("signature-150")));
+        assert_eq!((&sent["tokens"]["from"], sent["tokens"]["blinded"].as_array().map(Vec::len)), (&json!(0), Some(6)));
+        let given = entry(&at, npub);
+        assert_eq!((given["tokens"].as_array().map(Vec::len), &given["sat"], &given["package"]), (Some(6), &json!(150), &json!(PACKAGE)));
+        assert!(!crate::tokens::waits(&given));
+        assert_eq!(tokens_shown(&given), json!({ "state": "given", "count": 6, "sat": 150 }));
+        // 70 more: under the step, nothing asked.
+        let nothing = |m: &str, p: &str, _: Option<&Value>| -> Result<Answer, Failed> { panic!("asked {m} {p}") };
+        let sign = signs(220, &[150]);
+        payer_at(&at, npub, &nothing, &relays, |payer| payer.tokens(&open(220, &sign), &view(220, Some(150))));
+        // 110 more: under the same report key, with the certificate kept, the
+        // relays not read.
+        let sign = signs(260, &[150, 220]);
+        payer_at(&at, npub, &ask, &no_relay, |payer| payer.tokens(&open(260, &sign), &view(260, Some(150))));
+        let sent = asked.borrow()[1].clone();
+        assert_eq!((&sent["balance"], &sent["tokens"]["from"]), (&json!(260), &json!(150)));
+        let again = entry(&at, npub);
+        assert_eq!((again["tokens"].as_array().map(Vec::len), &again["sat"]), (Some(8), &json!(260)));
+        assert_eq!(again["report"], given["report"]);
+        assert_eq!(crate::tokens::certificates_of(&again).len(), 1);
+        assert_eq!(crate::tokens::counted(&[again], NOW), (1, 0));
+        // The exit says it has more than was signed over: tokens are asked
+        // on what was, never more.
+        let (at, npub) = (dir("channel-tokens-more"), "npub1channelmore");
+        let asked = RefCell::new(Vec::new());
+        let ask = signing(npub, &asked);
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(150, &sign), &view(5000, Some(0))));
+        assert_eq!(asked.borrow()[0]["balance"], 150);
+    }
+
+    #[test]
+    fn a_batch_whose_answer_was_lost_is_asked_again_as_it_was_and_one_refused_anew() {
+        let (at, npub) = (dir("channel-tokens-lost"), "npub1channellost");
+        let lost = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            _ => Err(Failed::NotKnown("timed out".into())),
+        };
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &lost, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        let waiting = entry(&at, npub);
+        assert!(crate::tokens::waits(&waiting));
+        let first = crate::tokens::channel_asked_again(&waiting).unwrap();
+        // The next payment asks for those first, on the balance they were
+        // asked on, and for nothing more this time.
+        let asked = RefCell::new(Vec::new());
+        let ask = signing(npub, &asked);
+        let sign = signs(300, &[150]);
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(300, &sign), &view(300, Some(0))));
+        assert_eq!(asked.borrow().len(), 1);
+        assert_eq!((&asked.borrow()[0]["tokens"], &asked.borrow()[0]["balance"]), (&first, &json!(150)));
+        assert_eq!(entry(&at, npub)["tokens"].as_array().map(Vec::len), Some(6));
+        // Refused, as not given: dropped, and the next payment asks anew.
+        let (at, npub) = (dir("channel-tokens-refused"), "npub1channelrefused");
+        let refused = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            _ => ok(409, json!({ "error": "not the token keys of this period", "code": "token-keys" })),
+        };
+        payer_at(&at, npub, &refused, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        let dropped = entry(&at, npub);
+        assert!(!crate::tokens::waits(&dropped) && dropped["why"].is_null());
+        let asked = RefCell::new(Vec::new());
+        let ask = signing(npub, &asked);
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        assert_eq!(asked.borrow().len(), 1);
+        assert_ne!(asked.borrow()[0]["tokens"], crate::tokens::channel_asked_again(&waiting).unwrap());
+        assert_eq!(entry(&at, npub)["tokens"].as_array().map(Vec::len), Some(6));
+        // A fault of the exit's own (5xx): kept, and asked again as it was.
+        let (at, npub) = (dir("channel-tokens-fault"), "npub1channelfault");
+        let fault = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            _ => ok(500, json!({ "error": "the store is away" })),
+        };
+        payer_at(&at, npub, &fault, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        assert!(crate::tokens::waits(&entry(&at, npub)));
+    }
+
+    #[test]
+    fn a_channel_of_an_exit_that_gives_none_is_kept_so_and_asks_no_more() {
+        let (at, npub) = (dir("channel-tokens-none"), "npub1channelnone");
+        let ask = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms())),
+            _ => panic!("asked {m} {p}"),
+        };
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, None)));
+        let none = entry(&at, npub);
+        assert_eq!((&none["why"], &none["by_exit"], &none["package"]), (&json!("the exit gives no tokens"), &json!(true), &json!(PACKAGE)));
+        assert_eq!(crate::tokens::counted(&[none], NOW), (0, 1));
+        let nothing = |m: &str, p: &str, _: Option<&Value>| -> Result<Answer, Failed> { panic!("asked {m} {p}") };
+        payer_at(&at, npub, &nothing, &relays, |payer| payer.tokens(&open(300, &sign), &view(300, Some(0))));
+        // Its terms name token keys: a fault of the moment, nothing kept.
+        let (at, npub) = (dir("channel-tokens-not-named"), "npub1channelnotnamed");
+        let ask = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            _ => panic!("asked {m} {p}"),
+        };
+        payer_at(&at, npub, &ask, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, None)));
+        assert!(Kept::at(&at, npub).reports().is_empty());
+        // No exit key, a closed channel, or a balance not signed over: nothing.
+        let (at, npub) = (dir("channel-tokens-nothing"), "npub1channelnothing");
+        payer_at(&at, npub, &nothing, &relays, |payer| {
+            payer.tokens(&Signer { open: false, ..open(150, &sign) }, &view(150, Some(0)));
+            let unsigned = signs(149, &[]);
+            payer.tokens(&open(150, &unsigned), &view(150, Some(0)));
+        });
+        assert!(Kept::at(&at, npub).reports().is_empty());
+    }
+
+    #[test]
+    fn no_relay_answering_reads_them_again_ten_minutes_later() {
+        let (at, npub) = (dir("channel-tokens-relays"), "npub1channelrelays");
+        let read = Cell::new(0);
+        let counted = |_: u64| {
+            read.set(read.get() + 1);
+            (Vec::new(), 0, 1)
+        };
+        let ask = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            _ => panic!("asked {m} {p}"),
+        };
+        let sign = signs(150, &[]);
+        for _ in 0..3 {
+            payer_at(&at, npub, &ask, &counted, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        }
+        assert_eq!(read.get(), 1);
+        assert!(Kept::at(&at, npub).reports().is_empty());
+        assert_eq!(relays_again(npub), NOW + RELAYS_AGAIN);
+    }
+
+    #[test]
+    fn a_close_asks_for_what_is_left_and_is_sent_again_without_where_refused() {
+        let (at, npub) = (dir("channel-tokens-close"), "npub1channelclose");
+        let asked = RefCell::new(Vec::new());
+        let ask = |m: &str, p: &str, b: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            ("GET", path) if path == format!("/v1/channel/{CHANNEL}") => ok(200, view(180, Some(100))),
+            ("POST", "/v1/channel") => {
+                let body = b.unwrap().clone();
+                asked.borrow_mut().push(body.clone());
+                let mut answer = view(180, Some(180));
+                answer["state"] = json!("closing");
+                answer["tokens"] = signed_for(&body["tokens"], 80);
+                ok(200, answer)
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        let sign = signs(180, &[100]);
+        let closing = payer_at(&at, npub, &ask, &relays, |payer| {
+            let channel = open(180, &sign);
+            let (closing, asks) = payer.closing(&channel);
+            assert!(asks);
+            let sent = payer.sent(&closing);
+            payer.closed_tokens(CHANNEL, &closing, sent).unwrap().unwrap();
+            closing
+        });
+        assert_eq!((&closing["close"], &closing["balance"], &closing["tokens"]["from"]), (&json!(true), &json!(180), &json!(100)));
+        assert_eq!(entry(&at, npub)["tokens"].as_array().map(Vec::len), Some(8));
+        // Refused with them: sent again without, and they are dropped.
+        let (at, npub) = (dir("channel-tokens-close-refused"), "npub1channelcloserefused");
+        let asked = RefCell::new(Vec::new());
+        let ask = |m: &str, p: &str, b: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            ("GET", _) => ok(200, view(180, Some(100))),
+            ("POST", "/v1/channel") => {
+                let body = b.unwrap().clone();
+                asked.borrow_mut().push(body.clone());
+                match body["tokens"].is_object() {
+                    true => ok(400, json!({ "error": "the tokens are not of its keys", "code": "tokens" })),
+                    false => ok(200, view(180, Some(100))),
+                }
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        payer_at(&at, npub, &ask, &relays, |payer| {
+            let channel = open(180, &sign);
+            let (closing, asks) = payer.closing(&channel);
+            let sent = payer.sent(&closing);
+            assert!(asks);
+            payer.closed_tokens(CHANNEL, &closing, sent).unwrap().unwrap();
+        });
+        assert_eq!(asked.borrow().len(), 2);
+        assert_eq!(asked.borrow()[1], json!({ "channel": CHANNEL, "close": true }));
+        assert!(!crate::tokens::waits(&entry(&at, npub)));
+        // A batch waits, and the exit is away: asked again once, then
+        // nothing more before the close, which asks for none.
+        let (at, npub) = (dir("channel-tokens-close-away"), "npub1channelcloseaway");
+        let lost = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            ("POST", "/v1/channel") => Err(Failed::NotKnown("timed out".into())),
+            _ => panic!("asked {m} {p}"),
+        };
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &lost, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        assert!(crate::tokens::waits(&entry(&at, npub)));
+        let posts = Cell::new(0);
+        let away = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("POST", "/v1/channel") => {
+                posts.set(posts.get() + 1);
+                Err(Failed::NotKnown("timed out".into()))
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        let (closing, asks) = payer_at(&at, npub, &away, &relays, |payer| payer.closing(&open(150, &sign)));
+        assert_eq!((closing, asks), (json!({ "channel": CHANNEL, "close": true }), false));
+        assert_eq!(posts.get(), u32::try_from(TRIES).unwrap());
+        assert!(crate::tokens::waits(&entry(&at, npub)));
+    }
 }
