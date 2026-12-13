@@ -1134,11 +1134,11 @@ fn exit_public_relays(config: &ShimConfig) -> Vec<String> {
 }
 
 /// `othersOf`: what others can see of the exits a search listed
-/// ([`crate::others`]), asked of the relays that answered it (`found_json`
-/// is [`find_exits_json`]'s answer, as the app keeps it): those on the mesh
-/// that Settings still names, each through a loopback listener of its own,
-/// and the public ones only while Android reports a validated Internet, as
-/// the block explorers. The blocks checked are kept in `keep_dir`; `npub`,
+/// ([`crate::others`]), asked of the relays that answered it, each of the
+/// exits it carried (`found_json` is [`find_exits_json`]'s answer, as the
+/// app keeps it): those on the mesh that Settings still names, each through
+/// a loopback listener of its own, and the public ones only while Android
+/// reports a validated Internet, as the block explorers. The blocks checked are kept in `keep_dir`; `npub`,
 /// the user's own as set in Settings (empty: none), is whose follow list is
 /// asked of the public relays where a report shown is named. Blocking, up
 /// to about `timeout`, and a few seconds more for the follow list; call off

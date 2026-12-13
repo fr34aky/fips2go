@@ -133,7 +133,7 @@
     <string name="exits_says_both">Laut eigener Angabe: %1$s Mbit/s, %2$s %% der letzten 30 Tage in Betrieb</string>
     <string name="exits_says_uplink">Laut eigener Angabe: %1$s Mbit/s</string>
     <string name="exits_says_up">Laut eigener Angabe: %1$s %% der letzten 30 Tage in Betrieb</string>
-    <string name="exits_says_word">Was er über sich sagt, ist das Wort seines Betreibers: Hier prüft es nichts.</string>
+    <string name="exits_says_word">Was er über sich sagt, ist das Wort seines Betreibers: Die App prüft es nicht.</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d Meldung in den letzten 30 Tagen, gedeckt durch %2$s sat</item>
         <item quantity="other">%1$d Meldungen in den letzten 30 Tagen, gedeckt durch %2$s sat</item>

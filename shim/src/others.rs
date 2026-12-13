@@ -2,15 +2,28 @@
 //! `docs/reputation.md`, *Reading reports* and *Reading the age*): buyers'
 //! reports and the names put to them, what an exit's certificates say of
 //! its token keys, and how long its key has provably been there. Asked as
-//! `fips-exit-pay find` asks it (its `seen.rs`), with nostr-sdk.
+//! `fips-exit-pay find` asks it (its `seen.rs`).
 //!
 //! Asked once the list is shown, by a call of its own (`othersOf`), of the
-//! relays that answered the search, on connections of its own to each: the
-//! listed exits' certificates and the proofs of their stamps, by author;
-//! the reports of the paid ones of the last 30 days, by `p`; and the names
-//! put to the reports that count, by `d`. Every event is checked (its id
-//! and signature, by nostr-sdk), then read as fips-exit-proto reads it:
+//! relays that answered the search, on a connection of its own to each, and
+//! of each only what it gave: the certificates and the proofs of the stamps
+//! of the exits whose adverts it gave, by author; the reports of the paid
+//! ones among them of the last 30 days, by `p`; and the names put to the
+//! reports it gave that count, by `d`. A relay learns nothing of the exits
+//! it did not carry (fips-exit-pay asks each of all of them), and an exit
+//! heard on the local network alone is asked of none. Every event is
+//! checked (its id and signature), then read as fips-exit-proto reads it:
 //! nothing a relay says counts otherwise.
+//!
+//! A relay is spoken to directly, NIP-01 on a websocket (tokio-tungstenite,
+//! which nostr-sdk's own goes through), not through nostr-sdk's pool: the
+//! pool drops an event that does not hold (expired, too large, not as
+//! signed) without a word, so that a page of them, which cost nothing to
+//! make, would read as the end of the answer and hide what is older. Here
+//! every event a relay sends counts toward its page, and only those that
+//! hold are read. A relay is asked a page at a time, older and older, until
+//! a page is short of what was asked for, as fips-exit-pay asks; a message
+//! is taken up to 128 KiB, a follow list's up to 1 MiB, as there.
 //!
 //! The blocks the proofs name are had from the two block explorers
 //! fips-exit-pay asks, and checked as it checks them
@@ -22,12 +35,6 @@
 //! Settings and a report shown is named: asked of the public relays alone,
 //! never of a relay on the mesh, which would learn which fips node that
 //! npub is.
-//!
-//! A relay is asked a page at a time, older and older, until a page brings
-//! nothing older than the last. nostr-sdk drops an event that does not hold
-//! (expired, not as signed, too large) without a word, so a page smaller
-//! than asked for is no end; fips-exit-pay, which reads every event itself,
-//! stops at one.
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -38,13 +45,15 @@ use fips_exit_pay::explorer;
 use fips_exit_pay::kept::Kept;
 use fips_exit_proto as proto;
 use nostr_sdk::nostr::secp256k1::{Message, XOnlyPublicKey, schnorr};
+use futures_util::{SinkExt, StreamExt};
 use nostr_sdk::prelude::*;
 use proto::report::{self, Name, Read, Report, Summary};
 use proto::stamp::{self, Age, Proof};
 use proto::tokens::{self, Certificate, Keys};
 use serde_json::{Value, json};
-use tokio::sync::broadcast::error::RecvError;
 use tokio::time::Instant;
+use tokio_tungstenite::tungstenite::{Message as Ws, protocol::WebSocketConfig};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 const KIND: u16 = proto::KIND;
 
@@ -65,6 +74,13 @@ const FOLLOW_LISTS: usize = 3;
 const FOLLOWS_WAIT: Duration = Duration::from_secs(5);
 /// The most npubs named on an exit's line of names.
 const NAMES_SHOWN: usize = 3;
+/// The largest message taken from a relay, as fips-exit-pay takes: an
+/// event of fips-exit's is far smaller. A follow list may be larger.
+const MAX_MESSAGE: usize = 128 * 1024;
+const FOLLOW_MOST: usize = 1 << 20;
+
+/// A connection to one relay.
+type Socket = WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>;
 
 /// A relay to ask.
 #[derive(Debug, Clone)]
@@ -76,7 +92,8 @@ pub struct Asking {
     /// A public relay, not one on the mesh: the one kind asked whom the
     /// user follows.
     pub public: bool,
-    /// It answered the search: asked what others can see of the exits.
+    /// It answered the search: asked what others can see of the exits whose
+    /// adverts it gave.
     pub answered: bool,
 }
 
@@ -137,80 +154,135 @@ pub struct Gathered {
     pub failed: Vec<(String, String)>,
 }
 
-/// Ask `relay` `filter`, a question of its own, until `deadline`: what it
-/// gave, its first `most`, and why it stopped short of saying it sent all
-/// it has (EOSE), if it did. Its answer is read from the relay's own
-/// notifications, heard from before the question goes: the stream
-/// nostr-sdk offers ends alike at EOSE, at the deadline, and where the
-/// relay goes away.
-async fn question(relay: &Relay, filter: Filter, most: usize, deadline: Instant) -> (Vec<Event>, Option<String>) {
-    let mut events = Vec::new();
-    let Some(left) = deadline.checked_duration_since(Instant::now()).filter(|left| !left.is_zero()) else {
-        return (events, Some("no time left".into()));
-    };
-    let id = SubscriptionId::generate();
-    let mut heard = relay.notifications();
-    // Closed by nostr-sdk at EOSE, or at the deadline.
-    let close = SubscribeAutoCloseOptions::default().exit_policy(ReqExitPolicy::ExitOnEOSE).timeout(Some(left));
-    if let Err(e) = relay.subscribe_with_id(id.clone(), filter, SubscribeOptions::default().close_on(Some(close))).await {
-        return (events, Some(e.to_string()));
-    }
-    loop {
-        let notification = match tokio::time::timeout_at(deadline, heard.recv()).await {
-            Err(_) => return (events, Some("no answer in time".into())),
-            Ok(Err(RecvError::Lagged(_))) => return (events, Some("more at once than was read".into())),
-            Ok(Err(RecvError::Closed)) => return (events, Some("gone".into())),
-            Ok(Ok(notification)) => notification,
-        };
-        match notification {
-            RelayNotification::Message { message } => match message {
-                RelayMessage::Event { subscription_id, event } if *subscription_id == id => {
-                    // Read, so the count is ours to bound.
-                    if events.len() < most {
-                        events.push(event.into_owned());
-                    }
-                }
-                RelayMessage::EndOfStoredEvents(subscription_id) if *subscription_id == id => return (events, None),
-                RelayMessage::Closed { subscription_id, message } if *subscription_id == id => {
-                    return (events, Some(format!("refused: {message}")));
-                }
-                _ => {}
-            },
-            RelayNotification::RelayStatus {
-                status: RelayStatus::Disconnected | RelayStatus::Terminated | RelayStatus::Banned,
-            } => return (events, Some("not reached, or gone".into())),
-            RelayNotification::Shutdown => return (events, Some("gone".into())),
-            _ => {}
-        }
+/// A connection of its own to the relay dialled at `dial`, taking messages
+/// of up to `most` bytes, made by `deadline`.
+async fn connect(dial: &str, most: usize, deadline: Instant) -> Result<Socket, String> {
+    let config = WebSocketConfig::default().max_message_size(Some(most)).max_frame_size(Some(most));
+    let connecting = tokio_tungstenite::connect_async_tls_with_config(dial, Some(config), true, None);
+    match tokio::time::timeout_at(deadline, connecting).await {
+        Err(_) => Err("not reached in time".into()),
+        Ok(Err(e)) => Err(format!("not reached: {}", without(dial, &e.to_string()))),
+        Ok(Ok((socket, _))) => Ok(socket),
     }
 }
 
-/// Ask `filter` a page at a time, older and older (`until` the oldest of
-/// the last page), until a page brings nothing older, `most` are had, or
-/// the relay stops short: what it gave, why it stopped short, and whether
-/// it may have more (it gave `most`, or a full page of one second).
-async fn pages(relay: &Relay, filter: &Filter, most: usize, deadline: Instant) -> (Vec<Event>, Option<String>, bool) {
-    let mut given = Vec::new();
-    let mut until: Option<Timestamp> = None;
+/// `text` without the URL `dial`, nor its path: a mesh relay's loopback
+/// listener has its access token there.
+fn without(dial: &str, text: &str) -> String {
+    let mut text = text.replace(dial, "<relay>");
+    let path = dial.split_once("://").and_then(|(_, rest)| rest.find('/').map(|at| &rest[at..]));
+    if let Some(path) = path.filter(|path| path.len() > 1) {
+        text = text.replace(path, "/<token>");
+    }
+    text
+}
+
+/// What a relay sent of one question.
+#[derive(Debug, Default)]
+struct Page {
+    /// Those that hold, the first so many.
+    events: Vec<Event>,
+    /// How many it sent, whether they hold or not.
+    sent: usize,
+    /// The oldest date of those it sent.
+    oldest: Option<u64>,
+    /// Why it stopped short of saying it sent all it has (EOSE), if it did.
+    stopped: Option<String>,
+}
+
+/// The event `value` a relay sent, where it holds at `now`: its id and
+/// signature, and not expired (NIP-40).
+fn held(value: &Value, now: &Timestamp) -> Option<Event> {
+    let event: Event = serde_json::from_value(value.clone()).ok()?;
+    (event.verify().is_ok() && !event.is_expired_at(now)).then_some(event)
+}
+
+/// Ask `filter` on `socket`, a question of its own, until `deadline`: of
+/// what the relay sends, the first `most` that hold are kept, and every
+/// one is counted.
+async fn question(socket: &mut Socket, filter: &Filter, most: usize, deadline: Instant) -> Page {
+    let mut page = Page::default();
+    let id = SubscriptionId::generate().to_string();
+    let asked = json!(["REQ", id, filter]).to_string();
+    match tokio::time::timeout_at(deadline, socket.send(Ws::text(asked))).await {
+        Err(_) => page.stopped = Some("no answer in time".into()),
+        Ok(Err(e)) => page.stopped = Some(format!("gone: {e}")),
+        Ok(Ok(())) => {}
+    }
+    let now = Timestamp::now();
+    while page.stopped.is_none() {
+        let message = match tokio::time::timeout_at(deadline, socket.next()).await {
+            Err(_) => Err("no answer in time".to_string()),
+            Ok(None) | Ok(Some(Ok(Ws::Close(_)))) => Err("gone".into()),
+            Ok(Some(Err(e))) => Err(format!("gone: {e}")),
+            Ok(Some(Ok(message))) => Ok(message),
+        };
+        let text = match message {
+            Err(why) => {
+                page.stopped = Some(why);
+                break;
+            }
+            Ok(Ws::Text(text)) => text,
+            Ok(_) => continue,
+        };
+        let Ok(Value::Array(parts)) = serde_json::from_str::<Value>(text.as_str()) else { continue };
+        if parts.get(1).and_then(Value::as_str) != Some(id.as_str()) {
+            continue;
+        }
+        match parts.first().and_then(Value::as_str) {
+            Some("EVENT") => {
+                page.sent += 1;
+                let Some(event) = parts.get(2) else { continue };
+                if let Some(at) = event["created_at"].as_u64() {
+                    page.oldest = Some(page.oldest.map_or(at, |oldest| oldest.min(at)));
+                }
+                if page.events.len() < most
+                    && let Some(event) = held(event, &now)
+                {
+                    page.events.push(event);
+                }
+            }
+            Some("EOSE") => {
+                let close = json!(["CLOSE", id]).to_string();
+                let _ = tokio::time::timeout_at(deadline, socket.send(Ws::text(close))).await;
+                return page;
+            }
+            Some("CLOSED") => {
+                let why: String = parts.get(2).and_then(Value::as_str).unwrap_or_default().chars().take(200).collect();
+                page.stopped = Some(format!("refused: {why}"));
+            }
+            _ => {}
+        }
+    }
+    page
+}
+
+/// Ask `filter` on `socket` a page at a time, older and older (`until` the
+/// oldest of the last page), until a page is short of what was asked for,
+/// `most` were sent, or the relay stops short: what it gave, why it stopped
+/// short, and whether it may have more (it sent `most`, or a full page of
+/// one second).
+async fn pages(socket: &mut Socket, filter: &Filter, most: usize, deadline: Instant) -> (Vec<Event>, Option<String>, bool) {
+    let (mut given, mut sent) = (Vec::new(), 0);
+    let mut until: Option<u64> = None;
     loop {
         let mut asked = filter.clone().limit(PAGE);
         if let Some(until) = until {
-            asked = asked.until(until);
+            asked = asked.until(Timestamp::from(until));
         }
-        let (events, stopped) = question(relay, asked, PAGE, deadline).await;
-        let (n, oldest) = (events.len(), events.iter().map(|event| event.created_at).min());
-        let older = oldest.is_some_and(|oldest| until.is_none_or(|until| oldest < until));
-        given.extend(events);
-        if stopped.is_some() {
-            return (given, stopped, false);
+        let page = question(socket, &asked, PAGE, deadline).await;
+        sent += page.sent;
+        given.extend(page.events);
+        if page.stopped.is_some() {
+            return (given, page.stopped, false);
         }
-        if !older {
-            return (given, None, n >= PAGE);
+        if page.sent < PAGE {
+            return (given, None, false);
         }
-        if given.len() >= most {
+        if sent >= most || page.oldest.is_none() || page.oldest == until {
             return (given, None, true);
         }
-        until = oldest;
+        until = page.oldest;
     }
 }
 
@@ -260,12 +332,12 @@ struct Answer {
 /// that answer may not be all (one key's flood, say), of each on its own,
 /// those with the fewest events in it first, so that one key's flood
 /// leaves the others' answers whole.
-async fn of_each(relay: &Relay, filter: &Filter, by: By, keys: &[PublicKey], deadline: Instant) -> Answer {
+async fn of_each(socket: &mut Socket, filter: &Filter, by: By, keys: &[PublicKey], deadline: Instant) -> Answer {
     // Never a question without keys, which a relay may read as any.
     if keys.is_empty() {
         return Answer::default();
     }
-    let (events, stopped, full) = pages(relay, &by.put(filter, keys), MOST, deadline).await;
+    let (events, stopped, full) = pages(socket, &by.put(filter, keys), MOST, deadline).await;
     let mut answer = Answer { events, stopped, ..Answer::default() };
     if answer.stopped.is_some() {
         return answer;
@@ -282,7 +354,7 @@ async fn of_each(relay: &Relay, filter: &Filter, by: By, keys: &[PublicKey], dea
     order.sort_by_key(|key| counted.get(key).copied().unwrap_or(0));
     let mut more = Vec::new();
     for key in order {
-        let (events, stopped, full) = pages(relay, &by.put(filter, &[key]), MOST, deadline).await;
+        let (events, stopped, full) = pages(socket, &by.put(filter, &[key]), MOST, deadline).await;
         more.extend(events);
         if stopped.is_some() {
             answer.stopped = stopped;
@@ -310,39 +382,47 @@ struct Gave {
     stopped: Option<String>,
 }
 
-/// Ask one relay for what others can see of `exits`: their certificates
-/// and proofs, and the reports of the `paid` among them dated `since` or
-/// later, the three questions at once.
-async fn ask(relay: Relay, exits: Vec<PublicKey>, paid: Vec<PublicKey>, since: Timestamp, deadline: Instant) -> Gave {
+/// Ask one relay, on `socket`, for what others can see of `exits`: their
+/// certificates and proofs, and the reports of the `paid` among them dated
+/// `since` or later; one question after another, as fips-exit-pay asks.
+async fn ask(socket: &mut Socket, exits: &[PublicKey], paid: &[PublicKey], since: Timestamp, deadline: Instant) -> Gave {
     let certificates = Filter::new().kind(Kind::from(KIND)).hashtag(tokens::T_TAG);
-    let proofs = Filter::new()
-        .kind(Kind::from(stamp::KIND))
-        .custom_tag(SingleLetterTag::lowercase(Alphabet::K), KIND.to_string());
-    let reports = Filter::new().kind(Kind::from(KIND)).hashtag(report::REPORT_T).since(since);
-    let (certificates, proofs, reports) = tokio::join!(
-        of_each(&relay, &certificates, By::Author, &exits, deadline),
-        of_each(&relay, &proofs, By::Author, &exits, deadline),
-        of_each(&relay, &reports, By::P, &paid, deadline),
-    );
-    let stopped = [&certificates, &proofs, &reports].iter().find_map(|answer| answer.stopped.clone());
-    let full = certificates.full || proofs.full || reports.full;
-    let mut events = certificates.events;
-    events.extend(proofs.events);
-    events.extend(reports.events);
-    Gave { events, certificates: certificates.whole, reports: reports.whole, full, stopped }
+    let asked = of_each(socket, &certificates, By::Author, exits, deadline).await;
+    let mut gave = Gave {
+        events: asked.events,
+        certificates: asked.whole,
+        full: asked.full,
+        stopped: asked.stopped,
+        ..Gave::default()
+    };
+    if gave.stopped.is_none() {
+        let proofs = Filter::new()
+            .kind(Kind::from(stamp::KIND))
+            .custom_tag(SingleLetterTag::lowercase(Alphabet::K), KIND.to_string());
+        let asked = of_each(socket, &proofs, By::Author, exits, deadline).await;
+        gave.events.extend(asked.events);
+        (gave.full, gave.stopped) = (gave.full || asked.full, asked.stopped);
+    }
+    if gave.stopped.is_none() && !paid.is_empty() {
+        let reports = Filter::new().kind(Kind::from(KIND)).hashtag(report::REPORT_T).since(since);
+        let asked = of_each(socket, &reports, By::P, paid, deadline).await;
+        gave.events.extend(asked.events);
+        (gave.reports, gave.full, gave.stopped) = (asked.whole, gave.full || asked.full, asked.stopped);
+    }
+    gave
 }
 
 /// What a relay gave of the names asked, whether it may have more, and why
 /// it stopped short.
 type Named = (Vec<Event>, bool, Option<String>);
 
-/// Ask one relay for the names put to the reports of the report keys
-/// `keys`, so many at a time.
-async fn names(relay: Relay, keys: Arc<Vec<[u8; 32]>>, deadline: Instant) -> Named {
+/// Ask one relay, on `socket`, for the names put to the reports of the
+/// report keys `keys`, so many at a time.
+async fn names(socket: &mut Socket, keys: &[[u8; 32]], deadline: Instant) -> Named {
     let (mut given, mut full) = (Vec::new(), false);
     for asked in keys.chunks(NAMES_ASKED) {
         let filter = Filter::new().kind(Kind::from(KIND)).identifiers(asked.iter().map(Name::d_tag));
-        let (events, stopped, more) = pages(&relay, &filter, MOST, deadline).await;
+        let (events, stopped, more) = pages(socket, &filter, MOST, deadline).await;
         given.extend(events);
         full |= more;
         if stopped.is_some() {
@@ -540,18 +620,22 @@ pub struct Others {
 }
 
 /// The keys `user` follows (NIP-02: the `p` tags of its newest kind 3
-/// event), as the `public` relays have them. None where no relay gave the
-/// list.
-async fn follows(public: Vec<Relay>, user: PublicKey, deadline: Instant) -> Option<HashSet<[u8; 32]>> {
+/// event), as the `public` relays (dialled there) have them, each on a
+/// connection of its own. None where no relay gave the list.
+async fn follows(public: Vec<String>, user: PublicKey, deadline: Instant) -> Option<HashSet<[u8; 32]>> {
     if public.is_empty() {
         return None;
     }
     let filter = Filter::new().kind(Kind::ContactList).author(user).limit(FOLLOW_LISTS);
-    let asked =
-        public.into_iter().map(|relay| {
-            let filter = filter.clone();
-            async move { question(&relay, filter, FOLLOW_LISTS, deadline).await.0 }
-        });
+    let asked = public.into_iter().map(|dial| {
+        let filter = filter.clone();
+        async move {
+            match connect(&dial, FOLLOW_MOST, deadline).await {
+                Ok(mut socket) => question(&mut socket, &filter, FOLLOW_LISTS, deadline).await.events,
+                Err(_) => Vec::new(),
+            }
+        }
+    });
     let given: Vec<Event> = all(asked.collect()).await.into_iter().flatten().collect();
     let newest = given
         .iter()
@@ -570,15 +654,16 @@ async fn follows(public: Vec<Relay>, user: PublicKey, deadline: Instant) -> Opti
 }
 
 /// Ask the relays of `asking` that answered the search, at `now` and for
-/// about `timeout`, what others can see of the exits `listed`, and of the
-/// paid among them their reports too; then, on the same connections, for
-/// the names put to the reports that count, while the explorers (`header`,
-/// none without the internet) are asked for the blocks the proofs name
-/// that `kept` lacks. A report that does not count is anyone's to make,
-/// for nothing: it is asked no name, so that many of them cannot keep the
-/// names of those that count from being asked. Where a report shown is
-/// named and `user` (the npub set in Settings) is given, its follow list
-/// is asked of the public relays of `asking`, for [`FOLLOWS_WAIT`] more.
+/// about `timeout`, what others can see of the exits `listed` whose adverts
+/// each gave, and of the paid among them their reports too; then, on the
+/// same connections, for the names put to the reports each gave that
+/// count, while the explorers (`header`, none without the internet) are
+/// asked for the blocks the proofs name that `kept` lacks. A report that
+/// does not count is anyone's to make, for nothing: it is asked no name, so
+/// that many of them cannot keep the names of those that count from being
+/// asked. Where a report shown is named and `user` (the npub set in
+/// Settings) is given, its follow list is asked of the public relays of
+/// `asking`, for [`FOLLOWS_WAIT`] more.
 pub async fn others(
     asking: &[Asking],
     listed: &[Listed],
@@ -589,16 +674,7 @@ pub async fn others(
     timeout: Duration,
 ) -> Others {
     let deadline = Instant::now() + timeout;
-    let client = Client::default();
-    let mut answered: Vec<(&Asking, Relay)> = Vec::new();
-    for asked in asking.iter().filter(|asked| asked.answered) {
-        if client.add_relay(asked.dial.as_str()).await.is_ok()
-            && let Ok(relay) = client.relay(asked.dial.as_str()).await
-        {
-            answered.push((asked, relay));
-        }
-    }
-    client.connect().await;
+    let answered: Vec<&Asking> = asking.iter().filter(|asked| asked.answered).collect();
     let (mut gathered, (blocks, unknown)) = gather(&answered, listed, header, kept, now, deadline).await;
     let header = |height: u32| blocks.get(&height).copied();
     let seen: Vec<Seen> = listed
@@ -613,15 +689,7 @@ pub async fn others(
     let named = seen.iter().any(|seen| !seen.named.is_empty());
     let follows = match user.filter(|_| named).and_then(|user| PublicKey::from_slice(&user).ok()) {
         Some(user) => {
-            let mut public = Vec::new();
-            for asked in asking.iter().filter(|asked| asked.public) {
-                if client.add_relay(asked.dial.as_str()).await.is_ok()
-                    && let Ok(relay) = client.relay(asked.dial.as_str()).await
-                {
-                    public.push(relay);
-                }
-            }
-            client.connect().await;
+            let public: Vec<String> = asking.iter().filter(|asked| asked.public).map(|asked| asked.dial.clone()).collect();
             match follows(public, user, Instant::now() + FOLLOWS_WAIT).await {
                 Some(follows) => Follows::Known(follows),
                 None => Follows::NotHad,
@@ -629,7 +697,6 @@ pub async fn others(
         }
         None => Follows::NotAsked,
     };
-    client.shutdown().await;
     Others { seen, follows, failed: std::mem::take(&mut gathered.failed) }
 }
 
@@ -637,9 +704,13 @@ pub async fn others(
 /// could not be.
 type Blocks = (HashMap<u32, [u8; 80]>, HashMap<u32, String>);
 
+/// What a relay gave in the first round, and its connection, kept for the
+/// names: none where it could not be reached.
+type First = (Gave, Option<Socket>);
+
 /// The two rounds of [`others`] on the relays `answered`, and the blocks.
 async fn gather(
-    answered: &[(&Asking, Relay)],
+    answered: &[&Asking],
     listed: &[Listed],
     header: Option<HeaderOf>,
     kept: &Kept,
@@ -649,16 +720,34 @@ async fn gather(
     let mut gathered = Gathered::default();
     let exits: Vec<[u8; 32]> = listed.iter().map(|exit| exit.key).collect();
     let paid: Vec<[u8; 32]> = listed.iter().filter(|exit| exit.paid).map(|exit| exit.key).collect();
-    if exits.is_empty() || answered.is_empty() {
+    let keys = |exits: &[&Listed]| -> Vec<PublicKey> {
+        exits.iter().filter_map(|exit| PublicKey::from_slice(&exit.key).ok()).collect()
+    };
+    // Each relay is asked of the exits whose adverts it gave alone; one that
+    // gave none of those listed is not asked.
+    let carrying: Vec<(&Asking, Vec<PublicKey>, Vec<PublicKey>)> = answered
+        .iter()
+        .filter_map(|asked| {
+            let carried: Vec<&Listed> = listed.iter().filter(|exit| exit.carried_by.contains(&asked.named)).collect();
+            let paid: Vec<&Listed> = carried.iter().copied().filter(|exit| exit.paid).collect();
+            (!carried.is_empty()).then(|| (*asked, keys(&carried), keys(&paid)))
+        })
+        .collect();
+    if carrying.is_empty() {
         return (gathered, (kept.headers(), HashMap::new()));
     }
-    let keys = |keys: &[[u8; 32]]| -> Vec<PublicKey> {
-        keys.iter().filter_map(|key| PublicKey::from_slice(key).ok()).collect()
-    };
     let since = Timestamp::from(now.saturating_sub(report::SHOWN));
-    let first = all(answered
+    let first: Vec<First> = all(carrying
         .iter()
-        .map(|(_, relay)| ask(relay.clone(), keys(&exits), keys(&paid), since, deadline))
+        .map(|(asked, exits, paid)| {
+            let (dial, exits, paid) = (asked.dial.clone(), exits.clone(), paid.clone());
+            async move {
+                match connect(&dial, MAX_MESSAGE, deadline).await {
+                    Ok(mut socket) => (ask(&mut socket, &exits, &paid, since, deadline).await, Some(socket)),
+                    Err(why) => (Gave { stopped: Some(why), ..Gave::default() }, None),
+                }
+            }
+        })
         .collect())
     .await;
     let mut ids: HashSet<[u8; 32]> = HashSet::new();
@@ -671,18 +760,23 @@ async fn gather(
     };
     let bytes = |keys: &HashSet<PublicKey>| -> HashSet<[u8; 32]> { keys.iter().map(|key| key.to_bytes()).collect() };
     let more = format!("it gave as many as were asked for ({MOST}), and may have more");
-    let mut open: Vec<(&Asking, Relay, bool)> = Vec::new();
-    for ((asked, relay), gave) in answered.iter().zip(first) {
+    // The relays still to ask the names of: as the search named each, its
+    // connection, whether it may have more is said already, and the authors
+    // of what it gave.
+    let mut open: Vec<(String, Socket, bool, HashSet<[u8; 32]>)> = Vec::new();
+    for ((asked, _, _), (gave, socket)) in carrying.iter().zip(first) {
         take(&mut gathered, &gave.events);
         gathered.certificates_from.push((asked.named.clone(), bytes(&gave.certificates)));
         gathered.reports_for.extend(bytes(&gave.reports));
-        match gave.stopped {
-            Some(why) => gathered.failed.push((asked.named.clone(), why)),
-            None => {
+        match (gave.stopped, socket) {
+            (Some(why), _) => gathered.failed.push((asked.named.clone(), why)),
+            (None, None) => {}
+            (None, Some(socket)) => {
                 if gave.full {
                     gathered.failed.push((asked.named.clone(), more.clone()));
                 }
-                open.push((asked, relay.clone(), gave.full));
+                let authors = gave.events.iter().map(|event| event.pubkey.to_bytes()).collect();
+                open.push((asked.named.clone(), socket, gave.full, authors));
             }
         }
     }
@@ -695,9 +789,6 @@ async fn gather(
             report_keys.push(*key);
         }
     }
-    let cut = report_keys.len() > MOST_NAMES;
-    report_keys.truncate(MOST_NAMES);
-    let report_keys = Arc::new(report_keys);
     // The blocks, while the names are asked.
     let mut headers = kept.headers();
     let wanted: Vec<u32> =
@@ -714,21 +805,24 @@ async fn gather(
             }
         }
     };
-    let asked_names = all(open
-        .iter()
-        .map(|(_, relay, _)| {
-            let (relay, report_keys) = (relay.clone(), report_keys.clone());
-            async move {
-                if report_keys.is_empty() { (Vec::new(), false, None) } else { names(relay, report_keys, deadline).await }
-            }
-        })
-        .collect());
-    let (named, (had, unknown)) = tokio::join!(asked_names, blocks);
-    for ((asked, _, noted), (events, full, stopped)) in open.iter().zip(named) {
+    // Each relay is asked the names of the reports it gave that count.
+    let mut noted: Vec<(String, bool, bool)> = Vec::new();
+    let mut asking_names = Vec::new();
+    for (named, mut socket, full, authors) in open {
+        let mut keys: Vec<[u8; 32]> = report_keys.iter().filter(|key| authors.contains(*key)).copied().collect();
+        let cut = keys.len() > MOST_NAMES;
+        keys.truncate(MOST_NAMES);
+        noted.push((named, full, cut));
+        asking_names.push(async move {
+            if keys.is_empty() { (Vec::new(), false, None) } else { names(&mut socket, &keys, deadline).await }
+        });
+    }
+    let (named, (had, unknown)) = tokio::join!(all(asking_names), blocks);
+    for ((asked, noted, cut), (events, full, stopped)) in noted.into_iter().zip(named) {
         take(&mut gathered, &events);
         match stopped {
-            Some(why) => gathered.failed.push((asked.named.clone(), why)),
-            None if (full || cut) && !noted => gathered.failed.push((asked.named.clone(), more.clone())),
+            Some(why) => gathered.failed.push((asked, why)),
+            None if (full || cut) && !noted => gathered.failed.push((asked, more.clone())),
             None => {}
         }
     }

@@ -81,7 +81,7 @@ usable on a device you also use for everything else.
   up (the exit container's `ADVERT_UPLINK_MBIT`); and how long its key has
   provably been on Nostr, by a Bitcoin block, and in how many 30-day
   periods since it certified its keys. What others can see is asked once
-  the list is shown, of the relays that answered, and the (i) fills in as
+  the list is shown, of the relays that sent each exit, and the (i) fills in as
   it comes. *Avoid* is an exit that did not
   reach the phone's last three sessions on two days or more, or a paid one
   whose packages it did not serve as paid outweigh, in the sat the phone

@@ -169,7 +169,7 @@ class ExitsActivity : AppCompatActivity() {
                 }
             }
             // Then what others can see of the exits listed, asked of the
-            // relays that answered (shim/src/others.rs): each exit's (i)
+            // relays that carried each (shim/src/others.rs): each exit's (i)
             // fills in once it is had.
             val listed = try {
                 (JSONObject(json).optJSONArray("exits")?.length() ?: 0) > 0

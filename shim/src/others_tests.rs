@@ -322,13 +322,29 @@ fn what_others_can_see_of_the_exits_listed_is_asked_and_read() {
     kept.sort_unstable();
     assert_eq!(kept, ["900000", "900100"]);
 
-    // Its advert from another relay alone: what this one has of its
-    // certificates is not all it has, and its keys are not said.
-    let elsewhere = [listed(PAID, true, &["wss://elsewhere.example"])];
+    // Its advert from another relay alone, or heard on the local network
+    // alone: this relay is asked nothing of it, and nothing of it is said.
+    asked.lock().unwrap().clear();
+    let elsewhere = [listed(PAID, true, &["wss://elsewhere.example"]), listed(OPEN, false, &[])];
     let others = run(&relays, &elsewhere, None, &state, None, now);
-    assert_eq!(others.seen[0].keys, None);
-    assert!(others.seen[0].reports.is_some());
+    for seen in &others.seen {
+        assert_eq!((&seen.reports, seen.keys, &seen.age), (&None, None, &None));
+    }
+    assert!(asked.lock().unwrap().is_empty(), "a relay that carried none of them is not asked");
+
+    // With one it carried: only that one is named to it.
+    let (paid_hex, open_hex) = (hex_of(&key_of(PAID)), hex_of(&key_of(OPEN)));
+    let mixed = [listed(PAID, true, &["wss://elsewhere.example"]), listed(OPEN, false, &[MESH])];
+    let others = run(&relays, &mixed, None, &state, None, now);
+    assert!(others.seen[1].age_not_shown.is_some(), "the open one is asked: {:?}", others.seen[1]);
+    let questions = asked.lock().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join("\n");
+    assert!(questions.contains(&open_hex) && !questions.contains(&paid_hex), "{questions}");
 }
+
+fn hex_of(key: &[u8; 32]) -> String {
+    key.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 
 #[test]
 fn whom_the_user_follows_is_asked_of_the_public_relays_alone_and_only_where_a_report_is_named() {
@@ -420,40 +436,57 @@ fn a_relay_that_refuses_or_an_explorer_not_asked_shows_nothing_it_cannot_back() 
 fn paged(url: &str, filter: Filter) -> (Vec<Event>, Option<String>, bool) {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     runtime.block_on(async {
-        let client = Client::default();
-        client.add_relay(url).await.unwrap();
-        client.connect().await;
-        let relay = client.relay(url).await.unwrap();
-        let answer = pages(&relay, &filter, MOST, Instant::now() + Duration::from_secs(10)).await;
-        client.shutdown().await;
-        answer
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let mut socket = connect(url, MAX_MESSAGE, deadline).await.unwrap();
+        pages(&mut socket, &filter, MOST, deadline).await
     })
 }
 
-#[test]
-fn a_relay_is_asked_page_by_page_until_a_page_brings_nothing_older() {
-    let now = now();
-    // 250 events, one a second, every seventh expired: nostr-sdk drops
-    // those without a word, so each page is short of what was asked for.
-    let events: Vec<Value> = (0..250u64)
-        .map(|i| {
-            let expired = i % 7 == 3;
-            let tags = if expired { vec![vec!["expiration".to_string(), (now - 10).to_string()]] } else { Vec::new() };
-            signed_as(9, 1, now - 1000 + i, &tags, &i.to_string())
-        })
-        .collect();
-    let holding: HashSet<String> = events
+/// An event of kind 1 by key 9 dated `created_at`, expired where asked.
+fn dated(created_at: u64, expired: bool, now: u64) -> Value {
+    let tags = if expired { vec![vec!["expiration".to_string(), (now - 10).to_string()]] } else { Vec::new() };
+    signed_as(9, 1, created_at, &tags, &created_at.to_string())
+}
+
+fn ids_holding(events: &[Value]) -> HashSet<String> {
+    events
         .iter()
         .filter(|event| event["tags"].as_array().unwrap().is_empty())
         .map(|event| event["id"].as_str().unwrap().to_string())
-        .collect();
+        .collect()
+}
+
+#[test]
+fn a_relay_is_asked_page_by_page_until_a_page_is_short() {
+    let now = now();
+    // 250 events, one a second, every seventh expired: each counts toward
+    // its page, and only those that hold are read.
+    let events: Vec<Value> = (0..250u64).map(|i| dated(now - 1000 + i, i % 7 == 3, now)).collect();
+    let holding = ids_holding(&events);
     let (url, asked) = keeping(events, None);
     let (given, stopped, full) = paged(&url, Filter::new().kind(Kind::from(1)));
     let ids: HashSet<String> = given.iter().map(|event| event.id.to_hex()).collect();
     assert_eq!((ids, stopped, full), (holding, None, false), "all of them, and that is all");
-    let questions = asked.lock().unwrap();
-    assert!(questions.len() >= 4, "three pages, and one that brought nothing older: {}", questions.len());
+    let questions = asked.lock().unwrap().clone();
+    assert_eq!(questions.len(), 3, "two full pages and a short one: {questions:?}");
     assert!(questions.iter().all(|filter| filter["limit"] == PAGE), "{questions:?}");
+
+    // A full page of expired events, newer than those that hold: they cost
+    // nothing to make, and still the older are read, all of them.
+    let mut events: Vec<Value> = (0..PAGE as u64).map(|i| dated(now - 100 + i, true, now)).collect();
+    events.extend((0..30u64).map(|i| dated(now - 1000 + i, false, now)));
+    let holding = ids_holding(&events);
+    let (url, _) = keeping(events, None);
+    let (given, stopped, full) = paged(&url, Filter::new().kind(Kind::from(1)));
+    let ids: HashSet<String> = given.iter().map(|event| event.id.to_hex()).collect();
+    assert_eq!((ids, stopped, full), (holding, None, false));
+
+    // A message larger than is taken: the relay is cut short, never read as
+    // done.
+    let large = signed_as(9, 1, now - 10, &[], &"x".repeat(MAX_MESSAGE));
+    let (url, _) = keeping(vec![large, dated(now - 1000, false, now)], None);
+    let (given, stopped, full) = paged(&url, Filter::new().kind(Kind::from(1)));
+    assert!(given.is_empty() && stopped.is_some() && !full, "{given:?} {stopped:?}");
 
     // More than a page of one second: it may have more.
     let same: Vec<Value> = (0..130u8).map(|i| signed_as(9, 1, now - 100, &[], &i.to_string())).collect();

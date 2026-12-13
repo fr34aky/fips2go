@@ -124,11 +124,12 @@ ping through the exit to 1.1.1.1, which the exit and Cloudflare see.
 **When you search for exits** (only when you tap Search), the public
 relays asked learn that your IP address looks for an exit. That happens
 only while the phone has a working internet connection. Once the list is
-shown, the relays that answered are asked again for what others can see
-of the exits listed: their certificates and the proofs of their stamps,
-and of the paid ones the reports of the last 30 days and the names put to
-them; a relay learns which exits you were shown, which it had just sent
-you. While the phone has a working internet connection, two block
+shown, each relay that answered is asked again for what others can see
+of the exits whose adverts it had just sent: their certificates and the
+proofs of their stamps, and of the paid ones the reports of the last 30
+days and the names put to the reports it gave. A relay learns nothing of
+the exits it did not send, and an exit heard only on your Wi-Fi is asked
+of no relay. While the phone has a working internet connection, two block
 explorers, mempool.space and blockstream.info, are asked for the Bitcoin
 blocks that prove an exit's age, those the app has not kept yet
 (`files/exits/headers`, each kept once a day old): each learns your IP

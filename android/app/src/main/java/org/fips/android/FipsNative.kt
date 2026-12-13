@@ -208,8 +208,8 @@ object FipsNative {
      * What others can see of the exits a search listed (`shim/src/others.rs`),
      * asked once the list is shown: [foundJson] is [findExits]' answer, whose
      * exits each carry `carried_by` (the relays that gave its advert) and
-     * whose `relays_answered` are asked again, the public ones only while
-     * online. The block explorers too, while online, for the blocks that
+     * whose `relays_answered` are asked again, each of the exits it carried
+     * alone, the public ones only while online. The block explorers too, while online, for the blocks that
      * prove an exit's age; those checked are kept in [keepDir]. [npub] is
      * the user's own Nostr npub from Settings (`""`: none): its follow list
      * is asked of the public relays alone, where a report shown is named.
