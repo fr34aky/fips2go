@@ -305,6 +305,64 @@ pub fn asked_again(entry: &Value) -> Option<Value> {
     Some(json!({ "keys": entry["keys"], "blinded": blinded }))
 }
 
+/// A payment channel is given tokens for this many sat or more that it paid
+/// since its last ones, or for what is left at its close (payd's
+/// `CHANNEL_STEP`, fips-exit's docs/reputation.md, *Payment channels*).
+pub const CHANNEL_STEP: u64 = 100;
+
+/// Ask, in the kept `entry` of a payment channel (`{"channel": <id>}` where
+/// it is new), for the tokens of what the channel paid from `from` sat to
+/// `balance`, with the exit's certificate `found`, at `now`. Under the
+/// channel's one report key, made with its first tokens. The entry waits
+/// for them then; what the request carries as its `tokens`. None where
+/// that is given no tokens.
+#[cfg(feature = "channels")]
+pub fn channel_asking(
+    entry: &mut Value,
+    exit: &[u8; 32],
+    found: &Found,
+    from: u64,
+    balance: u64,
+    now: u64,
+) -> Option<Value> {
+    let kept = (|| Some((unhex(entry["key"].as_str()?)?, unhex(entry["report"].as_str()?)?)))();
+    let (secret, report): ([u8; 32], [u8; 32]) = kept.unwrap_or_else(report_key);
+    let asked = blinded(balance.checked_sub(from)?, exit, &report, found)?;
+    if !entry["at"].is_u64() {
+        entry["at"] = json!(now);
+        entry["sent"] = Value::Null;
+    }
+    entry["sat"] = json!(balance);
+    entry["key"] = json!(tokens::hex(&secret));
+    entry["report"] = json!(tokens::hex(&report));
+    entry["keys"] = json!(found.certificate.key_set());
+    entry["asked"] = Value::Array(asked);
+    entry["from"] = json!(from);
+    entry["balance"] = json!(balance);
+    entry["certificate"] = found.event.clone();
+    channel_asked_again(entry)
+}
+
+/// What a channel's request carries as its `tokens` for what the kept
+/// `entry` waits for: the same messages, from the same balance, as the
+/// exit answers those with what it signed for them. None where it waits
+/// for none.
+pub fn channel_asked_again(entry: &Value) -> Option<Value> {
+    let mut sent = asked_again(entry)?;
+    sent["from"] = json!(entry["from"].as_u64()?);
+    Some(sent)
+}
+
+/// The certificates the kept `entry` was given tokens with: a channel's
+/// may be of more than one key set, where it lasted past a period's end.
+pub fn certificates_of(entry: &Value) -> Vec<Value> {
+    let mut all = entry["certificates"].as_array().cloned().unwrap_or_default();
+    if entry["certificate"].is_object() && !all.contains(&entry["certificate"]) {
+        all.push(entry["certificate"].clone());
+    }
+    all
+}
+
 /// Whether the kept `entry` waits for its signatures.
 pub fn waits(entry: &Value) -> bool {
     entry["asked"].as_array().is_some_and(|asked| !asked.is_empty())
@@ -361,6 +419,10 @@ pub fn given(entry: &mut Value, signatures: Option<&Value>, exit: &[u8; 32]) -> 
             let count = tokens.len();
             had.extend(tokens);
             entry["tokens"] = Value::Array(had);
+            // A channel's batches may each be of another certificate.
+            if entry["channel"].is_string() {
+                entry["certificates"] = Value::Array(certificates_of(entry));
+            }
             Given::Tokens(count, sat)
         }
         Err(why) => {

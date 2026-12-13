@@ -154,6 +154,7 @@ pub fn forget_meter(npub: &str) {
 const STATES: [&str; 4] = ["waiting", "checking", "paid", "expired"];
 
 /// What the exit answered, or why there is no answer.
+#[derive(Debug)]
 pub struct Answer {
     pub status: u16,
     pub body: Value,
@@ -570,7 +571,7 @@ enum Plan {
 /// `asked` (waiting for the payment), `waiting` (paid, not signed yet),
 /// `given` with how many tokens for how many sat, or `none` with why and
 /// whether that is the exit's doing.
-fn tokens_shown(entry: &Value) -> Value {
+pub(crate) fn tokens_shown(entry: &Value) -> Value {
     if tokens::waits(entry) {
         return match entry["package"].is_string() {
             true => json!({ "state": "waiting" }),
@@ -907,7 +908,7 @@ impl Shop<'_> {
     /// The exit's certificate of the key set its `terms` name, from the
     /// relays; or why tokens are not to be asked for, and whether that is
     /// the exit's doing.
-    fn certified(&self, terms: &Value, exit: &[u8; 32]) -> Result<tokens::Found, (&'static str, bool)> {
+    pub(crate) fn certified(&self, terms: &Value, exit: &[u8; 32]) -> Result<tokens::Found, (&'static str, bool)> {
         let named = tokens::named(terms);
         if let Some((period, _)) = &named
             && !tokens::current(*period, self.now)
@@ -971,7 +972,7 @@ impl Shop<'_> {
     /// are not signed yet and the app `waited` for the payment, the order
     /// `order` is asked about again, a few times. What came of it, for the
     /// screen ([`tokens_shown`]); None where nothing was kept of it.
-    fn tokens_came(&self, by: (&str, &str), order: &str, package: &str, answer: &Value, waited: bool) -> Option<Value> {
+    pub(crate) fn tokens_came(&self, by: (&str, &str), order: &str, package: &str, answer: &Value, waited: bool) -> Option<Value> {
         let (field, id) = by;
         let exit = self.exit?;
         let mut answer = answer.clone();
@@ -1452,34 +1453,34 @@ fn token_of(token: &str) -> Result<String, Stop> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::cell::RefCell;
     use std::collections::VecDeque;
 
-    const NPUB: &str = "npub1exit";
-    const NOW: u64 = 1_800_000_000;
+    pub(crate) const NPUB: &str = "npub1exit";
+    pub(crate) const NOW: u64 = 1_800_000_000;
     const KEY: &str = "abababababababababababababababababababababababababababababababab";
-    const PACKAGE: &str = "p0123456789abcdef";
+    pub(crate) const PACKAGE: &str = "p0123456789abcdef";
     const ORDER: &str = "o0123456789abcdef";
     /// The packages of [`terms`], as the screen shows them.
     const SMALL: Shown = Shown::Offer { sat: 64, bytes: 10_000_000, days: 1 };
     const GB: Shown = Shown::Offer { sat: 1500, bytes: 1_000_000_000, days: 30 };
 
     /// A stand-in exit: answers from a script, and says what it was asked.
-    struct Exit {
-        answers: RefCell<VecDeque<Result<Answer, Failed>>>,
-        asked: RefCell<Vec<(String, String, Option<Value>)>>,
+    pub(crate) struct Exit {
+        pub(crate) answers: RefCell<VecDeque<Result<Answer, Failed>>>,
+        pub(crate) asked: RefCell<Vec<(String, String, Option<Value>)>>,
     }
 
     impl Exit {
-        fn new(answers: Vec<Result<Answer, Failed>>) -> Exit {
+        pub(crate) fn new(answers: Vec<Result<Answer, Failed>>) -> Exit {
             Exit {
                 answers: RefCell::new(answers.into()),
                 asked: RefCell::default(),
             }
         }
-        fn ask(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Answer, Failed> {
+        pub(crate) fn ask(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Answer, Failed> {
             self.asked
                 .borrow_mut()
                 .push((method.into(), path.into(), body.cloned()));
@@ -1488,7 +1489,7 @@ mod tests {
                 .pop_front()
                 .expect("asked more than the script answers")
         }
-        fn paths(&self) -> Vec<String> {
+        pub(crate) fn paths(&self) -> Vec<String> {
             self.asked
                 .borrow()
                 .iter()
@@ -1502,11 +1503,11 @@ mod tests {
         (Vec::new(), 0, 0)
     }
 
-    fn ok(status: u16, body: Value) -> Result<Answer, Failed> {
+    pub(crate) fn ok(status: u16, body: Value) -> Result<Answer, Failed> {
         Ok(Answer { status, body })
     }
 
-    fn terms() -> Value {
+    pub(crate) fn terms() -> Value {
         json!({
             "version": 1,
             "exit": { "npub": NPUB, "name": "An \u{202e}exit", "about": "", "country": "DE" },
@@ -1521,7 +1522,7 @@ mod tests {
         })
     }
 
-    fn dir(name: &str) -> PathBuf {
+    pub(crate) fn dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("fips2go-shop-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
@@ -2264,7 +2265,7 @@ mod tests {
 
     /// The terms of an exit that signs tokens with the keys of
     /// `crate::tokens::tests::certificate` this period.
-    fn terms_with_tokens() -> Value {
+    pub(crate) fn terms_with_tokens() -> Value {
         let mut terms = terms();
         let period = proto::tokens::period_of(NOW);
         terms["tokens"] = json!({ "period": period, "keys": certificate(period).key_set() });
@@ -2273,14 +2274,14 @@ mod tests {
 
     /// The relays of an exit that signs tokens: its certificate of this
     /// period.
-    fn relays_with_tokens() -> Vec<Value> {
+    pub(crate) fn relays_with_tokens() -> Vec<Value> {
         vec![certificate_event(7, proto::tokens::period_of(NOW))]
     }
 
     /// As [`with`], keeping what is kept in `dir`, at the exit whose key is
     /// `key_of(7)`, whose relays give `relays`, `answered` of them having
     /// answered.
-    fn shop_at<T>(
+    pub(crate) fn shop_at<T>(
         dir: &Path,
         ask: &Ask,
         relays: Vec<Value>,
@@ -2302,7 +2303,7 @@ mod tests {
 
     /// What the exit signs for an order's `tokens`, for a price of `sat`:
     /// each blinded message with the key of its denomination.
-    fn signed_for(tokens: &Value, sat: u64) -> Value {
+    pub(crate) fn signed_for(tokens: &Value, sat: u64) -> Value {
         let blinded = tokens["blinded"].as_array().unwrap();
         let denominations = proto::tokens::split(sat);
         assert_eq!(blinded.len(), denominations.len());

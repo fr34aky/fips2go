@@ -435,7 +435,13 @@ class ShopActivity : AppCompatActivity() {
                 busy = true
                 call("channel_pay", JSONObject().put("sat", sat)) { a ->
                     busy = false
-                    status(if (a.has("error")) a.optString("error") else getString(R.string.shop_channel_paid_more, sat))
+                    status(
+                        if (a.has("error")) {
+                            a.optString("error")
+                        } else {
+                            Ui.sentences(this, listOf(getString(R.string.shop_channel_paid_more, sat), channelTokensNote(a)))
+                        },
+                    )
                     loadTermsQuietly()
                 }
             }
@@ -456,12 +462,11 @@ class ShopActivity : AppCompatActivity() {
                         status(a.optString("error"))
                         if (!a.optBoolean("waiting")) offerForget(a.optString("error"))
                     } else {
-                        status(
-                            getString(
-                                if (a.isNull("token")) R.string.shop_channel_over else R.string.shop_channel_over_bringing,
-                                a.optLong("home_sat"),
-                            ),
+                        val over = getString(
+                            if (a.isNull("token")) R.string.shop_channel_over else R.string.shop_channel_over_bringing,
+                            a.optLong("home_sat"),
                         )
+                        status(Ui.sentences(this, listOf(over, channelTokensNote(a))))
                     }
                     loadTermsQuietly()
                 }
@@ -783,6 +788,14 @@ class ShopActivity : AppCompatActivity() {
         answer.optBoolean("kept") -> getString(R.string.shop_key_kept)
         else -> null
     }
+
+    /**
+     * What a channel was given to report with, after a payment or its close:
+     * tokens, or none and why. Those not signed yet go unsaid: the channel
+     * asks for them again with its next payment, or its close.
+     */
+    private fun channelTokensNote(answer: JSONObject): String? =
+        answer.optJSONObject("tokens")?.takeIf { it.optString("state") != "waiting" }?.let { tokensNote(answer) }
 
     private fun order(pkg: String, way: String, add: Boolean, shown: Shown) {
         busy = true

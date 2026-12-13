@@ -50,6 +50,23 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
   a token, kept in what is written down of the channel, and taken into the
   wallet whenever the screen is opened, once.
 
+## Report tokens
+
+Where the exit gives them (fips-exit 0.16.0 and later, and its
+`docs/reputation.md`, *Payment channels*), a channel is given report
+tokens as fips-exit-pay's channels are: for each 100 sat or more it paid
+since its last ones, asked in a request of their own after a payment (on
+a balance this phone signed over, never more, whatever the exit says it
+has), and for what is left at its close, which is sent again without them
+where they are refused. All of a channel's are kept under one report key,
+in one entry of the exit's shop file (`reports`), beside the purchases':
+the balloon counts a channel as one purchase. A batch whose answer was
+lost is asked again as it was, with the next payment or the close; the
+certificate a batch was checked with serves the next while the terms name
+its keys; where no relay answered, they are read again ten minutes later
+at the soonest. After a payment, and after the close, the screen says
+what the channel was given.
+
 ## Tested
 
 On the Pixel 9 Pro, a release-signed arm64 build with `channels`, through a
@@ -67,9 +84,11 @@ test 14):
 - the exit listed both channels as collected, paid from the phone's npub,
   and its wallet held exactly what was paid.
 
-Host tests do not cover this module: its parts are fips-exit's, tested
-there against a real mint; what is the phone's own is the conversation,
-seen whole above. CI checks that the feature builds.
+Host tests do not cover this module, but for its report tokens: its parts
+are fips-exit's, tested there against a real mint; what is the phone's own
+is the conversation, seen whole above. The report tokens are tested on the
+host against an exit the tests script (`cargo test --features channels
+channel::`), and CI checks that the feature builds.
 
 ## Not settled yet
 
