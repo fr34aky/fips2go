@@ -589,7 +589,7 @@ fn a_name_to_a_report_given_up_goes_by_itself_where_one_went_before() {
     entry["given_up"] = entry["reported"]["id"].clone();
     assert!(name_given_up(&entry, NOW) && !nameable(&entry, NOW));
     change(&at, ORDER, |entry| {
-        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["given_up"] = entry["reported"]["id"].clone();
         entry["due"] = json!(NOW - 1);
     });
     let nothing = |_: &[Value]| -> Vec<Said> { panic!("nothing is sent") };
@@ -718,4 +718,93 @@ fn a_report_kept_before_there_was_went_is_read_as_gone() {
     old["given_up"] = Value::Null;
     assert!(nameable(&old, NOW));
     assert!(!nameable(&old, first["created_at"].as_u64().unwrap() + LIFETIME));
+}
+
+#[test]
+fn no_name_goes_with_a_report_the_next_send_gives_up() {
+    let at = dir("report-name-expiring");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", today, NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let reporter = keys_of(9).public_key().to_hex();
+    // Still waiting, but expired, and none of it went: no name.
+    let later = entry_of(&at, ORDER)["reported"]["created_at"].as_u64().unwrap() + LIFETIME;
+    assert_eq!(name(&at, &npub, &report, &reporter, &own(), later)["code"], "not_sent");
+    let unsigned = name_of(&at, &npub, &report, &reporter)["event"].clone();
+    let named = json!({ "npub": npub, "event": signed_by(9, &unsigned).to_string(), "own": own() });
+    assert_eq!(json("publish_name", &named, &at, later)["code"], "not_sent");
+    // Given up by part 6c as made while one went, unmarked, with no `went`:
+    // the name goes by itself.
+    change(&at, ORDER, |entry| {
+        entry["sent_id"] = json!("0".repeat(64));
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+    });
+    let entry = entry_of(&at, ORDER);
+    assert!(report_waits(&entry) && entry["due"].is_u64() && !goes(&entry, NOW) && nameable(&entry, NOW));
+    assert_eq!(json("publish_name", &named, &at, NOW)["with_report"], json!(false));
+}
+
+#[test]
+fn a_name_is_judged_by_when_it_goes() {
+    let at = dir("report-name-when");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", today, NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let reporter = keys_of(9).public_key().to_hex();
+    let unsigned = name_of(&at, &npub, &report, &reporter)["event"].clone();
+    let named = json!({ "npub": npub, "event": signed_by(9, &unsigned).to_string(), "own": own() });
+    let created_at = entry_of(&at, ORDER)["reported"]["created_at"].as_u64().unwrap();
+    // Refused by relays until its time is past: the job's next run and its
+    // wait come after it expires, so it would not go, nor a name with it.
+    change(&at, ORDER, |entry| entry["due"] = json!(created_at));
+    let late = created_at + LIFETIME - AGAIN - SEND_WAIT + 1;
+    let entry = entry_of(&at, ORDER);
+    assert!(goes(&entry, late) && !with_report(&entry, late) && !nameable(&entry, late));
+    assert_eq!(name(&at, &npub, &report, &reporter, &own(), late)["code"], "not_sent");
+    assert_eq!(json("publish_name", &named, &at, late)["code"], "not_sent");
+    let early = created_at + LIFETIME - AGAIN - SEND_WAIT - 1;
+    assert!(with_report(&entry, early) && nameable(&entry, early));
+    // No time to go at, as part 6c left one it gave up: none with it.
+    let mut timeless = entry.clone();
+    timeless["due"] = Value::Null;
+    assert!(goes(&timeless, early) && !with_report(&timeless, early) && !nameable(&timeless, early));
+
+    // By itself, to one that went: relays keep that until it is sent.
+    change(&at, ORDER, |entry| {
+        entry["given_up"] = entry["reported"]["id"].clone();
+        entry["sent_dated"] = json!(created_at);
+    });
+    let entry = entry_of(&at, ORDER);
+    let edge = created_at + LIFETIME - LATEST - SEND_WAIT;
+    assert!(!nameable(&entry, edge) && nameable(&entry, edge - 1));
+    assert_eq!(json("publish_name", &named, &at, edge)["code"], "not_sent");
+    assert_eq!(json("publish_name", &named, &at, edge - 1)["with_report"], json!(false));
+}
+
+#[test]
+fn a_name_goes_with_its_report_up_to_the_report_expiring() {
+    let at = dir("report-name-near-expiry");
+    let npub = exit().1;
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", day_of(NOW), NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let unsigned = name_of(&at, &npub, &report, &keys_of(9).public_key().to_hex())["event"].clone();
+    let named = json!({ "npub": npub, "event": signed_by(9, &unsigned).to_string(), "own": own() });
+    assert_eq!(json("publish_name", &named, &at, NOW)["with_report"], json!(true));
+    // Sent an hour before the report expires: both go, the name with it.
+    change(&at, ORDER, |entry| {
+        entry["reported"]["created_at"] = json!(NOW + AGAIN - LIFETIME);
+        entry["due"] = json!(NOW - 1);
+    });
+    let both = |events: &[Value]| {
+        assert_eq!(events.last().unwrap()["pubkey"], json!(keys_of(9).public_key().to_hex()));
+        vec![Ok(events.iter().map(|_| Ok(())).collect())]
+    };
+    assert_eq!(send(&at, NOW, &both), json!({ "sent": 1, "left": 0, "given_up": 0 }));
+    let entry = entry_of(&at, ORDER);
+    assert!(!report_waits(&entry) && !name_waits(&entry) && entry["named"].is_object(), "{entry}");
 }

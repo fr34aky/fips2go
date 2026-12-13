@@ -69,7 +69,7 @@ const NODES_OWN: &str = "that is this phone's own fips key, which the exit knows
 
 /// Why no name can be put to a report: none of the purchase goes, and none
 /// that went is still read.
-const NOT_SENT: &str = "its report did not go out, and no earlier one of it is read: report again, then put your name to it";
+const NOT_SENT: &str = "its report does not go out, or not before it expires, and no earlier one of it is read long enough: report again, then put your name to it";
 
 /// What a relay said of each event sent to it, in their order: taken, or
 /// why not; or why it was not reached.
@@ -407,9 +407,9 @@ pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
         return refused("failed", "the name could not be read back");
     };
     // With the report, where it is still to go; on its own otherwise.
-    let with_report = report_waits(&entry) && entry["due"].is_u64();
+    let together = with_report(&entry, now);
     let due = match entry["due"].as_u64() {
-        Some(due) if with_report => due,
+        Some(due) if together => due,
         _ => now + drawn(SOONEST, LATEST),
     };
     let changed = kept.change_reports(now, |reports| {
@@ -420,7 +420,7 @@ pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
         Some(())
     });
     match changed {
-        Ok(Some(())) => json!({ "npub": event.pubkey.to_bech32().unwrap_or_default(), "due": due, "with_report": with_report }),
+        Ok(Some(())) => json!({ "npub": event.pubkey.to_bech32().unwrap_or_default(), "due": due, "with_report": together }),
         Ok(None) => refused("failed", "the purchase is no longer kept"),
         Err(why) => refused("failed", format!("the name could not be kept: {why}")),
     }
@@ -523,14 +523,35 @@ fn report_given_up(entry: &Value, now: u64) -> Option<&'static str> {
 /// Can the name kept in `entry`, still to go, no longer go at `now`: no
 /// report of it goes with it, or was taken and is still read?
 fn name_given_up(entry: &Value, now: u64) -> bool {
-    name_waits(entry) && !nameable(entry, now)
+    name_waits(entry) && !(entry["reported"].is_object() && (goes(entry, now) || read(entry, now)))
 }
 
-/// Can a name be put to the report kept in `entry` at `now`: one goes with
-/// it, or one went and is still read?
+/// Can a name be put, at `now`, to the report kept in `entry`: it goes with
+/// that report ([`with_report`]), or by itself to one of the purchase that
+/// went, which relays still keep when it goes, 2 to 26 hours on and the
+/// job's wait after?
 fn nameable(entry: &Value, now: u64) -> bool {
-    let read = |report: Value| report["created_at"].as_u64().is_some_and(|at| at.saturating_add(LIFETIME) > now);
-    entry["reported"].is_object() && (report_waits(entry) || read(went(entry)))
+    entry["reported"].is_object() && (with_report(entry, now) || read(entry, now + LATEST + SEND_WAIT))
+}
+
+/// Does a name kept at `now` go with the report kept in `entry`: it is still
+/// to go, and is not given up when it goes, at its time or the job's next
+/// run past it, and the job's wait after?
+fn with_report(entry: &Value, now: u64) -> bool {
+    let Some(due) = entry["due"].as_u64() else { return false };
+    goes(entry, due.max(now + AGAIN) + SEND_WAIT)
+}
+
+/// Does a report of the purchase kept in `entry` that went still count at
+/// `at`: relays keep it until 90 days after its date?
+fn read(entry: &Value, at: u64) -> bool {
+    entry["sent_dated"].as_u64().is_some_and(|dated| dated.saturating_add(LIFETIME) > at)
+}
+
+/// Is the report kept in `entry` still to go, and not one the next send
+/// gives up (expired, or given up by part 6c, which did not mark it)?
+fn goes(entry: &Value, now: u64) -> bool {
+    report_waits(entry) && report_given_up(entry, now).is_none()
 }
 
 /// The newest report of `entry` that a relay took, as signed: `went`; or,
