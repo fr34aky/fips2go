@@ -40,6 +40,15 @@ object ConfigStore {
      * [DEFAULT_EXIT_MESH_RELAYS].
      */
     const val EXIT_MESH_RELAYS = "exit_mesh_relays"
+    /**
+     * The user's own Nostr npub, pasted once (Settings), not this phone's
+     * fips one: whose follow list is asked of the public relays where a
+     * report of a found exit is named, so that a name the user follows is
+     * said (`shim/src/others.rs`). Read by the app when it asks, never sent
+     * to the node: a change needs no reconnect. Blank = none, and no follow
+     * list is asked.
+     */
+    const val NOSTR_NPUB = "nostr_npub"
 
     /**
      * The relay on the mesh that exits publish to by default: fips-exit's
@@ -373,6 +382,10 @@ object ConfigStore {
     /** A label for an exit: its name, or a shortened npub. */
     fun exitLabel(node: ExitNode): String =
         node.name.ifEmpty { "${node.npub.take(12)}…${node.npub.takeLast(6)}" }
+
+    /** [NOSTR_NPUB], where it is an npub; `""` otherwise. */
+    fun nostrNpub(context: Context): String =
+        (prefs(context).getString(NOSTR_NPUB, "") ?: "").trim().takeIf { isNpub(it) } ?: ""
 
     /** The mesh relays for finding exits, validated; at most [MAX_RELAYS]. */
     fun exitMeshRelays(context: Context): List<String> =

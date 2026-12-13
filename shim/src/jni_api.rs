@@ -533,6 +533,26 @@ pub extern "system" fn Java_org_fips_android_FipsNative_findExits(
     to_jstring(&env, &json)
 }
 
+/// `othersOf(foundJson, timeoutMs, keepDir, npub)` → JSON, see
+/// [`crate::engine::others_json`]. Blocking; call off the main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_othersOf(
+    mut env: JNIEnv,
+    _class: JClass,
+    found_json: JString,
+    timeout_ms: jint,
+    keep_dir: JString,
+    npub: JString,
+) -> jstring {
+    let timeout = std::time::Duration::from_millis(timeout_ms.clamp(1000, 30_000) as u64);
+    let found_json = from_jstring(&mut env, &found_json);
+    let keep_dir = from_jstring(&mut env, &keep_dir);
+    let npub = from_jstring(&mut env, &npub);
+    let json = std::panic::catch_unwind(|| crate::engine::others_json(&found_json, timeout, &keep_dir, &npub))
+        .unwrap_or_else(|_| serde_json::json!({ "error": "panic in othersOf" }).to_string());
+    to_jstring(&env, &json)
+}
+
 /// `updateCheck(abi, certSha256, timeoutMs)` → JSON, see
 /// [`crate::engine::update_check_json`]: the newest release the publisher
 /// announced on Nostr for this phone, from the public relays and, while the

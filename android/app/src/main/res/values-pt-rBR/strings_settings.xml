@@ -36,6 +36,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Relays na mesh para encontrar saídas</string>
     <string name="settings_exit_mesh_relays_info">Relays Nostr rodando em nós fips, um por linha: ws://npub1….fips[:port]. Rota para a internet → Encontrar nós de saída consulta esses relays pela mesh, então as saídas são encontradas mesmo sem internet. Eles só são alcançados depois que este celular está conectado, então não ajudam a encontrar pares. O primeiro é o relay em que as saídas publicam por padrão. Em branco: nenhum.</string>
+    <string name="settings_nostr_npub_hint">Seu npub do Nostr</string>
+    <string name="settings_nostr_npub_info">Seu próprio npub do Nostr, não o deste celular. Quando um relato de uma saída encontrada por Rota para a internet → Encontrar nós de saída é assinado por alguém que você segue, isso é dito: sua lista de quem você segue é pedida aos relays públicos, que ficam sabendo que este endereço a pede, nunca a um relay da mesh. Nenhum assinador é necessário. Em branco: não é pedida.</string>
     <string name="settings_mesh_relays_invalid">Não é um relay ws://npub1….fips, ignorado: %1$s</string>
     <string name="settings_public_names">Nomes de domínio públicos via fips</string>
     <string name="settings_public_names_info">Um site como www.example.ch pode apontar seu nome para um nó fips com um registro DNS e uma declaração Nostr assinada. Com isto ligado, esses nomes chegam ao nó pela mesh — mesmo sem internet, depois de verificados uma vez — e todos os outros nomes funcionam exatamente como antes. Os nomes são verificados antes do uso; nada é resolvido só com base em uma declaração.</string>

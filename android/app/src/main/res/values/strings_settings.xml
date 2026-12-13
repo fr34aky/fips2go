@@ -78,6 +78,10 @@
          “Internet route → Find exit nodes” names a card on the Overview tab
          and its button: use the same words as there. -->
     <string name="settings_exit_mesh_relays_info">Nostr relays running on fips nodes, one per line: ws://npub1….fips[:port]. Internet route → Find exit nodes asks them over the mesh, so exits are found even without internet. Reached only once this phone is connected, so they cannot help it find peers. The first is the relay exits publish to by default. Blank: none.</string>
+    <!-- Settings field: the user's own Nostr public key (npub), not this phone's fips one -->
+    <string name="settings_nostr_npub_hint">Your Nostr npub</string>
+    <!-- Explanation under that field. "Internet route → Find exit nodes" names the screen and its button, as settings_exit_mesh_relays_info does -->
+    <string name="settings_nostr_npub_info">Your own Nostr npub, not this phone\'s. Where a report of an exit found by Internet route → Find exit nodes is signed by someone you follow, it says so: your follow list is asked of the public relays, which learn that this address asks for it, never of a relay on the mesh. No signer is needed. Blank: not asked.</string>
     <!-- Error under a relay field. %1$s: the lines that are not a relay,
          separated by commas. -->
     <string name="settings_mesh_relays_invalid">Not a ws://npub1….fips relay, ignored: %1$s</string>

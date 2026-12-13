@@ -149,6 +149,33 @@
     <string name="exits_says_uplink">Elle annonce : %1$s Mbit/s</string>
     <string name="exits_says_up">Elle annonce : en service %1$s %% des 30 derniers jours</string>
     <string name="exits_says_word">Ce qu\'elle dit d\'elle-même est la parole de son exploitant : rien ici ne le vérifie.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d signalement ces 30 derniers jours, appuyé par %2$s sat</item>
+        <item quantity="many">%1$d signalements ces 30 derniers jours, appuyés par %2$s sat</item>
+        <item quantity="other">%1$d signalements ces 30 derniers jours, appuyés par %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s : %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">%d d’entre eux signé d’un nom :</item>
+        <item quantity="many">%d d’entre eux signés d’un nom :</item>
+        <item quantity="other">%d d’entre eux signés d’un nom :</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (vous le suivez)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">et %d autre</item>
+        <item quantity="many">et %d autres</item>
+        <item quantity="other">et %d autres</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Votre liste d’abonnements n’a été trouvée sur aucun relais public : qui vous suivez n’est pas indiqué.</string>
+    <string name="exits_others_no_tokens">Elle ne donne pas de jetons de signalement : les signalements de ses acheteurs ne peuvent pas être pondérés.</string>
+    <string name="exits_others_changed_keys">Elle a changé ses clés de jetons pendant cette période : après une fuite, ou pour distinguer ses acheteurs.</string>
+    <string name="exits_others_age_one">Sur Nostr depuis le %1$s, prouvé dans un bloc Bitcoin ; certifiée pour cette période de 30 jours</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">Sur Nostr depuis le %1$s, prouvé dans un bloc Bitcoin ; certifiée pour %2$d des %3$d période de 30 jours depuis</item>
+        <item quantity="many">Sur Nostr depuis le %1$s, prouvé dans un bloc Bitcoin ; certifiée pour %2$d des %3$d périodes de 30 jours depuis</item>
+        <item quantity="other">Sur Nostr depuis le %1$s, prouvé dans un bloc Bitcoin ; certifiée pour %2$d des %3$d périodes de 30 jours depuis</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Son ancienneté n’est pas affichée : un bloc Bitcoin qui la prouve n’a pas pu être vérifié.</string>
 
     <string name="exits_header_this_phone">Ce téléphone</string>
     <string name="exits_own_npub_summary">Une sortie qui n’est pas ouverte ne transporte que le trafic des npub que son opérateur a autorisés. Envoyez-lui celui-ci :</string>

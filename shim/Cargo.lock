@@ -1719,7 +1719,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
+source = "git+https://github.com/fr34aky/fips-exit?rev=3ba0417#3ba04178b0a37a448cc211b8be2c7951f305da65"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1729,22 +1729,24 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
+source = "git+https://github.com/fr34aky/fips-exit?rev=3ba0417#3ba04178b0a37a448cc211b8be2c7951f305da65"
 dependencies = [
  "cashu",
  "fips-exit-channel",
  "fips-exit-proto",
  "qrcode",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "ureq",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
 name = "fips-exit-proto"
 version = "0.10.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=b94038d#b94038d5a6c6fee02b0a953d06d31a018000bc06"
+source = "git+https://github.com/fr34aky/fips-exit?rev=3ba0417#3ba04178b0a37a448cc211b8be2c7951f305da65"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",

@@ -149,6 +149,33 @@
     <string name="exits_says_uplink">Según dice: %1$s Mbit/s</string>
     <string name="exits_says_up">Según dice: en servicio el %1$s %% de los últimos 30 días</string>
     <string name="exits_says_word">Lo que dice de sí misma es palabra de su operador: aquí nada lo comprueba.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d reporte en los últimos 30 días, respaldado por %2$s sat</item>
+        <item quantity="many">%1$d reportes en los últimos 30 días, respaldados por %2$s sat</item>
+        <item quantity="other">%1$d reportes en los últimos 30 días, respaldados por %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">%d de ellos firmado con nombre:</item>
+        <item quantity="many">%d de ellos firmados con nombre:</item>
+        <item quantity="other">%d de ellos firmados con nombre:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (lo sigues)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">y %d más</item>
+        <item quantity="many">y %d más</item>
+        <item quantity="other">y %d más</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Tu lista de seguidos no estaba en ningún relé público: no se indica a quién sigues.</string>
+    <string name="exits_others_no_tokens">No da tokens de reporte: los reportes de sus compradores no se pueden ponderar.</string>
+    <string name="exits_others_changed_keys">Cambió sus claves de tokens en este periodo: tras una filtración, o para distinguir a sus compradores.</string>
+    <string name="exits_others_age_one">En Nostr desde el %1$s, probado en un bloque de Bitcoin; certificada en este periodo de 30 días</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">En Nostr desde el %1$s, probado en un bloque de Bitcoin; certificada en %2$d de %3$d periodo de 30 días desde entonces</item>
+        <item quantity="many">En Nostr desde el %1$s, probado en un bloque de Bitcoin; certificada en %2$d de los %3$d periodos de 30 días desde entonces</item>
+        <item quantity="other">En Nostr desde el %1$s, probado en un bloque de Bitcoin; certificada en %2$d de los %3$d periodos de 30 días desde entonces</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Su antigüedad no se muestra: no se pudo comprobar un bloque de Bitcoin que la prueba.</string>
 
     <string name="exits_header_this_phone">Este teléfono</string>
     <string name="exits_own_npub_summary">Un nodo de salida que no está abierto solo lleva tráfico de los npubs que su operador ha permitido. Envíale este a su operador:</string>

@@ -149,6 +149,33 @@
     <string name="exits_says_uplink">Ela diz: %1$s Mbit/s</string>
     <string name="exits_says_up">Ela diz: no ar %1$s%% dos últimos 30 dias</string>
     <string name="exits_says_word">O que ela diz de si mesma é a palavra do seu operador: nada aqui verifica isso.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d relato nos últimos 30 dias, respaldado por %2$s sat</item>
+        <item quantity="many">%1$d relatos nos últimos 30 dias, respaldados por %2$s sat</item>
+        <item quantity="other">%1$d relatos nos últimos 30 dias, respaldados por %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">%d deles assinado com nome:</item>
+        <item quantity="many">%d deles assinados com nome:</item>
+        <item quantity="other">%d deles assinados com nome:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (você segue)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">e mais %d</item>
+        <item quantity="many">e mais %d</item>
+        <item quantity="other">e mais %d</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Sua lista de quem você segue não estava em nenhum relay público: não é dito quem você segue.</string>
+    <string name="exits_others_no_tokens">Ela não dá tokens de relato: os relatos dos seus compradores não podem ser ponderados.</string>
+    <string name="exits_others_changed_keys">Ela mudou suas chaves de tokens neste período: depois de um vazamento, ou para distinguir seus compradores.</string>
+    <string name="exits_others_age_one">No Nostr desde %1$s, comprovado em um bloco do Bitcoin; certificada neste período de 30 dias</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">No Nostr desde %1$s, comprovado em um bloco do Bitcoin; certificada em %2$d de %3$d período de 30 dias desde então</item>
+        <item quantity="many">No Nostr desde %1$s, comprovado em um bloco do Bitcoin; certificada em %2$d dos %3$d períodos de 30 dias desde então</item>
+        <item quantity="other">No Nostr desde %1$s, comprovado em um bloco do Bitcoin; certificada em %2$d dos %3$d períodos de 30 dias desde então</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Sua idade não é mostrada: um bloco do Bitcoin que a comprova não pôde ser verificado.</string>
 
     <string name="exits_header_this_phone">Este celular</string>
     <string name="exits_own_npub_summary">Uma saída que não é aberta só leva tráfego dos npubs que o operador dela permitiu. Envie a ele este aqui:</string>

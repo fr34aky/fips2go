@@ -217,6 +217,40 @@
     <string name="exits_says_up">It says: up %1$s%% of the last 30 days</string>
     <!-- The same balloon, after what the exit says of itself -->
     <string name="exits_says_word">What it says of itself is its operator\'s word: nothing here checks it.</string>
+    <!-- Details balloon behind a found exit's (i), its first line: buyers' reports of this exit in the last 30 days that count, each backed by the report tokens of a purchase, and how many sat those purchases came to. %1$d: reports; %2$s: sat, a number already formatted (1,110) -->
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d report in the last 30 days, backed by %2$s sat</item>
+        <item quantity="other">%1$d reports in the last 30 days, backed by %2$s sat</item>
+    </plurals>
+    <!-- Details balloon, a line under that one for each problem reported: the problem (the report screen's own word, report_problem_*) and how many reports say it. %1$s: the problem; %2$d: reports -->
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <!-- Details balloon, a line of its own: of those reports, how many a buyer signed with their Nostr name (npub) too; the npubs follow, a line each. %d: reports so signed -->
+    <plurals name="exits_others_named">
+        <item quantity="one">%d of them signed by name:</item>
+        <item quantity="other">%d of them signed by name:</item>
+    </plurals>
+    <!-- Details balloon: one of those npubs, which the user follows on Nostr (their follow list, from their npub in Settings). %1$s: a shortened npub -->
+    <string name="exits_others_you_follow">%1$s (you follow them)</string>
+    <!-- Details balloon, after the npubs shown: how many more signed its reports by name. %d: more npubs -->
+    <plurals name="exits_others_named_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <!-- Details balloon, after the npubs: the user set their npub in Settings, but no public relay gave their follow list, so whom they follow among those is not said -->
+    <string name="exits_others_follows_not_had">Your follow list was not found on a public relay: whom you follow is not said.</string>
+    <!-- Details balloon, a line of its own: this paid exit's certificate names no token keys, so its buyers get no report tokens and what they report of it carries no weight -->
+    <string name="exits_others_no_tokens">It gives no report tokens: its buyers\' reports cannot be weighed.</string>
+    <!-- Details balloon, a line of its own: the exit certified two sets of token keys in this 30-day period, as after a leaked key; it could also tell its buyers apart by the keys their tokens are of -->
+    <string name="exits_others_changed_keys">It changed its token keys this period: after a leak, or to tell its buyers apart.</string>
+    <!-- Details balloon, a line of its own: since when the exit's key has provably been on Nostr, its certificate stamped in a Bitcoin block (OpenTimestamps), and that it certified this 30-day period. %1$s: a date -->
+    <string name="exits_others_age_one">On Nostr since %1$s, proven in a Bitcoin block; certified this 30-day period</string>
+    <!-- Same, over several 30-day periods: in how many of them since it certified its keys. %1$s: a date; %2$d: periods certified; %3$d: periods since, this one counted (2 or more) -->
+    <plurals name="exits_others_age">
+        <item quantity="one">On Nostr since %1$s, proven in a Bitcoin block; certified %2$d of the %3$d 30-day period since</item>
+        <item quantity="other">On Nostr since %1$s, proven in a Bitcoin block; certified %2$d of the %3$d 30-day periods since</item>
+    </plurals>
+    <!-- Details balloon, a line of its own: a Bitcoin block that proves the exit's age could not be had from the block explorers (no internet, or they failed or disagreed), so its age is not shown -->
+    <string name="exits_others_age_not_shown">Its age is not shown: a Bitcoin block that proves it could not be checked.</string>
 
     <!-- Section header: this phone's own public key -->
     <string name="exits_header_this_phone">This phone</string>

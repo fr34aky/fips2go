@@ -21,7 +21,7 @@ crate-type = ["cdylib", "lib"]
 wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom", "dep:bip39", "dep:sha2"]
 # Paying an exit as it goes, by a payment channel (docs/channels.md): with
 # the wallet, whose ecash it locks.
-channels = ["wallet", "dep:fips-exit-pay", "dep:fips-exit-channel", "dep:cashu"]
+channels = ["wallet", "fips-exit-pay/channels", "dep:fips-exit-channel", "dep:cashu"]
 
 [dependencies]
 # Only with `wallet`: the Cashu wallet fips-exit's payment service runs
@@ -35,14 +35,19 @@ getrandom = { version = "0.3", optional = true }
 bip39 = { version = "2.2", default-features = false, features = ["std"], optional = true }
 # The name of a wallet's store, from its seed: already in the tree.
 sha2 = { version = "0.10", optional = true }
-# The channel's payer, as fips-exit's own Linux client has it: what is
-# locked, how, what each balance's signature is, how what is left comes
-# home, and how all of it is written down. The same revision as
+# fips-exit's own client, in every build for its `headers`: the block
+# headers that prove an exit's age (others.rs), from the two explorers it
+# asks and checked as it checks them, and where they are kept (rustls and
+# the Mozilla roots, already in the tree through nostr-sdk). With
+# `channels`, the channel's payer too, as fips-exit's own Linux client has
+# it: what is locked, how, what each balance's signature is, how what is
+# left comes home, and how all of it is written down. The same revision as
 # fips-exit-proto, and so the channel's draft revision the exit takes.
 # Without its default feature, `find`, which is its command line's own
-# search of Nostr relays (TLS, a WebSocket client): the app has exitfind.rs.
-fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "b94038d", default-features = false, features = ["channels"], optional = true }
-fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "b94038d", optional = true }
+# search of Nostr relays (a WebSocket client, mDNS): the app has
+# exitfind.rs and others.rs.
+fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "3ba0417", default-features = false, features = ["headers"] }
+fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "3ba0417", optional = true }
 # Its Cashu types: the version the wallet library is of.
 cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
@@ -68,7 +73,7 @@ pubdom-resolve = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8
 # purchase is given and the certificate of their keys (fips-exit's
 # docs/reputation.md, phase 3), on blind RSA (blind-rsa-signatures, on rsa
 # 0.10, patched for Marvin), the only dependencies it brings.
-fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "b94038d", features = ["tokens"] }
+fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "3ba0417", features = ["tokens"] }
 # An invoice or an address as a QR code, for the purchase screen (shop.rs):
 # no dependencies with its default features off; the app draws the modules.
 qrcode = { version = "0.14", default-features = false }

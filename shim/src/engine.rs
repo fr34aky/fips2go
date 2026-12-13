@@ -1099,11 +1099,7 @@ pub fn find_exits_json(
     // their own, those alone — a relay asked learns that this address
     // looks for an exit, and such a user chose whom to tell.
     let mesh = mesh_relays(&config);
-    let public: Vec<String> = if config.nostr_relays.is_empty() {
-        crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect()
-    } else {
-        config.nostr_relays.clone()
-    };
+    let public = exit_public_relays(&config);
     let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
     let own_exits: Option<Vec<String>> = serde_json::from_str(own_exits_json).ok();
     let keep_dir = Some(keep_dir.trim()).filter(|dir| !dir.is_empty()).map(std::path::Path::new);
@@ -1125,6 +1121,112 @@ pub fn find_exits_json(
         Ok(found) => serde_json::to_string(&found).unwrap_or_else(|e| error(e.to_string())),
         Err(e) => error(e),
     }
+}
+
+/// The public relays asked for exits: where exits publish by default, or,
+/// where the user named relays of their own, those alone.
+fn exit_public_relays(config: &ShimConfig) -> Vec<String> {
+    if config.nostr_relays.is_empty() {
+        crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect()
+    } else {
+        config.nostr_relays.clone()
+    }
+}
+
+/// `othersOf`: what others can see of the exits a search listed
+/// ([`crate::others`]), asked of the relays that answered it (`found_json`
+/// is [`find_exits_json`]'s answer, as the app keeps it): those on the mesh
+/// that Settings still names, each through a loopback listener of its own,
+/// and the public ones only while Android reports a validated Internet, as
+/// the block explorers. The blocks checked are kept in `keep_dir`; `npub`,
+/// the user's own as set in Settings (empty: none), is whose follow list is
+/// asked of the public relays where a report shown is named. Blocking, up
+/// to about `timeout`, and a few seconds more for the follow list; call off
+/// the UI thread. Answers [`crate::others::json_of`], or `{"error"}`.
+pub fn others_json(found_json: &str, timeout: Duration, keep_dir: &str, npub: &str) -> String {
+    use crate::others::{Asking, HeaderOf, Listed};
+    use nostr_sdk::{FromBech32, PublicKey};
+    let error = |message: String| serde_json::json!({ "error": message }).to_string();
+    let Ok(found) = serde_json::from_str::<serde_json::Value>(found_json) else {
+        return error("not a search's answer".into());
+    };
+    let Some((link, config_json)) = lock(&ENGINE).as_ref().map(|e| (e.mesh.clone(), e.config_json.clone())) else {
+        return error("not connected".into());
+    };
+    let config = match ShimConfig::from_json(&config_json) {
+        Ok(c) => c,
+        Err(e) => return error(e),
+    };
+    let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
+    let strings = |value: &serde_json::Value| -> Vec<String> {
+        value.as_array().into_iter().flatten().filter_map(|url| url.as_str()).map(str::to_string).collect()
+    };
+    let answered = strings(&found["relays_answered"]);
+    // The listeners live for this question only.
+    let proxies: Vec<(String, crate::meshtcp::MeshRelayProxy)> = mesh_relays(&config)
+        .into_iter()
+        .filter(|url| answered.contains(url))
+        .filter_map(|url| match crate::meshtcp::MeshRelayProxy::start(link.clone(), &url) {
+            Ok(proxy) => Some((url, proxy)),
+            Err(e) => {
+                tracing::warn!(error = %e, "mesh relay not asked what others see of the exits");
+                None
+            }
+        })
+        .collect();
+    let mut asking: Vec<Asking> = proxies
+        .iter()
+        .map(|(url, proxy)| Asking { dial: proxy.local_url.clone(), named: url.clone(), public: false, answered: true })
+        .collect();
+    if online {
+        for url in exit_public_relays(&config) {
+            let answered = answered.contains(&url);
+            asking.push(Asking { dial: url.clone(), named: url, public: true, answered });
+        }
+    }
+    let listed: Vec<Listed> = found["exits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(crate::exitfind::MAX_ADVERTS)
+        .filter_map(|exit| {
+            let key = PublicKey::from_bech32(exit["npub"].as_str()?).ok()?.to_bytes();
+            Some(Listed { key, paid: exit["access"] == "paid", carried_by: strings(&exit["carried_by"]) })
+        })
+        .collect();
+    let user = Some(npub.trim()).filter(|npub| !npub.is_empty()).and_then(|npub| PublicKey::from_bech32(npub).ok());
+    let until = std::time::Instant::now() + timeout;
+    let header: Option<HeaderOf> = match online.then(fips_exit_pay::explorer::tls_config) {
+        Some(Ok(tls)) => Some(Arc::new(move |height| fips_exit_pay::explorer::header(height, &tls, until))),
+        Some(Err(e)) => {
+            tracing::warn!(error = %e, "the block explorers not asked");
+            None
+        }
+        None => None,
+    };
+    let keep_dir = Some(keep_dir.trim()).filter(|dir| !dir.is_empty());
+    let kept = fips_exit_pay::kept::Kept::at(keep_dir, &|_| None);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let runtime = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        Ok(runtime) => runtime,
+        Err(e) => return error(format!("runtime: {e}")),
+    };
+    let user = user.map(PublicKey::to_bytes);
+    let others = runtime.block_on(crate::others::others(&asking, &listed, header, &kept, user, now, timeout));
+    for (url, why) in &others.failed {
+        tracing::info!(relay = %url, why = %why, "of what others see of the exits");
+    }
+    tracing::info!(
+        relays = asking.iter().filter(|asked| asked.answered).count(),
+        exits = listed.len(),
+        reports = others.seen.iter().filter(|seen| seen.reports.as_ref().is_some_and(|r| r.count > 0)).count(),
+        aged = others.seen.iter().filter(|seen| seen.age.is_some()).count(),
+        "asked what others see of the exits"
+    );
+    crate::others::json_of(&listed, &others).to_string()
 }
 
 /// How long a purchase waits for the relays to give the certificates of

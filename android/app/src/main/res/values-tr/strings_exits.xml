@@ -134,6 +134,29 @@
     <string name="exits_says_uplink">Kendi beyanı: %1$s Mbit/sn</string>
     <string name="exits_says_up">Kendi beyanı: son 30 günün %%%1$s kadarında çalışır durumda</string>
     <string name="exits_says_word">Kendisi hakkında söyledikleri operatörünün sözüdür: burada hiçbir şey bunu doğrulamaz.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">Son 30 günde %1$d bildirim, %2$s sat ile destekli</item>
+        <item quantity="other">Son 30 günde %1$d bildirim, %2$s sat ile destekli</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">Bunların %d tanesi adla imzalı:</item>
+        <item quantity="other">Bunların %d tanesi adla imzalı:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (takip ediyorsunuz)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">ve %d kişi daha</item>
+        <item quantity="other">ve %d kişi daha</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Takip listeniz hiçbir genel rölede bulunamadı: kimi takip ettiğiniz söylenmiyor.</string>
+    <string name="exits_others_no_tokens">Bildirim token\'ı vermiyor: alıcılarının bildirimleri tartılamaz.</string>
+    <string name="exits_others_changed_keys">Bu dönemde token anahtarlarını değiştirdi: bir sızıntıdan sonra ya da alıcılarını birbirinden ayırmak için.</string>
+    <string name="exits_others_age_one">%1$s tarihinden beri Nostr\'da, bir Bitcoin bloğunda kanıtlı; bu 30 günlük dönemde sertifikalı</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">%1$s tarihinden beri Nostr\'da, bir Bitcoin bloğunda kanıtlı; o zamandan beri %3$d 30 günlük dönemin %2$d tanesinde sertifikalı</item>
+        <item quantity="other">%1$s tarihinden beri Nostr\'da, bir Bitcoin bloğunda kanıtlı; o zamandan beri %3$d 30 günlük dönemin %2$d tanesinde sertifikalı</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Yaşı gösterilmiyor: onu kanıtlayan bir Bitcoin bloğu doğrulanamadı.</string>
 
     <string name="exits_header_this_phone">Bu telefon</string>
     <string name="exits_own_npub_summary">Açık olmayan bir çıkış, yalnızca operatörünün izin verdiği npub anahtarlarının trafiğini taşır. Operatöre bunu gönderin:</string>

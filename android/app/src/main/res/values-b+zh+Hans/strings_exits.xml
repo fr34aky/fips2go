@@ -119,6 +119,25 @@
     <string name="exits_says_uplink">它自称：%1$s Mbit/s</string>
     <string name="exits_says_up">它自称：过去 30 天中 %1$s%% 的时间在线</string>
     <string name="exits_says_word">它对自己的描述是其运营者的说法：这里不做任何核实。</string>
+    <plurals name="exits_others_reports">
+        <item quantity="other">过去 30 天有 %1$d 条报告，以 %2$s sat 为凭</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s：%2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="other">其中 %d 条署了名：</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s（你关注了此人）</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="other">另有 %d 人</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">没有在任何公共中继上找到你的关注列表：不显示你关注了谁。</string>
+    <string name="exits_others_no_tokens">它不提供报告凭证：其买家的报告无法加权。</string>
+    <string name="exits_others_changed_keys">它在本期更换了凭证密钥：可能是密钥泄露后所为，也可能是为了区分其买家。</string>
+    <string name="exits_others_age_one">自 %1$s 起在 Nostr 上，已在比特币区块中证明；本 30 天周期已认证</string>
+    <plurals name="exits_others_age">
+        <item quantity="other">自 %1$s 起在 Nostr 上，已在比特币区块中证明；此后 %3$d 个 30 天周期中有 %2$d 个已认证</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">不显示其存在时长：无法核实证明它的比特币区块。</string>
 
     <string name="exits_header_this_phone">本机</string>
     <string name="exits_own_npub_summary">非开放的出口节点只为其运营者允许的 npub 转发流量。请把下面这个发给运营者：</string>
