@@ -107,6 +107,10 @@
     <string name="shop_key_kept">Sa clé est conservée sur ce téléphone.</string>
     <string name="shop_key_not_had">Sa clé n’a pas été obtenue (%1$s).</string>
     <string name="shop_key_none_kept">Aucune clé de ce forfait n’est conservée sur ce téléphone.</string>
+    <string name="shop_tokens_given">Jetons de signalement reçus pour %1$d sat : conservés sur ce téléphone, pour signaler un problème avec cette sortie.</string>
+    <string name="shop_tokens_waiting">Ses jetons de signalement ne sont pas encore signés.</string>
+    <string name="shop_tokens_none_exit">Cette sortie n’a donné aucun jeton de signalement pour cet achat : un problème avec lui ne peut pas être signalé.</string>
+    <string name="shop_tokens_none">Aucun jeton de signalement n’a été demandé (aucun relais ayant les clés de la sortie pour eux n’a répondu, ou l’horloge de ce téléphone est fausse) : un problème avec cet achat ne peut pas être signalé.</string>
 
     <string name="shop_wallet_loading">Portefeuille de cette appli…</string>
     <string name="shop_wallet_open">Ouvrir le portefeuille</string>

@@ -139,6 +139,7 @@
         <item quantity="other">%d cortes</item>
     </plurals>
     <string name="exits_history_packages">Paquetes que sirvió lo pagado: %1$d de %2$d</string>
+    <string name="exits_history_no_tokens">Compras por las que no dio tokens de reporte: %1$d de %2$d</string>
     <string name="exits_history_running">Paquete en uso: %1$d %% de su tiempo sin servir hasta ahora</string>
     <string name="exits_history_unserved">Dejó de transmitir el %1$s mientras decía que el paquete de este teléfono estaba activo</string>
     <string name="exits_history_unreached">Las últimas %1$d sesiones no lo alcanzaron (la última el %2$s)</string>

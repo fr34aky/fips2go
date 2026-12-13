@@ -300,15 +300,16 @@ class ExitsActivity : AppCompatActivity() {
             chip.setTextColor(MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnErrorContainer))
         }
         val knownSince = exit.optLong("known_since").takeIf { !exit.isNull("known_since") && it > 0 }
-        chip.setOnClickListener { InfoTips.show(it, historyDetails(history, knownSince)) }
+        chip.setOnClickListener { InfoTips.show(it, historyDetails(history, knownSince, exit.optJSONObject("tokens"))) }
     }
 
     /**
      * The balloon behind the chip, a short line each: why to avoid it, where
-     * that is the state; the sessions and the last; how they went; when this
-     * phone first listed it; and that this is its own, published nowhere.
+     * that is the state; the sessions and the last; how they went; the
+     * purchases it gave no report tokens for; when this phone first listed
+     * it; and that this is its own, published nowhere.
      */
-    private fun historyDetails(history: JSONObject, knownSince: Long?): String {
+    private fun historyDetails(history: JSONObject, knownSince: Long?, tokens: JSONObject?): String {
         val lines = mutableListOf<String>()
         val sessions = history.optInt("sessions")
         val reached = history.optInt("reached")
@@ -363,6 +364,13 @@ class ExitsActivity : AppCompatActivity() {
                 val percent = ((unserved * 100 + seconds - 1) / seconds).toInt().coerceIn(1, 100)
                 lines += getString(R.string.exits_history_running, percent)
             }
+        }
+        // Of its purchases in the last 90 days, those it gave no report
+        // tokens for, where there were any (`tokens`, from the shop's file;
+        // fips-exit's docs/reputation.md, phase 3).
+        tokens?.let {
+            val none = it.optInt("none")
+            if (none > 0) lines += getString(R.string.exits_history_no_tokens, none, none + it.optInt("given"))
         }
         knownSince?.let { lines += getString(R.string.exits_history_known_since, day(it)) }
         lines += getString(R.string.exits_history_own)

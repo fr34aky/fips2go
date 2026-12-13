@@ -113,6 +113,10 @@
     <string name="shop_key_kept">مفتاحها محفوظ على هذا الهاتف.</string>
     <string name="shop_key_not_had">لم يُحصل على مفتاحها (%1$s).</string>
     <string name="shop_key_none_kept">لا يوجد لها مفتاح محفوظ على هذا الهاتف.</string>
+    <string name="shop_tokens_given">تم الحصول على رموز الإبلاغ مقابل %1$d sat: محفوظة على هذا الهاتف للإبلاغ عن مشكلة في عقدة الخروج هذه.</string>
+    <string name="shop_tokens_waiting">لم تُوقَّع رموز الإبلاغ الخاصة بها بعد.</string>
+    <string name="shop_tokens_none_exit">لم تُعطِ عقدة الخروج هذه رموز إبلاغ لهذا الشراء: لا يمكن الإبلاغ عن مشكلة فيه.</string>
+    <string name="shop_tokens_none">لم تُطلب رموز إبلاغ (لم يُجب أي مرحّل يحمل مفاتيح عقدة الخروج لها، أو أن ساعة هذا الهاتف خاطئة): لا يمكن الإبلاغ عن مشكلة في هذا الشراء.</string>
 
     <!-- This app's own wallet. -->
     <string name="shop_wallet_loading">محفظة هذا التطبيق…</string>

@@ -110,6 +110,10 @@
     <string name="shop_key_kept">Его ключ хранится на этом телефоне.</string>
     <string name="shop_key_not_had">Его ключ не получен (%1$s).</string>
     <string name="shop_key_none_kept">Ключ от него на этом телефоне не хранится.</string>
+    <string name="shop_tokens_given">Получены токены для жалоб на %1$d sat: сохранены на этом телефоне, чтобы можно было сообщить о проблеме с этим выходным узлом.</string>
+    <string name="shop_tokens_waiting">Его токены для жалоб ещё не подписаны.</string>
+    <string name="shop_tokens_none_exit">Этот выходной узел не дал токенов для жалоб за эту покупку: сообщить о проблеме с ней нельзя.</string>
+    <string name="shop_tokens_none">Токены для жалоб не запрашивались (не ответило ни одно реле с ключами выходного узла для них, или часы этого телефона идут неверно): сообщить о проблеме с этой покупкой нельзя.</string>
 
     <!-- This app's own wallet. -->
     <string name="shop_wallet_loading">Кошелёк приложения…</string>

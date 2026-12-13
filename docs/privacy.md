@@ -125,6 +125,18 @@ ping through the exit to 1.1.1.1, which the exit and Cloudflare see.
 relays asked learn that your IP address looks for an exit. That happens
 only while the phone has a working internet connection.
 
+**When you buy from a paid exit,** the app first asks the relays a search
+asks (the mesh relays, and the public ones while the phone has a working
+internet connection) for every exit's certificate of its token keys for
+this month, not for that exit's: a relay learns that your npub, or your
+IP address, is about to buy from some exit, not from which. Where the
+exit signs tokens, the purchase sends it one blinded message for each
+token of its price, and the exit signs them without seeing what it signs.
+The app keeps them with what it keeps of the exit (`files/shop`), with
+the key a report of that purchase would be signed with, a key of its own
+and not your npub, for 90 days. Nothing is sent with them yet: reporting
+a problem comes with a later release.
+
 **The relays on the mesh** in your Settings are reached from your node, so
 they learn your npub, not your IP address. The app lists one by default,
 on the publisher's exit node: it learns when you search for exits and

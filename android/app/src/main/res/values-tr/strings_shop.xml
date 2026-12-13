@@ -110,6 +110,10 @@
     <string name="shop_key_kept">Anahtarı bu telefonda saklanıyor.</string>
     <string name="shop_key_not_had">Anahtarı alınamadı (%1$s).</string>
     <string name="shop_key_none_kept">Bu telefonda bu paketin hiçbir anahtarı saklanmıyor.</string>
+    <string name="shop_tokens_given">%1$d sat için bildirim token\'ları alındı: bu çıkışla ilgili bir sorunu bildirmek için bu telefonda saklanıyor.</string>
+    <string name="shop_tokens_waiting">Bildirim token\'ları henüz imzalanmadı.</string>
+    <string name="shop_tokens_none_exit">Bu çıkış bu satın alma için bildirim token\'ı vermedi: bununla ilgili bir sorun bildirilemez.</string>
+    <string name="shop_tokens_none">Bildirim token\'ı istenmedi (çıkışın bunlar için anahtarlarını taşıyan hiçbir röle yanıt vermedi ya da bu telefonun saati yanlış): bu satın almayla ilgili bir sorun bildirilemez.</string>
 
     <!-- ==== This app's own wallet ==== -->
     <string name="shop_wallet_loading">Bu uygulamanın cüzdanı…</string>

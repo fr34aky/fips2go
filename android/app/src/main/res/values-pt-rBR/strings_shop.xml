@@ -117,6 +117,10 @@
     <string name="shop_key_kept">A chave dele está guardada neste celular.</string>
     <string name="shop_key_not_had">A chave dele não foi obtida (%1$s).</string>
     <string name="shop_key_none_kept">Nenhuma chave dele está guardada neste celular.</string>
+    <string name="shop_tokens_given">Recebidos tokens de relato por %1$d sat: guardados neste celular, para relatar um problema com esta saída.</string>
+    <string name="shop_tokens_waiting">Seus tokens de relato ainda não foram assinados.</string>
+    <string name="shop_tokens_none_exit">Esta saída não deu tokens de relato por esta compra: não é possível relatar um problema com ela.</string>
+    <string name="shop_tokens_none">Nenhum token de relato foi pedido (nenhum relay com as chaves da saída para eles respondeu, ou o relógio deste celular está errado): não é possível relatar um problema com esta compra.</string>
 
     <!-- This app's own wallet -->
 

@@ -124,6 +124,7 @@
         <item quantity="other">%d Abbrüche</item>
     </plurals>
     <string name="exits_history_packages">Pakete wie bezahlt bedient: %1$d von %2$d</string>
+    <string name="exits_history_no_tokens">Käufe, für die er keine Melde-Tokens gab: %1$d von %2$d</string>
     <string name="exits_history_running">Paket in Gebrauch: bisher %1$d %% seiner Zeit nicht bedient</string>
     <string name="exits_history_unserved">Hat am %1$s nichts mehr übertragen, während es das Paket dieses Smartphones als aktiv angab</string>
     <string name="exits_history_unreached">Die letzten %1$d Sitzungen haben es nicht erreicht (die letzte am %2$s)</string>

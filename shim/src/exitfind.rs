@@ -199,6 +199,25 @@ pub struct Advert {
     pub history: Option<Shown>,
     /// Unix seconds this phone first listed it, where that is noted.
     pub known_since: Option<u64>,
+    /// Of this phone's paid purchases there in the last 90 days, how many
+    /// were given tokens and how many not, by the exit's doing, as the shop
+    /// kept them ([`crate::tokens::counted`]; `fips-exit-pay find --json`'s
+    /// `tokens`); none where it kept none.
+    pub tokens: Option<Purchases>,
+}
+
+/// Of this phone's purchases at an exit, those given tokens and those not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Purchases {
+    pub given: usize,
+    pub none: usize,
+}
+
+/// What the shop kept of this phone's purchases at `npub` in `shop_dir`, as
+/// [`Purchases`], at `now`; none where it kept none.
+fn purchases(shop_dir: &Path, npub: &str, now: u64) -> Option<Purchases> {
+    let (given, none) = crate::tokens::counted(&crate::shop::Kept::at(shop_dir, npub).reports(), now);
+    ((given, none) != (0, 0)).then_some(Purchases { given, none })
 }
 
 /// What this phone's history says of an exit, as fips-exit's
@@ -456,6 +475,7 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         operator: None,
         history: None,
         known_since: None,
+        tokens: None,
     })
 }
 
@@ -688,6 +708,8 @@ pub fn find(
     let mut exits = select(&raws, own_npub, now, country, &standing);
     for exit in &mut exits {
         exit.history = summaries.get(&exit.npub).map(Shown::of);
+        // An npub, read as one (`select`): it names no other file.
+        exit.tokens = shop_dir.and_then(|dir| purchases(dir, &exit.npub, now));
     }
     if let Some(dir) = keep_dir {
         let listed: Vec<&str> = exits.iter().map(|exit| exit.npub.as_str()).collect();
@@ -1307,6 +1329,29 @@ mod tests {
     }
 
     #[test]
+    fn purchases_without_tokens_are_counted_from_what_the_shop_kept() {
+        let dir = std::env::temp_dir().join(format!("fips2go-exitfind-purchases-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let npub = "npub1purchases";
+        assert_eq!(purchases(&dir, npub, NOW), None);
+        let kept = crate::shop::Kept::at(&dir, npub);
+        let paid = |why: &str, by_exit: bool| {
+            let mut entry = crate::tokens::without(1500, NOW - 86_400, why, by_exit);
+            entry["package"] = serde_json::json!("p0123456789abcdef");
+            entry
+        };
+        kept.change_reports(NOW, |reports| {
+            reports.push(paid("the exit gives no tokens", true));
+            reports.push(paid("no relay answered", false));
+        })
+        .unwrap();
+        assert_eq!(purchases(&dir, npub, NOW), Some(Purchases { given: 0, none: 1 }));
+        // Another exit's purchases are its own.
+        assert_eq!(purchases(&dir, "npub1other", NOW), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_well_formed_advert_is_read() {
         let a = advert_of(&with("", None), NOW).unwrap();
         assert_eq!(
@@ -1325,6 +1370,7 @@ mod tests {
                 operator: None,
                 history: None,
                 known_since: None,
+        tokens: None,
             }
         );
         // An operator named is a claim, read as the key it is; never shown as

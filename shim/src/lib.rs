@@ -28,6 +28,7 @@ pub mod names;
 pub mod packet;
 pub mod pump;
 pub mod shop;
+pub mod tokens;
 pub mod update;
 #[cfg(feature = "wallet")]
 pub mod wallet;

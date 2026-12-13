@@ -109,6 +109,7 @@
         <item quantity="other">%d kali putus</item>
     </plurals>
     <string name="exits_history_packages">Paket yang dilayani sesuai bayaran: %1$d dari %2$d</string>
+    <string name="exits_history_no_tokens">Pembelian yang tidak diberinya token laporan: %1$d dari %2$d</string>
     <string name="exits_history_running">Paket yang dipakai: %1$d%% waktunya tidak dilayani sejauh ini</string>
     <string name="exits_history_unserved">Berhenti meneruskan pada %1$s padahal menyatakan paket ponsel ini aktif</string>
     <string name="exits_history_unreached">%1$d sesi terakhir tidak menjangkaunya (terakhir %2$s)</string>
