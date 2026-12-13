@@ -98,11 +98,23 @@ pub enum Certified {
 
 /// The event `value` as signed, with its id and signature checked: its
 /// author, its kind, its date and its tags. None where it is not one.
-fn verified(value: &Value) -> Option<([u8; 32], u16, u64, Vec<Vec<String>>)> {
+fn verified(value: &Value) -> Option<Verified> {
     let event = Event::from_json(value.to_string()).ok()?;
     event.verify().ok()?;
-    let tags = event.tags.iter().map(|tag| tag.as_slice().to_vec()).collect();
-    Some((event.pubkey.to_bytes(), event.kind.as_u16(), event.created_at.as_secs(), tags))
+    Some(Verified {
+        author: event.pubkey.to_bytes(),
+        kind: event.kind.as_u16(),
+        created_at: event.created_at.as_secs(),
+        tags: event.tags.iter().map(|tag| tag.as_slice().to_vec()).collect(),
+    })
+}
+
+/// What [`verified`] reads of an event whose signature checked.
+struct Verified {
+    author: [u8; 32],
+    kind: u16,
+    created_at: u64,
+    tags: Vec<Vec<String>>,
 }
 
 /// What `events` (not yet checked) have of `exit`'s certificates of
@@ -114,11 +126,11 @@ pub fn among(events: &[Value], exit: &[u8; 32], period: u64, keys: Option<&str>)
         if value["content"] != "" {
             continue;
         }
-        let Some((author, kind, created_at, tags)) = verified(value) else { continue };
-        if author != *exit || u64::from(kind) != u64::from(proto::KIND) {
+        let Some(event) = verified(value) else { continue };
+        if event.author != *exit || u64::from(event.kind) != u64::from(proto::KIND) {
             continue;
         }
-        let Some(certificate) = Certificate::read(&tags, created_at) else { continue };
+        let Some(certificate) = Certificate::read(&event.tags, event.created_at) else { continue };
         if certificate.period != period {
             continue;
         }

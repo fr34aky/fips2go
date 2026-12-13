@@ -212,8 +212,8 @@
     <string name="shop_key_none_kept">No key of it is kept on this phone.</string>
     <!-- Follows a "Paid" sentence: the exit blind-signed tokens for the purchase, kept on the phone; with them a problem with the exit can be reported later, weighed by what was paid, without saying who reports it (fips-exit's docs/reputation.md, phase 3). Not a Cashu token: call them report tokens, or tokens to report with. %1$d: the sat they are worth -->
     <string name="shop_tokens_given">Given report tokens for %1$d sat: kept on this phone, to report a problem with this exit.</string>
-    <!-- Follows a "Paid" sentence: the report tokens asked for with the purchase are not signed by the exit yet. -->
-    <string name="shop_tokens_waiting">Its report tokens are not signed yet.</string>
+    <!-- Follows a "Paid" sentence: the report tokens asked for with the purchase are not signed by the exit yet; the app asks the exit for them again each time the purchase screen of this exit opens. -->
+    <string name="shop_tokens_waiting">Its report tokens are not signed yet: they are asked for again the next time this exit\'s shop opens.</string>
     <!-- Follows a "Paid" sentence: the exit gives no report tokens, or gave some that did not check. -->
     <string name="shop_tokens_none_exit">This exit gave no report tokens for it: a problem with it cannot be reported.</string>
     <!-- Follows a "Paid" sentence: no report tokens were asked for, perhaps by this phone's doing: no relay that has the exit's keys for them was reached, or the phone's clock is wrong. -->

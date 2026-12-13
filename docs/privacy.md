@@ -134,8 +134,10 @@ exit signs tokens, the purchase sends it one blinded message for each
 token of its price, and the exit signs them without seeing what it signs.
 The app keeps them with what it keeps of the exit (`files/shop`), with
 the key a report of that purchase would be signed with, a key of its own
-and not your npub, for 90 days. Nothing is sent with them yet: reporting
-a problem comes with a later release.
+and not your npub, for 90 days. Tokens of a paid order that the exit
+had not signed yet are asked for again, by that order, each time the
+exit's shop opens. Nothing is sent with them yet: reporting a problem
+comes with a later release.
 
 **The relays on the mesh** in your Settings are reached from your node, so
 they learn your npub, not your IP address. The app lists one by default,
