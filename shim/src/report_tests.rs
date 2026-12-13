@@ -589,7 +589,7 @@ fn a_name_to_a_report_given_up_goes_by_itself_where_one_went_before() {
     entry["given_up"] = entry["reported"]["id"].clone();
     assert!(name_given_up(&entry, NOW) && !nameable(&entry, NOW));
     change(&at, ORDER, |entry| {
-        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["given_up"] = entry["reported"]["id"].clone();
         entry["due"] = json!(NOW - 1);
     });
     let nothing = |_: &[Value]| -> Vec<Said> { panic!("nothing is sent") };
@@ -718,4 +718,30 @@ fn a_report_kept_before_there_was_went_is_read_as_gone() {
     old["given_up"] = Value::Null;
     assert!(nameable(&old, NOW));
     assert!(!nameable(&old, first["created_at"].as_u64().unwrap() + LIFETIME));
+}
+
+#[test]
+fn no_name_goes_with_a_report_the_next_send_gives_up() {
+    let at = dir("report-name-expiring");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", today, NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let reporter = keys_of(9).public_key().to_hex();
+    // Still waiting, but expired, and none of it went: no name.
+    let later = entry_of(&at, ORDER)["reported"]["created_at"].as_u64().unwrap() + LIFETIME;
+    assert_eq!(name(&at, &npub, &report, &reporter, &own(), later)["code"], "not_sent");
+    let unsigned = name_of(&at, &npub, &report, &reporter)["event"].clone();
+    let named = json!({ "npub": npub, "event": signed_by(9, &unsigned).to_string(), "own": own() });
+    assert_eq!(json("publish_name", &named, &at, later)["code"], "not_sent");
+    // Given up by part 6c as made while one went, unmarked, with no `went`:
+    // the name goes by itself.
+    change(&at, ORDER, |entry| {
+        entry["sent_id"] = json!("0".repeat(64));
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+    });
+    let entry = entry_of(&at, ORDER);
+    assert!(report_waits(&entry) && entry["due"].is_u64() && !goes(&entry, NOW) && nameable(&entry, NOW));
+    assert_eq!(json("publish_name", &named, &at, NOW)["with_report"], json!(false));
 }
