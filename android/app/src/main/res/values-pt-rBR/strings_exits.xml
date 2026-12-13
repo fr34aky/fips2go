@@ -139,6 +139,7 @@
         <item quantity="other">%d quedas</item>
     </plurals>
     <string name="exits_history_packages">Pacotes entregues como pagos: %1$d de %2$d</string>
+    <string name="exits_history_no_tokens">Compras pelas quais ela não deu tokens de relato: %1$d de %2$d</string>
     <string name="exits_history_running">Pacote em uso: %1$d%% do tempo sem serviço até agora</string>
     <string name="exits_history_unserved">Parou de transmitir em %1$s enquanto dizia que o pacote deste telefone estava ativo</string>
     <string name="exits_history_unreached">As últimas %1$d sessões não o alcançaram (a última em %2$s)</string>

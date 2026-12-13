@@ -27,11 +27,12 @@ app's DNS proxy runs.
 ## fips-exit
 
 [fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
-v0.7.0, the `payd/proto` crate; git dependency at rev 2d1f4b5, the
-fips-exit 0.14.0 release) — MIT
+v0.9.0, the `payd/proto` crate, with its `tokens` feature; git dependency
+at rev 90be79e, the fips-exit 0.16.0 release) — MIT
 License, Copyright (c) fr34aky. What an exit's advert on Nostr says, an
-organization's list of the exits it runs, and the limits on what its
-payment service answers, as fips-exit's exits write them: the reader the
+organization's list of the exits it runs, the limits on what its
+payment service answers, and the tokens a purchase is given and the
+certificate of their keys, as fips-exit's exits write them: the reader the
 exit search and the purchase screen use.
 
 ## Android app dependencies

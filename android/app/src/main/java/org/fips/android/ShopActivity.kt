@@ -749,7 +749,25 @@ class ShopActivity : AppCompatActivity() {
             again -> getString(if (fromWallet) R.string.shop_wallet_paid_again else R.string.shop_paid_again, paid)
             else -> getString(if (fromWallet) R.string.shop_wallet_paid else R.string.shop_paid, paid)
         }
-        return Ui.sentences(this, listOf(arrived, packageNote(answer), keyNote(answer)))
+        return Ui.sentences(this, listOf(arrived, packageNote(answer), keyNote(answer), tokensNote(answer)))
+    }
+
+    /**
+     * What a paid purchase was given to report a problem with this exit
+     * (`tokens`, from `shim/src/shop.rs`; fips-exit's docs/reputation.md,
+     * phase 3): tokens for so many sat, none signed yet, or none and whose
+     * doing that is. Nothing where none were asked for and none kept.
+     */
+    private fun tokensNote(answer: JSONObject): String? {
+        val tokens = answer.optJSONObject("tokens") ?: return null
+        return when (tokens.optString("state")) {
+            "given" -> getString(R.string.shop_tokens_given, tokens.optLong("sat"))
+            "waiting" -> getString(R.string.shop_tokens_waiting)
+            "none" -> getString(
+                if (tokens.optBoolean("by_exit")) R.string.shop_tokens_none_exit else R.string.shop_tokens_none,
+            )
+            else -> null
+        }
     }
 
     /** The package a purchase went into: added to, or new. */
@@ -846,6 +864,7 @@ class ShopActivity : AppCompatActivity() {
                     o.optBoolean("key_not_kept") -> getString(R.string.shop_key_none_kept)
                     else -> null
                 },
+                tokensNote(o),
             ))
             "expired" -> getString(R.string.shop_order_expired)
             else -> o.optString("state")

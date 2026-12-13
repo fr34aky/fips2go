@@ -109,6 +109,10 @@
     <string name="shop_key_kept">套餐密钥已保存在本机上。</string>
     <string name="shop_key_not_had">未获得套餐密钥（%1$s）。</string>
     <string name="shop_key_none_kept">本机上没有保存该套餐的密钥。</string>
+    <string name="shop_tokens_given">已获得 %1$d sat 的报告凭证：保存在本机上，用于报告此出口节点的问题。</string>
+    <string name="shop_tokens_waiting">其报告凭证尚未签名：下次打开此出口节点的商店时会再次请求。</string>
+    <string name="shop_tokens_none_exit">此出口节点没有为这次购买提供报告凭证：无法报告与之相关的问题。</string>
+    <string name="shop_tokens_none">未请求报告凭证（没有持有该出口节点相关密钥的中继应答，或本机时钟有误）：无法报告这次购买的问题。</string>
 
     <!-- This app's own wallet -->
 

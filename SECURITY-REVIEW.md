@@ -197,6 +197,21 @@ Everything crosses JNI as JSON strings.
    it on a Linux node. The screen and its dialogs that show the key or a
    pasted token are kept out of screenshots and recent apps
    (`FLAG_SECURE`, `Ui.secure`), and the key is copied flagged sensitive.
+   From an exit that signs report tokens (fips-exit 0.15.0 and later,
+   `shim/src/tokens.rs`), a purchase first asks the relays the exit search
+   asks for every exit's certificate of this period (500 at the most,
+   8 s), never the exit's alone. Only one counts that is signed by the
+   exit's own key (nostr-sdk checks the event), is of this period, is read
+   by fips-exit-proto (`Certificate::read`: its key count and size), and
+   names the key set the exit's terms name: the payment service never
+   gives the keys itself, so an exit cannot give one buyer keys of its
+   own. The blinded messages, one for each token of the price shown, are
+   kept with their secrets and a report key of the app's own (random, not
+   the node's key) in the exit's shop file before the purchase is sent.
+   The exit's answer counts only with as many signatures as were asked,
+   each unblinded and checked against its key in the certificate kept with
+   them; one that fails makes them all none. What is kept is 100 purchases
+   at the most, for 90 days, whatever a relay or the exit sends.
 
 11. **The exit's terms, asked by the exit history** (only while an exit
    is selected, and the history is kept): `shim/src/history.rs` asks

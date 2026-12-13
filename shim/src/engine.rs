@@ -1127,6 +1127,10 @@ pub fn find_exits_json(
     }
 }
 
+/// How long a purchase waits for the relays to give the certificates of
+/// the exit's token keys ([`crate::tokens`]).
+const CERTIFICATES_WAIT: Duration = Duration::from_secs(8);
+
 /// Something asked of a paid exit's payment service (see [`crate::shop`]):
 /// `action` with `params_json`, at the exit `npub` whose service listens
 /// on `port`, keeping what is kept in `dir`. Blocking, each request up to
@@ -1139,6 +1143,9 @@ pub fn find_exits_json(
 /// again); `order` `{order, waited?}`; `new_key` `{order}`; `package`;
 /// `members` `{add?: [..], remove?: [..]}`; `join`; `leave`; `key` (the key
 /// kept for the package used here, to be shown).
+/// The answers to `buy` and `order` carry `tokens` where the purchase
+/// asked for report tokens or was kept without them ([`crate::tokens`]):
+/// `{state: asked|waiting|given|none, count?, sat?, why?, by_exit?}`.
 pub fn shop_json(
     action: &str,
     npub: &str,
@@ -1213,12 +1220,32 @@ pub fn shop_json(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
+    // The certificates of the exit's token keys, read at a purchase from
+    // the relays the exit search asks (`find_exits_json`): what a relay
+    // asked learns is that this phone buys from some exit, not which.
+    let certificates = |period: u64| {
+        let Some((link, config_json)) = lock(&ENGINE).as_ref().map(|e| (e.mesh.clone(), e.config_json.clone())) else {
+            return (Vec::new(), 0, 0);
+        };
+        let Ok(config) = ShimConfig::from_json(&config_json) else { return (Vec::new(), 0, 0) };
+        let public: Vec<String> = if config.nostr_relays.is_empty() {
+            crate::exitfind::ADVERT_RELAYS.iter().map(|url| url.to_string()).collect()
+        } else {
+            config.nostr_relays.clone()
+        };
+        let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
+        crate::tokens::certificates(&link, &mesh_relays(&config), &public, online, period, CERTIFICATES_WAIT)
+    };
     let shop = Shop {
         ask: &ask,
         npub: &npub,
         kept: Kept::at(std::path::Path::new(dir), &npub),
         now,
         pace: crate::shop::PACE,
+        exit: <nostr_sdk::PublicKey as nostr_sdk::prelude::FromBech32>::from_bech32(&npub)
+            .ok()
+            .map(|key| key.to_bytes()),
+        certificates: &certificates,
     };
     let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
     let done: Result<serde_json::Value, Stop> = match action {

@@ -108,6 +108,10 @@
     <string name="shop_key_kept">Sein Schlüssel ist auf diesem Smartphone gespeichert.</string>
     <string name="shop_key_not_had">Sein Schlüssel konnte nicht abgerufen werden (%1$s).</string>
     <string name="shop_key_none_kept">Auf diesem Smartphone ist kein Schlüssel dafür gespeichert.</string>
+    <string name="shop_tokens_given">Melde-Tokens für %1$d sat erhalten: auf diesem Smartphone gespeichert, um ein Problem mit diesem Exit-Knoten melden zu können.</string>
+    <string name="shop_tokens_waiting">Seine Melde-Tokens sind noch nicht signiert: Sie werden erneut angefragt, wenn der Shop dieses Exit-Knotens das nächste Mal geöffnet wird.</string>
+    <string name="shop_tokens_none_exit">Dieser Exit-Knoten hat dafür keine Melde-Tokens gegeben: Ein Problem damit kann nicht gemeldet werden.</string>
+    <string name="shop_tokens_none">Es wurden keine Melde-Tokens angefragt (kein Relay mit den Schlüsseln des Exit-Knotens dafür hat geantwortet, oder die Uhr dieses Smartphones geht falsch): Ein Problem damit kann nicht gemeldet werden.</string>
 
     <!-- This app's own wallet. -->
     <string name="shop_wallet_loading">Wallet dieser App…</string>

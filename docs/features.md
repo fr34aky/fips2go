@@ -83,7 +83,15 @@ usable on a device you also use for everything else.
   sells access in packages: *Buy* opens its terms, and a package is paid
   with a Cashu token pasted from a wallet, or a Lightning invoice or a
   bitcoin address paid from one — the app holds no money. The package's
-  key, which manages who is in it, is kept in the app. Their DNS goes to the exit's resolver and nowhere else, and if
+  key, which manages who is in it, is kept in the app. From an exit that
+  signs them (fips-exit 0.15.0 and later, selling), a purchase is given
+  *report tokens* for its price, blind-signed so that the exit cannot tell
+  whose they are when they come back, and kept in the app: what will let
+  the phone report a problem with that exit, weighed by what it paid,
+  without saying who it is (fips-exit's reputation, phase 3; reporting
+  comes with a later release). The shop says what the purchase was given;
+  the balloon behind an exit's chip, how many of the phone's purchases
+  there it gave none for. Their DNS goes to the exit's resolver and nowhere else, and if
   the exit cannot be reached, traffic is blocked rather than sent out through
   the phone. IPv4 only: IPv6 internet traffic is refused at once, so apps
   fall back to IPv4. Mesh traffic never goes through the exit. The same

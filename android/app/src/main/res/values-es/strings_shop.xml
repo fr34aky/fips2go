@@ -109,6 +109,10 @@
     <string name="shop_key_kept">Su clave se guarda en este teléfono.</string>
     <string name="shop_key_not_had">No se obtuvo su clave (%1$s).</string>
     <string name="shop_key_none_kept">No hay ninguna clave suya guardada en este teléfono.</string>
+    <string name="shop_tokens_given">Recibidos tokens de reporte por %1$d sat: guardados en este teléfono, para reportar un problema con este nodo de salida.</string>
+    <string name="shop_tokens_waiting">Sus tokens de reporte aún no están firmados: se vuelven a pedir la próxima vez que se abra la tienda de este nodo de salida.</string>
+    <string name="shop_tokens_none_exit">Este nodo de salida no dio tokens de reporte por esta compra: no se puede reportar un problema con ella.</string>
+    <string name="shop_tokens_none">No se pidieron tokens de reporte (no respondió ningún relé con las claves del nodo de salida para ellos, o el reloj de este teléfono está mal): no se puede reportar un problema con esta compra.</string>
 
     <!-- This app's own wallet. -->
     <string name="shop_wallet_loading">Billetera de esta app…</string>

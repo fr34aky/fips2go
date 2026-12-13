@@ -107,6 +107,10 @@
     <string name="shop_key_kept">Kuncinya disimpan di ponsel ini.</string>
     <string name="shop_key_not_had">Kuncinya tidak didapat (%1$s).</string>
     <string name="shop_key_none_kept">Tidak ada kunci paket ini yang disimpan di ponsel ini.</string>
+    <string name="shop_tokens_given">Token laporan untuk %1$d sat diterima: disimpan di ponsel ini, untuk melaporkan masalah dengan node keluar ini.</string>
+    <string name="shop_tokens_waiting">Token laporannya belum ditandatangani: token itu diminta lagi saat toko node keluar ini dibuka berikutnya.</string>
+    <string name="shop_tokens_none_exit">Node keluar ini tidak memberi token laporan untuk pembelian ini: masalah dengannya tidak dapat dilaporkan.</string>
+    <string name="shop_tokens_none">Tidak ada token laporan yang diminta (tidak ada relay dengan kunci node keluar untuk token itu yang menjawab, atau jam ponsel ini salah): masalah dengan pembelian ini tidak dapat dilaporkan.</string>
 
     <!-- This app's own wallet. -->
     <string name="shop_wallet_loading">Dompet aplikasi ini…</string>
