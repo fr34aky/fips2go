@@ -29,8 +29,8 @@ app's DNS proxy runs.
 [fips-exit](https://github.com/fr34aky/fips-exit) (`fips-exit-proto`
 v0.10.0, the `payd/proto` crate, with its `tokens` feature, and
 `fips-exit-pay` v0.11.0, the `payd/client` crate, with its `headers`
-feature alone; git dependency at rev 3ba0417, fips-exit's PR #105 before
-its 0.17.0 release) — MIT License, Copyright (c) fr34aky. What an exit's
+feature alone; git dependency at rev 1208dce, on fips-exit's main before its
+0.17.0 release) — MIT License, Copyright (c) fr34aky. What an exit's
 advert on Nostr says, an organization's list of the exits it runs, the
 limits on what its payment service answers, the tokens a purchase is given
 and the certificate of their keys, reports and the names put to them, and
