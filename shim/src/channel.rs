@@ -672,7 +672,11 @@ impl Payer<'_> {
                 let (closing, asks) = self.closing(&channel);
                 let sent = self.sent(&closing);
                 let sent = if asks { self.closed_tokens(&id, &closing, sent) } else { sent };
-                self.tokens_left(&channel);
+                // Only where the exit was reached: else closing waits on no
+                // more questions to it.
+                if sent.is_ok() {
+                    self.tokens_left(&channel);
+                }
                 sent
             };
             let mut view = match sent {
@@ -1090,7 +1094,8 @@ impl Payer<'_> {
     /// What asks the exit to close `channel`: with tokens for what is left
     /// of it since its last ones, where there is any, and whether it does.
     /// What it waits for is asked again first; where that is still not
-    /// known, the close asks for none, and it is asked again after.
+    /// known (the exit away, say), the close asks for none, and nothing more
+    /// is asked of the exit before it.
     fn closing(&self, channel: &Signer) -> (Value, bool) {
         let id = &channel.id;
         let plain = json!({ "channel": id, "close": true });
@@ -1576,5 +1581,28 @@ mod tests {
         assert_eq!(asked.borrow().len(), 2);
         assert_eq!(asked.borrow()[1], json!({ "channel": CHANNEL, "close": true }));
         assert!(!crate::tokens::waits(&entry(&at, npub)));
+        // A batch waits, and the exit is away: asked again once, then
+        // nothing more before the close, which asks for none.
+        let (at, npub) = (dir("channel-tokens-close-away"), "npub1channelcloseaway");
+        let lost = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, of(npub, terms_with_tokens())),
+            ("POST", "/v1/channel") => Err(Failed::NotKnown("timed out".into())),
+            _ => panic!("asked {m} {p}"),
+        };
+        let sign = signs(150, &[]);
+        payer_at(&at, npub, &lost, &relays, |payer| payer.tokens(&open(150, &sign), &view(150, Some(0))));
+        assert!(crate::tokens::waits(&entry(&at, npub)));
+        let posts = Cell::new(0);
+        let away = |m: &str, p: &str, _: Option<&Value>| match (m, p) {
+            ("POST", "/v1/channel") => {
+                posts.set(posts.get() + 1);
+                Err(Failed::NotKnown("timed out".into()))
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        let (closing, asks) = payer_at(&at, npub, &away, &relays, |payer| payer.closing(&open(150, &sign)));
+        assert_eq!((closing, asks), (json!({ "channel": CHANNEL, "close": true }), false));
+        assert_eq!(posts.get(), u32::try_from(TRIES).unwrap());
+        assert!(crate::tokens::waits(&entry(&at, npub)));
     }
 }

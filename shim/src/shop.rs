@@ -1016,9 +1016,11 @@ impl Shop<'_> {
     /// Tokens still waited for, asked for again by the order that names
     /// them: the exit signs a paid order's in the background, so the screen
     /// may have stopped asking before they were signed, or the order may
-    /// have been paid once the screen was closed. The newest few, each time
-    /// the terms are read; an order that ended unpaid drops what was kept
-    /// for it, and one not paid yet is asked about again the next time.
+    /// have been paid once the screen was closed. And an order kept without
+    /// tokens that was not paid yet: once it is, it counts as a purchase of
+    /// its package. The newest few, each time the terms are read; an order
+    /// that ended unpaid, or that the exit no longer knows, drops what was
+    /// kept for it, and one not paid yet is asked about again the next time.
     fn tokens_waited(&self) {
         if self.exit.is_none() {
             return;
@@ -1028,13 +1030,17 @@ impl Shop<'_> {
             .reports()
             .iter()
             .rev()
-            .filter(|kept| tokens::waits(kept))
+            .filter(|kept| tokens::waits(kept) || !kept["package"].is_string())
             .filter_map(|kept| kept["order"].as_str().filter(|order| is_order_id(order)).map(str::to_string))
             .take(TOKENS_WAITED)
             .collect();
         for order in orders {
             // The exit away: the rest wait for the next time too.
             let Ok(asked) = (self.ask)("GET", &format!("/v1/orders/{order}"), None) else { return };
+            if asked.status == 404 {
+                self.order_ended(&order);
+                continue;
+            }
             if asked.status != 200 || asked.body["order"] != order.as_str() {
                 continue;
             }
@@ -1782,7 +1788,7 @@ pub(crate) mod tests {
             "order": ORDER, "paid_sat": 1500, "fee_sat": 0, "added": false, "again": true,
             "package": { "id": PACKAGE }, "key": KEY,
         });
-        let done = with("again", vec![ok(200, dearer), ok(200, bought)], |shop, exit| {
+        let done = with("token-again", vec![ok(200, dearer), ok(200, bought)], |shop, exit| {
             let done = shop
                 .buy("1gb", "cashu", Some("cashuBexample"), false, Shown::Again)
                 .unwrap();
@@ -2416,6 +2422,33 @@ pub(crate) mod tests {
             shop_at(&at, &ask, vec![], 0, |shop| shop.terms(&|| None)).unwrap();
             assert_eq!(Kept::at(&at, NPUB).reports().len(), left);
         }
+        // Bought without tokens, and paid once the screen was closed: it
+        // counts as a purchase without tokens once the terms are read.
+        let at = dir("tokens-later-without");
+        let exit = Exit::new(vec![ok(200, terms()), ok(201, invoice_order(1500, "lnbc15u1pzzzzz"))]);
+        let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
+        shop_at(&at, &ask, vec![], 1, |shop| shop.buy("1gb", "bolt11", None, false, GB)).unwrap();
+        assert_eq!(crate::tokens::counted(&Kept::at(&at, NPUB).reports(), NOW), (0, 0));
+        let mut paid = paid_order(Value::Null);
+        paid.as_object_mut().unwrap().remove("tokens");
+        let exit = Exit::new(vec![ok(200, terms()), ok(200, paid)]);
+        let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
+        shop_at(&at, &ask, vec![], 0, |shop| shop.terms(&|| None)).unwrap();
+        let kept = Kept::at(&at, NPUB).reports();
+        assert_eq!((&kept[0]["package"], crate::tokens::counted(&kept, NOW)), (&json!(PACKAGE), (0, 1)));
+        // Had: not asked about again.
+        let exit = Exit::new(vec![ok(200, terms())]);
+        let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
+        shop_at(&at, &ask, vec![], 0, |shop| shop.terms(&|| None)).unwrap();
+        // One the exit no longer knows: dropped.
+        let at = dir("tokens-later-unknown");
+        let exit = Exit::new(vec![ok(200, terms_with_tokens()), ok(201, invoice_order(1500, "lnbc15u1pzzzzz"))]);
+        let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
+        shop_at(&at, &ask, relays_with_tokens(), 1, |shop| shop.buy("1gb", "bolt11", None, false, GB)).unwrap();
+        let exit = Exit::new(vec![ok(200, terms_with_tokens()), ok(404, json!({ "error": "no such order" }))]);
+        let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
+        shop_at(&at, &ask, vec![], 0, |shop| shop.terms(&|| None)).unwrap();
+        assert!(Kept::at(&at, NPUB).reports().is_empty());
     }
 
     #[test]

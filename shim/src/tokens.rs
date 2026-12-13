@@ -72,7 +72,7 @@ pub fn current(period: u64, now: u64) -> bool {
     let current = tokens::period_of(now);
     period == current
         || (period == current + 1 && now.saturating_add(DAY) >= tokens::begins(period))
-        || (current > 0 && period + 1 == current && now < tokens::begins(current).saturating_add(DAY))
+        || (period.checked_add(1) == Some(current) && now < tokens::begins(current).saturating_add(DAY))
 }
 
 /// The exit's certificate, as the relays have it.
@@ -150,8 +150,8 @@ pub fn among(events: &[Value], exit: &[u8; 32], period: u64, keys: Option<&str>)
 /// buy from, as one asked for one author's would. The `mesh_relays` through
 /// their own loopback listeners, for this question only, and the
 /// `public_relays` only when `online`. Blocking, up to about `timeout`.
-/// What they gave, not yet checked, and how many relays answered of how
-/// many were asked.
+/// What they gave, not yet checked, and how many relays answered whole
+/// (said they sent all they have) of how many were asked.
 pub fn certificates(
     link: &Arc<MeshLink>,
     mesh_relays: &[String],
@@ -189,7 +189,7 @@ pub fn certificates(
 }
 
 /// Ask each of `urls` for the certificates of `period`, all at once, until
-/// `timeout`: the events they gave, and how many relays answered.
+/// `timeout`: the events they gave, and how many answered whole.
 async fn fetch(urls: &[String], period: u64, timeout: Duration) -> (Vec<Value>, usize) {
     let client = Client::default();
     let mut added = Vec::new();
@@ -214,27 +214,50 @@ async fn fetch(urls: &[String], period: u64, timeout: Duration) -> (Vec<Value>, 
         let (client, filter) = (client.clone(), filter.clone());
         asked.spawn(async move {
             let mut events = Vec::new();
+            // Whether the relay answered the question whole: it said it sent
+            // all it has (EOSE), or as many as are read. Not that it was
+            // reached: one reached that stops short, refuses (CLOSED), or is
+            // still sending at the deadline does not say the exit has no
+            // certificate, and a purchase is not held against the exit for it.
+            let mut whole = false;
             if let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now())
-                && let Ok(mut stream) = client.stream_events_from([url.as_str()], filter, left).await
+                && let Ok(relay) = client.relay(url.as_str()).await
             {
-                // Streamed, so the count is ours to bound.
-                while let Some(event) = stream.next().await {
-                    if let Ok(value) = serde_json::from_str::<Value>(&event.as_json()) {
-                        events.push(value);
+                // The stream ends alike at EOSE, at the deadline, and where
+                // the relay goes away: its EOSE is heard on its own
+                // notifications, which this client's question alone uses.
+                let mut heard = relay.notifications();
+                if let Ok(mut stream) = relay.stream_events(filter, left, ReqExitPolicy::ExitOnEOSE).await {
+                    // Streamed, so the count is ours to bound.
+                    while let Some(event) = stream.next().await {
+                        // A refusal, or authentication that failed.
+                        let Ok(event) = event else { break };
+                        if let Ok(value) = serde_json::from_str::<Value>(&event.as_json()) {
+                            events.push(value);
+                        }
+                        if events.len() >= CERTIFICATES_ASKED {
+                            whole = true;
+                            break;
+                        }
                     }
-                    if events.len() >= CERTIFICATES_ASKED {
-                        break;
+                }
+                loop {
+                    match heard.try_recv() {
+                        Ok(RelayNotification::Message { message: RelayMessage::EndOfStoredEvents(_) }) => whole = true,
+                        Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+                        Err(_) => break,
                     }
                 }
             }
-            let answered = client.relay(url.as_str()).await.is_ok_and(|relay| relay.stats().success() > 0);
-            (events, answered)
+            (events, whole)
         });
     }
     let (mut events, mut answered) = (Vec::new(), 0);
-    while let Some(Ok((given, reached))) = asked.join_next().await {
+    while let Some(joined) = asked.join_next().await {
+        // A relay's task that failed takes nothing from the others'.
+        let Ok((given, whole)) = joined else { continue };
         events.extend(given);
-        answered += usize::from(reached);
+        answered += usize::from(whole);
     }
     client.shutdown().await;
     (events, answered)
@@ -582,6 +605,26 @@ pub(crate) mod tests {
         let after = begins + 3600;
         assert!(current(700, after) && current(699, after) && !current(698, after) && !current(701, after));
         assert!(!current(699, begins + DAY) && !current(700, begins - DAY - 1));
+        // Whatever period an exit's terms name.
+        assert!(!current(u64::MAX, mid) && !current(u64::MAX - 1, mid));
+    }
+
+    /// Ask a relay for this period's certificates, as a purchase does: what
+    /// it gave, and whether it answered whole. By hand, against a relay that
+    /// holds an exit's certificate:
+    /// `CERTIFICATE_RELAY=wss://relay.example.org cargo test certificates_from_a_relay -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn certificates_from_a_relay() {
+        let url = std::env::var("CERTIFICATE_RELAY").expect("CERTIFICATE_RELAY");
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let (events, answered) = rt.block_on(fetch(&[url], tokens::period_of(now), Duration::from_secs(8)));
+        println!("{} certificate(s), answered whole: {answered}", events.len());
+        for event in &events {
+            println!("{}", event["tags"][0]);
+        }
+        assert_eq!(answered, 1);
     }
 
     #[test]
