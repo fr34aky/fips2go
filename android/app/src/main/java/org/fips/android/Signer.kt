@@ -29,7 +29,10 @@ object Signer {
     fun publicKey(): Intent =
         Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME)).putExtra("type", "get_public_key")
 
-    /** What asks the signer [pkg] to sign [event] (JSON) as [user] (hex). */
+    /**
+     * What asks the signer [pkg] to sign [event] (JSON) as [user]: its public
+     * key as the signer gave it, hex or npub, so that it knows its own.
+     */
     fun sign(event: String, pkg: String, user: String): Intent =
         Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME + event))
             .setPackage(pkg)

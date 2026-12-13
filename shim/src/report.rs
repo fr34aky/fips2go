@@ -25,9 +25,12 @@
 //! of it is not sent yet goes; and of what was sent, `sent` (when),
 //! `sent_id` and `sent_dated` (the report's id and date: a report that
 //! replaces it is never dated before it), and `name_sent_id`, of a name to
-//! it (`named`). And, which fips-exit-pay does not keep, `went`: the report
-//! that went, as signed, which a report withdrawn before it went goes back
-//! to.
+//! it (`named`). And, which fips-exit-pay does not keep: `went` and
+//! `name_went`, the newest report and name a relay took, as signed, which
+//! one withdrawn before it went goes back to; `withdrawn` and
+//! `name_withdrawn`, the id of one withdrawn, which is kept as gone where a
+//! relay took it all the same; and `given_up`, the id of a report that can
+//! no longer go, which is shown as not sent.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -63,6 +66,10 @@ const CONNECT_WAIT: Duration = Duration::from_secs(10);
 /// The most of a signed name that is read.
 const MOST_READ: usize = 16 * 1024;
 const NODES_OWN: &str = "that is this phone's own fips key, which the exit knows: a name is your own Nostr key's, never the node's";
+
+/// Why no name can be put to a report: none of the purchase goes, and none
+/// that went is still read.
+const NOT_SENT: &str = "its report did not go out, and no earlier one of it is read: report again, then put your name to it";
 
 /// What a relay said of each event sent to it, in their order: taken, or
 /// why not; or why it was not reached.
@@ -158,6 +165,7 @@ pub fn list(dir: &Path, npub: &str, now: u64) -> Value {
                     "created_at": entry["reported"]["created_at"],
                     "sat": report_sat(entry),
                     "waits": report_waits(entry),
+                    "given_up": entry["given_up"].is_string() && entry["given_up"] == entry["reported"]["id"],
                     "due": entry["due"],
                 })
             });
@@ -169,7 +177,7 @@ pub fn list(dir: &Path, npub: &str, now: u64) -> Value {
                 "order": entry["order"], "channel": entry["channel"], "package": entry["package"],
                 "at": entry["at"], "sat": entry["sat"], "tokens_sat": tokens_sat(entry),
                 "waits": tokens::waits(entry), "why": entry["why"], "reported": reported, "sent": entry["sent"],
-                "report": entry["report"], "named": named,
+                "report": entry["report"], "named": named, "nameable": nameable(entry, now),
             })
         })
         .collect();
@@ -275,6 +283,9 @@ pub fn make(dir: &Path, npub: &str, problem: &str, day: u64, now: u64) -> Value 
     });
     let changed = kept.change_reports(now, |reports| {
         let kept = reports.iter_mut().find(|kept| kept["report"] == key)?;
+        let gone = went(kept);
+        kept["went"] = gone;
+        kept["withdrawn"] = Value::Null;
         kept["reported"] = event.clone();
         kept["due"] = json!(due);
         Some(())
@@ -293,9 +304,10 @@ pub fn make(dir: &Path, npub: &str, problem: &str, day: u64, now: u64) -> Value 
 /// to the report of the purchase whose report key is `report` (hex), at the
 /// exit `npub`, dated `now`: the event for `reporter` to sign, with the
 /// report key's proof over `reporter` and the exit (`event`), and its npub.
-/// Never the phone's own fips key, `own`: the exit knows it. Or why not
-/// (`error`, and `code`: `npub`, `reporter`, `own`, `not_reported` or
-/// `failed`).
+/// Never the phone's own fips key, `own`: the exit knows it; and only
+/// where a report of the purchase goes with it, or went and is still read.
+/// Or why not (`error`, and `code`: `npub`, `reporter`, `own`,
+/// `not_reported`, `not_sent` or `failed`).
 pub fn name(dir: &Path, npub: &str, report: &str, reporter: &str, own: &str, now: u64) -> Value {
     let Ok(exit) = PublicKey::from_bech32(npub) else { return refused("npub", "no npub") };
     let Ok(reporter) = PublicKey::parse(reporter.trim()) else {
@@ -311,6 +323,9 @@ pub fn name(dir: &Path, npub: &str, report: &str, reporter: &str, own: &str, now
     let Some(entry) = entry.filter(|entry| entry["reported"].is_object()) else {
         return refused("not_reported", "no report of this exit made here has that report key");
     };
+    if !nameable(&entry, now) {
+        return refused("not_sent", NOT_SENT);
+    }
     let Some(keys) = entry["key"]
         .as_str()
         .and_then(tokens::unhex::<32>)
@@ -336,7 +351,8 @@ pub fn name(dir: &Path, npub: &str, report: &str, reporter: &str, own: &str, now
 /// out with its report, where that is still to go, or alone 2 to 26 hours
 /// from `now`. Never the phone's own fips key (`own`). Its author's npub,
 /// when it goes (`due`) and whether with the report (`with_report`); or why
-/// not (`error`, and `code`: `own`, `event`, `not_reported` or `failed`).
+/// not (`error`, and `code`: `own`, `event`, `not_reported`, `not_sent` or
+/// `failed`).
 pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
     let Ok(exit) = PublicKey::from_bech32(npub) else { return refused("npub", "no npub") };
     let exit = exit.to_bytes();
@@ -371,6 +387,9 @@ pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
     let Some(entry) = entry.filter(|entry| entry["reported"].is_object()) else {
         return refused("not_reported", "no report of this exit made here has its report key");
     };
+    if !nameable(&entry, now) {
+        return refused("not_sent", NOT_SENT);
+    }
     let author = event.pubkey.to_bytes();
     let proved = (|| {
         let signature = schnorr::Signature::from_slice(&name.proof).ok()?;
@@ -396,6 +415,7 @@ pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
     let changed = kept.change_reports(now, |reports| {
         let kept = reports.iter_mut().find(|kept| kept["report"] == report.as_str())?;
         kept["named"] = named.clone();
+        kept["name_withdrawn"] = Value::Null;
         kept["due"] = json!(due);
         Some(())
     });
@@ -408,8 +428,10 @@ pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
 
 /// What the purchase whose report key is `report` (hex), at the exit
 /// `npub`, has still to go, taken back at `now`: its report, which goes back
-/// to the one that went before it, if one did; and its name. Not what a
-/// relay took: that can only be replaced. What was taken back (`report`,
+/// to the one that went before it, if one did; and its name, which goes back
+/// to the one that went before it likewise. Not what a relay took: that can
+/// only be replaced; and one a relay takes while it is withdrawn is kept as
+/// gone. What was taken back (`report`,
 /// `name`), or why nothing (`error`, and `code`: `npub`, `sent`,
 /// `not_reported` or `failed`).
 pub fn withdraw(dir: &Path, npub: &str, report: &str, now: u64) -> Value {
@@ -420,10 +442,13 @@ pub fn withdraw(dir: &Path, npub: &str, report: &str, now: u64) -> Value {
         let kept = reports.iter_mut().find(|kept| kept["report"] == report && kept["reported"].is_object())?;
         let (report, name) = (report_waits(kept), name_waits(kept));
         if report {
-            kept["reported"] = kept["went"].clone();
+            let gone = went(kept);
+            kept["withdrawn"] = kept["reported"]["id"].clone();
+            kept["reported"] = gone;
         }
         if name {
-            kept["named"] = Value::Null;
+            kept["name_withdrawn"] = kept["named"]["id"].clone();
+            kept["named"] = kept["name_went"].clone();
         }
         if report || name {
             kept["due"] = Value::Null;
@@ -483,13 +508,39 @@ pub fn next(dir: &Path, now: u64) -> Option<u64> {
 /// Why what `entry` has to go out is given up, at `now`, if it is: its
 /// report expired, which relays drop; or it is dated no later than one that
 /// went out while it was made, which relays would keep instead.
-fn given_up(entry: &Value, now: u64) -> Option<&'static str> {
+fn report_given_up(entry: &Value, now: u64) -> Option<&'static str> {
+    if !report_waits(entry) {
+        return None;
+    }
     let created_at = entry["reported"]["created_at"].as_u64().unwrap_or(0);
     if created_at.saturating_add(LIFETIME) <= now {
         return Some("it expired before a relay took it");
     }
     let sent = entry["sent_dated"].as_u64().unwrap_or(0);
-    (report_waits(entry) && created_at <= sent).then_some("it was made while the one before went out")
+    (created_at <= sent).then_some("it was made while the one before went out")
+}
+
+/// Can the name kept in `entry`, still to go, no longer go at `now`: no
+/// report of it goes with it, or was taken and is still read?
+fn name_given_up(entry: &Value, now: u64) -> bool {
+    name_waits(entry) && !nameable(entry, now)
+}
+
+/// Can a name be put to the report kept in `entry` at `now`: one goes with
+/// it, or one went and is still read?
+fn nameable(entry: &Value, now: u64) -> bool {
+    let read = |report: Value| report["created_at"].as_u64().is_some_and(|at| at.saturating_add(LIFETIME) > now);
+    entry["reported"].is_object() && (report_waits(entry) || read(went(entry)))
+}
+
+/// The newest report of `entry` that a relay took, as signed: `went`; or,
+/// in an entry kept before there was `went`, the report kept where it went.
+fn went(entry: &Value) -> Value {
+    if entry["went"].is_object() {
+        return entry["went"].clone();
+    }
+    let kept = &entry["reported"];
+    if kept["id"].is_string() && kept["id"] == entry["sent_id"] { kept.clone() } else { Value::Null }
 }
 
 /// What goes out for one entry: its events, in their order, and where its
@@ -540,12 +591,25 @@ pub fn send(dir: &Path, now: u64, relays: &dyn Fn(&[Value]) -> Vec<Said>) -> Val
     for (npub, entry) in due(dir, now) {
         let kept = Kept::at(dir, &npub);
         let key = entry["report"].clone();
-        if let Some(why) = given_up(&entry, now) {
-            tracing::info!(why, "a report is not sent");
-            // Only the report given up: one made meanwhile keeps its time.
-            let given = entry["reported"]["id"].clone();
+        let report_given = report_given_up(&entry, now);
+        if report_given.is_some() || name_given_up(&entry, now) {
+            if let Some(why) = report_given {
+                tracing::info!(why, "a report is not sent");
+            }
+            // Only what was given up: what was made meanwhile is kept, with
+            // its time. A name that still goes, by itself, goes the next time.
+            let (given, name) = (entry["reported"]["id"].clone(), entry["named"]["id"].clone());
             let _ = kept.change_reports(now, |reports| {
-                if let Some(kept) = reports.iter_mut().find(|kept| kept["report"] == key && kept["reported"]["id"] == given) {
+                let Some(kept) = reports.iter_mut().find(|kept| kept["report"] == key) else { return };
+                if report_given.is_some() && kept["reported"]["id"] == given {
+                    kept["given_up"] = given.clone();
+                }
+                if kept["named"]["id"] == name && name_given_up(kept, now) {
+                    tracing::info!("a name is not sent: no report of it is read");
+                    let gone = kept["name_went"].clone();
+                    kept["named"] = gone;
+                }
+                if !report_waits(kept) && !name_waits(kept) {
                     kept["due"] = Value::Null;
                 }
             });
@@ -566,6 +630,7 @@ pub fn send(dir: &Path, now: u64, relays: &dyn Fn(&[Value]) -> Vec<Said>) -> Val
         let name_sent = name.is_some_and(|count| count > 0);
         let (report_id, name_id) = (entry["reported"]["id"].clone(), entry["named"]["id"].clone());
         let created_at = entry["reported"]["created_at"].as_u64().unwrap_or(0);
+        let name_created = entry["named"]["created_at"].as_u64().unwrap_or(0);
         let changed = kept.change_reports(now, |reports| {
             let Some(kept) = reports.iter_mut().find(|kept| kept["report"] == key) else { return };
             if report_sent {
@@ -573,17 +638,25 @@ pub fn send(dir: &Path, now: u64, relays: &dyn Fn(&[Value]) -> Vec<Said>) -> Val
                 // dated after it.
                 kept["sent"] = json!(now);
                 kept["sent_dated"] = json!(kept["sent_dated"].as_u64().unwrap_or(0).max(created_at));
-                // Withdrawn while it went (none kept, or the one before it
-                // again): it went all the same, and is kept as gone.
-                let withdrawn = kept["reported"]["created_at"].as_u64().is_none_or(|at| at < created_at);
-                if kept["reported"]["id"] == report_id || withdrawn {
-                    kept["reported"] = entry["reported"].clone();
+                if went(kept)["created_at"].as_u64().is_none_or(|at| at <= created_at) {
                     kept["went"] = entry["reported"].clone();
                     kept["sent_id"] = report_id.clone();
                 }
+                // Withdrawn while it went: it went all the same.
+                if kept["withdrawn"] == report_id {
+                    kept["reported"] = entry["reported"].clone();
+                    kept["withdrawn"] = Value::Null;
+                }
             }
-            if name_sent && kept["named"]["id"] == name_id {
-                kept["name_sent_id"] = name_id.clone();
+            if name_sent {
+                if kept["name_went"]["created_at"].as_u64().is_none_or(|at| at <= name_created) {
+                    kept["name_went"] = entry["named"].clone();
+                    kept["name_sent_id"] = name_id.clone();
+                }
+                if kept["name_withdrawn"] == name_id {
+                    kept["named"] = entry["named"].clone();
+                    kept["name_withdrawn"] = Value::Null;
+                }
             }
             if !report_waits(kept) && !name_waits(kept) {
                 kept["due"] = Value::Null;
@@ -765,7 +838,8 @@ fn signed(secret: &[u8; 32], created_at: u64, tags: &[Vec<String>]) -> Option<Va
 
 /// Is the report kept in `entry` still to go out?
 fn report_waits(entry: &Value) -> bool {
-    entry["reported"]["id"].is_string() && entry["reported"]["id"] != entry["sent_id"]
+    let id = &entry["reported"]["id"];
+    id.is_string() && *id != entry["sent_id"] && *id != entry["given_up"]
 }
 
 /// Is the name kept in `entry` still to go out?

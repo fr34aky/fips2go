@@ -228,9 +228,13 @@ Everything crosses JNI as JSON strings.
    sockets never enter the VPN. A report one relay took is kept as sent;
    one that expired, or was made while the one before it went out, is
    given up. Nothing the relays answer is kept but whether each took it.
-   A report or a name not taken by a relay yet can be withdrawn (the report
-   goes back to the one that went before it, `went`); one withdrawn while
-   the job sends it is kept as gone. A name to a report (`name`,
+   A report or a name not taken by a relay yet can be withdrawn: each goes
+   back to the newest one a relay took (`went`, `name_went`), and one a
+   relay takes while it is withdrawn (`withdrawn`, `name_withdrawn`, which a
+   new report or name clears) is kept as gone. A report given up is marked
+   so (`given_up`), and shown as not sent; a name to it goes by itself where
+   an earlier report of the purchase went and is still read, and is given up
+   with it otherwise. A name to a report (`name`,
    `publish_name`) is the user's own Nostr key's, through a NIP-55 signer
    (`Signer.kt`: `get_public_key`, then `sign_event` to the package that
    answered, no permissions asked ahead): the app makes the event with the

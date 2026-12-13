@@ -1041,7 +1041,8 @@ class ShopActivity : AppCompatActivity() {
 
     /**
      * A report kept, and what can be done with it: withdrawn while something
-     * of it is still to go, and given a name where a signer is installed.
+     * of it is still to go, and given a name where a signer is installed and
+     * a report of the purchase goes or went (`nameable`).
      */
     private fun reportRow(reported: JSONObject, purchase: JSONObject, signs: Boolean): View {
         val report = purchase.optString("report")
@@ -1058,7 +1059,9 @@ class ShopActivity : AppCompatActivity() {
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val toGo = reported.optBoolean("waits") || named?.optBoolean("waits") == true
         if (toGo) buttons.addView(flat(getString(R.string.report_withdraw)) { withdraw(report) })
-        if (signs && named == null) buttons.addView(flat(getString(R.string.report_name)) { askName(report) })
+        if (signs && named == null && purchase.optBoolean("nameable")) {
+            buttons.addView(flat(getString(R.string.report_name)) { askName(report) })
+        }
         if (buttons.childCount > 0) row.addView(buttons)
         return row
     }
@@ -1073,6 +1076,7 @@ class ShopActivity : AppCompatActivity() {
         val day = utcDay(reported.optLong("created_at"))
         val sat = reported.optLong("sat")
         return when {
+            reported.optBoolean("given_up") -> getString(R.string.shop_report_not_sent, problem, day, sat)
             !reported.optBoolean("waits") ->
                 getString(R.string.shop_report_sent, problem, day, sat, dateTime(purchase.optLong("sent")))
             !reported.has("due") || reported.isNull("due") -> getString(R.string.shop_report_not_sent, problem, day, sat)
@@ -1230,7 +1234,7 @@ class ShopActivity : AppCompatActivity() {
                 }
                 unsigned = event.toString()
                 try {
-                    askSignature.launch(Signer.sign(event.toString(), pkg, event.optString("pubkey")))
+                    askSignature.launch(Signer.sign(event.toString(), pkg, answer.result))
                 } catch (e: ActivityNotFoundException) {
                     nameEnded(Signer.Answer.Failed)
                 }

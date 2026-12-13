@@ -91,7 +91,7 @@ fn a_report_is_made_of_a_purchases_tokens_and_kept_to_go_out_later() {
     assert_eq!((&purchase["order"], &purchase["sat"], &purchase["tokens_sat"]), (&json!(ORDER), &json!(350), &json!(350)));
     assert_eq!(
         purchase["reported"],
-        json!({ "problem": "broken", "created_at": sent + 1, "sat": 100, "waits": true, "due": entry_of(&at, ORDER)["due"] })
+        json!({ "problem": "broken", "created_at": sent + 1, "sat": 100, "waits": true, "given_up": false, "due": entry_of(&at, ORDER)["due"] })
     );
     assert_eq!(listed["days"], json!([today, today - DAY, today - 2 * DAY, today - 3 * DAY]));
 }
@@ -280,11 +280,11 @@ fn what_can_no_longer_go_out_is_given_up() {
     bought(&at, 350, NOW - DAY, ORDER);
     make(&at, &npub, "unreachable", day_of(NOW), NOW);
     let entry = entry_of(&at, ORDER);
-    assert_eq!(given_up(&entry, NOW), None);
+    assert_eq!(report_given_up(&entry, NOW), None);
     // Dated no later than one that went out while it was made.
     let mut made_meanwhile = entry.clone();
     made_meanwhile["sent_dated"] = made_meanwhile["reported"]["created_at"].clone();
-    assert!(given_up(&made_meanwhile, NOW).is_some());
+    assert!(report_given_up(&made_meanwhile, NOW).is_some());
     // Expired: relays drop it. No relay is asked.
     let later = entry["reported"]["created_at"].as_u64().unwrap() + LIFETIME;
     change(&at, ORDER, |entry| entry["due"] = json!(NOW));
@@ -336,9 +336,10 @@ fn a_report_replaced_while_it_goes_out_is_dated_after_it() {
     assert_eq!(send(&at, NOW, &replacing)["sent"], 1);
     // The first went: kept as dated, and the second waits.
     let entry = entry_of(&at, ORDER);
-    assert!(report_waits(&entry) && entry["sent_id"].is_null() && entry["due"].is_u64(), "{entry}");
+    assert!(report_waits(&entry) && entry["sent_id"] == first["id"] && entry["due"].is_u64(), "{entry}");
+    assert_eq!(entry["went"], first);
     assert_eq!((&entry["sent_dated"], entry["reported"]["created_at"].as_u64()), (&first["created_at"], Some(today + 1)));
-    assert_eq!(given_up(&entry, NOW), None);
+    assert_eq!(report_given_up(&entry, NOW), None);
 }
 
 #[test]
@@ -533,4 +534,188 @@ fn what_has_not_gone_can_be_withdrawn() {
     let entry = entry_of(&at, ORDER);
     assert_eq!((problem_of(&entry["reported"]), report_waits(&entry)), ("not-served".to_string(), false));
     assert_eq!(entry["went"], entry["reported"]);
+}
+
+#[test]
+fn a_name_to_a_report_given_up_goes_by_itself_where_one_went_before() {
+    let at = dir("report-name-given-up");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    let taking = |events: &[Value]| vec![Ok(events.iter().map(|_| Ok(())).collect())];
+    bought(&at, 350, NOW - DAY, ORDER);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let publish = |signer: u8| {
+        let unsigned = name_of(&at, &npub, &report, &keys_of(signer).public_key().to_hex())["event"].clone();
+        let named = json!({ "npub": npub, "event": signed_by(signer, &unsigned).to_string(), "own": own() });
+        json("publish_name", &named, &at, NOW)
+    };
+    make(&at, &npub, "unreachable", today, NOW);
+    change(&at, ORDER, |entry| entry["due"] = json!(NOW - 1));
+    assert_eq!(send(&at, NOW, &taking)["sent"], 1);
+    let first = entry_of(&at, ORDER)["reported"].clone();
+    // A replacement given up, as made while the one before went out.
+    make(&at, &npub, "broken", today, NOW);
+    change(&at, ORDER, |entry| {
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["due"] = json!(NOW - 1);
+    });
+    assert_eq!(send(&at, NOW, &taking)["given_up"], 1);
+    let entry = entry_of(&at, ORDER);
+    assert!(!report_waits(&entry) && entry["due"].is_null() && entry["went"] == first, "{entry}");
+    let listed = &list(&at, &npub, NOW)["purchases"][0];
+    assert_eq!((&listed["reported"]["given_up"], &listed["reported"]["waits"], &listed["nameable"]), (&json!(true), &json!(false), &json!(true)));
+    // A name to it goes by itself, to the report that went.
+    assert_eq!(publish(9)["with_report"], json!(false));
+    change(&at, ORDER, |entry| entry["due"] = json!(NOW - 1));
+    let alone = |events: &[Value]| {
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0]["pubkey"], json!(keys_of(9).public_key().to_hex()));
+        taking(events)
+    };
+    assert_eq!(send(&at, NOW, &alone)["left"], 0);
+    let entry = entry_of(&at, ORDER);
+    assert!(!name_waits(&entry) && entry["due"].is_null() && entry["name_went"] == entry["named"], "{entry}");
+
+    // Nothing went, and the report is given up: no name can be put to it,
+    // and one kept to go with it is given up with it.
+    let at = dir("report-name-expired");
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", today, NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let unsigned = name_of(&at, &npub, &report, &keys_of(9).public_key().to_hex())["event"].clone();
+    let named = json!({ "npub": npub, "event": signed_by(9, &unsigned).to_string(), "own": own() });
+    assert_eq!(json("publish_name", &named, &at, NOW)["with_report"], json!(true));
+    let mut entry = entry_of(&at, ORDER);
+    entry["given_up"] = entry["reported"]["id"].clone();
+    assert!(name_given_up(&entry, NOW) && !nameable(&entry, NOW));
+    change(&at, ORDER, |entry| {
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["due"] = json!(NOW - 1);
+    });
+    let nothing = |_: &[Value]| -> Vec<Said> { panic!("nothing is sent") };
+    assert_eq!(send(&at, NOW, &nothing)["given_up"], 1);
+    let entry = entry_of(&at, ORDER);
+    assert!(entry["named"].is_null() && entry["due"].is_null() && !report_waits(&entry), "{entry}");
+    let asked = name_of(&at, &npub, &report, &keys_of(9).public_key().to_hex());
+    assert_eq!(asked["code"], "not_sent", "{asked}");
+    assert_eq!(json("publish_name", &named, &at, NOW)["code"], "not_sent");
+    assert_eq!(list(&at, &npub, NOW)["purchases"][0]["nameable"], json!(false));
+}
+
+#[test]
+fn what_went_is_kept_whatever_was_done_while_it_went() {
+    let at = dir("report-while-it-went");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    let taking = |events: &[Value]| vec![Ok(events.iter().map(|_| Ok(())).collect())];
+    bought(&at, 350, NOW - DAY, ORDER);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    let withdraw_it = || json("withdraw", &json!({ "npub": npub, "report": report }), &at, NOW);
+    let publish = |signer: u8| {
+        let unsigned = name_of(&at, &npub, &report, &keys_of(signer).public_key().to_hex())["event"].clone();
+        let named = json!({ "npub": npub, "event": signed_by(signer, &unsigned).to_string(), "own": own() });
+        json("publish_name", &named, &at, NOW)
+    };
+    let due_now = || change(&at, ORDER, |entry| entry["due"] = json!(NOW - 1));
+
+    // A report and a name withdrawn while they went: kept as gone.
+    make(&at, &npub, "unreachable", today, NOW);
+    publish(9);
+    due_now();
+    let first = entry_of(&at, ORDER);
+    let racing = |events: &[Value]| {
+        let taken = withdraw_it();
+        assert_eq!((&taken["report"], &taken["name"]), (&json!(true), &json!(true)), "{taken}");
+        taking(events)
+    };
+    send(&at, NOW, &racing);
+    let entry = entry_of(&at, ORDER);
+    assert!(!report_waits(&entry) && !name_waits(&entry), "{entry}");
+    assert_eq!((&entry["reported"], &entry["named"]), (&first["reported"], &first["named"]));
+    assert_eq!((&entry["went"], &entry["name_went"]), (&first["reported"], &first["named"]));
+    let named_npub = keys_of(9).public_key().to_bech32().unwrap();
+    assert_eq!(list(&at, &npub, NOW)["purchases"][0]["named"]["npub"], json!(named_npub));
+
+    // A second name withdrawn: the first, which went, is kept.
+    publish(10);
+    assert_eq!(withdraw_it()["name"], json!(true));
+    let listed = list(&at, &npub, NOW)["purchases"][0]["named"].clone();
+    assert_eq!((&listed["npub"], &listed["waits"]), (&json!(named_npub), &json!(false)));
+
+    // A name withdrawn while it went, and another put meanwhile: the one put
+    // is kept, to go, not the one that went over it.
+    publish(10);
+    due_now();
+    let renamed = |events: &[Value]| {
+        assert_eq!(withdraw_it()["name"], json!(true));
+        assert!(publish(11)["due"].is_u64());
+        taking(events)
+    };
+    send(&at, NOW, &renamed);
+    let entry = entry_of(&at, ORDER);
+    assert_eq!(entry["named"]["pubkey"], json!(keys_of(11).public_key().to_hex()), "{entry}");
+    assert_eq!(entry["name_went"]["pubkey"], json!(keys_of(10).public_key().to_hex()));
+    assert!(name_waits(&entry));
+    change(&at, ORDER, |entry| entry["named"] = entry["name_went"].clone());
+
+    // Replaced while it went: the replacement is kept, to go, and the one
+    // that went is kept as gone; withdrawn, the replacement goes back to it.
+    make(&at, &npub, "broken", today, NOW);
+    due_now();
+    let second = entry_of(&at, ORDER)["reported"].clone();
+    let replacing = |events: &[Value]| {
+        make(&at, &npub, "not-served", today, NOW);
+        taking(events)
+    };
+    send(&at, NOW, &replacing);
+    let entry = entry_of(&at, ORDER);
+    assert!(report_waits(&entry) && problem_of(&entry["reported"]) == "not-served" && entry["went"] == second, "{entry}");
+    assert_eq!(withdraw_it()["report"], json!(true));
+    let entry = entry_of(&at, ORDER);
+    assert!(entry["reported"] == second && !report_waits(&entry), "{entry}");
+
+    // Withdrawn, and another made, while it went: the one made is kept, not
+    // the one that went over it.
+    make(&at, &npub, "advert-wrong", today, NOW);
+    due_now();
+    let third = entry_of(&at, ORDER)["reported"].clone();
+    let remade = |events: &[Value]| {
+        assert_eq!(withdraw_it()["report"], json!(true));
+        make(&at, &npub, "unreachable", today, NOW);
+        taking(events)
+    };
+    send(&at, NOW, &remade);
+    let entry = entry_of(&at, ORDER);
+    assert!(report_waits(&entry) && entry["reported"] != third && entry["went"] == third, "{entry}");
+    assert_eq!(problem_of(&entry["reported"]), "unreachable");
+}
+
+#[test]
+fn a_report_kept_before_there_was_went_is_read_as_gone() {
+    let at = dir("report-kept-before");
+    let npub = exit().1;
+    let today = day_of(NOW);
+    bought(&at, 350, NOW - DAY, ORDER);
+    make(&at, &npub, "unreachable", today, NOW);
+    // Sent as part 6c kept it: its id as sent, and no `went`.
+    change(&at, ORDER, |entry| {
+        entry["sent_id"] = entry["reported"]["id"].clone();
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["sent"] = json!(NOW);
+        entry["due"] = Value::Null;
+    });
+    let first = entry_of(&at, ORDER)["reported"].clone();
+    assert_eq!(went(&entry_of(&at, ORDER)), first);
+    // Replaced, and the replacement withdrawn: back to it, sent.
+    make(&at, &npub, "broken", today, NOW);
+    let report = entry_of(&at, ORDER)["report"].as_str().unwrap().to_string();
+    assert_eq!(json("withdraw", &json!({ "npub": npub, "report": report }), &at, NOW)["report"], json!(true));
+    let entry = entry_of(&at, ORDER);
+    assert!(entry["reported"] == first && !report_waits(&entry), "{entry}");
+
+    // What went and is no longer read cannot be named.
+    let mut old = entry.clone();
+    old["given_up"] = Value::Null;
+    assert!(nameable(&old, NOW));
+    assert!(!nameable(&old, first["created_at"].as_u64().unwrap() + LIFETIME));
 }
