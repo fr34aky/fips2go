@@ -72,9 +72,8 @@ pub const MAX_ADVERTS: usize = 100;
 /// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). Written out here so that
 /// `exit-node/advert.py`'s test can hold its `default` (the two together)
 /// equal to it; this module's test holds both equal to fips-exit's.
-pub const ADVERT_RELAYS: [&str; 6] = [
+pub const ADVERT_RELAYS: [&str; 5] = [
     "wss://nos.lol",
-    "wss://offchain.pub",
     "wss://relay.snort.social",
     "wss://relay.nostr.net",
     "wss://nostr.bitcoiner.social",
