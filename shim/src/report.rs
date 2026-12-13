@@ -8,6 +8,12 @@
 //! - [`make`]: a report, with the tokens of a purchase (the newest that has
 //!   them and was bought by the day of the problem), signed with its report
 //!   key and kept beside them, to go out 2 to 26 hours later.
+//! - [`name`] and [`publish_name`]: a name to a report, the user's own
+//!   Nostr key's, signed in a NIP-55 signer (Amber): the event to be signed,
+//!   with the report key's proof, and the signed one, checked as a reader
+//!   checks it, kept to go out with the report.
+//! - [`withdraw`]: what a purchase has still to go, taken back: a report or
+//!   a name no relay took yet.
 //! - [`send`]: what is due at every exit, to the public relays, each
 //!   purchase's on connections of its own; from a job of the app's own,
 //!   which [`next`] says when to run, never at the app's start or connect.
@@ -19,7 +25,9 @@
 //! of it is not sent yet goes; and of what was sent, `sent` (when),
 //! `sent_id` and `sent_dated` (the report's id and date: a report that
 //! replaces it is never dated before it), and `name_sent_id`, of a name to
-//! it (`named`).
+//! it (`named`). And, which fips-exit-pay does not keep, `went`: the report
+//! that went, as signed, which a report withdrawn before it went goes back
+//! to.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -27,7 +35,8 @@ use std::time::Duration;
 
 use fips_exit_proto as proto;
 use nostr_sdk::prelude::*;
-use proto::report::{DAY, LIFETIME, Problem, Report, Token, day_of};
+use nostr_sdk::nostr::secp256k1::{Message, XOnlyPublicKey, schnorr};
+use proto::report::{DAY, LIFETIME, Name, Problem, Report, Token, day_of};
 use proto::tokens::{Certificate, DENOMINATIONS, MAX_TOKENS, key_id};
 use serde_json::{Value, json};
 
@@ -51,13 +60,17 @@ const AGAIN: u64 = 3600;
 const SENT_WITHIN: u64 = 2 * DAY;
 /// How long a relay is waited for, to connect.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
+/// The most of a signed name that is read.
+const MOST_READ: usize = 16 * 1024;
+const NODES_OWN: &str = "that is this phone's own fips key, which the exit knows: a name is your own Nostr key's, never the node's";
 
 /// What a relay said of each event sent to it, in their order: taken, or
 /// why not; or why it was not reached.
 pub type Said = Result<Vec<Result<(), String>>, String>;
 
 /// `reports(action, params, dir)` of the app, at `now`, as JSON: see
-/// [`list`], [`make`], [`send`] and [`next`]. Each answer but `list`'s says
+/// [`list`], [`make`], [`name`], [`publish_name`], [`withdraw`], [`send`]
+/// and [`next`]. Each answer but `list`'s says
 /// when the job that sends is to run next (`next`, unix, or null).
 pub fn json(action: &str, params: &Value, dir: &Path, now: u64) -> Value {
     let exit = || -> Result<String, Value> {
@@ -79,6 +92,25 @@ pub fn json(action: &str, params: &Value, dir: &Path, now: u64) -> Value {
                 params["day"].as_u64().unwrap_or(u64::MAX),
                 now,
             ),
+            Err(refused) => refused,
+        },
+        "name" => match exit() {
+            Ok(npub) => name(
+                dir,
+                &npub,
+                params["report"].as_str().unwrap_or_default(),
+                params["reporter"].as_str().unwrap_or_default(),
+                params["own"].as_str().unwrap_or_default(),
+                now,
+            ),
+            Err(refused) => refused,
+        },
+        "withdraw" => match exit() {
+            Ok(npub) => withdraw(dir, &npub, params["report"].as_str().unwrap_or_default(), now),
+            Err(refused) => refused,
+        },
+        "publish_name" => match exit() {
+            Ok(npub) => publish_name(dir, &npub, params, now),
             Err(refused) => refused,
         },
         "send" => {
@@ -129,10 +161,15 @@ pub fn list(dir: &Path, npub: &str, now: u64) -> Value {
                     "due": entry["due"],
                 })
             });
+            let named = PublicKey::from_hex(entry["named"]["pubkey"].as_str().unwrap_or_default())
+                .ok()
+                .and_then(|key| key.to_bech32().ok())
+                .map(|npub| json!({ "npub": npub, "waits": name_waits(entry) }));
             json!({
                 "order": entry["order"], "channel": entry["channel"], "package": entry["package"],
                 "at": entry["at"], "sat": entry["sat"], "tokens_sat": tokens_sat(entry),
                 "waits": tokens::waits(entry), "why": entry["why"], "reported": reported, "sent": entry["sent"],
+                "report": entry["report"], "named": named,
             })
         })
         .collect();
@@ -249,6 +286,155 @@ pub fn make(dir: &Path, npub: &str, problem: &str, day: u64, now: u64) -> Value 
         }),
         Ok(None) => refused("failed", "the purchase is no longer kept"),
         Err(why) => refused("failed", format!("the report could not be kept: {why}")),
+    }
+}
+
+/// The name of `reporter` (a key, hex or npub, as a NIP-55 signer gives it)
+/// to the report of the purchase whose report key is `report` (hex), at the
+/// exit `npub`, dated `now`: the event for `reporter` to sign, with the
+/// report key's proof over `reporter` and the exit (`event`), and its npub.
+/// Never the phone's own fips key, `own`: the exit knows it. Or why not
+/// (`error`, and `code`: `npub`, `reporter`, `own`, `not_reported` or
+/// `failed`).
+pub fn name(dir: &Path, npub: &str, report: &str, reporter: &str, own: &str, now: u64) -> Value {
+    let Ok(exit) = PublicKey::from_bech32(npub) else { return refused("npub", "no npub") };
+    let Ok(reporter) = PublicKey::parse(reporter.trim()) else {
+        return refused("reporter", "the signer gave no key");
+    };
+    let Ok(own) = PublicKey::parse(own.trim()) else {
+        return refused("own", "this phone's own key is not known");
+    };
+    if reporter == own {
+        return refused("own", NODES_OWN);
+    }
+    let entry = Kept::at(dir, npub).reports().into_iter().find(|entry| entry["report"] == report);
+    let Some(entry) = entry.filter(|entry| entry["reported"].is_object()) else {
+        return refused("not_reported", "no report of this exit made here has that report key");
+    };
+    let Some(keys) = entry["key"]
+        .as_str()
+        .and_then(tokens::unhex::<32>)
+        .and_then(|secret| SecretKey::from_slice(&secret).ok())
+        .map(Keys::new)
+    else {
+        return refused("failed", "the purchase's report key is not kept");
+    };
+    let exit = exit.to_bytes();
+    let proof = keys.sign_schnorr(&Message::from_digest(Name::digest(&reporter.to_bytes(), &exit)));
+    let name = Name { report: keys.public_key().to_bytes(), exit, proof: proof.serialize() };
+    json!({
+        "event": { "pubkey": reporter.to_hex(), "created_at": now, "kind": proto::KIND, "tags": name.tags(), "content": "" },
+        "npub": reporter.to_bech32().unwrap_or_default(),
+    })
+}
+
+/// The signed name to a report at the exit `npub`, from a NIP-55 signer:
+/// `params`' `event`, as it signed it, or the `unsigned` event that was
+/// sent to it and its `signature`. Checked as a reader checks one (its id
+/// and signature, its kind and empty content, its five tags, the exit, the
+/// proof by the report key over its author and the exit) and kept to go
+/// out with its report, where that is still to go, or alone 2 to 26 hours
+/// from `now`. Never the phone's own fips key (`own`). Its author's npub,
+/// when it goes (`due`) and whether with the report (`with_report`); or why
+/// not (`error`, and `code`: `own`, `event`, `not_reported` or `failed`).
+pub fn publish_name(dir: &Path, npub: &str, params: &Value, now: u64) -> Value {
+    let Ok(exit) = PublicKey::from_bech32(npub) else { return refused("npub", "no npub") };
+    let exit = exit.to_bytes();
+    let Ok(own) = PublicKey::parse(params["own"].as_str().unwrap_or_default().trim()) else {
+        return refused("own", "this phone's own key is not known");
+    };
+    let event = match (params["event"].as_str(), params["unsigned"].as_str(), params["signature"].as_str()) {
+        (Some(text), _, _) if text.len() <= MOST_READ => Event::from_json(text.trim()).ok(),
+        (None, Some(text), Some(signature)) if text.len() <= MOST_READ => UnsignedEvent::from_json(text.trim())
+            .ok()
+            .zip(tokens::unhex::<64>(signature.trim()).and_then(|bytes| schnorr::Signature::from_slice(&bytes).ok()))
+            .and_then(|(unsigned, signature)| unsigned.add_signature(signature).ok()),
+        _ => None,
+    };
+    let Some(event) = event else { return refused("event", "the signer gave no Nostr event") };
+    if event.verify().is_err() {
+        return refused("event", "its id or its signature does not hold");
+    }
+    let tags: Vec<Vec<String>> = event.tags.iter().map(|tag| tag.as_slice().to_vec()).collect();
+    let name = (event.kind == Kind::from(proto::KIND) && event.content.is_empty())
+        .then(|| Name::read(&tags))
+        .flatten();
+    let Some(name) = name else {
+        return refused("event", "no name to a report as readers read one: its d, p, t, a and proof, and nothing else");
+    };
+    if name.exit != exit {
+        return refused("event", "it names a report of another exit");
+    }
+    let report = proto::tokens::hex(&name.report);
+    let kept = Kept::at(dir, npub);
+    let entry = kept.reports().into_iter().find(|entry| entry["report"] == report.as_str());
+    let Some(entry) = entry.filter(|entry| entry["reported"].is_object()) else {
+        return refused("not_reported", "no report of this exit made here has its report key");
+    };
+    let author = event.pubkey.to_bytes();
+    let proved = (|| {
+        let signature = schnorr::Signature::from_slice(&name.proof).ok()?;
+        let key = XOnlyPublicKey::from_slice(&name.report).ok()?;
+        let digest = Message::from_digest(Name::digest(&author, &exit));
+        SECP256K1.verify_schnorr(&signature, &digest, &key).ok()
+    })();
+    if proved.is_none() {
+        return refused("event", "its proof does not hold: it was made for another key than the one that signed it");
+    }
+    if event.pubkey == own {
+        return refused("own", NODES_OWN);
+    }
+    let Ok(named) = serde_json::from_str::<Value>(&event.as_json()) else {
+        return refused("failed", "the name could not be read back");
+    };
+    // With the report, where it is still to go; on its own otherwise.
+    let with_report = report_waits(&entry) && entry["due"].is_u64();
+    let due = match entry["due"].as_u64() {
+        Some(due) if with_report => due,
+        _ => now + drawn(SOONEST, LATEST),
+    };
+    let changed = kept.change_reports(now, |reports| {
+        let kept = reports.iter_mut().find(|kept| kept["report"] == report.as_str())?;
+        kept["named"] = named.clone();
+        kept["due"] = json!(due);
+        Some(())
+    });
+    match changed {
+        Ok(Some(())) => json!({ "npub": event.pubkey.to_bech32().unwrap_or_default(), "due": due, "with_report": with_report }),
+        Ok(None) => refused("failed", "the purchase is no longer kept"),
+        Err(why) => refused("failed", format!("the name could not be kept: {why}")),
+    }
+}
+
+/// What the purchase whose report key is `report` (hex), at the exit
+/// `npub`, has still to go, taken back at `now`: its report, which goes back
+/// to the one that went before it, if one did; and its name. Not what a
+/// relay took: that can only be replaced. What was taken back (`report`,
+/// `name`), or why nothing (`error`, and `code`: `npub`, `sent`,
+/// `not_reported` or `failed`).
+pub fn withdraw(dir: &Path, npub: &str, report: &str, now: u64) -> Value {
+    if PublicKey::from_bech32(npub).is_err() {
+        return refused("npub", "no npub");
+    }
+    let changed = Kept::at(dir, npub).change_reports(now, |reports| {
+        let kept = reports.iter_mut().find(|kept| kept["report"] == report && kept["reported"].is_object())?;
+        let (report, name) = (report_waits(kept), name_waits(kept));
+        if report {
+            kept["reported"] = kept["went"].clone();
+        }
+        if name {
+            kept["named"] = Value::Null;
+        }
+        if report || name {
+            kept["due"] = Value::Null;
+        }
+        Some((report, name))
+    });
+    match changed {
+        Ok(Some((false, false))) => refused("sent", "nothing of it is still to go: what a relay took can only be replaced"),
+        Ok(Some((report, name))) => json!({ "report": report, "name": name }),
+        Ok(None) => refused("not_reported", "no report of this exit made here has that report key"),
+        Err(why) => refused("failed", format!("it could not be taken back: {why}")),
     }
 }
 
@@ -387,7 +573,12 @@ pub fn send(dir: &Path, now: u64, relays: &dyn Fn(&[Value]) -> Vec<Said>) -> Val
                 // dated after it.
                 kept["sent"] = json!(now);
                 kept["sent_dated"] = json!(kept["sent_dated"].as_u64().unwrap_or(0).max(created_at));
-                if kept["reported"]["id"] == report_id {
+                // Withdrawn while it went (none kept, or the one before it
+                // again): it went all the same, and is kept as gone.
+                let withdrawn = kept["reported"]["created_at"].as_u64().is_none_or(|at| at < created_at);
+                if kept["reported"]["id"] == report_id || withdrawn {
+                    kept["reported"] = entry["reported"].clone();
+                    kept["went"] = entry["reported"].clone();
                     kept["sent_id"] = report_id.clone();
                 }
             }

@@ -178,4 +178,19 @@
     <string name="report_made">Laporan “%1$s” untuk %2$s dibuat, didukung token laporan senilai %3$d sat. Laporan dikirim ke relay publik mulai %4$s.</string>
     <string name="report_replaces">Laporan ini menggantikan laporan yang dibuat sebelumnya.</string>
     <string name="report_not_made">Laporan tidak dibuat: %s</string>
+    <string name="shop_report_named">Atas nama %s.</string>
+    <string name="report_withdraw">Tarik</string>
+    <string name="report_withdrawn">Ditarik: laporan tidak akan dikirim.</string>
+    <string name="report_withdraw_sent">Laporan sudah terkirim ke relay: tidak dapat ditarik, hanya dapat diganti dengan laporan berikutnya.</string>
+    <string name="report_not_withdrawn">Tidak ditarik: %s</string>
+    <string name="report_name">Bubuhkan nama Anda</string>
+    <string name="report_name_title">Bubuhkan nama Anda pada laporan ini?</string>
+    <string name="report_name_about">Penanda tangan Nostr Anda dimintai kunci publik Anda, lalu diminta menandatangani nama pada laporan ini. Semua yang membaca laporan akan melihat bahwa kunci Anda membeli dari node keluar ini, dan yang mengikuti Anda akan melihat nama Anda di sampingnya. Setelah terkirim, nama itu tidak dapat ditarik kembali. Nama itu tidak pernah kunci fips ponsel ini, yang diketahui node keluar.</string>
+    <string name="report_name_continue">Lanjutkan</string>
+    <string name="report_name_rejected">Penanda tangan tidak menandatangani: tidak ada nama yang dibubuhkan pada laporan.</string>
+    <string name="report_name_failed">Penanda tangan tidak dapat dihubungi: tidak ada nama yang dibubuhkan pada laporan.</string>
+    <string name="report_named_with">Nama Anda dikirim ke relay bersama laporan, mulai %s.</string>
+    <string name="report_named_alone">Nama Anda dikirim ke relay sendiri, mulai %s.</string>
+    <string name="report_name_own">Itu kunci fips milik ponsel ini sendiri, yang diketahui node keluar: nama adalah milik kunci Nostr Anda sendiri, tidak pernah milik node.</string>
+    <string name="report_name_not_made">Tidak ada nama yang dibubuhkan pada laporan: %s</string>
 </resources>

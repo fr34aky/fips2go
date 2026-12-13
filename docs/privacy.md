@@ -151,7 +151,19 @@ connections never go through the VPN. Each report goes on connections of
 its own, so no connection carries two report keys; but reports due at
 about the same time go out together, and all of them from your IP
 address, which the relays learn: a relay can tell that reports from one
-address are likely one buyer's. The exit knows who bought what: a report narrows it down
+address are likely one buyer's. Until a report has gone you can withdraw
+it, and nothing of it leaves the phone; once a relay has it, it can only
+be replaced.
+
+**When you put your name to a report** (only when you tap *Put your name
+to it*, where a NIP-55 signer such as Amber is installed), the signer is
+asked for your Nostr public key and then to sign a name to that report:
+an event of your key that points to the report, with the report key's
+proof that whoever made the report wrote it. It goes to the same relays,
+with the report, or by itself where the report went already, and tells
+everyone that your key bought from that exit. The signer learns which
+report you named. The app never sees your Nostr secret key, and refuses
+the phone's own fips key, which the exit knows. The exit knows who bought what: a report narrows it down
 to those who bought at least its weight there in that time, which at an
 exit with few buyers can be you alone. A later report of the same purchase
 replaces the earlier.

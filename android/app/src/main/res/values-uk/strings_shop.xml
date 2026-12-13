@@ -184,4 +184,19 @@
     <string name="report_made">Скаргу «%1$s» за %2$s створено, підкріплену токенами для скарг на %3$d sat. Вона піде на публічні ретранслятори починаючи з %4$s.</string>
     <string name="report_replaces">Вона замінює скаргу, створену раніше.</string>
     <string name="report_not_made">Скаргу не створено: %s</string>
+    <string name="shop_report_named">З іменем %s.</string>
+    <string name="report_withdraw">Відкликати</string>
+    <string name="report_withdrawn">Відкликано: її не буде надіслано.</string>
+    <string name="report_withdraw_sent">Вона вже пішла на ретранслятори: її не можна відкликати, лише замінити пізнішою скаргою.</string>
+    <string name="report_not_withdrawn">Не відкликано: %s</string>
+    <string name="report_name">Підписати своїм іменем</string>
+    <string name="report_name_title">Підписати цю скаргу своїм іменем?</string>
+    <string name="report_name_about">У вашого застосунку для підпису Nostr буде запитано ваш публічний ключ, а потім підпис імені до цієї скарги. Усі, хто прочитає скаргу, побачать, що ваш ключ купував у цього вихідного вузла, а ті, хто стежить за вами, побачать поруч ваше ім’я. Після надсилання його не можна забрати назад. Це ніколи не fips-ключ цього телефона, який знає вихідний вузол.</string>
+    <string name="report_name_continue">Продовжити</string>
+    <string name="report_name_rejected">Застосунок для підпису не підписав: ім’я до скарги не додано.</string>
+    <string name="report_name_failed">Не вдалося звернутися до застосунку для підпису: ім’я до скарги не додано.</string>
+    <string name="report_named_with">Ваше ім’я піде на ретранслятори разом зі скаргою, починаючи з %s.</string>
+    <string name="report_named_alone">Ваше ім’я піде на ретранслятори окремо, починаючи з %s.</string>
+    <string name="report_name_own">Це власний fips-ключ цього телефона, який знає вихідний вузол: ім’я — це ваш власний ключ Nostr, ніколи не ключ вузла.</string>
+    <string name="report_name_not_made">Ім’я до скарги не додано: %s</string>
 </resources>

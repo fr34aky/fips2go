@@ -194,4 +194,19 @@
     <string name="report_made">Relato “%1$s” de %2$s feito, respaldado por tokens de relato por %3$d sat. Ele vai para relays públicos a partir de %4$s.</string>
     <string name="report_replaces">Ele substitui o relato feito antes.</string>
     <string name="report_not_made">O relato não foi feito: %s</string>
+    <string name="shop_report_named">Com o nome de %s.</string>
+    <string name="report_withdraw">Retirar</string>
+    <string name="report_withdrawn">Retirado: ele não será enviado.</string>
+    <string name="report_withdraw_sent">Ele já foi para os relays: não pode ser retirado, só substituído por um relato posterior.</string>
+    <string name="report_not_withdrawn">Ele não foi retirado: %s</string>
+    <string name="report_name">Pôr seu nome</string>
+    <string name="report_name_title">Pôr seu nome neste relato?</string>
+    <string name="report_name_about">Seu assinador Nostr é consultado pela sua chave pública e depois para assinar um nome para este relato. Todos que lerem o relato verão que sua chave comprou desta saída, e quem segue você verá seu nome ao lado. Depois de enviado, não pode ser desfeito. Nunca é a chave fips deste celular, que a saída conhece.</string>
+    <string name="report_name_continue">Continuar</string>
+    <string name="report_name_rejected">O assinador não assinou: nenhum nome foi posto no relato.</string>
+    <string name="report_name_failed">Não foi possível consultar o assinador: nenhum nome foi posto no relato.</string>
+    <string name="report_named_with">Seu nome vai para os relays com o relato, a partir de %s.</string>
+    <string name="report_named_alone">Seu nome vai para os relays sozinho, a partir de %s.</string>
+    <string name="report_name_own">Essa é a própria chave fips deste celular, que a saída conhece: um nome é o da sua própria chave Nostr, nunca o do nó.</string>
+    <string name="report_name_not_made">Nenhum nome foi posto no relato: %s</string>
 </resources>

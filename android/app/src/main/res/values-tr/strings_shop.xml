@@ -183,4 +183,19 @@
     <string name="report_made">%2$s günü için “%1$s” bildirimi yapıldı, %3$d sat değerinde bildirim token\'larıyla destekli. %4$s itibarıyla herkese açık rölelere gider.</string>
     <string name="report_replaces">Daha önce yapılan bildirimin yerini alır.</string>
     <string name="report_not_made">Bildirim yapılmadı: %s</string>
+    <string name="shop_report_named">%s adına.</string>
+    <string name="report_withdraw">Geri çek</string>
+    <string name="report_withdrawn">Geri çekildi: gönderilmeyecek.</string>
+    <string name="report_withdraw_sent">Zaten rölelere gitti: geri çekilemez, yalnızca daha sonraki bir bildirimle değiştirilebilir.</string>
+    <string name="report_not_withdrawn">Geri çekilmedi: %s</string>
+    <string name="report_name">Adınızı ekleyin</string>
+    <string name="report_name_title">Bu bildirime adınız eklensin mi?</string>
+    <string name="report_name_about">Nostr imzalayıcınızdan önce açık anahtarınız, sonra bu bildirime bir ad imzalaması istenir. Bildirimi okuyan herkes anahtarınızın bu çıkıştan satın aldığını, sizi takip edenler de yanında adınızı görür. Gönderildikten sonra geri alınamaz. Asla bu telefonun, çıkışın bildiği fips anahtarı değildir.</string>
+    <string name="report_name_continue">Devam</string>
+    <string name="report_name_rejected">İmzalayıcı imzalamadı: bildirime ad eklenmedi.</string>
+    <string name="report_name_failed">İmzalayıcıya ulaşılamadı: bildirime ad eklenmedi.</string>
+    <string name="report_named_with">Adınız bildirimle birlikte %s itibarıyla rölelere gider.</string>
+    <string name="report_named_alone">Adınız tek başına %s itibarıyla rölelere gider.</string>
+    <string name="report_name_own">Bu, çıkışın bildiği, bu telefonun kendi fips anahtarı: ad, düğümün değil, kendi Nostr anahtarınızındır.</string>
+    <string name="report_name_not_made">Bildirime ad eklenmedi: %s</string>
 </resources>

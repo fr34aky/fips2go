@@ -323,4 +323,20 @@
     <string name="report_made">Report “%1$s” for %2$s made, backed by report tokens for %3$d sat. It goes to public relays from %4$s on.</string>
     <string name="report_replaces">It replaces the report made before.</string>
     <string name="report_not_made">The report was not made: %s</string>
+    <!-- A report not sent yet can be withdrawn; and a name, the user's own Nostr key's, can be put to it through a NIP-55 signer app (Amber). %s is a date and time, or a shortened npub. -->
+    <string name="shop_report_named">Named by %s.</string>
+    <string name="report_withdraw">Withdraw</string>
+    <string name="report_withdrawn">Withdrawn: it will not be sent.</string>
+    <string name="report_withdraw_sent">It has gone to the relays already: it cannot be withdrawn, only replaced by a later report.</string>
+    <string name="report_not_withdrawn">It was not withdrawn: %s</string>
+    <string name="report_name">Put your name to it</string>
+    <string name="report_name_title">Put your name to this report?</string>
+    <string name="report_name_about">Your Nostr signer is asked for your public key, then to sign a name to this report. Everyone who reads the report will see that your key bought from this exit, and those who follow you will see your name beside it. Once it has gone, it cannot be taken back. It is never this phone\'s fips key, which the exit knows.</string>
+    <string name="report_name_continue">Continue</string>
+    <string name="report_name_rejected">The signer did not sign: no name was put to the report.</string>
+    <string name="report_name_failed">The signer could not be asked: no name was put to the report.</string>
+    <string name="report_named_with">Your name goes to the relays with the report, from %s on.</string>
+    <string name="report_named_alone">Your name goes to the relays on its own, from %s on.</string>
+    <string name="report_name_own">That is this phone\'s own fips key, which the exit knows: a name is your own Nostr key\'s, never the node\'s.</string>
+    <string name="report_name_not_made">No name was put to the report: %s</string>
 </resources>

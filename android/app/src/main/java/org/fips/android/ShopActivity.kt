@@ -22,6 +22,7 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
@@ -53,7 +54,9 @@ import kotlin.concurrent.thread
  *
  * *Report a problem* makes a report of this exit with the report tokens of a
  * purchase here (`shim/src/report.rs`, through [FipsNative.reports]); it
- * goes out later, from [ReportJob].
+ * goes out later, from [ReportJob]. Until it goes it can be withdrawn; and
+ * where a NIP-55 signer is installed ([Signer]), the user can put the name
+ * of their own Nostr key to it.
  */
 class ShopActivity : AppCompatActivity() {
 
@@ -73,6 +76,19 @@ class ShopActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val poll = Runnable { askOrder() }
 
+    /**
+     * A name being put to a report, between the signer's two answers: the
+     * report key it is for, and the event the signer was asked to sign.
+     */
+    private var naming: String? = null
+    private var unsigned: String? = null
+    private val askKey = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        keyGiven(Signer.answer(it.resultCode, it.data))
+    }
+    private val askSignature = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        signatureGiven(Signer.answer(it.resultCode, it.data))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A package's key and a pasted token are money, as the wallet's are:
@@ -82,6 +98,8 @@ class ShopActivity : AppCompatActivity() {
         npub = intent.getStringExtra(EXTRA_NPUB).orEmpty()
         port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
         order = savedInstanceState?.getString(STATE_ORDER)
+        naming = savedInstanceState?.getString(STATE_NAMING)
+        unsigned = savedInstanceState?.getString(STATE_UNSIGNED)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
         intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() }?.let { toolbar.title = getString(R.string.shop_title_buy_at, it) }
@@ -118,6 +136,8 @@ class ShopActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_ORDER, order)
+        outState.putString(STATE_NAMING, naming)
+        outState.putString(STATE_UNSIGNED, unsigned)
     }
 
     /** Ask the shim, off the main thread; [then] on it with the answer. */
@@ -997,24 +1017,55 @@ class ShopActivity : AppCompatActivity() {
             findViewById<View>(id).visibility = if (shown) View.VISIBLE else View.GONE
         }
         if (purchases == null || !shown) return
-        val lines = mutableListOf<String>()
+        val rows = findViewById<LinearLayout>(R.id.shop_reported)
+        rows.removeAllViews()
+        val signs = Signer.installed(this)
         var waits = false
         for (i in 0 until purchases.length()) {
             val purchase = purchases.optJSONObject(i) ?: continue
             waits = waits || purchase.optBoolean("waits")
-            purchase.optJSONObject("reported")?.let { lines += reportedLine(it, purchase) }
+            val reported = purchase.optJSONObject("reported") ?: continue
+            rows.addView(reportRow(reported, purchase, signs))
         }
         val days = listed.optJSONArray("days")?.takeIf { it.length() > 0 }
-        if (days == null) lines += getString(if (waits) R.string.shop_report_waiting else R.string.shop_report_none)
+        val note = if (days == null) getString(if (waits) R.string.shop_report_waiting else R.string.shop_report_none) else null
         findViewById<TextView>(R.id.shop_reports).apply {
-            text = lines.joinToString("\n")
-            visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+            text = note.orEmpty()
+            visibility = if (note == null) View.GONE else View.VISIBLE
         }
         findViewById<MaterialButton>(R.id.shop_report).apply {
             isEnabled = days != null
             setOnClickListener { days?.let { askReport(it) } }
         }
     }
+
+    /**
+     * A report kept, and what can be done with it: withdrawn while something
+     * of it is still to go, and given a name where a signer is installed.
+     */
+    private fun reportRow(reported: JSONObject, purchase: JSONObject, signs: Boolean): View {
+        val report = purchase.optString("report")
+        val named = purchase.optJSONObject("named")
+        val lines = listOfNotNull(
+            reportedLine(reported, purchase),
+            named?.let { getString(R.string.shop_report_named, shortNpub(it.optString("npub"))) },
+        )
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        row.addView(TextView(this).apply { text = lines.joinToString("\n") })
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val toGo = reported.optBoolean("waits") || named?.optBoolean("waits") == true
+        if (toGo) buttons.addView(flat(getString(R.string.report_withdraw)) { withdraw(report) })
+        if (signs && named == null) buttons.addView(flat(getString(R.string.report_name)) { askName(report) })
+        if (buttons.childCount > 0) row.addView(buttons)
+        return row
+    }
+
+    /** An npub, shortened for a line: its start and its end. */
+    private fun shortNpub(npub: String): String =
+        if (npub.length > 20) npub.take(12) + "…" + npub.takeLast(6) else npub
 
     /** A report kept: of what, of which day, its weight, and whether it went. */
     private fun reportedLine(reported: JSONObject, purchase: JSONObject): String {
@@ -1116,6 +1167,126 @@ class ShopActivity : AppCompatActivity() {
         }
     }
 
+    /** Take back what the purchase of the report key [report] has still to go. */
+    private fun withdraw(report: String) {
+        val app = applicationContext
+        val params = JSONObject().put("npub", npub).put("report", report)
+        thread(name = "fips-reports") {
+            val taken = ReportJob.call(app, "withdraw", params)
+            ReportJob.plan(app, taken, replace = true)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                status(
+                    when {
+                        !taken.has("error") -> getString(R.string.report_withdrawn)
+                        taken.optString("code") == "sent" -> getString(R.string.report_withdraw_sent)
+                        else -> getString(R.string.report_not_withdrawn, taken.optString("error"))
+                    },
+                )
+                loadReports()
+            }
+        }
+    }
+
+    /**
+     * Put a name to the report of the report key [report]: said what that
+     * tells whom first; then the signer is asked for the user's public key,
+     * then to sign the name ([keyGiven], [signatureGiven]).
+     */
+    private fun askName(report: String) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.report_name_title)
+            .setMessage(R.string.report_name_about)
+            .setPositiveButton(R.string.report_name_continue) { _, _ ->
+                naming = report
+                try {
+                    askKey.launch(Signer.publicKey())
+                } catch (e: ActivityNotFoundException) {
+                    naming = null
+                    status(getString(R.string.report_name_failed))
+                }
+            }
+            .setNegativeButton(R.string.shop_cancel, null)
+            .show()
+    }
+
+    /** The signer gave the user's public key, or not: the name to be signed is made. */
+    private fun keyGiven(answer: Signer.Answer) {
+        val report = naming ?: return
+        if (answer !is Signer.Answer.Given) return nameEnded(answer)
+        val pkg = answer.pkg?.takeIf { it.isNotBlank() } ?: Signer.packages(this).singleOrNull()
+            ?: return nameEnded(Signer.Answer.Failed)
+        val app = applicationContext
+        thread(name = "fips-reports") {
+            val params = JSONObject().put("npub", npub).put("report", report)
+                .put("reporter", answer.result).put("own", ownNpub())
+            val made = ReportJob.call(app, "name", params)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val event = made.optJSONObject("event")
+                if (made.has("error") || event == null) {
+                    naming = null
+                    return@runOnUiThread status(nameNote(made))
+                }
+                unsigned = event.toString()
+                try {
+                    askSignature.launch(Signer.sign(event.toString(), pkg, event.optString("pubkey")))
+                } catch (e: ActivityNotFoundException) {
+                    nameEnded(Signer.Answer.Failed)
+                }
+            }
+        }
+    }
+
+    /** The signer signed the name, or not: kept to go with the report. */
+    private fun signatureGiven(answer: Signer.Answer) {
+        val sent = unsigned
+        if (naming == null || sent == null) return
+        if (answer !is Signer.Answer.Given) return nameEnded(answer)
+        val params = JSONObject().put("npub", npub)
+        if (!answer.event.isNullOrBlank()) params.put("event", answer.event)
+        else params.put("unsigned", sent).put("signature", answer.result)
+        naming = null
+        unsigned = null
+        val app = applicationContext
+        thread(name = "fips-reports") {
+            params.put("own", ownNpub())
+            val kept = ReportJob.call(app, "publish_name", params)
+            ReportJob.plan(app, kept)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                status(nameNote(kept))
+                loadReports()
+            }
+        }
+    }
+
+    /** A name not put to a report: the signer refused, or failed. */
+    private fun nameEnded(answer: Signer.Answer) {
+        naming = null
+        unsigned = null
+        status(
+            getString(if (answer is Signer.Answer.Rejected) R.string.report_name_rejected else R.string.report_name_failed),
+        )
+    }
+
+    /** What became of a name: kept, and when it goes; or why not. */
+    private fun nameNote(answer: JSONObject): String = when {
+        !answer.has("error") && answer.has("due") -> getString(
+            if (answer.optBoolean("with_report")) R.string.report_named_with else R.string.report_named_alone,
+            dateTime(answer.optLong("due")),
+        )
+        answer.optString("code") == "own" -> getString(R.string.report_name_own)
+        else -> getString(R.string.report_name_not_made, answer.optString("error"))
+    }
+
+    /** This phone's own fips npub, which a name is never of. Off the main thread. */
+    private fun ownNpub(): String = try {
+        JSONObject(FipsNative.deriveIdentity(IdentityStore.getOrCreate(this))).optString("npub")
+    } catch (e: Throwable) {
+        ""
+    }
+
     /** The day that starts at [unix], as a date: a report's day is UTC's. */
     private fun utcDay(unix: Long): String =
         DateFormat.getDateInstance(DateFormat.MEDIUM).apply { timeZone = TimeZone.getTimeZone("UTC") }
@@ -1194,6 +1365,8 @@ class ShopActivity : AppCompatActivity() {
         /** fips-exit's payment service listens here unless its operator says otherwise. */
         const val DEFAULT_PORT = 5170
         private const val STATE_ORDER = "order"
+        private const val STATE_NAMING = "naming"
+        private const val STATE_UNSIGNED = "unsigned"
         /** The channels whose tokens the wallet took. */
         private const val KEY_HOME = "channel_home_received"
         private const val POLL_MS = 5000L

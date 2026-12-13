@@ -185,4 +185,19 @@
     <string name="report_made">Жалоба «%1$s» за %2$s создана, подкреплена токенами для жалоб на %3$d sat. Она уйдёт на публичные реле начиная с %4$s.</string>
     <string name="report_replaces">Она заменяет жалобу, созданную ранее.</string>
     <string name="report_not_made">Жалоба не создана: %s</string>
+    <string name="shop_report_named">С именем %s.</string>
+    <string name="report_withdraw">Отозвать</string>
+    <string name="report_withdrawn">Отозвана: она не будет отправлена.</string>
+    <string name="report_withdraw_sent">Она уже ушла на реле: её нельзя отозвать, только заменить более поздней жалобой.</string>
+    <string name="report_not_withdrawn">Не отозвана: %s</string>
+    <string name="report_name">Подписать своим именем</string>
+    <string name="report_name_title">Подписать эту жалобу своим именем?</string>
+    <string name="report_name_about">У вашего приложения для подписи Nostr будет запрошен ваш публичный ключ, а затем подпись имени к этой жалобе. Все, кто прочтёт жалобу, увидят, что ваш ключ покупал у этого выходного узла, а те, кто подписан на вас, увидят рядом ваше имя. После отправки его нельзя будет забрать. Это никогда не fips-ключ этого телефона, который знает выходной узел.</string>
+    <string name="report_name_continue">Продолжить</string>
+    <string name="report_name_rejected">Приложение для подписи не подписало: имя к жалобе не добавлено.</string>
+    <string name="report_name_failed">Не удалось обратиться к приложению для подписи: имя к жалобе не добавлено.</string>
+    <string name="report_named_with">Ваше имя уйдёт на реле вместе с жалобой, начиная с %s.</string>
+    <string name="report_named_alone">Ваше имя уйдёт на реле отдельно, начиная с %s.</string>
+    <string name="report_name_own">Это собственный fips-ключ этого телефона, который знает выходной узел: имя — это ваш собственный ключ Nostr, никогда не ключ узла.</string>
+    <string name="report_name_not_made">Имя к жалобе не добавлено: %s</string>
 </resources>

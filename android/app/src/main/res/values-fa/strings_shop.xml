@@ -188,4 +188,19 @@
     <string name="report_made">گزارش «%1$s» برای %2$s ساخته شد، با پشتوانهٔ توکن‌های گزارش به ارزش %3$d sat. از %4$s به بعد به رله‌های عمومی فرستاده می‌شود.</string>
     <string name="report_replaces">جایگزین گزارشی می‌شود که پیش‌تر ساخته شده بود.</string>
     <string name="report_not_made">گزارش ساخته نشد: %s</string>
+    <string name="shop_report_named">به نام %s.</string>
+    <string name="report_withdraw">پس گرفتن</string>
+    <string name="report_withdrawn">پس گرفته شد: فرستاده نمی‌شود.</string>
+    <string name="report_withdraw_sent">پیش‌تر به رله‌ها رفته است: نمی‌توان آن را پس گرفت، فقط می‌توان با گزارشی تازه‌تر جایگزینش کرد.</string>
+    <string name="report_not_withdrawn">پس گرفته نشد: %s</string>
+    <string name="report_name">نام خود را پای آن بگذارید</string>
+    <string name="report_name_title">نام خود را پای این گزارش بگذارید؟</string>
+    <string name="report_name_about">از امضاکنندهٔ Nostr شما کلید عمومی‌تان خواسته می‌شود، سپس امضای نامی برای این گزارش. هر کس گزارش را بخواند خواهد دید که کلید شما از این خروجی خرید کرده است، و دنبال‌کنندگانتان نام شما را کنار آن می‌بینند. پس از فرستاده‌شدن، پس گرفتنی نیست. هرگز کلید fips این گوشی نیست، که خروجی آن را می‌شناسد.</string>
+    <string name="report_name_continue">ادامه</string>
+    <string name="report_name_rejected">امضاکننده امضا نکرد: نامی پای گزارش گذاشته نشد.</string>
+    <string name="report_name_failed">نمی‌شد از امضاکننده پرسید: نامی پای گزارش گذاشته نشد.</string>
+    <string name="report_named_with">نام شما همراه گزارش از %s به بعد به رله‌ها فرستاده می‌شود.</string>
+    <string name="report_named_alone">نام شما به‌تنهایی از %s به بعد به رله‌ها فرستاده می‌شود.</string>
+    <string name="report_name_own">این کلید fips خودِ این گوشی است که خروجی آن را می‌شناسد: نام، از آنِ کلید Nostr خود شماست، هرگز از آنِ گره.</string>
+    <string name="report_name_not_made">نامی پای گزارش گذاشته نشد: %s</string>
 </resources>

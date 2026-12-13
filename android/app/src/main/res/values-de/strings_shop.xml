@@ -181,4 +181,19 @@
     <string name="report_made">Meldung „%1$s“ zum %2$s erstellt, gedeckt durch Melde-Tokens für %3$d sat. Sie geht ab %4$s an öffentliche Relays.</string>
     <string name="report_replaces">Sie ersetzt die zuvor erstellte Meldung.</string>
     <string name="report_not_made">Die Meldung wurde nicht erstellt: %s</string>
+    <string name="shop_report_named">Mit dem Namen von %s.</string>
+    <string name="report_withdraw">Zurückziehen</string>
+    <string name="report_withdrawn">Zurückgezogen: Sie wird nicht versendet.</string>
+    <string name="report_withdraw_sent">Sie ist bereits an die Relays gegangen: Sie kann nicht zurückgezogen, nur durch eine spätere Meldung ersetzt werden.</string>
+    <string name="report_not_withdrawn">Sie wurde nicht zurückgezogen: %s</string>
+    <string name="report_name">Deinen Namen daruntersetzen</string>
+    <string name="report_name_title">Deinen Namen unter diese Meldung setzen?</string>
+    <string name="report_name_about">Dein Nostr-Signer wird nach deinem öffentlichen Schlüssel gefragt und dann darum, einen Namen zu dieser Meldung zu signieren. Alle, die die Meldung lesen, sehen, dass dein Schlüssel bei diesem Exit-Knoten gekauft hat, und wer dir folgt, sieht deinen Namen daneben. Ist er einmal versendet, kann er nicht zurückgenommen werden. Es ist nie der fips-Schlüssel dieses Smartphones, den der Exit-Knoten kennt.</string>
+    <string name="report_name_continue">Weiter</string>
+    <string name="report_name_rejected">Der Signer hat nicht signiert: Es wurde kein Name unter die Meldung gesetzt.</string>
+    <string name="report_name_failed">Der Signer konnte nicht gefragt werden: Es wurde kein Name unter die Meldung gesetzt.</string>
+    <string name="report_named_with">Dein Name geht mit der Meldung ab %s an die Relays.</string>
+    <string name="report_named_alone">Dein Name geht allein ab %s an die Relays.</string>
+    <string name="report_name_own">Das ist der eigene fips-Schlüssel dieses Smartphones, den der Exit-Knoten kennt: Ein Name ist der deines eigenen Nostr-Schlüssels, nie der des Knotens.</string>
+    <string name="report_name_not_made">Es wurde kein Name unter die Meldung gesetzt: %s</string>
 </resources>

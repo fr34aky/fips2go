@@ -228,6 +228,20 @@ Everything crosses JNI as JSON strings.
    sockets never enter the VPN. A report one relay took is kept as sent;
    one that expired, or was made while the one before it went out, is
    given up. Nothing the relays answer is kept but whether each took it.
+   A report or a name not taken by a relay yet can be withdrawn (the report
+   goes back to the one that went before it, `went`); one withdrawn while
+   the job sends it is kept as gone. A name to a report (`name`,
+   `publish_name`) is the user's own Nostr key's, through a NIP-55 signer
+   (`Signer.kt`: `get_public_key`, then `sign_event` to the package that
+   answered, no permissions asked ahead): the app makes the event with the
+   report key's BIP-340 proof over the signer's key and the exit's
+   (`report::Name`), and takes back only an event that holds as a reader
+   checks it: its id and signature (nostr-sdk), kind 30078 and empty
+   content, the five tags of `Name::read` and nothing else, this exit, the
+   proof by a report key of a report kept here over its author, and an
+   author that is not the phone's own fips key; 16 KiB at the most. A
+   signer that gives the signature alone has it added to the event that was
+   sent to it, which is then checked the same way.
 
 11. **The exit's terms, asked by the exit history** (only while an exit
    is selected, and the history is kept): `shim/src/history.rs` asks
