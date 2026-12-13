@@ -159,4 +159,26 @@
     <string name="shop_key_message">Sein Schlüssel:\n\n%1$s\n\nWer ihn hat, sieht, wer im Paket ist, nimmt Mitglieder heraus und stockt es auf. Gib ihn einem anderen deiner Geräte, um auch dieses ins Paket aufzunehmen.</string>
     <string name="shop_clip_package_key">Paketschlüssel</string>
     <string name="shop_key_copied">Schlüssel kopiert</string>
+    <string name="shop_reports_header">Meldungen</string>
+    <string name="shop_report">Problem melden</string>
+    <string name="shop_report_none">Kein Kauf hier hat Melde-Tokens.</string>
+    <string name="shop_report_waiting">Die Melde-Tokens eines Kaufs hier sind noch nicht signiert: Sie werden erneut angefragt, wenn der Shop dieses Exit-Knotens das nächste Mal geöffnet wird.</string>
+    <string name="shop_report_due">Meldung „%1$s“ zum %2$s, gedeckt durch %3$d sat: wird ab %4$s versendet.</string>
+    <string name="shop_report_sent">Meldung „%1$s“ zum %2$s, gedeckt durch %3$d sat: am %4$s versendet.</string>
+    <string name="shop_report_not_sent">Meldung „%1$s“ zum %2$s, gedeckt durch %3$d sat: nicht versendet, da sie abgelaufen ist oder die vorige versendet wurde, während sie erstellt wurde. Melde erneut, um sie zu ersetzen.</string>
+    <string name="report_title">Problem mit diesem Exit-Knoten melden</string>
+    <string name="report_about">Die Meldung geht unter einem eigenen Schlüssel an öffentliche Nostr-Relays, nie unter der npub dieses Smartphones, und trägt Melde-Tokens eines Kaufs hier, sodass Lesende sehen, dass dafür bezahlt wurde. Sie wird in 2 bis 26 Stunden versendet, zu einem zufällig gewählten Zeitpunkt. Die Relays sehen die IP-Adresse dieses Smartphones.</string>
+    <string name="report_problem_unreachable">Nicht erreichbar</string>
+    <string name="report_problem_unreachable_about">Er hat die Zahlung angenommen und war nicht erreichbar.</string>
+    <string name="report_problem_not_served">Nicht geliefert</string>
+    <string name="report_problem_not_served_about">Er hat aufgehört weiterzuleiten, während das Paket noch Daten und Zeit übrig hatte.</string>
+    <string name="report_problem_broken">Defekt</string>
+    <string name="report_problem_broken_about">Erreichbar, aber nichts ging durch ihn hindurch, oder Namen wurden nicht beantwortet.</string>
+    <string name="report_problem_advert_wrong">Anzeige falsch</string>
+    <string name="report_problem_advert_wrong_about">Was er über sich sagt, stimmt nicht: sein Land oder seine Geschwindigkeit.</string>
+    <string name="report_day">Der Tag, an dem es geschah (UTC)</string>
+    <string name="report_send">Melden</string>
+    <string name="report_made">Meldung „%1$s“ zum %2$s erstellt, gedeckt durch Melde-Tokens für %3$d sat. Sie geht ab %4$s an öffentliche Relays.</string>
+    <string name="report_replaces">Sie ersetzt die zuvor erstellte Meldung.</string>
+    <string name="report_not_made">Die Meldung wurde nicht erstellt: %s</string>
 </resources>

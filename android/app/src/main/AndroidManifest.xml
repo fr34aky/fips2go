@@ -146,6 +146,13 @@
             </intent-filter>
         </service>
 
+        <!-- Sends the reports that are due (ReportJob, shim/src/report.rs):
+             a job of the app's own, set for when the first is due. -->
+        <service
+            android:name=".ReportJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Before Android 13, AppCompat stores the language chosen in the
              app itself (AppLanguage) and applies it as activities start. -->
         <service

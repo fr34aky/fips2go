@@ -88,8 +88,11 @@ usable on a device you also use for everything else.
   *report tokens* for its price, blind-signed so that the exit cannot tell
   whose they are when they come back, and kept in the app: what will let
   the phone report a problem with that exit, weighed by what it paid,
-  without saying who it is (fips-exit's reputation, phase 3; reporting
-  comes with a later release). The shop says what the purchase was given;
+  without saying who it is (fips-exit's reputation, phase 3). *Report a
+  problem* on the exit's shop says what went wrong (unreachable, not
+  served, broken, or its advert wrong) and on which day; the report goes
+  to public Nostr relays 2 to 26 hours later, under the purchase's own
+  key. The shop says what the purchase was given;
   the balloon behind an exit's chip, how many of the phone's purchases
   there it gave none for. Their DNS goes to the exit's resolver and nowhere else, and if
   the exit cannot be reached, traffic is blocked rather than sent out through

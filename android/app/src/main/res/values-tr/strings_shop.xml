@@ -161,4 +161,26 @@
     <string name="shop_key_message">Anahtarı:\n\n%1$s\n\nOna sahip olan, pakette kimlerin olduğunu görür, üyeleri paketten çıkarır ve pakete ekleme yapar. Kendi başka bir cihazınızı da pakete katmak için anahtarı o cihaza verin.</string>
     <string name="shop_clip_package_key">paket anahtarı</string>
     <string name="shop_key_copied">Anahtar kopyalandı</string>
+    <string name="shop_reports_header">Bildirimler</string>
+    <string name="shop_report">Sorun bildir</string>
+    <string name="shop_report_none">Buradaki hiçbir satın alımın bildirim token\'ı yok.</string>
+    <string name="shop_report_waiting">Buradaki bir satın alımın bildirim token\'ları henüz imzalanmadı: bu çıkışın mağazası bir sonraki açıldığında yeniden istenecekler.</string>
+    <string name="shop_report_due">%2$s günü için “%1$s” bildirimi, %3$d sat ile destekli: %4$s itibarıyla gönderilecek.</string>
+    <string name="shop_report_sent">%2$s günü için “%1$s” bildirimi, %3$d sat ile destekli: %4$s tarihinde gönderildi.</string>
+    <string name="shop_report_not_sent">%2$s günü için “%1$s” bildirimi, %3$d sat ile destekli: gönderilmedi, çünkü süresi doldu ya da bir öncekisi bu yapılırken gönderildi. Onu değiştirmek için yeniden bildirin.</string>
+    <string name="report_title">Bu çıkışla ilgili bir sorun bildir</string>
+    <string name="report_about">Bildirim, bu telefonun npub\'ı ile asla değil, kendine ait bir anahtarla herkese açık Nostr rölelerine gider ve buradaki bir satın alımın bildirim token\'larını taşır; böylece okuyanlar bunun için ödeme yapıldığını bilir. 2 ila 26 saat içinde, rastgele seçilen bir zamanda gönderilir. Röleler bu telefonun IP adresini görür.</string>
+    <string name="report_problem_unreachable">Ulaşılamıyor</string>
+    <string name="report_problem_unreachable_about">Ödemeyi aldı ve ona ulaşılamadı.</string>
+    <string name="report_problem_not_served">Hizmet verilmedi</string>
+    <string name="report_problem_not_served_about">Pakette hâlâ veri ve süre varken trafik taşımayı bıraktı.</string>
+    <string name="report_problem_broken">Bozuk</string>
+    <string name="report_problem_broken_about">Ulaşıldı ama içinden hiçbir şey geçmedi ya da adlar yanıtlanmadı.</string>
+    <string name="report_problem_advert_wrong">İlan yanlış</string>
+    <string name="report_problem_advert_wrong_about">Kendisi hakkında söyledikleri doğru değil: ülkesi ya da hızı.</string>
+    <string name="report_day">Olduğu gün (UTC)</string>
+    <string name="report_send">Bildir</string>
+    <string name="report_made">%2$s günü için “%1$s” bildirimi yapıldı, %3$d sat değerinde bildirim token\'larıyla destekli. %4$s itibarıyla herkese açık rölelere gider.</string>
+    <string name="report_replaces">Daha önce yapılan bildirimin yerini alır.</string>
+    <string name="report_not_made">Bildirim yapılmadı: %s</string>
 </resources>

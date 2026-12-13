@@ -162,4 +162,26 @@
     <string name="shop_key_message">Його ключ:\n\n%1$s\n\nТой, хто його має, бачить, хто в пакеті, вилучає з нього учасників і поповнює його. Передайте ключ іншому своєму пристрою, щоб і його додати до пакета.</string>
     <string name="shop_clip_package_key">ключ пакета</string>
     <string name="shop_key_copied">Ключ скопійовано</string>
+    <string name="shop_reports_header">Скарги</string>
+    <string name="shop_report">Повідомити про проблему</string>
+    <string name="shop_report_none">Жодна покупка тут не має токенів для скарг.</string>
+    <string name="shop_report_waiting">Токени для скарг однієї з покупок тут ще не підписано: їх буде запитано знову, коли магазин цього вихідного вузла відкриється наступного разу.</string>
+    <string name="shop_report_due">Скарга «%1$s» за %2$s, підкріплена %3$d sat: піде починаючи з %4$s.</string>
+    <string name="shop_report_sent">Скарга «%1$s» за %2$s, підкріплена %3$d sat: надіслана %4$s.</string>
+    <string name="shop_report_not_sent">Скарга «%1$s» за %2$s, підкріплена %3$d sat: не надіслана, бо минув її строк або попередня пішла, поки її створювали. Поскаржтеся знову, щоб замінити її.</string>
+    <string name="report_title">Повідомити про проблему з цим вихідним вузлом</string>
+    <string name="report_about">Скарга йде на публічні ретранслятори Nostr під власним ключем, ніколи не під npub цього телефона, і несе токени для скарг однієї з покупок тут, щоб читачі знали, що за неї заплачено. Вона піде через 2–26 годин, у випадково вибраний час. Ретранслятори бачать IP-адресу цього телефона.</string>
+    <string name="report_problem_unreachable">Недоступний</string>
+    <string name="report_problem_unreachable_about">Він прийняв оплату, і до нього не вдалося достукатися.</string>
+    <string name="report_problem_not_served">Не обслужив</string>
+    <string name="report_problem_not_served_about">Він перестав передавати трафік, поки пакет ще мав дані й час.</string>
+    <string name="report_problem_broken">Несправний</string>
+    <string name="report_problem_broken_about">Доступний, але через нього нічого не проходило або імена не розпізнавалися.</string>
+    <string name="report_problem_advert_wrong">Оголошення хибне</string>
+    <string name="report_problem_advert_wrong_about">Те, що він каже про себе, неправда: його країна або швидкість.</string>
+    <string name="report_day">День, коли це сталося (UTC)</string>
+    <string name="report_send">Поскаржитися</string>
+    <string name="report_made">Скаргу «%1$s» за %2$s створено, підкріплену токенами для скарг на %3$d sat. Вона піде на публічні ретранслятори починаючи з %4$s.</string>
+    <string name="report_replaces">Вона замінює скаргу, створену раніше.</string>
+    <string name="report_not_made">Скаргу не створено: %s</string>
 </resources>

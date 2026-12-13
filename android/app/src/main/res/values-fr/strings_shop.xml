@@ -158,4 +158,26 @@
     <string name="shop_key_message">Sa clé :\n\n%1$s\n\nQui l’a voit qui fait partie du forfait, en retire des membres et le recharge. Donnez-la à un autre de vos appareils pour l’ajouter lui aussi au forfait.</string>
     <string name="shop_clip_package_key">clé du forfait</string>
     <string name="shop_key_copied">Clé copiée</string>
+    <string name="shop_reports_header">Signalements</string>
+    <string name="shop_report">Signaler un problème</string>
+    <string name="shop_report_none">Aucun achat ici ne détient de jetons de signalement.</string>
+    <string name="shop_report_waiting">Les jetons de signalement d’un achat ici ne sont pas encore signés : ils sont redemandés à la prochaine ouverture de la boutique de cette sortie.</string>
+    <string name="shop_report_due">Signalement « %1$s » du %2$s, appuyé par %3$d sat : part à partir du %4$s.</string>
+    <string name="shop_report_sent">Signalement « %1$s » du %2$s, appuyé par %3$d sat : envoyé le %4$s.</string>
+    <string name="shop_report_not_sent">Signalement « %1$s » du %2$s, appuyé par %3$d sat : non envoyé, car il a expiré ou le précédent est parti pendant qu’il était fait. Signalez de nouveau pour le remplacer.</string>
+    <string name="report_title">Signaler un problème avec cette sortie</string>
+    <string name="report_about">Le signalement part vers des relais Nostr publics sous une clé qui lui est propre, jamais la npub de ce téléphone, et porte des jetons de signalement d’un achat ici, pour que ses lecteurs sachent qu’il a été payé. Il part dans 2 à 26 heures, à une heure tirée au hasard. Les relais voient l’adresse IP de ce téléphone.</string>
+    <string name="report_problem_unreachable">Injoignable</string>
+    <string name="report_problem_unreachable_about">Elle a pris le paiement et n’a pas pu être jointe.</string>
+    <string name="report_problem_not_served">Non servi</string>
+    <string name="report_problem_not_served_about">Elle a cessé de transporter alors que le forfait avait encore des données et du temps.</string>
+    <string name="report_problem_broken">En panne</string>
+    <string name="report_problem_broken_about">Joignable, mais rien n’est passé par elle, ou les noms n’ont pas reçu de réponse.</string>
+    <string name="report_problem_advert_wrong">Annonce fausse</string>
+    <string name="report_problem_advert_wrong_about">Ce qu’elle dit d’elle-même est faux : son pays ou sa vitesse.</string>
+    <string name="report_day">Le jour où c’est arrivé (UTC)</string>
+    <string name="report_send">Signaler</string>
+    <string name="report_made">Signalement « %1$s » du %2$s fait, appuyé par des jetons de signalement pour %3$d sat. Il part vers des relais publics à partir du %4$s.</string>
+    <string name="report_replaces">Il remplace le signalement fait auparavant.</string>
+    <string name="report_not_made">Le signalement n’a pas été fait : %s</string>
 </resources>

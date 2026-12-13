@@ -150,6 +150,20 @@ object FipsNative {
     external fun wallet(action: String, paramsJson: String, dir: String, words: String): String
 
     /**
+     * Reports of exits (`shim/src/report.rs`; fips-exit's docs/reputation.md,
+     * phase 3), from the shop's files in [dir]: [action] with [paramsJson].
+     * `list` `{npub}`: what is kept to report with at that exit, and the days
+     * a report can be of. `make` `{npub, problem, day}`: a report, to go out 2
+     * to 26 hours later. `send`: what is due, to the public relays. `next`:
+     * nothing more. Each but `list` also says when [ReportJob] is to run
+     * (`next`, unix seconds, or null). Returns the action's JSON, or
+     * `{"error", "code"}`. Needs no running node. `send` talks to the relays
+     * and blocks, some seconds for each report due; call it off the main
+     * thread, as the rest too.
+     */
+    external fun reports(action: String, paramsJson: String, dir: String): String
+
+    /**
      * Can the selected exit be used right now? Two pings to it through the
      * node: a small one, and one that is a full-size mesh packet (1280
      * bytes). Returns `{"exit": npub | null, "reachable": bool, "full_size":

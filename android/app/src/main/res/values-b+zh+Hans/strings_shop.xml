@@ -162,4 +162,26 @@
     <string name="shop_key_message">套餐密钥：\n\n%1$s\n\n持有它的人可以查看套餐中有谁、将成员移出套餐，并为它追加购买。把它交给你的另一台设备，那台设备也能加入该套餐。</string>
     <string name="shop_clip_package_key">套餐密钥</string>
     <string name="shop_key_copied">已复制密钥</string>
+    <string name="shop_reports_header">报告</string>
+    <string name="shop_report">报告问题</string>
+    <string name="shop_report_none">此处没有任何购买持有报告凭证。</string>
+    <string name="shop_report_waiting">此处某次购买的报告凭证尚未签名：下次打开此出口节点的商店时会再次请求。</string>
+    <string name="shop_report_due">%2$s 的报告“%1$s”，以 %3$d sat 为凭：将于 %4$s 起发出。</string>
+    <string name="shop_report_sent">%2$s 的报告“%1$s”，以 %3$d sat 为凭：已于 %4$s 发出。</string>
+    <string name="shop_report_not_sent">%2$s 的报告“%1$s”，以 %3$d sat 为凭：未发出，因为它已过期，或在它生成时上一份报告已经发出。再次报告即可替换它。</string>
+    <string name="report_title">报告此出口节点的问题</string>
+    <string name="report_about">报告以它自己的密钥发送到公共 Nostr 中继，绝不使用本机的 npub，并附带此处一次购买的报告凭证，让读者知道它是付过费的。它将在 2 到 26 小时后、在随机选定的时间发出。中继能看到本机的 IP 地址。</string>
+    <string name="report_problem_unreachable">无法连接</string>
+    <string name="report_problem_unreachable_about">它收了款，却无法连接。</string>
+    <string name="report_problem_not_served">未提供服务</string>
+    <string name="report_problem_not_served_about">套餐仍有流量和时间时，它停止了转发。</string>
+    <string name="report_problem_broken">故障</string>
+    <string name="report_problem_broken_about">能连接，但没有任何流量通过它，或域名未得到解析。</string>
+    <string name="report_problem_advert_wrong">广告不实</string>
+    <string name="report_problem_advert_wrong_about">它对自己的描述不属实：国家或速度。</string>
+    <string name="report_day">发生日期（UTC）</string>
+    <string name="report_send">报告</string>
+    <string name="report_made">已生成 %2$s 的报告“%1$s”，以 %3$d sat 的报告凭证为凭。它将于 %4$s 起发往公共中继。</string>
+    <string name="report_replaces">它替换了之前生成的报告。</string>
+    <string name="report_not_made">未生成报告：%s</string>
 </resources>

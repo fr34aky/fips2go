@@ -10,10 +10,17 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.style.RelativeSizeSpan
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -24,6 +31,7 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.concurrent.thread
 
 /**
@@ -42,6 +50,10 @@ import kotlin.concurrent.thread
  * An order waiting to be paid is asked about every few seconds while this
  * screen is in front, and its name is kept by the shim: leaving the screen
  * loses nothing.
+ *
+ * *Report a problem* makes a report of this exit with the report tokens of a
+ * purchase here (`shim/src/report.rs`, through [FipsNative.reports]); it
+ * goes out later, from [ReportJob].
  */
 class ShopActivity : AppCompatActivity() {
 
@@ -79,6 +91,7 @@ class ShopActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.shop_packages_about).text = getString(R.string.shop_packages_about_wallet)
         }
         loadTerms()
+        loadReports()
     }
 
     override fun onResume() {
@@ -145,6 +158,8 @@ class ShopActivity : AppCompatActivity() {
     }
 
     private fun renderTerms(t: JSONObject) {
+        // Reading the terms asks again for tokens not signed yet.
+        loadReports()
         val exit = t.optJSONObject("exit") ?: JSONObject()
         val lines = mutableListOf<String>()
         val name = exit.optString("name")
@@ -960,6 +975,155 @@ class ShopActivity : AppCompatActivity() {
         join.setOnClickListener { act(if (inIt) "leave" else "join") }
     }
 
+    // ---- reports --------------------------------------------------------------
+
+    /**
+     * What this phone keeps to report a problem with this exit, and what it
+     * reported (fips-exit's docs/reputation.md, phase 3): from the shop's
+     * files alone, so it is shown whatever the exit answers.
+     */
+    private fun loadReports() {
+        val app = applicationContext
+        thread(name = "fips-reports") {
+            val listed = ReportJob.call(app, "list", JSONObject().put("npub", npub))
+            runOnUiThread { if (!isFinishing && !isDestroyed) renderReports(listed) }
+        }
+    }
+
+    private fun renderReports(listed: JSONObject) {
+        val purchases = listed.optJSONArray("purchases")
+        val shown = purchases != null && purchases.length() > 0
+        for (id in listOf(R.id.shop_reports_header, R.id.shop_reports_card)) {
+            findViewById<View>(id).visibility = if (shown) View.VISIBLE else View.GONE
+        }
+        if (purchases == null || !shown) return
+        val lines = mutableListOf<String>()
+        var waits = false
+        for (i in 0 until purchases.length()) {
+            val purchase = purchases.optJSONObject(i) ?: continue
+            waits = waits || purchase.optBoolean("waits")
+            purchase.optJSONObject("reported")?.let { lines += reportedLine(it, purchase) }
+        }
+        val days = listed.optJSONArray("days")?.takeIf { it.length() > 0 }
+        if (days == null) lines += getString(if (waits) R.string.shop_report_waiting else R.string.shop_report_none)
+        findViewById<TextView>(R.id.shop_reports).apply {
+            text = lines.joinToString("\n")
+            visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        }
+        findViewById<MaterialButton>(R.id.shop_report).apply {
+            isEnabled = days != null
+            setOnClickListener { days?.let { askReport(it) } }
+        }
+    }
+
+    /** A report kept: of what, of which day, its weight, and whether it went. */
+    private fun reportedLine(reported: JSONObject, purchase: JSONObject): String {
+        val problem = problemName(reported.optString("problem"))
+        val day = utcDay(reported.optLong("created_at"))
+        val sat = reported.optLong("sat")
+        return when {
+            !reported.optBoolean("waits") ->
+                getString(R.string.shop_report_sent, problem, day, sat, dateTime(purchase.optLong("sent")))
+            !reported.has("due") || reported.isNull("due") -> getString(R.string.shop_report_not_sent, problem, day, sat)
+            else -> getString(R.string.shop_report_due, problem, day, sat, dateTime(reported.optLong("due")))
+        }
+    }
+
+    /** The problem a report's word names, in the user's language. */
+    private fun problemName(word: String): String =
+        PROBLEMS.firstOrNull { it.word == word }?.let { getString(it.name) } ?: word
+
+    /**
+     * What went wrong, and the day: [days] are those a report can be of now
+     * (the start of each, UTC), the newest first. The report is made of the
+     * newest purchase with tokens that was bought by that day.
+     */
+    private fun askReport(days: org.json.JSONArray) {
+        val group = RadioGroup(this)
+        for (problem in PROBLEMS) {
+            val text = SpannableStringBuilder(getString(problem.name)).append("\n")
+            val start = text.length
+            text.append(getString(problem.about))
+            text.setSpan(RelativeSizeSpan(0.85f), start, text.length, 0)
+            group.addView(RadioButton(this).apply {
+                id = View.generateViewId()
+                this.text = text
+                tag = problem.word
+                setPadding(paddingLeft, dp(6), paddingRight, dp(6))
+            })
+        }
+        val starts = (0 until days.length()).map { days.optLong(it) }
+        val day = Spinner(this).apply {
+            adapter = ArrayAdapter(this@ShopActivity, android.R.layout.simple_spinner_dropdown_item, starts.map { utcDay(it) })
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(group)
+            addView(TextView(this@ShopActivity).apply {
+                text = getString(R.string.report_day)
+                setPadding(0, dp(12), 0, 0)
+            })
+            addView(day)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.report_title)
+            .setMessage(R.string.report_about)
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton(R.string.report_send) { _, _ ->
+                val word = group.findViewById<RadioButton>(group.checkedRadioButtonId)?.tag as? String
+                val start = starts.getOrNull(day.selectedItemPosition)
+                if (word != null && start != null) makeReport(word, start)
+            }
+            .setNegativeButton(R.string.shop_cancel, null)
+            .show()
+        val send = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        send.isEnabled = false
+        group.setOnCheckedChangeListener { _, _ -> send.isEnabled = true }
+    }
+
+    private fun makeReport(problem: String, day: Long) {
+        val app = applicationContext
+        val params = JSONObject().put("npub", npub).put("problem", problem).put("day", day)
+        thread(name = "fips-reports") {
+            val made = ReportJob.call(app, "make", params)
+            ReportJob.plan(app, made)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                status(madeNote(made))
+                loadReports()
+            }
+        }
+    }
+
+    /** What became of a report asked for: made, and when it goes; or why not. */
+    private fun madeNote(made: JSONObject): String {
+        if (!made.has("error")) {
+            val done = getString(
+                R.string.report_made,
+                problemName(made.optString("problem")),
+                utcDay(made.optLong("created_at")),
+                made.optLong("sat"),
+                dateTime(made.optLong("due")),
+            )
+            val replaced = if (made.isNull("replaced")) null else getString(R.string.report_replaces)
+            return Ui.sentences(this, listOf(done, replaced))
+        }
+        return when (made.optString("code")) {
+            "no_tokens" -> getString(R.string.shop_report_none)
+            "not_signed" -> getString(R.string.shop_report_waiting)
+            else -> getString(R.string.report_not_made, made.optString("error"))
+        }
+    }
+
+    /** The day that starts at [unix], as a date: a report's day is UTC's. */
+    private fun utcDay(unix: Long): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(unix * 1000))
+
+    private fun dateTime(unix: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(unix * 1000))
+
     private fun showKey() {
         call("key") { answer ->
             val key = answer.optString("key")
@@ -1013,7 +1177,17 @@ class ShopActivity : AppCompatActivity() {
 
     private fun bytes(n: Long) = Ui.bytes(this, n)
 
+    /** A problem a report can say: its word, its name and what it means. */
+    private class Problem(val word: String, val name: Int, val about: Int)
+
     companion object {
+        /** As fips-exit-proto's `report::Problem`, in its order. */
+        private val PROBLEMS = listOf(
+            Problem("unreachable", R.string.report_problem_unreachable, R.string.report_problem_unreachable_about),
+            Problem("not-served", R.string.report_problem_not_served, R.string.report_problem_not_served_about),
+            Problem("broken", R.string.report_problem_broken, R.string.report_problem_broken_about),
+            Problem("advert-wrong", R.string.report_problem_advert_wrong, R.string.report_problem_advert_wrong_about),
+        )
         const val EXTRA_NPUB = "npub"
         const val EXTRA_PORT = "port"
         const val EXTRA_NAME = "name"
