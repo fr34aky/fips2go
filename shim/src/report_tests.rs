@@ -295,6 +295,28 @@ fn what_can_no_longer_go_out_is_given_up() {
     });
     assert_eq!((sent, asked.get()), (json!({ "sent": 0, "left": 0, "given_up": 1 }), false));
     assert_eq!(Kept::at(&at, &npub).reports().len(), 0, "kept no longer once it was given up");
+
+    // Given up while another purchase's report goes out, and replaced
+    // meanwhile: the new report keeps its time.
+    let at = dir("report-given-up-replaced");
+    let today = day_of(NOW);
+    bought(&at, 350, NOW - 2 * DAY, ORDER);
+    bought(&at, 120, NOW - DAY, OTHER);
+    assert_eq!(make(&at, &npub, "unreachable", today - 2 * DAY, NOW)["order"], ORDER);
+    assert_eq!(make(&at, &npub, "broken", today, NOW)["order"], OTHER);
+    change(&at, ORDER, |entry| entry["due"] = json!(NOW - 1));
+    change(&at, OTHER, |entry| {
+        entry["sent_dated"] = entry["reported"]["created_at"].clone();
+        entry["due"] = json!(NOW - 1);
+    });
+    let replacing = |events: &[Value]| {
+        let made = make(&at, &npub, "advert-wrong", today, NOW);
+        assert_eq!(made["order"], OTHER, "{made}");
+        vec![Ok(events.iter().map(|_| Ok(())).collect())]
+    };
+    assert_eq!(send(&at, NOW, &replacing), json!({ "sent": 1, "left": 0, "given_up": 1 }));
+    let other = entry_of(&at, OTHER);
+    assert!(report_waits(&other) && other["due"].as_u64().is_some_and(|due| due > NOW), "{other}");
 }
 
 #[test]

@@ -148,8 +148,10 @@ at a time drawn at random, and then a random wait of up to an hour more,
 to the public relays exits publish to: never to a relay on the mesh, which
 would know your npub, and never through the exit, as the app's own
 connections never go through the VPN. Each report goes on connections of
-its own, so a relay never sees two of them together. The relays learn
-your IP address. The exit knows who bought what: a report narrows it down
+its own, so no connection carries two report keys; but reports due at
+about the same time go out together, and all of them from your IP
+address, which the relays learn: a relay can tell that reports from one
+address are likely one buyer's. The exit knows who bought what: a report narrows it down
 to those who bought at least its weight there in that time, which at an
 exit with few buyers can be you alone. A later report of the same purchase
 replaces the earlier.

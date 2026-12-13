@@ -356,8 +356,10 @@ pub fn send(dir: &Path, now: u64, relays: &dyn Fn(&[Value]) -> Vec<Said>) -> Val
         let key = entry["report"].clone();
         if let Some(why) = given_up(&entry, now) {
             tracing::info!(why, "a report is not sent");
+            // Only the report given up: one made meanwhile keeps its time.
+            let given = entry["reported"]["id"].clone();
             let _ = kept.change_reports(now, |reports| {
-                if let Some(kept) = reports.iter_mut().find(|kept| kept["report"] == key) {
+                if let Some(kept) = reports.iter_mut().find(|kept| kept["report"] == key && kept["reported"]["id"] == given) {
                     kept["due"] = Value::Null;
                 }
             });
