@@ -222,12 +222,15 @@ Everything crosses JNI as JSON strings.
    (`Report::tags`), and is kept with a time drawn between 2 and 26 hours
    ahead. A job of the app's own (`ReportJob`, a `JobService` that only the
    system can bind, set for that time and a fresh wait of up to an hour,
-   with a network; no new permission) sends what is due to the `wss://`
-   relays of `exitfind::ADVERT_RELAYS` alone, the exit's certificate of the
-   tokens first, each purchase's on a client of its own; the app's own
-   sockets never enter the VPN. A report one relay took is kept as sent;
-   one that expired, or was made while the one before it went out, is
-   given up. Nothing the relays answer is kept but whether each took it.
+   asking the system for a network while the VPN is down and for none while
+   it is up, when the system takes the VPN for the app's network though it
+   carries none of the app's sockets; no new permission) sends what is due
+   to the `wss://` relays of `exitfind::ADVERT_RELAYS` alone, the exit's
+   certificate of the tokens first, each purchase's on a client of its own;
+   the app's own sockets never enter the VPN. A report one relay took is
+   kept as sent; one that expired, or was made while the one before it went
+   out, is given up. Nothing the relays answer is kept but whether each
+   took it.
    A report or a name not taken by a relay yet can be withdrawn: each goes
    back to the newest one a relay took (`went`, `name_went`), and one a
    relay takes while it is withdrawn (`withdrawn`, `name_withdrawn`, which a
