@@ -720,7 +720,7 @@ Connects out of the box, and the node's identity can be backed up.
   the `.fips` resolver are always on.
 - **Overview → Back up** shows the node's nsec with a Copy button, and
   **Restore** takes one back after showing the npub and address it gives.
-  Both are refused while connected.
+  Restore and Regenerate identity are refused while connected.
 - FIPS Hotspot explains once why it needs the location permission before
   Android asks.
 
