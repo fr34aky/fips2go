@@ -288,7 +288,7 @@ class ShopActivity : AppCompatActivity() {
             strokeWidth = 0
             isClickable = true
             isFocusable = true
-            contentDescription = getString(R.string.shop_pay_sheet_title, size, resources.getQuantityString(R.plurals.shop_days, days, days), offer.sat.toString())
+            contentDescription = getString(R.string.shop_pay_sheet_title, size, resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
             setOnClickListener { onClick() }
         }
         val row = LinearLayout(this).apply {
@@ -319,7 +319,7 @@ class ShopActivity : AppCompatActivity() {
         val sub = mutableListOf(resources.getQuantityString(R.plurals.shop_days, days, days))
         if (offer.bytes > 0) {
             val each = Math.round(offer.sat * 1e9 / offer.bytes)
-            if (each < perGb) sub += getString(R.string.shop_price_short, each.toString())
+            if (each < perGb) sub += getString(R.string.shop_price_short, whole(each))
         }
         left.addView(TextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
@@ -336,7 +336,7 @@ class ShopActivity : AppCompatActivity() {
                 setColor(MaterialColors.getColor(this@ShopActivity, com.google.android.material.R.attr.colorPrimaryContainer, Color.DKGRAY))
             }
             setPadding(dp(16), dp(8), dp(16), dp(8))
-            text = getString(R.string.shop_price_pill, offer.sat.toString())
+            text = getString(R.string.shop_price_pill, whole(offer.sat))
         })
         card.addView(row)
         return card
@@ -354,7 +354,7 @@ class ShopActivity : AppCompatActivity() {
         box.addView(TextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
             setPaddingRelative(dp(16), dp(8), dp(16), dp(4))
-            text = getString(R.string.shop_pay_sheet_title, bytes(offer.bytes), resources.getQuantityString(R.plurals.shop_days, days, days), offer.sat.toString())
+            text = getString(R.string.shop_pay_sheet_title, bytes(offer.bytes), resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
         })
         box.addView(TextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
@@ -399,11 +399,12 @@ class ShopActivity : AppCompatActivity() {
         if (fromWallet) {
             val held = walletAtThese
             option("👛", getString(R.string.shop_way_wallet),
-                if (held != null) getString(R.string.shop_way_wallet_sub, held.toString()) else getString(R.string.shop_way_wallet_sub_plain), "wallet")
+                if (held != null) getString(R.string.shop_way_wallet_sub, whole(held)) else getString(R.string.shop_way_wallet_sub_plain), "wallet")
         }
         if ("cashu" in ways) option("🥜", getString(R.string.shop_way_token), getString(R.string.shop_way_token_sub), "cashu")
         if ("onchain" in ways) option("₿", getString(R.string.shop_pay_onchain), getString(R.string.shop_way_onchain_sub), "onchain")
         sheet.setContentView(box)
+        Ui.secure(sheet.window) // the activity's flag does not cover a dialog: the wallet's balance is in it
         sheet.show()
     }
 
@@ -1486,6 +1487,9 @@ class ShopActivity : AppCompatActivity() {
     /** An amount in msat as sat, with no more decimals than it has. */
     private fun sat(msat: Long): String =
         Ui.decimal(this, java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros())
+
+    /** A whole number of sat in the screen's digits. */
+    private fun whole(n: Long): String = Ui.decimal(this, java.math.BigDecimal.valueOf(n))
 
     private fun bytes(n: Long) = Ui.bytes(this, n)
 
