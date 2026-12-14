@@ -40,7 +40,10 @@ class RelaysActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_relays)
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<MaterialToolbar>(R.id.toolbar).apply {
+            setNavigationOnClickListener { finish() }
+            InfoTips.onToolbar(this, getString(R.string.relays_intro))
+        }
         // Across a rotation "what the node has" is NOT what is stored now.
         appliedRelays = savedInstanceState?.getStringArrayList(STATE_APPLIED)
             ?: CS.effectiveRelays(this)

@@ -9,6 +9,7 @@
     <string name="exits_title">İnternet yolu</string>
     <string name="exits_summary">Mesh uygulamalarınızın internet trafiğinin dışarı çıktığı yer. Bir çıkış düğümü üzerinden giderken trafik mesh ağı üzerinden o düğüme taşınır, o da bir VPN’in yapacağı gibi trafiği ileri gönderir. Mesh adresleri ve .fips adları her zaman mesh ağında kalır.</string>
     <string name="exits_warning">Bir çıkışın operatörü, onun üzerinden gönderdiğiniz tüm internet trafiğini görebilir; web siteleri de sizin adresiniz yerine çıkışın adresini görür. Yalnızca güvendiğiniz çıkışları kullanın. Çıkışa ulaşılamazsa internet trafiği engellenir — hiçbir zaman telefonun kendi bağlantısına geri dönülmez. Bir çıkıştan yalnızca IPv4 geçer. Bu telefonun daha önce doğruladığı fips üzerinden genel alan adları çalışmaya devam eder; bir çıkış seçiliyken yenileri sorgulanmaz.</string>
+    <string name="exits_warning_short">Çıkış, internet trafiğinizi görür; ulaşılamadığında mesh uygulamalarınızın interneti olmaz. Yalnızca güvendiğiniz çıkışları kullanın.</string>
     <string name="exits_header_route">İnternet trafiğinin çıkış yolu</string>
     <string name="exits_route_phone">Bu telefonun bağlantısı</string>
     <string name="exits_route_phone_detail">Mesh uygulamaları da diğer uygulamalar gibi internete çıkar</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">Bu uygulamanın cüzdanı</string>
     <string name="exits_apply_hint">Bağlı — değişiklik, bu ekrandan çıktığınızda mesh bağlantısı kesilmeden uygulanır.</string>
 
-    <string name="exits_header_add">Çıkış düğümü ekle</string>
+    <string name="exits_add_by_npub">npub ile çıkış ekle</string>
     <string name="exits_name_hint">Ad (isteğe bağlı)</string>
     <string name="exits_add">Ekle</string>
     <string name="exits_error_empty">Çıkış düğümünün npub anahtarını girin</string>
@@ -38,7 +39,7 @@
     <string name="exits_connect_first">Önce mesh ağına bağlanın: arama düğüm üzerinden yapılır.</string>
     <string name="exits_searching">Aranıyor…</string>
     <string name="exits_search_failed">Arama başarısız: %1$s</string>
-    <string name="exits_no_relay">Sorulacak röle yok ve bu ağda duyurulan çıkış yok. Bu telefonun şu anda interneti yok ve hiçbir mesh rölesi ayarlanmamış: Ayarlar → Çıkış bulmak için mesh röleleri altından bir tane ekleyin.</string>
+    <string name="exits_no_relay">Sorulacak röle yok ve bu ağda duyurulan çıkış yok. Bu telefonun şu anda interneti yok ve hiçbir mesh rölesi ayarlanmamış: Ayarlar → Gelişmiş → Çıkış bulmak için mesh röleleri altından bir tane ekleyin.</string>
     <string name="exits_found_none">Sorulan rölelerde (%1$s) ve bu ağda kendini duyuran çıkış yok.</string>
     <string name="exits_found_none_in">Sorulan rölelerde (%2$s) ve bu ağda kendini duyuran, ülkesi %1$s olan çıkış yok.</string>
     <plurals name="exits_found">
@@ -159,7 +160,6 @@
 
     <string name="exits_header_this_phone">Bu telefon</string>
     <string name="exits_own_npub_summary">Açık olmayan bir çıkış, yalnızca operatörünün izin verdiği npub anahtarlarının trafiğini taşır. Operatöre bunu gönderin:</string>
-    <string name="exits_copy">Kopyala</string>
     <string name="exits_npub_copied">Açık anahtar kopyalandı</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

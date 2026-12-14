@@ -81,7 +81,7 @@
     <string name="settings_battery_saver">Pil tasarrufu (seyrek zamanlayıcılar)</string>
     <string name="settings_battery_saver_info">Mesh ağının arka plan zamanlayıcılarını ve canlılık sinyallerini yavaşlatarak boştayken işlemci ve radyo uyanmalarını azaltır. Eşler kopan bir bağlantıyı biraz daha geç fark eder. Telefonlarda önerilir.</string>
     <string name="settings_auto_update">Açılışta güncellemeleri denetle</string>
-    <string name="settings_auto_update_info">Uygulama her açıldığında yeni bir sürüm arar ve yüklemeyi (ya da ertelemeyi) önerir. Sürümler, yayıncının Nostr üzerindeki imzalı duyurusundan okunur — bağlıyken Bağlantı altındaki mesh rölelerinden de, yani internet olmadan da — ve hiçbir rölede yoksa GitHub’dan. İndirilen dosya, duyurunun belirttiği sağlama toplamına ve bu uygulamanın imzalama anahtarına göre denetlenir; yükleme, kimliğinizi ve ayarlarınızı korur. Kapalıyken Tanılama → Güncellemeleri denetle yine çalışır.</string>
+    <string name="settings_auto_update_info">Uygulama her açıldığında yeni bir sürüm arar ve yüklemeyi (ya da ertelemeyi) önerir. Sürümler, yayıncının Nostr üzerindeki imzalı duyurusundan okunur — bağlıyken Gelişmiş altındaki mesh rölelerinden de, yani internet olmadan da — ve hiçbir rölede yoksa GitHub’dan. İndirilen dosya, duyurunun belirttiği sağlama toplamına ve bu uygulamanın imzalama anahtarına göre denetlenir; yükleme, kimliğinizi ve ayarlarınızı korur. Kapalıyken Tanılama → Güncellemeleri denetle yine çalışır.</string>
     <string name="settings_update_mirrors_hint">Mesh ağındaki güncelleme yansıları</string>
     <string name="settings_update_mirrors_info">Uygulamanın kopyalarını tutan düğümler, her satıra bir tane: http://npub1….fips[:port][/path]. Bir güncellemenin belirttiği yerlere ulaşılamadığında indirme, sağlama toplamıyla bunlardan mesh ağı üzerinden istenir; böylece güncellemeler internet olmadan da çalışır. Her kopya yayıncının imzaladığı sağlama toplamına göre denetlenir, bu yüzden bir yansıya güvenmek gerekmez; yansı, bu telefonun güncellemeyi indirdiğini öğrenir. Yayıncının varsayılan olarak listelenen kendi yansısı npub1tqyv…dtf7r.fips:3000 adresindedir. Boş: hiçbiri.</string>
     <string name="settings_update_mirrors_invalid">http://npub1….fips yansısı değil, yok sayıldı: %1$s</string>
@@ -105,6 +105,9 @@
     <string name="settings_advanced_summary">Normal kullanım için varsayılanlar yeterlidir. Bunları yalnızca nedenini biliyorsanız değiştirin.</string>
     <string name="settings_advanced_expand">Gelişmiş ayarları genişlet</string>
     <string name="settings_advanced_collapse">Gelişmiş ayarları daralt</string>
+    <string name="settings_exits_subheader">Çıkış bulma</string>
+    <string name="settings_names_subheader">Genel alan adları</string>
+    <string name="settings_updates_subheader">Güncellemeler</string>
     <string name="settings_inbound_firewall_subheader">Gelen trafik güvenlik duvarı</string>
     <string name="settings_inbound_ports_hint">İzin verilen gelen portlar</string>
     <string name="settings_inbound_ports_summary">Virgülle ayrılmış, ör. 22, 8080. Boş bırakılırsa hiçbirine izin verilmez.</string>
@@ -146,7 +149,7 @@
     <string name="relays_reset">Varsayılanlara sıfırla</string>
     <string name="relays_remove">%1$s rölesini kaldır</string>
     <string name="relays_error_empty">Bir röle adresi girin</string>
-    <string name="relays_error_mesh_relay">Mesh ağındaki bir röle: fips ona ancak bağlandıktan sonra ulaşır, bu yüzden eş bulmaya yardım edemez. Bunun yeri Ayarlar → Çıkış bulmak için mesh röleleri; ws://npub1….fips biçiminde.</string>
+    <string name="relays_error_mesh_relay">Mesh ağındaki bir röle: fips ona ancak bağlandıktan sonra ulaşır, bu yüzden eş bulmaya yardım edemez. Bunun yeri Ayarlar → Gelişmiş → Çıkış bulmak için mesh röleleri; ws://npub1….fips biçiminde.</string>
     <string name="relays_error_invalid">Röle adresi değil — wss://host ya da ws://host bekleniyor</string>
     <string name="relays_error_duplicate">Zaten listede</string>
     <plurals name="relays_error_too_many">

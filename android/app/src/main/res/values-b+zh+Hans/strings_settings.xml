@@ -79,7 +79,7 @@
     <string name="settings_battery_saver">省电模式（放宽定时器）</string>
     <string name="settings_battery_saver_info">放慢网状网络的后台定时器和心跳，减少空闲时的 CPU 和无线电唤醒。对等节点察觉链路断开会稍晚一些。建议在手机上开启。</string>
     <string name="settings_auto_update">启动时检查更新</string>
-    <string name="settings_auto_update_info">每次打开应用时查找新版本，并提供安装（或推迟）。版本信息读取自发布者在 Nostr 上签名的公告（连接期间也会从“网络连接”下的网状网络中继读取，因此没有互联网也可以）；如果没有任何中继提供，则从 GitHub 读取。下载的文件会按公告中指明的校验和以及本应用的签名密钥进行检查；安装会保留你的身份和设置。关闭时，“诊断 → 检查更新”仍然可用。</string>
+    <string name="settings_auto_update_info">每次打开应用时查找新版本，并提供安装（或推迟）。版本信息读取自发布者在 Nostr 上签名的公告（连接期间也会从“高级”下的网状网络中继读取，因此没有互联网也可以）；如果没有任何中继提供，则从 GitHub 读取。下载的文件会按公告中指明的校验和以及本应用的签名密钥进行检查；安装会保留你的身份和设置。关闭时，“诊断 → 检查更新”仍然可用。</string>
     <string name="settings_update_mirrors_hint">网状网络上的更新镜像</string>
     <string name="settings_update_mirrors_info">保存本应用副本的节点，每行一个：http://npub1….fips[:port][/path]。当更新所指明的下载位置无法访问时，会通过网状网络、按校验和向这些节点请求下载，因此没有互联网也能更新。任何副本都必须符合发布者签名的校验和，所以镜像无需信任；镜像会得知本机下载了该更新。默认列出的是发布者自己的镜像：npub1tqyv…dtf7r.fips:3000。留空：不使用。</string>
     <string name="settings_update_mirrors_invalid">不是 http://npub1….fips 镜像，已忽略：%1$s</string>
@@ -103,6 +103,9 @@
     <string name="settings_advanced_summary">默认值适合日常使用。除非你清楚原因，否则不要更改这些设置。</string>
     <string name="settings_advanced_expand">展开高级设置</string>
     <string name="settings_advanced_collapse">收起高级设置</string>
+    <string name="settings_exits_subheader">查找出口节点</string>
+    <string name="settings_names_subheader">公共域名</string>
+    <string name="settings_updates_subheader">更新</string>
     <string name="settings_inbound_firewall_subheader">入站防火墙</string>
     <string name="settings_inbound_ports_hint">允许的入站端口</string>
     <string name="settings_inbound_ports_summary">以逗号分隔，例如 22, 8080。留空则不允许任何端口。</string>
@@ -145,7 +148,7 @@
     <string name="relays_reset">恢复默认</string>
     <string name="relays_remove">移除 %1$s</string>
     <string name="relays_error_empty">请输入中继地址</string>
-    <string name="relays_error_mesh_relay">这是网状网络上的中继：fips 只有在连接后才能访问它，所以它无法帮助寻找对等节点。请把它填在“设置 → 用于查找出口节点的网状网络中继”中，格式为 ws://npub1….fips。</string>
+    <string name="relays_error_mesh_relay">这是网状网络上的中继：fips 只有在连接后才能访问它，所以它无法帮助寻找对等节点。请把它填在“设置 → 高级 → 用于查找出口节点的网状网络中继”中，格式为 ws://npub1….fips。</string>
     <string name="relays_error_invalid">不是中继地址，应为 wss://host 或 ws://host</string>
     <string name="relays_error_duplicate">已在列表中</string>
     <plurals name="relays_error_too_many">

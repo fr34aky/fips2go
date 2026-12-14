@@ -79,7 +79,7 @@
     <string name="settings_battery_saver">Penghemat baterai (timer longgar)</string>
     <string name="settings_battery_saver_info">Memperlambat timer dan heartbeat mesh di latar belakang, sehingga mengurangi kerja CPU saat diam dan seberapa sering radio dibangunkan. Peer menyadari sambungan yang putus sedikit lebih lambat. Disarankan di ponsel.</string>
     <string name="settings_auto_update">Periksa pembaruan saat dibuka</string>
-    <string name="settings_auto_update_info">Mencari rilis baru setiap kali aplikasi dibuka dan menawarkan untuk memasangnya (atau menundanya). Rilis dibaca dari pengumuman bertanda tangan penerbit di Nostr — saat terhubung juga dari relay mesh di Konektivitas, jadi tanpa internet pun bisa — dan dari GitHub jika tidak ada relay yang memilikinya. Unduhan diperiksa terhadap checksum yang disebut pengumuman dan terhadap kunci penandatanganan aplikasi ini; pemasangan mempertahankan identitas dan pengaturan Anda. Jika nonaktif, Diagnostik → Periksa pembaruan tetap berfungsi.</string>
+    <string name="settings_auto_update_info">Mencari rilis baru setiap kali aplikasi dibuka dan menawarkan untuk memasangnya (atau menundanya). Rilis dibaca dari pengumuman bertanda tangan penerbit di Nostr — saat terhubung juga dari relay mesh di Lanjutan, jadi tanpa internet pun bisa — dan dari GitHub jika tidak ada relay yang memilikinya. Unduhan diperiksa terhadap checksum yang disebut pengumuman dan terhadap kunci penandatanganan aplikasi ini; pemasangan mempertahankan identitas dan pengaturan Anda. Jika nonaktif, Diagnostik → Periksa pembaruan tetap berfungsi.</string>
     <string name="settings_update_mirrors_hint">Mirror pembaruan di mesh</string>
     <string name="settings_update_mirrors_info">Node yang menyimpan salinan aplikasi, satu per baris: http://npub1….fips[:port][/path]. Jika tempat-tempat yang disebut pembaruan tidak dapat dijangkau, unduhan diminta dari node ini lewat mesh, berdasarkan checksum-nya, sehingga pembaruan berfungsi tanpa internet. Setiap salinan diuji terhadap checksum yang ditandatangani penerbit, jadi mirror tidak perlu dipercaya; mirror mengetahui bahwa ponsel ini mengunduh pembaruan. Mirror milik penerbit sendiri, yang tercantum secara bawaan, adalah npub1tqyv…dtf7r.fips:3000. Kosong: tidak ada.</string>
     <string name="settings_update_mirrors_invalid">Bukan mirror http://npub1….fips, diabaikan: %1$s</string>
@@ -103,6 +103,9 @@
     <string name="settings_advanced_summary">Nilai bawaan sudah cukup untuk penggunaan normal. Ubah ini hanya jika Anda tahu alasannya.</string>
     <string name="settings_advanced_expand">Luaskan pengaturan lanjutan</string>
     <string name="settings_advanced_collapse">Ciutkan pengaturan lanjutan</string>
+    <string name="settings_exits_subheader">Menemukan node keluar</string>
+    <string name="settings_names_subheader">Nama domain publik</string>
+    <string name="settings_updates_subheader">Pembaruan</string>
     <string name="settings_inbound_firewall_subheader">Firewall masuk</string>
     <string name="settings_inbound_ports_hint">Port masuk yang diizinkan</string>
     <string name="settings_inbound_ports_summary">Dipisahkan koma, mis. 22, 8080. Kosong: tidak ada yang diizinkan.</string>
@@ -145,7 +148,7 @@
     <string name="relays_reset">Kembalikan ke bawaan</string>
     <string name="relays_remove">Hapus %1$s</string>
     <string name="relays_error_empty">Masukkan alamat relay</string>
-    <string name="relays_error_mesh_relay">Ini relay di mesh: fips baru dapat menjangkaunya setelah terhubung, jadi relay ini tidak dapat membantu menemukan peer. Tempatnya di Pengaturan → Relay mesh untuk mencari node keluar, sebagai ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">Ini relay di mesh: fips baru dapat menjangkaunya setelah terhubung, jadi relay ini tidak dapat membantu menemukan peer. Tempatnya di Pengaturan → Lanjutan → Relay mesh untuk mencari node keluar, sebagai ws://npub1….fips.</string>
     <string name="relays_error_invalid">Bukan alamat relay — seharusnya wss://host atau ws://host</string>
     <string name="relays_error_duplicate">Sudah ada di daftar</string>
     <plurals name="relays_error_too_many">

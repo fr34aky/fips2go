@@ -9,6 +9,7 @@
     <string name="exits_title">مسیر اینترنت</string>
     <string name="exits_summary">جایی که ترافیک اینترنت برنامه‌های مش شما از آن خارج می‌شود. از طریق یک گره خروجی، ترافیک از راه مش به آن گره می‌رسد و آن گره، مانند یک VPN، آن را به مقصد می‌فرستد. نشانی‌های مش و نام‌های ‎.fips همیشه درون مش می‌مانند.</string>
     <string name="exits_warning">گرداننده یک خروجی می‌تواند همه ترافیک اینترنتی را که از طریق آن می‌فرستید ببیند، و وب‌سایت‌ها نشانی خروجی را به جای نشانی شما می‌بینند. فقط از خروجی‌هایی استفاده کنید که به آن‌ها اعتماد دارید. اگر خروجی در دسترس نباشد، ترافیک اینترنت مسدود می‌شود — هرگز به اتصال خود گوشی برنمی‌گردد. فقط IPv4 از خروجی می‌گذرد. نام‌های دامنه عمومی از طریق fips که این گوشی پیش‌تر تأیید کرده همچنان کار می‌کنند؛ تا وقتی یک خروجی انتخاب شده است، نام‌های جدید جستجو نمی‌شوند.</string>
+    <string name="exits_warning_short">خروجی ترافیک اینترنت شما را می‌بیند، و وقتی در دسترس نباشد برنامه‌های مش اینترنت ندارند. فقط از خروجی‌هایی استفاده کنید که به آن‌ها اعتماد دارید.</string>
     <string name="exits_header_route">هدایت ترافیک اینترنت از طریق</string>
     <string name="exits_route_phone">اتصال همین گوشی</string>
     <string name="exits_route_phone_detail">برنامه‌های مش مانند هر برنامه دیگری به اینترنت وصل می‌شوند</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">کیف پول این برنامه</string>
     <string name="exits_apply_hint">متصل — تغییر وقتی از این صفحه خارج شوید اعمال می‌شود، بدون اینکه اتصال مش قطع شود.</string>
 
-    <string name="exits_header_add">افزودن گره خروجی</string>
+    <string name="exits_add_by_npub">افزودن خروجی با npub</string>
     <string name="exits_name_hint">نام (اختیاری)</string>
     <string name="exits_add">افزودن</string>
     <string name="exits_error_empty">‏npub گره خروجی را وارد کنید</string>
@@ -38,7 +39,7 @@
     <string name="exits_connect_first">ابتدا به مش وصل شوید: جستجو از طریق گره انجام می‌شود.</string>
     <string name="exits_searching">در حال جستجو…</string>
     <string name="exits_search_failed">جستجو ناموفق بود: %1$s</string>
-    <string name="exits_no_relay">هیچ رله‌ای برای پرسیدن نیست، و هیچ خروجی‌ای در این شبکه اعلام نشده است. این گوشی اکنون اینترنت ندارد و هیچ رله مشی تعیین نشده است: یکی را در «تنظیمات ← رله‌های مش برای یافتن خروجی‌ها» اضافه کنید.</string>
+    <string name="exits_no_relay">هیچ رله‌ای برای پرسیدن نیست، و هیچ خروجی‌ای در این شبکه اعلام نشده است. این گوشی اکنون اینترنت ندارد و هیچ رله مشی تعیین نشده است: یکی را در «تنظیمات ← پیشرفته → رله‌های مش برای یافتن خروجی‌ها» اضافه کنید.</string>
     <string name="exits_found_none">هیچ خروجی‌ای روی %1$s که پرس‌وجو شد، یا در این شبکه، اعلام نشده است.</string>
     <string name="exits_found_none_in">هیچ خروجی‌ای در %1$s روی %2$s که پرس‌وجو شد، یا در این شبکه، اعلام نشده است.</string>
     <plurals name="exits_found">
@@ -159,7 +160,6 @@
 
     <string name="exits_header_this_phone">این گوشی</string>
     <string name="exits_own_npub_summary">خروجی‌ای که باز نیست، فقط ترافیک npub‌هایی را جابه‌جا می‌کند که گرداننده‌اش مجاز کرده است. این یکی را برایش بفرستید:</string>
-    <string name="exits_copy">کپی</string>
     <string name="exits_npub_copied">کلید عمومی کپی شد</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

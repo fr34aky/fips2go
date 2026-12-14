@@ -9,6 +9,7 @@
     <string name="exits_title">Ruta a internet</string>
     <string name="exits_summary">Por dónde sale el tráfico de internet de tus apps de malla. A través de un nodo de salida, viaja por la malla hasta ese nodo, que lo reenvía como lo haría una VPN. Las direcciones de la malla y los nombres .fips siempre se quedan en la malla.</string>
     <string name="exits_warning">El operador de un nodo de salida puede ver todo el tráfico de internet que envías a través de él, y los sitios web ven la dirección del nodo de salida en lugar de la tuya. Usa solo nodos de salida en los que confíes. Si no se puede alcanzar el nodo de salida, el tráfico de internet se bloquea: nunca recurre a la conexión del teléfono. Solo el tráfico IPv4 pasa por un nodo de salida. Los nombres de dominio públicos por fips que este teléfono ya verificó siguen funcionando; los nuevos no se buscan mientras haya un nodo de salida seleccionado.</string>
+    <string name="exits_warning_short">El nodo de salida ve tu tráfico de internet, y si no se puede alcanzar, tus apps de la malla se quedan sin internet. Usa solo nodos de salida de confianza.</string>
     <string name="exits_header_route">Enviar el tráfico de internet a través de</string>
     <string name="exits_route_phone">La conexión de este teléfono</string>
     <string name="exits_route_phone_detail">Las apps de malla se conectan como cualquier otra app</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">Billetera de esta app</string>
     <string name="exits_apply_hint">Conectado: el cambio se aplica cuando sales de esta pantalla, sin cortar la malla.</string>
 
-    <string name="exits_header_add">Añadir un nodo de salida</string>
+    <string name="exits_add_by_npub">Añadir un nodo de salida por npub</string>
     <string name="exits_name_hint">Nombre (opcional)</string>
     <string name="exits_add">Añadir</string>
     <string name="exits_error_empty">Escribe el npub del nodo de salida</string>
@@ -39,7 +40,7 @@
     <string name="exits_connect_first">Conéctate primero a la malla: la búsqueda se hace a través del nodo.</string>
     <string name="exits_searching">Buscando…</string>
     <string name="exits_search_failed">La búsqueda falló: %1$s</string>
-    <string name="exits_no_relay">No hay ningún relé al que consultar ni ningún nodo de salida anunciado en esta red. Este teléfono no tiene internet ahora mismo y no hay ningún relé en la malla configurado: añade uno en Ajustes → Relés en la malla para buscar salidas.</string>
+    <string name="exits_no_relay">No hay ningún relé al que consultar ni ningún nodo de salida anunciado en esta red. Este teléfono no tiene internet ahora mismo y no hay ningún relé en la malla configurado: añade uno en Ajustes → Avanzado → Relés en la malla para buscar salidas.</string>
     <string name="exits_found_none">No se encontró ningún nodo de salida anunciado: ni al consultar %1$s ni en esta red.</string>
     <string name="exits_found_none_in">No se encontró ningún nodo de salida anunciado en %1$s: ni al consultar %2$s ni en esta red.</string>
     <plurals name="exits_found">
@@ -178,7 +179,6 @@
 
     <string name="exits_header_this_phone">Este teléfono</string>
     <string name="exits_own_npub_summary">Un nodo de salida que no está abierto solo lleva tráfico de los npubs que su operador ha permitido. Envíale este a su operador:</string>
-    <string name="exits_copy">Copiar</string>
     <string name="exits_npub_copied">Clave pública copiada</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

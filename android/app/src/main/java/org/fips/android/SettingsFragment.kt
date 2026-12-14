@@ -139,6 +139,7 @@ class SettingsFragment : Fragment() {
             syncSaveButton(view)
         }
         watchForEdits(view)
+        openAdvancedOnError(view)
         // Backing out of the activity destroys unsaved edits too.
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -432,6 +433,23 @@ class SettingsFragment : Fragment() {
     // Dropdown fields need setText(value, false) — plain setText would run the
     // autocomplete filter and shrink the dropdown to the current value.
     private fun drop(view: View, id: Int) = view.findViewById<MaterialAutoCompleteTextView>(id)
+
+    /**
+     * Advanced holds the technical fields (the mesh relays, witnesses, update
+     * mirrors): one that shows an error (the watchers in [watchForEdits] have
+     * just checked them) opens it, so the error is not hidden behind a fold.
+     */
+    private fun openAdvancedOnError(view: View) {
+        val content = view.findViewById<LinearLayout>(R.id.advanced_content)
+        fun hasError(v: View): Boolean = when (v) {
+            is TextInputLayout -> v.error != null
+            is ViewGroup -> (0 until v.childCount).any { hasError(v.getChildAt(it)) }
+            else -> false
+        }
+        if (!advancedExpanded && hasError(content)) {
+            setAdvancedExpanded(content, view.findViewById(R.id.advanced_chevron), true)
+        }
+    }
 
     /** Expand/collapse the Advanced group, flipping the chevron with it. */
     private fun setupAdvancedToggle(view: View) {

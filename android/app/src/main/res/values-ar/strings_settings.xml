@@ -89,7 +89,7 @@
     <string name="settings_battery_saver">موفّر البطارية (مؤقّتات أبطأ)</string>
     <string name="settings_battery_saver_info">يُبطئ مؤقّتات الشبكة المتشابكة ونبضاتها في الخلفية، فيقلّ استهلاك المعالج ومرات إيقاظ الراديو أثناء الخمول. يلاحظ النظراء انقطاع الرابط متأخرين قليلًا. موصى به على الهواتف.</string>
     <string name="settings_auto_update">البحث عن تحديثات عند البدء</string>
-    <string name="settings_auto_update_info">يبحث عن إصدار جديد في كل مرة يُفتح فيها التطبيق ويعرض تثبيته (أو تأجيله). تُقرأ الإصدارات من الإعلان الموقّع للناشر على Nostr — وأثناء الاتصال أيضًا من مرحّلات الشبكة المتشابكة ضمن «الاتصال»، أي دون إنترنت كذلك — ومن GitHub حين لا يكون لدى أي مرحّل إعلان. يُفحص التنزيل مقابل المجموع الاختباري الذي يذكره الإعلان ومقابل مفتاح توقيع هذا التطبيق؛ والتثبيت يحافظ على هويتك وإعداداتك. عند الإيقاف، يظل «التشخيص ← البحث عن تحديثات» يعمل.</string>
+    <string name="settings_auto_update_info">يبحث عن إصدار جديد في كل مرة يُفتح فيها التطبيق ويعرض تثبيته (أو تأجيله). تُقرأ الإصدارات من الإعلان الموقّع للناشر على Nostr — وأثناء خيارات متقدّمة أيضًا من مرحّلات الشبكة المتشابكة ضمن «الاتصال»، أي دون إنترنت كذلك — ومن GitHub حين لا يكون لدى أي مرحّل إعلان. يُفحص التنزيل مقابل المجموع الاختباري الذي يذكره الإعلان ومقابل مفتاح توقيع هذا التطبيق؛ والتثبيت يحافظ على هويتك وإعداداتك. عند الإيقاف، يظل «التشخيص ← البحث عن تحديثات» يعمل.</string>
     <string name="settings_update_mirrors_hint">مرايا التحديث على الشبكة المتشابكة</string>
     <string name="settings_update_mirrors_info">عقد تحتفظ بنسخ من التطبيق، واحدة في كل سطر: http://npub1….fips[:port][/path]. عندما يتعذر الوصول إلى الأماكن التي يذكرها التحديث، يُطلب التنزيل من هذه العقد عبر الشبكة المتشابكة، بمجموعه الاختباري، فتعمل التحديثات دون إنترنت. تخضع أي نسخة للمجموع الاختباري الذي وقّعه الناشر، لذا لا تحتاج المرآة إلى ثقة؛ لكنها تعرف أن هذا الهاتف ينزّل التحديث. مرآة الناشر نفسه، المدرجة افتراضيًا، هي npub1tqyv…dtf7r.fips:3000. فارغ: لا شيء.</string>
     <string name="settings_update_mirrors_invalid">ليست مرآة من نوع http://npub1….fips، تم تجاهلها: %1$s</string>
@@ -113,6 +113,9 @@
     <string name="settings_advanced_summary">القيم الافتراضية مناسبة للاستخدام العادي. لا تغيّر هذه الخيارات إلا إن كنت تعرف السبب.</string>
     <string name="settings_advanced_expand">توسيع الخيارات المتقدّمة</string>
     <string name="settings_advanced_collapse">طيّ الخيارات المتقدّمة</string>
+    <string name="settings_exits_subheader">العثور على عقد الخروج</string>
+    <string name="settings_names_subheader">أسماء النطاقات العامة</string>
+    <string name="settings_updates_subheader">التحديثات</string>
     <string name="settings_inbound_firewall_subheader">جدار الحماية للحركة الواردة</string>
     <string name="settings_inbound_ports_hint">المنافذ الواردة المسموح بها</string>
     <string name="settings_inbound_ports_summary">مفصولة بفواصل، مثل 22, 8080. الحقل الفارغ لا يسمح بأي منفذ.</string>
@@ -155,7 +158,7 @@
     <string name="relays_reset">استعادة الافتراضية</string>
     <string name="relays_remove">إزالة %1$s</string>
     <string name="relays_error_empty">أدخل عنوان مرحّل</string>
-    <string name="relays_error_mesh_relay">مرحّل على الشبكة المتشابكة: لا يصل إليه fips إلا بعد الاتصال، لذا لا يمكنه المساعدة في العثور على نظراء. مكانه «الإعدادات ← مرحّلات الشبكة المتشابكة للبحث عن عقد خروج»، بصيغة ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">مرحّل على الشبكة المتشابكة: لا يصل إليه fips إلا بعد الاتصال، لذا لا يمكنه المساعدة في العثور على نظراء. مكانه «الإعدادات ← خيارات متقدّمة → مرحّلات الشبكة المتشابكة للبحث عن عقد خروج»، بصيغة ws://npub1….fips.</string>
     <string name="relays_error_invalid">ليس عنوان مرحّل — المتوقع wss://host أو ws://host</string>
     <string name="relays_error_duplicate">موجود في القائمة بالفعل</string>
     <plurals name="relays_error_too_many">

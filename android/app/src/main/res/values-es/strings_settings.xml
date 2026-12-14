@@ -83,7 +83,7 @@
     <string name="settings_battery_saver">Ahorro de batería (temporizadores relajados)</string>
     <string name="settings_battery_saver_info">Ralentiza los temporizadores y latidos de la malla en segundo plano, lo que reduce el uso de CPU en reposo y las veces que se despierta la radio. Los pares notan un enlace caído un poco más tarde. Recomendado en teléfonos.</string>
     <string name="settings_auto_update">Buscar actualizaciones al iniciar</string>
-    <string name="settings_auto_update_info">Busca una nueva versión cada vez que se abre la app y ofrece instalarla (o posponerla). Las versiones se leen del anuncio firmado del editor en Nostr (mientras estás conectado, también de los relés en la malla de Conectividad, así que también sin internet) y de GitHub cuando ningún relé tiene uno. La descarga se comprueba con la suma de verificación que indica el anuncio y con la clave de firma de esta app; al instalarla se conservan tu identidad y tus ajustes. Si está desactivado, Diagnóstico → Buscar actualizaciones sigue funcionando.</string>
+    <string name="settings_auto_update_info">Busca una nueva versión cada vez que se abre la app y ofrece instalarla (o posponerla). Las versiones se leen del anuncio firmado del editor en Nostr (mientras estás conectado, también de los relés en la malla de Avanzado, así que también sin internet) y de GitHub cuando ningún relé tiene uno. La descarga se comprueba con la suma de verificación que indica el anuncio y con la clave de firma de esta app; al instalarla se conservan tu identidad y tus ajustes. Si está desactivado, Diagnóstico → Buscar actualizaciones sigue funcionando.</string>
     <string name="settings_update_mirrors_hint">Réplicas de actualizaciones en la malla</string>
     <string name="settings_update_mirrors_info">Nodos que guardan copias de la app, uno por línea: http://npub1….fips[:port][/path]. Cuando no se puede llegar a los lugares que indica una actualización, la descarga se pide a estos a través de la malla, por su suma de verificación, así que las actualizaciones funcionan sin internet. Toda copia debe coincidir con la suma de verificación que firmó el editor, así que no hace falta confiar en una réplica; la réplica sí sabe que este teléfono descarga la actualización. La del propio editor, incluida por defecto, es npub1tqyv…dtf7r.fips:3000. En blanco: ninguna.</string>
     <string name="settings_update_mirrors_invalid">No es una réplica http://npub1….fips, se ignora: %1$s</string>
@@ -107,6 +107,9 @@
     <string name="settings_advanced_summary">Los valores predeterminados sirven para un uso normal. Cámbialos solo si sabes por qué.</string>
     <string name="settings_advanced_expand">Mostrar ajustes avanzados</string>
     <string name="settings_advanced_collapse">Ocultar ajustes avanzados</string>
+    <string name="settings_exits_subheader">Encontrar nodos de salida</string>
+    <string name="settings_names_subheader">Nombres de dominio públicos</string>
+    <string name="settings_updates_subheader">Actualizaciones</string>
     <string name="settings_inbound_firewall_subheader">Cortafuegos de entrada</string>
     <string name="settings_inbound_ports_hint">Puertos de entrada permitidos</string>
     <string name="settings_inbound_ports_summary">Separados por comas, p. ej. 22, 8080. En blanco no permite ninguno.</string>
@@ -149,7 +152,7 @@
     <string name="relays_reset">Restablecer predeterminados</string>
     <string name="relays_remove">Quitar %1$s</string>
     <string name="relays_error_empty">Escribe la dirección de un relé</string>
-    <string name="relays_error_mesh_relay">Un relé en la malla: fips solo lo alcanza una vez conectado, así que no puede ayudar a encontrar pares. Va en Ajustes → Relés en la malla para buscar salidas, como ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">Un relé en la malla: fips solo lo alcanza una vez conectado, así que no puede ayudar a encontrar pares. Va en Ajustes → Avanzado → Relés en la malla para buscar salidas, como ws://npub1….fips.</string>
     <string name="relays_error_invalid">No es la dirección de un relé: se esperaba wss://host o ws://host</string>
     <string name="relays_error_duplicate">Ya está en la lista</string>
     <plurals name="relays_error_too_many">

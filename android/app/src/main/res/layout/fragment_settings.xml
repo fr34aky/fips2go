@@ -148,40 +148,6 @@
                     android:id="@+id/nostr_discovery_summary"
                     style="@style/Widget.Fips.Summary.Info" />
                 <View style="@style/Widget.Fips.Divider" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/exit_mesh_relays_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/settings_exit_mesh_relays_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/exit_mesh_relays"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textUri|textMultiLine|textNoSuggestions"
-                        android:minLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_exit_mesh_relays_info" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/nostr_npub_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/settings_nostr_npub_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/nostr_npub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text|textNoSuggestions"
-                        android:maxLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_nostr_npub_info" />
-                <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/public_names"
                     style="@style/Widget.Fips.SettingSwitch"
@@ -200,64 +166,6 @@
                 <TextView
                     style="@style/Widget.Fips.Summary"
                     android:text="@string/settings_names_direct_servers_summary" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/names_mesh_relays_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/settings_names_mesh_relays_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/names_mesh_relays"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textUri|textMultiLine|textNoSuggestions"
-                        android:minLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_names_mesh_relays_info" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/names_witnesses_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/settings_names_witnesses_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/names_witnesses"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textMultiLine|textNoSuggestions"
-                        android:minLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_names_witnesses_info" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/names_attestation_k_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/settings_names_attestation_k_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/names_attestation_k"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="number" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_names_attestation_k_info" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/names_witnesses_from_hosts"
-                    style="@style/Widget.Fips.SettingSwitch"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/settings_names_witnesses_from_hosts" />
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_names_witnesses_from_hosts_info" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/names_dnssec"
                     style="@style/Widget.Fips.SettingSwitch"
@@ -269,16 +177,6 @@
                 <TextView
                     style="@style/Widget.Fips.Summary"
                     android:text="@string/settings_names_dnssec_summary" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/names_forget_pins"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/settings_names_forget_pins" />
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_names_forget_pins_info" />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/hotspot"
@@ -326,23 +224,6 @@
                 <TextView
                     style="@style/Widget.Fips.Summary.Info"
                     android:text="@string/settings_auto_update_info" />
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/update_mirrors_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/settings_update_mirrors_hint">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/update_mirrors"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textUri|textMultiLine|textNoSuggestions"
-                        android:minLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView
-                    style="@style/Widget.Fips.Summary.Info"
-                    android:text="@string/settings_update_mirrors_info" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -456,6 +337,132 @@
                     android:paddingBottom="16dp"
                     android:visibility="gone">
 
+                    <!-- Moved here from Connectivity and Power & updates in the 2026-12
+                         rework: technical fields, read by few; their switches stay
+                         above. Opened by itself when one of them shows an error. -->
+                    <TextView style="@style/SettingsSubHeader" android:text="@string/settings_exits_subheader" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/exit_mesh_relays_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/settings_exit_mesh_relays_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/exit_mesh_relays"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textUri|textMultiLine|textNoSuggestions"
+                            android:minLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_exit_mesh_relays_info" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/nostr_npub_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/settings_nostr_npub_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/nostr_npub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text|textNoSuggestions"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_nostr_npub_info" />
+                    <View style="@style/Widget.Fips.Divider" />
+                    <TextView style="@style/SettingsSubHeader" android:text="@string/settings_names_subheader" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/names_mesh_relays_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/settings_names_mesh_relays_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/names_mesh_relays"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textUri|textMultiLine|textNoSuggestions"
+                            android:minLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_names_mesh_relays_info" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/names_witnesses_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/settings_names_witnesses_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/names_witnesses"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textMultiLine|textNoSuggestions"
+                            android:minLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_names_witnesses_info" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/names_attestation_k_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/settings_names_attestation_k_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/names_attestation_k"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_names_attestation_k_info" />
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/names_witnesses_from_hosts"
+                        style="@style/Widget.Fips.SettingSwitch"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/settings_names_witnesses_from_hosts" />
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_names_witnesses_from_hosts_info" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/names_forget_pins"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/settings_names_forget_pins" />
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_names_forget_pins_info" />
+                    <View style="@style/Widget.Fips.Divider" />
+                    <TextView style="@style/SettingsSubHeader" android:text="@string/settings_updates_subheader" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/update_mirrors_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/settings_update_mirrors_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/update_mirrors"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textUri|textMultiLine|textNoSuggestions"
+                            android:minLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        style="@style/Widget.Fips.Summary.Info"
+                        android:text="@string/settings_update_mirrors_info" />
+                    <View style="@style/Widget.Fips.Divider" />
                     <TextView style="@style/SettingsSubHeader" android:text="@string/settings_inbound_firewall_subheader" />
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

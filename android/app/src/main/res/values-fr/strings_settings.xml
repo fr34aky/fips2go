@@ -83,7 +83,7 @@
     <string name="settings_battery_saver">Économiseur de batterie (minuteries ralenties)</string>
     <string name="settings_battery_saver_info">Ralentit les minuteries et les signaux de présence du maillage en arrière-plan, ce qui réduit les réveils du processeur et de la radio au repos. Les pairs remarquent un lien perdu un peu plus tard. Recommandé sur les téléphones.</string>
     <string name="settings_auto_update">Rechercher les mises à jour au démarrage</string>
-    <string name="settings_auto_update_info">Cherche une nouvelle version à chaque ouverture de l’appli et propose de l’installer (ou de reporter). Les versions sont lues dans l’annonce signée de l’éditeur sur Nostr — une fois connecté, aussi sur les relais du maillage définis sous Connectivité, donc également sans Internet — et sur GitHub quand aucun relais n’en a. Le téléchargement est vérifié avec la somme de contrôle indiquée par l’annonce et avec la clé de signature de cette appli ; l’installation conserve votre identité et vos paramètres. Désactivé, Diagnostic → Rechercher des mises à jour fonctionne toujours.</string>
+    <string name="settings_auto_update_info">Cherche une nouvelle version à chaque ouverture de l’appli et propose de l’installer (ou de reporter). Les versions sont lues dans l’annonce signée de l’éditeur sur Nostr — une fois connecté, aussi sur les relais du maillage définis sous Paramètres avancés, donc également sans Internet — et sur GitHub quand aucun relais n’en a. Le téléchargement est vérifié avec la somme de contrôle indiquée par l’annonce et avec la clé de signature de cette appli ; l’installation conserve votre identité et vos paramètres. Désactivé, Diagnostic → Rechercher des mises à jour fonctionne toujours.</string>
     <string name="settings_update_mirrors_hint">Miroirs de mise à jour sur le maillage</string>
     <string name="settings_update_mirrors_info">Des nœuds qui gardent des copies de l’appli, un par ligne : http://npub1….fips[:port][/path]. Quand les emplacements indiqués par une mise à jour sont injoignables, le téléchargement leur est demandé via le maillage, par sa somme de contrôle, si bien que les mises à jour fonctionnent sans Internet. Toute copie est vérifiée avec la somme de contrôle signée par l’éditeur, donc un miroir n’a pas besoin d’être digne de confiance ; il apprend que ce téléphone télécharge la mise à jour. Celui de l’éditeur, présent par défaut, est npub1tqyv…dtf7r.fips:3000. Vide : aucun.</string>
     <string name="settings_update_mirrors_invalid">Pas un miroir http://npub1….fips, ignoré : %1$s</string>
@@ -107,6 +107,9 @@
     <string name="settings_advanced_summary">Les valeurs par défaut conviennent pour un usage normal. Ne les modifiez que si vous savez pourquoi.</string>
     <string name="settings_advanced_expand">Développer les paramètres avancés</string>
     <string name="settings_advanced_collapse">Réduire les paramètres avancés</string>
+    <string name="settings_exits_subheader">Trouver des sorties</string>
+    <string name="settings_names_subheader">Noms de domaine publics</string>
+    <string name="settings_updates_subheader">Mises à jour</string>
     <string name="settings_inbound_firewall_subheader">Pare-feu entrant</string>
     <string name="settings_inbound_ports_hint">Ports entrants autorisés</string>
     <string name="settings_inbound_ports_summary">Séparés par des virgules, p. ex. 22, 8080. Vide : aucun n’est autorisé.</string>
@@ -149,7 +152,7 @@
     <string name="relays_reset">Rétablir par défaut</string>
     <string name="relays_remove">Retirer %1$s</string>
     <string name="relays_error_empty">Saisissez une adresse de relais</string>
-    <string name="relays_error_mesh_relay">Un relais sur le maillage : fips ne le joint qu’une fois connecté, il ne peut donc pas aider à trouver des pairs. Sa place est dans Paramètres → Relais du maillage pour trouver des sorties, sous la forme ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">Un relais sur le maillage : fips ne le joint qu’une fois connecté, il ne peut donc pas aider à trouver des pairs. Sa place est dans Paramètres → Paramètres avancés → Relais du maillage pour trouver des sorties, sous la forme ws://npub1….fips.</string>
     <string name="relays_error_invalid">Pas une adresse de relais — wss://hôte ou ws://hôte attendu</string>
     <string name="relays_error_duplicate">Déjà dans la liste</string>
     <plurals name="relays_error_too_many">

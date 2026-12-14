@@ -100,6 +100,7 @@ class TroubleshootFragment : Fragment() {
         view.findViewById<MaterialButton>(R.id.share_app).setOnClickListener {
             ShareApp.start(requireActivity() as AppCompatActivity)
         }
+        InfoTips.attach(view)
     }
 
     /**

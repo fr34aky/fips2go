@@ -136,6 +136,7 @@ class OverviewFragment : Fragment() {
                 .apply()
             updateBatteryCard()
         }
+        InfoTips.attach(view)
     }
 
     // ---- Battery-optimisation exemption -----------------------------------

@@ -16,6 +16,8 @@
     <string name="exits_summary">Where your mesh apps\' internet traffic leaves. Through an exit node it is carried over the mesh to that node, which sends it on like a VPN would. Mesh addresses and .fips names always stay on the mesh.</string>
     <!-- Warning box below the explanation. "Public domain names over fips" is the name of a setting: fips is the mesh network's name. -->
     <string name="exits_warning">An exit\'s operator can see all internet traffic you send through it, and websites see the exit\'s address instead of yours. Only use exits you trust. If the exit cannot be reached, internet traffic is blocked — it never falls back to the phone. Only IPv4 goes through an exit. Public domain names over fips that this phone has already verified keep working; new ones are not looked up while an exit is selected.</string>
+    <!-- The one line of the warning shown on the Internet route screen; the whole warning (exits_warning) opens from the (i) beside it. "Mesh apps" are the apps the user picked to reach the mesh. -->
+    <string name="exits_warning_short">The exit sees your internet traffic, and while it cannot be reached your mesh apps have none. Use only exits you trust.</string>
     <!-- Section header above the list of choices: this phone's connection, or one of the exit nodes -->
     <string name="exits_header_route">Route internet traffic through</string>
     <!-- First choice in the list: the phone's own internet connection (title) -->
@@ -31,8 +33,8 @@
     <!-- Shown while the VPN is connected and the choice of route was changed -->
     <string name="exits_apply_hint">Connected — the change applies when you leave this screen, without dropping the mesh.</string>
 
-    <!-- Section header: a form to add an exit node by its npub (its public key) -->
-    <string name="exits_header_add">Add an exit node</string>
+    <!-- Button: unfolds the form to add an exit node by its npub (its public key) -->
+    <string name="exits_add_by_npub">Add an exit by its npub</string>
     <!-- Hint of the field for the exit's name -->
     <string name="exits_name_hint">Name (optional)</string>
     <!-- Button beside the npub field: adds the exit node to the list -->
@@ -69,8 +71,8 @@
     <string name="exits_searching">Searching…</string>
     <!-- %1$s: why the search failed, in English -->
     <string name="exits_search_failed">Search failed: %1$s</string>
-    <!-- Result of a search that could ask nobody. "Settings → Mesh relays for finding exits" names a setting: use its translation from the Settings screen. -->
-    <string name="exits_no_relay">No relay to ask, and no exit announced on this network. This phone has no internet right now and no mesh relay is set: add one under Settings → Mesh relays for finding exits.</string>
+    <!-- Result of a search that could ask nobody. "Settings → Advanced → Mesh relays for finding exits" names a setting: use its translation from the Settings screen. -->
+    <string name="exits_no_relay">No relay to ask, and no exit announced on this network. This phone has no internet right now and no mesh relay is set: add one under Settings → Advanced → Mesh relays for finding exits.</string>
     <!-- Result of a search that found nothing. %1$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
     <string name="exits_found_none">No exit is advertising on the %1$s asked, or on this network.</string>
     <!-- Result of a search in one country that found nothing. %1$s: the country, e.g. "Germany (DE)"; %2$s: the relays asked, e.g. "2 mesh relays and 3 public relays" -->
@@ -254,8 +256,6 @@
     <string name="exits_header_this_phone">This phone</string>
     <!-- Above this phone's npub -->
     <string name="exits_own_npub_summary">An exit that is not open only carries traffic for npubs its operator has allowed. Send them this one:</string>
-    <!-- Button: copies this phone's npub -->
-    <string name="exits_copy">Copy</string>
     <!-- Confirmation after copying this phone's npub -->
     <string name="exits_npub_copied">Public key copied</string>
 

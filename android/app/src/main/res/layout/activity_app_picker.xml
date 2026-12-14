@@ -15,11 +15,7 @@
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/apps_title" />
 
-    <TextView
-        style="@style/Widget.Fips.Summary"
-        android:layout_marginTop="0dp"
-        android:paddingHorizontal="16dp"
-        android:text="@string/apps_intro" />
+    <!-- The page's introduction is behind the (i) in the top bar. -->
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"

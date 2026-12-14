@@ -51,7 +51,10 @@ class ExitsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_exits)
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<MaterialToolbar>(R.id.toolbar).apply {
+            setNavigationOnClickListener { finish() }
+            InfoTips.onToolbar(this, getString(R.string.exits_summary))
+        }
         findViewById<MaterialButton>(R.id.exit_wallet).apply {
             visibility = if (WalletStore.built) View.VISIBLE else View.GONE
             setOnClickListener { startActivity(WalletActivity.intent(this@ExitsActivity)) }
@@ -71,13 +74,20 @@ class ExitsActivity : AppCompatActivity() {
         val name = findViewById<EditText>(R.id.exit_name)
         val npub = findViewById<EditText>(R.id.exit_npub)
         val npubLayout = findViewById<TextInputLayout>(R.id.exit_npub_layout)
+        val addForm = findViewById<View>(R.id.exit_add_form)
         val add = {
             val error = addExit(name.text.toString(), npub.text.toString(), ownNpub)
             npubLayout.error = error
             if (error == null) {
                 name.setText("")
                 npub.setText("")
+                addForm.visibility = View.GONE
             }
+        }
+        findViewById<MaterialButton>(R.id.exit_add_toggle).setOnClickListener {
+            val open = addForm.visibility != View.VISIBLE
+            addForm.visibility = if (open) View.VISIBLE else View.GONE
+            if (open) name.requestFocus()
         }
         findViewById<MaterialButton>(R.id.exit_add).setOnClickListener { add() }
         npub.setOnEditorActionListener { _, action, _ ->
@@ -93,6 +103,7 @@ class ExitsActivity : AppCompatActivity() {
         }
         render()
         renderFound()
+        InfoTips.attach(findViewById(android.R.id.content))
     }
 
     /**
