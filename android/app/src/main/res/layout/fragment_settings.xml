@@ -175,6 +175,7 @@
                     style="@style/Widget.Fips.Summary.Info"
                     android:text="@string/settings_names_dnssec_info" />
                 <TextView
+                    android:id="@+id/names_dnssec_summary"
                     style="@style/Widget.Fips.Summary"
                     android:text="@string/settings_names_dnssec_summary" />
                 <View style="@style/Widget.Fips.Divider" />

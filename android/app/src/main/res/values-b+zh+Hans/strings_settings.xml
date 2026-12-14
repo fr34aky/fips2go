@@ -58,7 +58,7 @@
     <string name="settings_names_witnesses_from_hosts_adds">把我的网状网络名称作为可信见证人（新增 %1$d 位）</string>
     <string name="settings_names_witnesses_from_hosts_info">在上方手动输入的见证人之外，还把“网状网络名称”中的节点（名称的同步来源节点，以及每个名称对应的节点）计为见证人。默认关闭：你信任某个节点提供某个名称，并不意味着你信任它为其他域名担保。节点永远不会被计为其自身域名的见证人。下次连接时生效，因此之后同步的名称要从下次连接起才计入。</string>
     <string name="settings_names_dnssec">公共域名的 DNSSEC</string>
-    <string name="settings_names_dnssec_info">用 DNSSEC 验证域名的 DNS 记录，并接受其声明中携带的 DNSSEC 证明，这让从未见过的域名在没有互联网时也能完成验证。请保持开启。关闭时，记录取自普通的 DNS 应答，没有互联网时只有上方的见证人能够担保，可用于测试见证人。</string>
+    <string name="settings_names_dnssec_info">用 DNSSEC 验证域名的 DNS 记录，并接受其声明中携带的 DNSSEC 证明，这让从未见过的域名在没有互联网时也能完成验证。请保持开启。关闭时，记录取自普通的 DNS 应答，没有互联网时只有“高级”中的见证人能够担保，可用于测试见证人。</string>
     <string name="settings_names_dnssec_summary">请保持开启。</string>
     <string name="settings_names_forget_pins">忘记已验证的域名</string>
     <string name="settings_names_forget_pins_info">清除目前已验证的所有域名；每个域名会在下次查询时重新验证，依据其 DNS 记录、其声明中的证明或见证人。重新连接后生效。</string>

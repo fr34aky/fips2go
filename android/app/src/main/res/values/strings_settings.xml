@@ -122,7 +122,7 @@
         <item quantity="one">More than the %1$d witness listed: attestations can never count</item>
         <item quantity="other">More than the %1$d witnesses listed: attestations can never count</item>
     </plurals>
-    <!-- Error under the Witnesses that must agree field -->
+    <!-- Shown under the DNSSEC for public names switch, in place of its "Leave this on.", while DNSSEC is off and no witnesses would vouch -->
     <string name="settings_names_attestation_k_no_dnssec">DNSSEC is off: without witnesses nothing verifies a new domain offline</string>
     <!-- Switch. “Mesh names” is the name of a card on the Overview tab and
          its screen (a list of names of mesh nodes): use the same words as
@@ -135,8 +135,8 @@
     <!-- Switch -->
     <string name="settings_names_dnssec">DNSSEC for public names</string>
     <!-- Explanation of the DNSSEC for public names switch -->
-    <string name="settings_names_dnssec_info">Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses above vouch — useful to test them.</string>
-    <!-- Always shown under the DNSSEC for public names switch -->
+    <string name="settings_names_dnssec_info">Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses under Advanced vouch — useful to test them.</string>
+    <!-- Shown under the DNSSEC for public names switch (while it is off with no witnesses, the DNSSEC-is-off warning takes its place) -->
     <string name="settings_names_dnssec_summary">Leave this on.</string>
     <!-- Button -->
     <string name="settings_names_forget_pins">Forget verified domains</string>
