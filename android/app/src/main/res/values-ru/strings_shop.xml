@@ -9,9 +9,34 @@
     <string name="shop_qr_description">QR-код для оплаты</string>
     <string name="shop_open_in_wallet">Открыть в кошельке</string>
     <string name="shop_copy">Копировать</string>
-    <string name="shop_packages_header">Пакеты</string>
     <string name="shop_packages_about">Что продаёт выходной узел — по его собственным словам, полученным через mesh-сеть. Оплата токеном Cashu от монетного двора, который он принимает, или через Lightning либо биткоинами из вашего кошелька: само приложение денег не хранит. Купленное предоставляет выходной узел; возвратов нет.</string>
     <string name="shop_packages_about_wallet">Что продаёт выходной узел — по его собственным словам, полученным через mesh-сеть. Оплата токеном Cashu от монетного двора, который он принимает (из кошелька этого приложения или вставленным из другого), или через Lightning либо биткоинами из вашего кошелька. Купленное предоставляет выходной узел; возвратов нет.</string>
+    <string name="shop_choose_header">Выберите пакет</string>
+    <string name="shop_terms_line">Оплата в биткоинах · без возврата</string>
+    <string name="shop_terms_info">О покупке здесь</string>
+    <string name="shop_price_short">%1$s sat за ГБ</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Способ оплаты</string>
+    <string name="shop_way_lightning_sub">Из любого Lightning-кошелька</string>
+    <string name="shop_way_wallet">Кошелёк приложения</string>
+    <string name="shop_way_wallet_sub">%1$s sat на монетных дворах, которые принимает этот выходной узел</string>
+    <string name="shop_way_wallet_sub_plain">Из кошелька приложения</string>
+    <string name="shop_way_token">Токен Cashu</string>
+    <string name="shop_way_token_sub">Вставьте из своего кошелька</string>
+    <string name="shop_way_onchain_sub">Медленнее: ждёт подтверждения</string>
+    <string name="shop_left">Осталось %1$s</string>
+    <string name="shop_package_line">Пакет %1$s · %2$s</string>
+    <string name="shop_package_line_until">Пакет %1$s · %2$s · до %3$s</string>
+    <string name="shop_meter_short">Израсходовано с %1$s: %2$s (выходной узел) · %3$s (этот телефон)</string>
+    <string name="shop_meter_short_shared">Израсходовано с %1$s: %2$s (выходной узел, все участники) · %3$s (этот телефон)</string>
     <string name="shop_your_package_header">Ваш пакет</string>
     <string name="shop_use_on_this_phone">Использовать на этом телефоне</string>
     <string name="shop_take_phone_out">Исключить этот телефон</string>
@@ -21,26 +46,11 @@
     <string name="shop_asking_exit">Запрос к выходному узлу…</string>
     <string name="shop_exit_not_asked">Не удалось связаться с выходным узлом: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, заявленная страна: %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat за ГБ, по его словам.</string>
-    <string name="shop_phone_in_no_package">Здесь этот телефон не входит ни в один пакет.</string>
     <string name="shop_phone_in_package">Этот телефон в пакете %1$s: %2$s, осталось %3$s</string>
     <string name="shop_phone_in_package_until">Этот телефон в пакете %1$s: %2$s, осталось %3$s, до %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Только через IPv6: внутренний адрес этого телефона занят другим клиентом</string>
-    <string name="shop_meter">С %1$s выходной узел насчитал расход пакета %2$s, а этот телефон отправил и получил через него %3$s.</string>
-    <string name="shop_meter_shared">С %1$s выходной узел насчитал расход пакета %2$s, включая других участников пакета, а этот телефон отправил и получил через него %3$s.</string>
-    <string name="shop_meter_note">Данные выходного узла могут отставать на несколько секунд; из-за пакетов, потерянных в пути, и того, что выходной узел отклоняет после исчерпания пакета трафика, цифры немного расходятся.</string>
     <string name="shop_sells_nothing_now">Сейчас он не продаёт пакетов (возможно, недоступен его монетный двор).</string>
     <string name="shop_sells_nothing">Он не продаёт пакетов.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s за %3$d sat, %4$d день</item>
-        <item quantity="few">%1$s — %2$s за %3$d sat, %4$d дня</item>
-        <item quantity="many">%1$s — %2$s за %3$d sat, %4$d дней</item>
-        <item quantity="other">%1$s — %2$s за %3$d sat, %4$d дня</item>
-    </plurals>
-    <string name="shop_pay_wallet">Кошелёк</string>
-    <string name="shop_pay_token">Токен</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">Ончейн</string>
 
@@ -155,8 +165,6 @@
     <string name="shop_copied">Скопировано</string>
 
     <!-- The package whose key this phone keeps. -->
-    <string name="shop_package_status">Пакет %1$s: %2$s, осталось %3$s. Тот, у кого есть его ключ, видит, кто в пакете, может исключать участников и пополнять его.</string>
-    <string name="shop_package_status_until">Пакет %1$s: %2$s, осталось %3$s, до %4$s. Тот, у кого есть его ключ, видит, кто в пакете, может исключать участников и пополнять его.</string>
     <string name="shop_package_empty">В нём никого нет.</string>
     <string name="shop_remove">Исключить</string>
     <string name="shop_key_title">Пакет %1$s</string>

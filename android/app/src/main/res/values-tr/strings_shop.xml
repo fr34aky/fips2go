@@ -10,9 +10,32 @@
     <string name="shop_qr_description">Ödenecek şeyin QR kodu</string>
     <string name="shop_open_in_wallet">Bir cüzdanda aç</string>
     <string name="shop_copy">Kopyala</string>
-    <string name="shop_packages_header">Paketler</string>
     <string name="shop_packages_about">Çıkışın sattıkları, kendi söylediği şekliyle, mesh ağı üzerinden sorulmuştur. Kabul ettiği bir darphaneden bir Cashu token ile ya da sizin bir cüzdanınızdan Lightning veya bitcoin ile ödenir: bu uygulama para tutmaz. Satın alınanı sağlamak çıkışa kalmıştır; iade yoktur.</string>
     <string name="shop_packages_about_wallet">Çıkışın sattıkları, kendi söylediği şekliyle, mesh ağı üzerinden sorulmuştur. Kabul ettiği bir darphaneden bir Cashu token ile (bu uygulamanın cüzdanından ya da başka bir cüzdandan yapıştırılarak) veya sizin bir cüzdanınızdan Lightning ya da bitcoin ile ödenir. Satın alınanı sağlamak çıkışa kalmıştır; iade yoktur.</string>
+    <string name="shop_choose_header">Bir paket seçin</string>
+    <string name="shop_terms_line">Bitcoin ile ödenir · iade yok</string>
+    <string name="shop_terms_info">Burada satın alma hakkında</string>
+    <string name="shop_price_short">GB başına %1$s sat</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d gün</item>
+        <item quantity="other">%d gün</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Ödeme yöntemi</string>
+    <string name="shop_way_lightning_sub">Herhangi bir Lightning cüzdanından</string>
+    <string name="shop_way_wallet">Uygulama cüzdanı</string>
+    <string name="shop_way_wallet_sub">Bu çıkışın kabul ettiği darphanelerde %1$s sat</string>
+    <string name="shop_way_wallet_sub_plain">Bu uygulamanın cüzdanından</string>
+    <string name="shop_way_token">Cashu token</string>
+    <string name="shop_way_token_sub">Cüzdanınızdan bir tane yapıştırın</string>
+    <string name="shop_way_onchain_sub">Daha yavaş: bir onay bekler</string>
+    <string name="shop_left">%1$s kaldı</string>
+    <string name="shop_package_line">%1$s paketi · %2$s</string>
+    <string name="shop_package_line_until">%1$s paketi · %2$s · %3$s tarihine kadar</string>
+    <string name="shop_meter_short">%1$s itibarıyla kullanılan: %2$s (çıkış) · %3$s (bu telefon)</string>
+    <string name="shop_meter_short_shared">%1$s itibarıyla kullanılan: %2$s (çıkış, tüm üyeler) · %3$s (bu telefon)</string>
     <string name="shop_your_package_header">Paketiniz</string>
     <string name="shop_use_on_this_phone">Bu telefonda kullan</string>
     <string name="shop_take_phone_out">Bu telefonu çıkar</string>
@@ -23,24 +46,11 @@
     <string name="shop_asking_exit">Çıkışa soruluyor…</string>
     <string name="shop_exit_not_asked">Çıkışa sorulamadı: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s; bulunduğunu söylediği ülke: %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">GB başına %1$s sat, kendi söylediğine göre.</string>
-    <string name="shop_phone_in_no_package">Bu telefon burada hiçbir pakette değil.</string>
     <string name="shop_phone_in_package">Bu telefon %1$s paketinde: %2$s, %3$s kaldı</string>
     <string name="shop_phone_in_package_until">Bu telefon %1$s paketinde: %2$s, %3$s kaldı, %4$s tarihine kadar</string>
     <string name="shop_phone_ipv6_only">%1$s. Yalnızca IPv6 üzerinden taşınıyor: bu telefonun iç adresi başka bir istemcide</string>
-    <string name="shop_meter">%1$s itibarıyla çıkış bunun %2$s kadarının kullanıldığını saydı; bu telefon ise çıkış üzerinden %3$s gönderip aldı.</string>
-    <string name="shop_meter_shared">%1$s itibarıyla çıkış, paketin diğer üyeleri de dahil, bunun %2$s kadarının kullanıldığını saydı; bu telefon ise çıkış üzerinden %3$s gönderip aldı.</string>
-    <string name="shop_meter_note">Çıkışın rakamı birkaç saniye geriden gelebilir; yolda kaybolan ağ paketleri ve paket tükendikten sonra çıkışın reddettiği trafik, iki rakamın biraz farklı olmasına yol açar.</string>
     <string name="shop_sells_nothing_now">Şu anda hiç paket satmıyor (darphanesine şu an ulaşılamıyor olabilir).</string>
     <string name="shop_sells_nothing">Hiç paket satmıyor.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %3$d sat karşılığında %2$s, %4$d gün</item>
-        <item quantity="other">%1$s — %3$d sat karşılığında %2$s, %4$d gün</item>
-    </plurals>
-    <string name="shop_pay_wallet">Cüzdan</string>
-    <string name="shop_pay_token">Token</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">Zincir üstü</string>
 
@@ -153,8 +163,6 @@
     <string name="shop_copied">Kopyalandı</string>
 
     <!-- ==== The package whose key this phone keeps ==== -->
-    <string name="shop_package_status">%1$s paketi: %2$s, %3$s kaldı. Anahtarına sahip olan, pakette kimlerin olduğunu görür, üyeleri çıkarır ve pakete ekleme yapar.</string>
-    <string name="shop_package_status_until">%1$s paketi: %2$s, %3$s kaldı, %4$s tarihine kadar. Anahtarına sahip olan, pakette kimlerin olduğunu görür, üyeleri çıkarır ve pakete ekleme yapar.</string>
     <string name="shop_package_empty">Pakette kimse yok.</string>
     <string name="shop_remove">Çıkar</string>
     <string name="shop_key_title">%1$s paketi</string>

@@ -9,9 +9,34 @@
     <string name="shop_qr_description">QR-код того, що треба оплатити</string>
     <string name="shop_open_in_wallet">Відкрити в гаманці</string>
     <string name="shop_copy">Копіювати</string>
-    <string name="shop_packages_header">Пакети</string>
     <string name="shop_packages_about">Те, що продає вихідний вузол, — за його власними словами, отриманими через меш-мережу. Оплата — токеном Cashu монетного двору, який вузол приймає, або через Lightning чи біткоїнами з вашого гаманця: цей застосунок не зберігає грошей. Чи надасть вихідний вузол куплене — залежить від нього; повернення коштів немає.</string>
     <string name="shop_packages_about_wallet">Те, що продає вихідний вузол, — за його власними словами, отриманими через меш-мережу. Оплата — токеном Cashu монетного двору, який вузол приймає (з гаманця цього застосунку або вставленим з іншого), або через Lightning чи біткоїнами з вашого гаманця. Чи надасть вихідний вузол куплене — залежить від нього; повернення коштів немає.</string>
+    <string name="shop_choose_header">Оберіть пакет</string>
+    <string name="shop_terms_line">Оплата в біткоїнах · без повернення</string>
+    <string name="shop_terms_info">Про купівлю тут</string>
+    <string name="shop_price_short">%1$s sat за ГБ</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d днів</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Спосіб оплати</string>
+    <string name="shop_way_lightning_sub">З будь-якого Lightning-гаманця</string>
+    <string name="shop_way_wallet">Гаманець застосунку</string>
+    <string name="shop_way_wallet_sub">%1$s sat на монетних дворах, які приймає цей вихідний вузол</string>
+    <string name="shop_way_wallet_sub_plain">З гаманця цього застосунку</string>
+    <string name="shop_way_token">Токен Cashu</string>
+    <string name="shop_way_token_sub">Вставте зі свого гаманця</string>
+    <string name="shop_way_onchain_sub">Повільніше: чекає підтвердження</string>
+    <string name="shop_left">Залишилося %1$s</string>
+    <string name="shop_package_line">Пакет %1$s · %2$s</string>
+    <string name="shop_package_line_until">Пакет %1$s · %2$s · до %3$s</string>
+    <string name="shop_meter_short">Використано з %1$s: %2$s (вихідний вузол) · %3$s (цей телефон)</string>
+    <string name="shop_meter_short_shared">Використано з %1$s: %2$s (вихідний вузол, усі учасники) · %3$s (цей телефон)</string>
     <string name="shop_your_package_header">Ваш пакет</string>
     <string name="shop_use_on_this_phone">Використовувати на цьому телефоні</string>
     <string name="shop_take_phone_out">Вилучити цей телефон</string>
@@ -21,26 +46,11 @@
     <string name="shop_asking_exit">Запит до вихідного вузла…</string>
     <string name="shop_exit_not_asked">Не вдалося зробити запит до вихідного вузла: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, заявлена країна: %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat за ГБ, за його словами.</string>
-    <string name="shop_phone_in_no_package">Тут цей телефон не входить до жодного пакета.</string>
     <string name="shop_phone_in_package">Цей телефон у пакеті %1$s: %2$s, залишилося %3$s</string>
     <string name="shop_phone_in_package_until">Цей телефон у пакеті %1$s: %2$s, залишилося %3$s, до %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Трафік передається лише через IPv6: внутрішню адресу цього телефона має інший клієнт</string>
-    <string name="shop_meter">З %1$s вихідний вузол нарахував %2$s використаних даних пакета, а цей телефон надіслав і отримав через вихідний вузол %3$s.</string>
-    <string name="shop_meter_shared">З %1$s вихідний вузол нарахував %2$s використаних даних пакета, включно з іншими учасниками пакета, а цей телефон надіслав і отримав через вихідний вузол %3$s.</string>
-    <string name="shop_meter_note">Дані вихідного вузла можуть відставати на кілька секунд; пакети, втрачені дорогою, і те, що вихідний вузол відкидає після вичерпання пакета, дають невелику різницю між цими двома числами.</string>
     <string name="shop_sells_nothing_now">Зараз він не продає жодного пакета (можливо, його монетний двір недоступний).</string>
     <string name="shop_sells_nothing">Він не продає жодного пакета.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s за %3$d sat, %4$d день</item>
-        <item quantity="few">%1$s — %2$s за %3$d sat, %4$d дні</item>
-        <item quantity="many">%1$s — %2$s за %3$d sat, %4$d днів</item>
-        <item quantity="other">%1$s — %2$s за %3$d sat, %4$d днів</item>
-    </plurals>
-    <string name="shop_pay_wallet">Гаманець</string>
-    <string name="shop_pay_token">Токен</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">Ончейн</string>
 
@@ -154,8 +164,6 @@
     <string name="shop_clip_invoice">рахунок</string>
     <string name="shop_copied">Скопійовано</string>
 
-    <string name="shop_package_status">Пакет %1$s: %2$s, залишилося %3$s. Той, хто має його ключ, бачить, хто в пакеті, вилучає учасників і поповнює пакет.</string>
-    <string name="shop_package_status_until">Пакет %1$s: %2$s, залишилося %3$s, до %4$s. Той, хто має його ключ, бачить, хто в пакеті, вилучає учасників і поповнює пакет.</string>
     <string name="shop_package_empty">У ньому нікого немає.</string>
     <string name="shop_remove">Вилучити</string>
     <string name="shop_key_title">Пакет %1$s</string>

@@ -55,7 +55,6 @@ COUNT_ARG = {
     "exits_found_in_here": "%1$d",
     "exits_found_in_relays_here": "%1$d",
     "exits_packages_from": "%3$d",  # ExitsActivity.kt: days
-    "shop_package_offer": "%4$d",  # ShopActivity.kt: days
     "shop_order_title": "%3$d",  # ShopActivity.kt: days
     "exits_others_reports": "%1$d",  # ExitsActivity.kt: count
     "exits_others_age": "%3$d",  # ExitsActivity.kt: periods

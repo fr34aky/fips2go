@@ -22,13 +22,49 @@
     <string name="shop_open_in_wallet">Open in a wallet</string>
     <!-- Button: copies the invoice, the address or a package's key. -->
     <string name="shop_copy">Copy</string>
-    <!-- Section header: what the exit sells. -->
-    <string name="shop_packages_header">Packages</string>
     <!-- Text under the "Packages" header. -->
     <string name="shop_packages_about">What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes, or with Lightning or bitcoin from a wallet of yours: this app holds no money. What is bought is the exit\'s to give; there are no refunds.</string>
     <!-- Text under the "Packages" header, in a build that has its own wallet. -->
     <string name="shop_packages_about_wallet">What the exit sells, as it says itself, asked over the mesh. Paid with a Cashu token of a mint it takes (from this app\'s wallet, or pasted from another), or with Lightning or bitcoin from a wallet of yours. What is bought is the exit\'s to give; there are no refunds.</string>
     <!-- Section header: the package whose key this phone keeps. -->
+    <!-- The shop, reworked: the header over the package cards -->
+    <string name="shop_choose_header">Choose a package</string>
+    <!-- The line under the package cards; what it means is behind the (i) after it -->
+    <string name="shop_terms_line">Paid in bitcoin · no refunds</string>
+    <!-- The (i) after that line, for screen readers -->
+    <string name="shop_terms_info">About buying here</string>
+    <!-- A price per GB. %1$s: sat, e.g. "50" -->
+    <string name="shop_price_short">%1$s sat per GB</string>
+    <!-- Under the exit's name: where it says it is, and its price per GB. %1$s: a country; %2$s: "50 sat per GB" -->
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <!-- How long a package lasts -->
+    <plurals name="shop_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <!-- A package's price, in the pill on its card. %1$s: sat -->
+    <string name="shop_price_pill">%1$s sat</string>
+    <!-- The sheet that asks how to pay, its title. %1$s: "5 GB"; %2$s: "30 days"; %3$s: sat -->
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Pay with</string>
+    <string name="shop_way_lightning_sub">From any Lightning wallet</string>
+    <string name="shop_way_wallet">App wallet</string>
+    <!-- %1$s: sat the app's wallet holds at the mints this exit takes -->
+    <string name="shop_way_wallet_sub">%1$s sat at this exit\'s mints</string>
+    <string name="shop_way_wallet_sub_plain">From this app\'s wallet</string>
+    <string name="shop_way_token">Cashu token</string>
+    <string name="shop_way_token_sub">Paste one from your wallet</string>
+    <string name="shop_way_onchain_sub">Slower: waits for a confirmation</string>
+    <!-- Your package, large. %1$s: "3.2 GB" -->
+    <string name="shop_left">%1$s left</string>
+    <!-- Under it. %1$s: the package's name; %2$s: its standing, e.g. "live" -->
+    <string name="shop_package_line">Package %1$s · %2$s</string>
+    <!-- The same with when it ends. %3$s: a date and time -->
+    <string name="shop_package_line_until">Package %1$s · %2$s · until %3$s</string>
+    <!-- On the exit's card while this phone is in a package: what was used. %1$s: since when; %2$s and %3$s: amounts, e.g. "120 MB" -->
+    <string name="shop_meter_short">Used since %1$s: %2$s (exit) · %3$s (this phone)</string>
+    <!-- The same where the package has other members too -->
+    <string name="shop_meter_short_shared">Used since %1$s: %2$s (exit, all members) · %3$s (this phone)</string>
     <string name="shop_your_package_header">Your package</string>
     <!-- Button: puts this phone into the package. -->
     <string name="shop_use_on_this_phone">Use it on this phone</string>
@@ -44,14 +80,6 @@
     <!-- Status line. %1$s: the reason, in English (from the app's network code). -->
     <string name="shop_exit_not_asked">The exit could not be asked: %1$s</string>
 
-    <!-- First line about the exit. %1$s: the exit's name (or the start of its key);
-         %2$s: the country it names, e.g. "Germany (DE)". -->
-    <string name="shop_exit_says_country">%1$s, says it is in %2$s</string>
-    <!-- A country. %1$s: its name; %2$s: its two-letter code, e.g. "DE". -->
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <!-- The exit's price. %1$s: an amount in sat, possibly with decimals, e.g. "2" or "0.5". -->
-    <string name="shop_price_per_gb">%1$s sat per GB, as it says itself.</string>
-    <string name="shop_phone_in_no_package">This phone is in no package here.</string>
     <!-- No final full stop: the line may continue with shop_phone_ipv6_only.
          %1$s: the package's name; %2$s: its standing, a word from the exit
          such as "live" (not translated); %3$s: an amount of data, e.g. "1.2 GB". -->
@@ -61,25 +89,8 @@
     <!-- %1$s: the sentence shop_phone_in_package or shop_phone_in_package_until.
          The "inner address" is the IPv4 address this phone uses through the exit. -->
     <string name="shop_phone_ipv6_only">%1$s. Carried over IPv6 only: another client has this phone\'s inner address</string>
-    <!-- The exit's count of data used beside this phone's own count. %1$s: a time
-         or date and time; %2$s, %3$s: amounts of data, e.g. "1.2 GB". -->
-    <string name="shop_meter">Since %1$s, the exit counted %2$s of it used, and this phone %3$s sent and received through the exit.</string>
-    <!-- As shop_meter, when other devices are in the same package. -->
-    <string name="shop_meter_shared">Since %1$s, the exit counted %2$s of it used, the package\'s other members included, and this phone %3$s sent and received through the exit.</string>
-    <!-- Follows shop_meter. -->
-    <string name="shop_meter_note">The exit\'s figure can be a few seconds behind; packets lost on the way, and what the exit refuses once the package is used up, make the two differ a little.</string>
     <string name="shop_sells_nothing_now">It sells no package just now (its mint may be away).</string>
     <string name="shop_sells_nothing">It sells no package.</string>
-    <!-- A package for sale. %1$s: its name; %2$s: its amount of data, e.g. "10 GB";
-         %3$d: its price in sat; %4$d: how many days it lasts. -->
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s for %3$d sat, %4$d day</item>
-        <item quantity="other">%1$s — %2$s for %3$d sat, %4$d days</item>
-    </plurals>
-    <!-- Buttons under a package: how to pay for it. From this app's own wallet. -->
-    <string name="shop_pay_wallet">Wallet</string>
-    <!-- Button: pay with a pasted Cashu token. -->
-    <string name="shop_pay_token">Token</string>
     <!-- Button: pay with a Lightning invoice. -->
     <string name="shop_pay_lightning">Lightning</string>
     <!-- Button: pay with bitcoin sent to an address on the chain. -->
@@ -282,12 +293,6 @@
     <!-- Confirmation after copying. -->
     <string name="shop_copied">Copied</string>
 
-    <!-- The package whose key this phone keeps. %1$s: its name; %2$s: its standing,
-         a word from the exit such as "live" (not translated); %3$s: data left,
-         e.g. "1.2 GB". -->
-    <string name="shop_package_status">Package %1$s: %2$s, %3$s left. Whoever has its key sees who is in it, takes members out and adds to it.</string>
-    <!-- As shop_package_status, plus %4$s: the date and time the package ends. -->
-    <string name="shop_package_status_until">Package %1$s: %2$s, %3$s left, until %4$s. Whoever has its key sees who is in it, takes members out and adds to it.</string>
     <!-- The package has no members. -->
     <string name="shop_package_empty">Nobody is in it.</string>
     <!-- Button: takes a member out of the package. -->
