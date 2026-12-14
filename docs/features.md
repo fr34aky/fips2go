@@ -93,9 +93,10 @@ usable on a device you also use for everything else.
   how many of them were served as paid, and of the package in use, what
   share of its time went unserved so far. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))
-  sells access in packages: *Buy* opens its terms, and a package is paid
-  with a Cashu token pasted from a wallet, or a Lightning invoice or a
-  bitcoin address paid from one — the app holds no money. The package's
+  sells access in packages: *Buy* shows them as cards with their price,
+  and a tap on one asks how it is paid: with a Cashu token pasted from a
+  wallet, or a Lightning invoice or a bitcoin address paid from one — the
+  app holds no money. The package's
   key, which manages who is in it, is kept in the app. From an exit that
   signs them (fips-exit 0.15.0 and later, selling), a purchase is given
   *report tokens* for its price, blind-signed so that the exit cannot tell

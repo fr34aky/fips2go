@@ -9,9 +9,31 @@
     <string name="shop_qr_description">Kode QR untuk pembayaran</string>
     <string name="shop_open_in_wallet">Buka di dompet</string>
     <string name="shop_copy">Salin</string>
-    <string name="shop_packages_header">Paket</string>
     <string name="shop_packages_about">Apa yang dijual node keluar, menurut node itu sendiri, ditanyakan lewat mesh. Dibayar dengan token Cashu dari mint yang diterimanya, atau dengan Lightning atau bitcoin dari dompet Anda: aplikasi ini tidak menyimpan uang. Apa yang dibeli sepenuhnya bergantung pada node keluar untuk memberikannya; tidak ada pengembalian dana.</string>
     <string name="shop_packages_about_wallet">Apa yang dijual node keluar, menurut node itu sendiri, ditanyakan lewat mesh. Dibayar dengan token Cashu dari mint yang diterimanya (dari dompet aplikasi ini, atau ditempel dari dompet lain), atau dengan Lightning atau bitcoin dari dompet Anda. Apa yang dibeli sepenuhnya bergantung pada node keluar untuk memberikannya; tidak ada pengembalian dana.</string>
+    <string name="shop_choose_header">Pilih paket</string>
+    <string name="shop_terms_line">Dibayar dengan bitcoin · tanpa pengembalian dana</string>
+    <string name="shop_terms_info">Tentang membeli di sini</string>
+    <string name="shop_price_short">%1$s sat per GB</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="other">%d hari</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Bayar dengan</string>
+    <string name="shop_way_lightning_sub">Dari dompet Lightning mana pun</string>
+    <string name="shop_way_wallet">Dompet aplikasi</string>
+    <string name="shop_way_wallet_sub">%1$s sat di mint yang diterima node keluar ini</string>
+    <string name="shop_way_wallet_sub_plain">Dari dompet aplikasi ini</string>
+    <string name="shop_way_token">Token Cashu</string>
+    <string name="shop_way_token_sub">Tempelkan dari dompet Anda</string>
+    <string name="shop_way_onchain_sub">Lebih lambat: menunggu satu konfirmasi</string>
+    <string name="shop_left">Sisa %1$s</string>
+    <string name="shop_package_line">Paket %1$s · %2$s</string>
+    <string name="shop_package_line_until">Paket %1$s · %2$s · hingga %3$s</string>
+    <string name="shop_meter_short">Terpakai sejak %1$s: %2$s (node keluar) · %3$s (ponsel ini)</string>
+    <string name="shop_meter_short_shared">Terpakai sejak %1$s: %2$s (node keluar, semua anggota) · %3$s (ponsel ini)</string>
     <string name="shop_your_package_header">Paket Anda</string>
     <string name="shop_use_on_this_phone">Gunakan di ponsel ini</string>
     <string name="shop_take_phone_out">Keluarkan ponsel ini</string>
@@ -21,23 +43,11 @@
     <string name="shop_asking_exit">Menanyai node keluar…</string>
     <string name="shop_exit_not_asked">Node keluar tidak dapat ditanyai: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, menyatakan berada di %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat per GB, menurut node itu sendiri.</string>
-    <string name="shop_phone_in_no_package">Ponsel ini tidak termasuk paket mana pun di sini.</string>
     <string name="shop_phone_in_package">Ponsel ini termasuk paket %1$s: %2$s, sisa %3$s</string>
     <string name="shop_phone_in_package_until">Ponsel ini termasuk paket %1$s: %2$s, sisa %3$s, hingga %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Hanya dibawa lewat IPv6: klien lain memakai alamat dalam ponsel ini</string>
-    <string name="shop_meter">Sejak %1$s, node keluar menghitung %2$s terpakai, dan ponsel ini mengirim dan menerima %3$s melalui node keluar.</string>
-    <string name="shop_meter_shared">Sejak %1$s, node keluar menghitung %2$s terpakai, termasuk oleh anggota lain paket ini, dan ponsel ini mengirim dan menerima %3$s melalui node keluar.</string>
-    <string name="shop_meter_note">Angka node keluar bisa tertinggal beberapa detik; paket jaringan yang hilang di perjalanan, dan apa yang ditolak node keluar setelah paket habis, membuat kedua angka sedikit berbeda.</string>
     <string name="shop_sells_nothing_now">Saat ini node keluar tidak menjual paket apa pun (mint-nya mungkin sedang tidak tersedia).</string>
     <string name="shop_sells_nothing">Node keluar tidak menjual paket apa pun.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="other">%1$s — %2$s seharga %3$d sat, %4$d hari</item>
-    </plurals>
-    <string name="shop_pay_wallet">Dompet</string>
-    <string name="shop_pay_token">Token</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">On-chain</string>
 
@@ -148,8 +158,6 @@
     <string name="shop_clip_invoice">invoice</string>
     <string name="shop_copied">Disalin</string>
 
-    <string name="shop_package_status">Paket %1$s: %2$s, sisa %3$s. Siapa pun yang memegang kuncinya dapat melihat siapa yang ada di dalamnya, mengeluarkan anggota, dan menambah isinya.</string>
-    <string name="shop_package_status_until">Paket %1$s: %2$s, sisa %3$s, hingga %4$s. Siapa pun yang memegang kuncinya dapat melihat siapa yang ada di dalamnya, mengeluarkan anggota, dan menambah isinya.</string>
     <string name="shop_package_empty">Tidak ada anggota di dalamnya.</string>
     <string name="shop_remove">Keluarkan</string>
     <string name="shop_key_title">Paket %1$s</string>

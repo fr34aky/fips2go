@@ -28,10 +28,57 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/shop_exit"
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp" />
+            <!-- The exit: its flag and name, where it says it is and its
+                 price per GB; this phone's standing there below. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/shop_exit_card"
+                style="@style/Widget.Fips.Card"
+                android:layout_marginTop="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:id="@+id/shop_exit_name"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+
+                    <TextView
+                        android:id="@+id/shop_exit_where"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/shop_exit_about"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/shop_exit"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorPrimary"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:id="@+id/shop_status"
@@ -109,26 +156,48 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- The header and the terms line: shown once the exit has answered. -->
             <TextView
+                android:id="@+id/shop_choose_header"
                 style="@style/SettingsHeader"
-                android:text="@string/shop_packages_header" />
+                android:text="@string/shop_choose_header"
+                android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/shop_packages_about"
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp"
-                android:text="@string/shop_packages_about" />
+            <!-- A card for each package; tapping one asks how to pay. -->
+            <LinearLayout
+                android:id="@+id/shop_packages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Fips.Card">
+            <!-- One line of terms; the rest behind the (i). -->
+            <LinearLayout
+                android:id="@+id/shop_terms_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-                <LinearLayout
-                    android:id="@+id/shop_packages"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="4dp" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:layout_weight="1"
+                    android:paddingStart="4dp"
+                    android:text="@string/shop_terms_line"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <ImageButton
+                    android:id="@+id/shop_terms_info"
+                    android:layout_width="40dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/shop_terms_info"
+                    android:src="@drawable/ic_info" />
+            </LinearLayout>
 
             <!-- The package whose key is kept here. -->
             <TextView
@@ -149,10 +218,18 @@
                     android:padding="16dp">
 
                     <TextView
+                        android:id="@+id/shop_package_left"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+
+                    <TextView
                         android:id="@+id/shop_package"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                     <LinearLayout
                         android:id="@+id/shop_members"

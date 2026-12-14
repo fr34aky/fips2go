@@ -12,7 +12,10 @@ import android.os.Looper
 import android.text.InputType
 import android.text.SpannableStringBuilder
 import android.text.style.RelativeSizeSpan
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageButton
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageView
@@ -26,7 +29,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import org.json.JSONObject
 import java.io.File
 import java.text.DateFormat
@@ -103,10 +109,13 @@ class ShopActivity : AppCompatActivity() {
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
         intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() }?.let { toolbar.title = getString(R.string.shop_title_buy_at, it) }
+        // The exit's card is never empty: its name, as the list gave it, until the exit answers.
+        findViewById<TextView>(R.id.shop_exit_name).text =
+            intent.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() } ?: (npub.take(16) + "…")
         findViewById<MaterialButton>(R.id.shop_join).setOnClickListener { act("join") }
         findViewById<MaterialButton>(R.id.shop_show_key).setOnClickListener { showKey() }
-        if (WalletStore.built) {
-            findViewById<TextView>(R.id.shop_packages_about).text = getString(R.string.shop_packages_about_wallet)
+        findViewById<ImageButton>(R.id.shop_terms_info).setOnClickListener {
+            InfoTips.show(it, getString(if (WalletStore.built) R.string.shop_packages_about_wallet else R.string.shop_packages_about))
         }
         loadTerms()
         loadReports()
@@ -181,18 +190,26 @@ class ShopActivity : AppCompatActivity() {
         // Reading the terms asks again for tokens not signed yet.
         loadReports()
         val exit = t.optJSONObject("exit") ?: JSONObject()
-        val lines = mutableListOf<String>()
         val name = exit.optString("name")
         val shown = name.ifEmpty { npub.take(16) + "…" }
-        lines += exit.optString("country").takeIf { it.length == 2 }
-            ?.let { getString(R.string.shop_exit_says_country, shown, countryName(it)) } ?: shown
-        exit.optString("about").takeIf { it.isNotEmpty() }?.let { lines += it }
-        lines += getString(R.string.shop_price_per_gb, sat(t.optLong("price_msat_per_gb")))
+        val country = exit.optString("country").takeIf { it.length == 2 }
+        findViewById<TextView>(R.id.shop_exit_name).text = country?.let { "${flag(it)}  $shown" } ?: shown
+        val price = getString(R.string.shop_price_short, sat(t.optLong("price_msat_per_gb")))
+        findViewById<TextView>(R.id.shop_exit_where).apply {
+            text = country?.let { getString(R.string.shop_where_price, countryOnly(it), price) } ?: price
+            visibility = View.VISIBLE
+        }
+        findViewById<View>(R.id.shop_choose_header).visibility = View.VISIBLE
+        findViewById<View>(R.id.shop_terms_row).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.shop_exit_about).apply {
+            val about = exit.optString("about")
+            text = about
+            visibility = if (about.isEmpty()) View.GONE else View.VISIBLE
+        }
+        val lines = mutableListOf<String>()
         val you = t.optJSONObject("you")
         val mine = you?.optJSONObject("package")
-        lines += if (mine == null) {
-            getString(R.string.shop_phone_in_no_package)
-        } else {
+        if (mine != null) lines += run {
             val id = mine.optString("id")
             val standing = mine.optString("standing")
             val left = bytes(mine.optLong("bytes_left"))
@@ -205,18 +222,15 @@ class ShopActivity : AppCompatActivity() {
         t.optJSONObject("meter")?.let { m ->
             val since = Ui.since(m.optLong("since"))
             val others = (mine?.optInt("members") ?: 1) > 1
-            lines += Ui.sentences(
-                this,
-                listOf(
-                    getString(
-                        if (others) R.string.shop_meter_shared else R.string.shop_meter,
-                        since, bytes(m.optLong("exit_used")), bytes(m.optLong("phone_counted")),
-                    ),
-                    getString(R.string.shop_meter_note),
-                ),
+            lines += getString(
+                if (others) R.string.shop_meter_short_shared else R.string.shop_meter_short,
+                since, bytes(m.optLong("exit_used")), bytes(m.optLong("phone_counted")),
             )
         }
-        findViewById<TextView>(R.id.shop_exit).text = lines.joinToString("\n")
+        findViewById<TextView>(R.id.shop_exit).apply {
+            text = lines.joinToString("\n")
+            visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        }
 
         val list = findViewById<LinearLayout>(R.id.shop_packages)
         list.removeAllViews()
@@ -238,49 +252,176 @@ class ShopActivity : AppCompatActivity() {
         val hasKey = !t.isNull("kept")
         val fromWallet = WalletStore.built && "cashu" in ways
         if (fromWallet) list.addView(walletRow(t))
+        val perGb = t.optLong("price_msat_per_gb") / 1000
         for (i in 0 until packages.length()) {
             val p = packages.optJSONObject(i) ?: continue
             val id = p.optString("id")
             val offer = Shown(p.optLong("sat"), p.optLong("bytes"), p.optLong("days"))
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPaddingRelative(dp(16), dp(10), dp(8), dp(6))
-            }
-            row.addView(TextView(this).apply {
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-                val days = p.optInt("days")
-                text = resources.getQuantityString(
-                    R.plurals.shop_package_offer, days, id, bytes(offer.bytes), offer.sat, days,
-                )
-            })
-            val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            if (fromWallet) {
-                buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = getString(R.string.shop_pay_wallet)
-                    setOnClickListener { buy(id, "wallet", hasKey, offer) }
-                })
-            }
-            for (way in ways) {
-                buttons.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = getString(
-                        when (way) {
-                            "cashu" -> R.string.shop_pay_token
-                            "bolt11" -> R.string.shop_pay_lightning
-                            else -> R.string.shop_pay_onchain
-                        },
-                    )
-                    setOnClickListener { buy(id, way, hasKey, offer) }
-                })
-            }
-            row.addView(buttons)
-            list.addView(row)
+            list.addView(packageCard(id, offer, perGb) { choosePay(id, offer, ways, fromWallet, hasKey) })
         }
         if (channels) list.addView(channelRow())
     }
 
+    /**
+     * A package as a card: its size large, how long it lasts, what a GB of
+     * it comes to where that is less than the exit's price per GB, and its
+     * price in a pill at the end; its name above where it says more than
+     * its size. Tapped, it asks how to pay ([choosePay]).
+     */
+    /** A size as an exit's package names spell it (1gb, 500mb, 1.5tb), in no language. */
+    private fun sizeWord(n: Long): String {
+        for ((unit, word) in listOf(1_000_000_000_000L to "tb", 1_000_000_000L to "gb", 1_000_000L to "mb", 1_000L to "kb")) {
+            if (n >= unit) return java.math.BigDecimal(n).divide(java.math.BigDecimal(unit)).stripTrailingZeros().toPlainString() + word
+        }
+        return "${n}b"
+    }
+
+    private fun packageCard(id: String, offer: Shown, perGb: Long, onClick: () -> Unit): View {
+        val size = bytes(offer.bytes)
+        val days = offer.days.toInt()
+        val card = MaterialCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = dp(10) }
+            radius = dp(20).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer))
+            strokeWidth = 0
+            isClickable = true
+            isFocusable = true
+            contentDescription = getString(R.string.shop_pay_sheet_title, size, resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
+            setOnClickListener { onClick() }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPaddingRelative(dp(20), dp(18), dp(16), dp(18))
+        }
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        // The package's own name, only when it says more than its size: compared
+        // with the size as an exit spells it, not as the phone's language does.
+        val plain = { x: String -> x.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() } }
+        if (id.isNotEmpty() && plain(id) != plain(sizeWord(offer.bytes))) {
+            left.addView(TextView(this).apply {
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium)
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                text = id
+            })
+        }
+        left.addView(TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            text = size
+        })
+        val sub = mutableListOf(resources.getQuantityString(R.plurals.shop_days, days, days))
+        if (offer.bytes > 0) {
+            val each = Math.round(offer.sat * 1e9 / offer.bytes)
+            if (each < perGb) sub += getString(R.string.shop_price_short, whole(each))
+        }
+        left.addView(TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            text = sub.joinToString(" · ")
+        })
+        row.addView(left)
+        row.addView(TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimaryContainer))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(MaterialColors.getColor(this@ShopActivity, com.google.android.material.R.attr.colorPrimaryContainer, Color.DKGRAY))
+            }
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            text = getString(R.string.shop_price_pill, whole(offer.sat))
+        })
+        card.addView(row)
+        return card
+    }
+
+    /** How to pay for [id], as [offer], in a sheet from the bottom: a row each way the exit takes. */
+    private fun choosePay(id: String, offer: Shown, ways: List<String>, fromWallet: Boolean, hasKey: Boolean) {
+        if (busy) return
+        val days = offer.days.toInt()
+        val sheet = BottomSheetDialog(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(24))
+        }
+        box.addView(TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
+            setPaddingRelative(dp(16), dp(8), dp(16), dp(4))
+            text = getString(R.string.shop_pay_sheet_title, bytes(offer.bytes), resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
+        })
+        box.addView(TextView(this).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setPaddingRelative(dp(16), 0, dp(16), dp(12))
+            text = getString(R.string.shop_pay_with)
+        })
+        fun option(icon: String, title: String, sub: String, way: String) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(16), dp(14), dp(16), dp(14))
+                isClickable = true
+                isFocusable = true
+                val ripple = android.util.TypedValue()
+                theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                setBackgroundResource(ripple.resourceId)
+                setOnClickListener {
+                    sheet.dismiss()
+                    buy(id, way, hasKey, offer)
+                }
+            }
+            row.addView(TextView(this).apply {
+                textSize = 24f
+                text = icon
+                layoutParams = LinearLayout.LayoutParams(dp(44), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            text.addView(TextView(this).apply {
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+                this.text = title
+            })
+            text.addView(TextView(this).apply {
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                this.text = sub
+            })
+            row.addView(text)
+            box.addView(row)
+        }
+        if ("bolt11" in ways) option("⚡", getString(R.string.shop_pay_lightning), getString(R.string.shop_way_lightning_sub), "bolt11")
+        if (fromWallet) {
+            val held = walletAtThese
+            option("👛", getString(R.string.shop_way_wallet),
+                if (held != null) getString(R.string.shop_way_wallet_sub, whole(held)) else getString(R.string.shop_way_wallet_sub_plain), "wallet")
+        }
+        if ("cashu" in ways) option("🥜", getString(R.string.shop_way_token), getString(R.string.shop_way_token_sub), "cashu")
+        if ("onchain" in ways) option("₿", getString(R.string.shop_pay_onchain), getString(R.string.shop_way_onchain_sub), "onchain")
+        sheet.setContentView(box)
+        Ui.secure(sheet.window) // the activity's flag does not cover a dialog: the wallet's balance is in it
+        sheet.show()
+    }
+
+    /** A country's flag, from its two letters (regional indicator symbols). */
+    private fun flag(code: String): String =
+        code.uppercase(Locale.ROOT).map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+
+    /** A country's name alone, or its code where there is none. */
+    private fun countryOnly(code: String): String =
+        Locale("", code).getDisplayCountry(Locale.getDefault()).takeIf { it.isNotEmpty() && it != code } ?: code
+
     // ---- paying as it goes, by a channel (shim/src/channel.rs) -----------
 
     private var channelBox: LinearLayout? = null
+
+    /** What this app's wallet holds at the exit's mints, once [walletRow] has read it. */
+    private var walletAtThese: Long? = null
 
     private fun channelRow(): View {
         val box = LinearLayout(this).apply {
@@ -652,6 +793,7 @@ class ShopActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
                 line.text = getString(R.string.shop_wallet_holds, b.optLong("total"), b.optLong("at_these"))
+                walletAtThese = b.optLong("at_these")
                 val out = b.optJSONArray("out")
                 for (i in 0 until (out?.length() ?: 0)) {
                     val o = out!!.optJSONObject(i) ?: continue
@@ -962,9 +1104,10 @@ class ShopActivity : AppCompatActivity() {
         val id = p.optString("id")
         val standing = p.optString("standing")
         val left = bytes(p.optLong("bytes_left"))
+        findViewById<TextView>(R.id.shop_package_left).text = getString(R.string.shop_left, left)
         findViewById<TextView>(R.id.shop_package).text =
-            until(p)?.let { getString(R.string.shop_package_status_until, id, standing, left, it) }
-                ?: getString(R.string.shop_package_status, id, standing, left)
+            until(p)?.let { getString(R.string.shop_package_line_until, id, standing, it) }
+                ?: getString(R.string.shop_package_line, id, standing)
         val members = findViewById<LinearLayout>(R.id.shop_members)
         members.removeAllViews()
         val list = p.optJSONArray("members")
@@ -1341,14 +1484,12 @@ class ShopActivity : AppCompatActivity() {
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-    private fun countryName(code: String): String {
-        val name = Locale("", code).getDisplayCountry(Locale.getDefault())
-        return if (name.isEmpty() || name == code) code else getString(R.string.shop_country_name_code, name, code)
-    }
-
     /** An amount in msat as sat, with no more decimals than it has. */
     private fun sat(msat: Long): String =
         Ui.decimal(this, java.math.BigDecimal.valueOf(msat).movePointLeft(3).stripTrailingZeros())
+
+    /** A whole number of sat in the screen's digits. */
+    private fun whole(n: Long): String = Ui.decimal(this, java.math.BigDecimal.valueOf(n))
 
     private fun bytes(n: Long) = Ui.bytes(this, n)
 

@@ -9,9 +9,33 @@
     <string name="shop_qr_description">Code QR de ce qui est à payer</string>
     <string name="shop_open_in_wallet">Ouvrir dans un portefeuille</string>
     <string name="shop_copy">Copier</string>
-    <string name="shop_packages_header">Forfaits</string>
     <string name="shop_packages_about">Ce que la sortie vend, selon ses propres dires, demandé via le maillage. Payable avec un jeton Cashu d’un mint qu’elle accepte, ou en Lightning ou en bitcoin depuis l’un de vos portefeuilles : cette appli ne détient aucun argent. C’est à la sortie de fournir ce qui est acheté ; il n’y a pas de remboursement.</string>
     <string name="shop_packages_about_wallet">Ce que la sortie vend, selon ses propres dires, demandé via le maillage. Payable avec un jeton Cashu d’un mint qu’elle accepte (depuis le portefeuille de cette appli, ou collé depuis un autre), ou en Lightning ou en bitcoin depuis l’un de vos portefeuilles. C’est à la sortie de fournir ce qui est acheté ; il n’y a pas de remboursement.</string>
+    <string name="shop_choose_header">Choisissez un forfait</string>
+    <string name="shop_terms_line">Payé en bitcoin · sans remboursement</string>
+    <string name="shop_terms_info">À propos de l’achat ici</string>
+    <string name="shop_price_short">%1$s sat par Go</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Payer avec</string>
+    <string name="shop_way_lightning_sub">Depuis n’importe quel portefeuille Lightning</string>
+    <string name="shop_way_wallet">Portefeuille de l’appli</string>
+    <string name="shop_way_wallet_sub">%1$s sat chez des mints acceptés par cette sortie</string>
+    <string name="shop_way_wallet_sub_plain">Depuis le portefeuille de cette appli</string>
+    <string name="shop_way_token">Jeton Cashu</string>
+    <string name="shop_way_token_sub">Collez-en un depuis votre portefeuille</string>
+    <string name="shop_way_onchain_sub">Plus lent : attend une confirmation</string>
+    <string name="shop_left">Reste %1$s</string>
+    <string name="shop_package_line">Forfait %1$s · %2$s</string>
+    <string name="shop_package_line_until">Forfait %1$s · %2$s · jusqu’au %3$s</string>
+    <string name="shop_meter_short">Utilisé depuis %1$s : %2$s (sortie) · %3$s (ce téléphone)</string>
+    <string name="shop_meter_short_shared">Utilisé depuis %1$s : %2$s (sortie, tous les membres) · %3$s (ce téléphone)</string>
     <string name="shop_your_package_header">Votre forfait</string>
     <string name="shop_use_on_this_phone">L’utiliser sur ce téléphone</string>
     <string name="shop_take_phone_out">Retirer ce téléphone</string>
@@ -21,25 +45,11 @@
     <string name="shop_asking_exit">Interrogation de la sortie…</string>
     <string name="shop_exit_not_asked">La sortie n’a pas pu être interrogée : %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, pays déclaré : %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat par Go, selon ses propres dires.</string>
-    <string name="shop_phone_in_no_package">Ce téléphone n’est dans aucun forfait ici.</string>
     <string name="shop_phone_in_package">Ce téléphone est dans le forfait %1$s : %2$s, reste %3$s</string>
     <string name="shop_phone_in_package_until">Ce téléphone est dans le forfait %1$s : %2$s, reste %3$s, jusqu’au %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Acheminé en IPv6 uniquement : un autre client a l’adresse interne de ce téléphone</string>
-    <string name="shop_meter">Depuis %1$s, la sortie a compté %2$s utilisés, et ce téléphone %3$s envoyés et reçus via la sortie.</string>
-    <string name="shop_meter_shared">Depuis %1$s, la sortie a compté %2$s utilisés, autres membres du forfait compris, et ce téléphone %3$s envoyés et reçus via la sortie.</string>
-    <string name="shop_meter_note">Le chiffre de la sortie peut avoir quelques secondes de retard ; les paquets perdus en route, et ce que la sortie refuse une fois le forfait épuisé, font légèrement différer les deux.</string>
     <string name="shop_sells_nothing_now">Elle ne vend aucun forfait pour l’instant (son mint est peut-être indisponible).</string>
     <string name="shop_sells_nothing">Elle ne vend aucun forfait.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s pour %3$d sat, %4$d jour</item>
-        <item quantity="many">%1$s — %2$s pour %3$d sat, %4$d de jours</item>
-        <item quantity="other">%1$s — %2$s pour %3$d sat, %4$d jours</item>
-    </plurals>
-    <string name="shop_pay_wallet">Portefeuille</string>
-    <string name="shop_pay_token">Jeton</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">On-chain</string>
 
@@ -150,8 +160,6 @@
     <string name="shop_copied">Copié</string>
 
     <!-- The package whose key this phone keeps. -->
-    <string name="shop_package_status">Forfait %1$s : %2$s, reste %3$s. Qui a sa clé voit qui en fait partie, en retire des membres et le recharge.</string>
-    <string name="shop_package_status_until">Forfait %1$s : %2$s, reste %3$s, jusqu’au %4$s. Qui a sa clé voit qui en fait partie, en retire des membres et le recharge.</string>
     <string name="shop_package_empty">Personne n’en fait partie.</string>
     <string name="shop_remove">Retirer</string>
     <string name="shop_key_title">Forfait %1$s</string>

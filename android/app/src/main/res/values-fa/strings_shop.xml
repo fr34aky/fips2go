@@ -11,9 +11,32 @@
     <string name="shop_qr_description">کد QR آنچه باید پرداخت شود</string>
     <string name="shop_open_in_wallet">باز کردن در کیف پول</string>
     <string name="shop_copy">کپی</string>
-    <string name="shop_packages_header">بسته‌ها</string>
     <string name="shop_packages_about">آنچه خروجی می‌فروشد، به گفته خودش، که از طریق مش پرسیده شده است. پرداخت با یک توکن Cashu از ضرابخانه‌ای که خروجی می‌پذیرد، یا با Lightning یا بیت‌کوین از یکی از کیف پول‌های شما: این برنامه هیچ پولی نگه نمی‌دارد. ارائه آنچه خریده می‌شود بر عهده خروجی است؛ هیچ بازپرداختی وجود ندارد.</string>
     <string name="shop_packages_about_wallet">آنچه خروجی می‌فروشد، به گفته خودش، که از طریق مش پرسیده شده است. پرداخت با یک توکن Cashu از ضرابخانه‌ای که خروجی می‌پذیرد (از کیف پول این برنامه، یا چسبانده‌شده از کیف پولی دیگر)، یا با Lightning یا بیت‌کوین از یکی از کیف پول‌های شما. ارائه آنچه خریده می‌شود بر عهده خروجی است؛ هیچ بازپرداختی وجود ندارد.</string>
+    <string name="shop_choose_header">یک بسته انتخاب کنید</string>
+    <string name="shop_terms_line">پرداخت با بیت‌کوین · بدون بازپرداخت</string>
+    <string name="shop_terms_info">دربارهٔ خرید در اینجا</string>
+    <string name="shop_price_short">‏%1$s sat برای هر گیگابایت</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d روز</item>
+        <item quantity="other">%d روز</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">پرداخت با</string>
+    <string name="shop_way_lightning_sub">از هر کیف پول لایتنینگ</string>
+    <string name="shop_way_wallet">کیف پول برنامه</string>
+    <string name="shop_way_wallet_sub">‏%1$s sat در ضرابخانه‌هایی که این خروجی می‌پذیرد</string>
+    <string name="shop_way_wallet_sub_plain">از کیف پول این برنامه</string>
+    <string name="shop_way_token">توکن Cashu</string>
+    <string name="shop_way_token_sub">یکی از کیف پولتان بچسبانید</string>
+    <string name="shop_way_onchain_sub">کندتر: منتظر یک تأیید می‌ماند</string>
+    <string name="shop_left">‏%1$s باقی‌مانده</string>
+    <string name="shop_package_line">بسته %1$s · %2$s</string>
+    <string name="shop_package_line_until">بسته %1$s · %2$s · تا %3$s</string>
+    <string name="shop_meter_short">مصرف از %1$s: %2$s (خروجی) · %3$s (این گوشی)</string>
+    <string name="shop_meter_short_shared">مصرف از %1$s: %2$s (خروجی، همهٔ اعضا) · %3$s (این گوشی)</string>
     <string name="shop_your_package_header">بسته شما</string>
     <string name="shop_use_on_this_phone">استفاده در این گوشی</string>
     <string name="shop_take_phone_out">خارج کردن این گوشی</string>
@@ -23,24 +46,11 @@
     <string name="shop_asking_exit">در حال پرسیدن از خروجی…</string>
     <string name="shop_exit_not_asked">پرسیدن از خروجی ممکن نشد: %1$s</string>
 
-    <string name="shop_exit_says_country">‏%1$s، می‌گوید در %2$s است</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">‏%1$s sat برای هر گیگابایت، به گفته خودش.</string>
-    <string name="shop_phone_in_no_package">این گوشی اینجا در هیچ بسته‌ای نیست.</string>
     <string name="shop_phone_in_package">این گوشی در بسته %1$s است: %2$s، %3$s باقی‌مانده</string>
     <string name="shop_phone_in_package_until">این گوشی در بسته %1$s است: %2$s، %3$s باقی‌مانده، تا %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. ترافیک فقط از طریق IPv6 جابه‌جا می‌شود: دستگاه دیگری نشانی داخلی این گوشی را دارد</string>
-    <string name="shop_meter">از %1$s تاکنون: به شمارش خروجی %2$s از آن مصرف شده، و به شمارش این گوشی %3$s از طریق آن ارسال و دریافت شده است.</string>
-    <string name="shop_meter_shared">از %1$s تاکنون: به شمارش خروجی %2$s از آن مصرف شده (همراه با مصرف اعضای دیگر بسته)، و به شمارش این گوشی %3$s از طریق آن ارسال و دریافت شده است.</string>
-    <string name="shop_meter_note">رقم خروجی ممکن است چند ثانیه عقب باشد؛ بسته‌های داده‌ای که در راه گم می‌شوند، و آنچه خروجی پس از تمام شدن بسته رد می‌کند، باعث می‌شوند این دو رقم کمی با هم فرق کنند.</string>
     <string name="shop_sells_nothing_now">فعلاً هیچ بسته‌ای نمی‌فروشد (شاید ضرابخانه‌اش در دسترس نباشد).</string>
     <string name="shop_sells_nothing">هیچ بسته‌ای نمی‌فروشد.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">‏%1$s — %2$s به قیمت %3$d sat، %4$d روز</item>
-        <item quantity="other">‏%1$s — %2$s به قیمت %3$d sat، %4$d روز</item>
-    </plurals>
-    <string name="shop_pay_wallet">کیف پول</string>
-    <string name="shop_pay_token">توکن</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">درون‌زنجیره‌ای</string>
 
@@ -158,8 +168,6 @@
 
     <!-- The package whose key this phone keeps -->
 
-    <string name="shop_package_status">بسته %1$s: %2$s، %3$s باقی‌مانده. هر کس کلید آن را داشته باشد می‌بیند چه کسانی در آن هستند، اعضا را از آن خارج می‌کند و به حجم آن می‌افزاید.</string>
-    <string name="shop_package_status_until">بسته %1$s: %2$s، %3$s باقی‌مانده، تا %4$s. هر کس کلید آن را داشته باشد می‌بیند چه کسانی در آن هستند، اعضا را از آن خارج می‌کند و به حجم آن می‌افزاید.</string>
     <string name="shop_package_empty">هیچ کس در آن نیست.</string>
     <string name="shop_remove">حذف</string>
     <string name="shop_key_title">بسته %1$s</string>

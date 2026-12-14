@@ -9,9 +9,31 @@
     <string name="shop_qr_description">待支付内容的二维码</string>
     <string name="shop_open_in_wallet">在钱包中打开</string>
     <string name="shop_copy">复制</string>
-    <string name="shop_packages_header">套餐</string>
     <string name="shop_packages_about">出口节点出售的内容，由它自己说明，通过网状网络查询。可以用它接受的铸币厂发行的 Cashu 代币支付，也可以用你自己钱包中的 Lightning 或比特币支付：本应用不持有任何资金。所购内容全凭出口节点提供；不退款。</string>
     <string name="shop_packages_about_wallet">出口节点出售的内容，由它自己说明，通过网状网络查询。可以用它接受的铸币厂发行的 Cashu 代币支付（来自本应用的钱包，或从其他钱包粘贴），也可以用你自己钱包中的 Lightning 或比特币支付。所购内容全凭出口节点提供；不退款。</string>
+    <string name="shop_choose_header">选择套餐</string>
+    <string name="shop_terms_line">以比特币支付 · 不退款</string>
+    <string name="shop_terms_info">关于在此购买</string>
+    <string name="shop_price_short">每 GB %1$s sat</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">支付方式</string>
+    <string name="shop_way_lightning_sub">来自任意闪电网络钱包</string>
+    <string name="shop_way_wallet">应用钱包</string>
+    <string name="shop_way_wallet_sub">此出口节点接受的铸币厂中有 %1$s sat</string>
+    <string name="shop_way_wallet_sub_plain">使用本应用的钱包</string>
+    <string name="shop_way_token">Cashu 代币</string>
+    <string name="shop_way_token_sub">从你的钱包粘贴一个</string>
+    <string name="shop_way_onchain_sub">较慢：需等待一次确认</string>
+    <string name="shop_left">剩余 %1$s</string>
+    <string name="shop_package_line">套餐 %1$s · %2$s</string>
+    <string name="shop_package_line_until">套餐 %1$s · %2$s · 有效期至 %3$s</string>
+    <string name="shop_meter_short">自 %1$s 起已用：%2$s（出口节点）· %3$s（本机）</string>
+    <string name="shop_meter_short_shared">自 %1$s 起已用：%2$s（出口节点，全部成员）· %3$s（本机）</string>
     <string name="shop_your_package_header">你的套餐</string>
     <string name="shop_use_on_this_phone">在本机上使用</string>
     <string name="shop_take_phone_out">将本机移出</string>
@@ -21,23 +43,11 @@
     <string name="shop_asking_exit">正在询问出口节点…</string>
     <string name="shop_exit_not_asked">无法询问出口节点：%1$s</string>
 
-    <string name="shop_exit_says_country">%1$s，声称位于%2$s</string>
-    <string name="shop_country_name_code">%1$s（%2$s）</string>
-    <string name="shop_price_per_gb">每 GB %1$s sat（出口节点自己的说法）。</string>
-    <string name="shop_phone_in_no_package">本机不在这里的任何套餐中。</string>
     <string name="shop_phone_in_package">本机在套餐 %1$s 中：%2$s，剩余 %3$s</string>
     <string name="shop_phone_in_package_until">本机在套餐 %1$s 中：%2$s，剩余 %3$s，有效期至 %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s。仅通过 IPv6 承载：另一个客户端占用了本机的内部地址</string>
-    <string name="shop_meter">自 %1$s 起，出口节点统计该套餐已用 %2$s，本机经由它收发了 %3$s。</string>
-    <string name="shop_meter_shared">自 %1$s 起，出口节点统计该套餐已用 %2$s（含套餐其他成员的用量），本机经由它收发了 %3$s。</string>
-    <string name="shop_meter_note">出口节点的数字可能滞后几秒；途中丢失的数据包，以及套餐用完后出口节点拒绝的流量，会使两者略有差异。</string>
     <string name="shop_sells_nothing_now">它目前不出售任何套餐（它的铸币厂可能暂时不在线）。</string>
     <string name="shop_sells_nothing">它不出售任何套餐。</string>
-    <plurals name="shop_package_offer">
-        <item quantity="other">%1$s：%2$s，%3$d sat，%4$d 天</item>
-    </plurals>
-    <string name="shop_pay_wallet">钱包</string>
-    <string name="shop_pay_token">代币</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">链上</string>
 
@@ -154,8 +164,6 @@
 
     <!-- The package whose key this phone keeps -->
 
-    <string name="shop_package_status">套餐 %1$s：%2$s，剩余 %3$s。持有其密钥的人可以查看套餐中有谁、移除成员，并为它追加购买。</string>
-    <string name="shop_package_status_until">套餐 %1$s：%2$s，剩余 %3$s，有效期至 %4$s。持有其密钥的人可以查看套餐中有谁、移除成员，并为它追加购买。</string>
     <string name="shop_package_empty">套餐中没有任何成员。</string>
     <string name="shop_remove">移除</string>
     <string name="shop_key_title">套餐 %1$s</string>

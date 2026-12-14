@@ -11,9 +11,33 @@
     <string name="shop_qr_description">Código QR do que deve ser pago</string>
     <string name="shop_open_in_wallet">Abrir em uma carteira</string>
     <string name="shop_copy">Copiar</string>
-    <string name="shop_packages_header">Pacotes</string>
     <string name="shop_packages_about">O que a saída vende, segundo ela mesma, consultado pela mesh. Pago com um token Cashu de um mint que ela aceita, ou com Lightning ou bitcoin de uma carteira sua: este app não guarda dinheiro. Entregar o que foi comprado cabe à saída; não há reembolsos.</string>
     <string name="shop_packages_about_wallet">O que a saída vende, segundo ela mesma, consultado pela mesh. Pago com um token Cashu de um mint que ela aceita (da carteira deste app ou colado de outra), ou com Lightning ou bitcoin de uma carteira sua. Entregar o que foi comprado cabe à saída; não há reembolsos.</string>
+    <string name="shop_choose_header">Escolha um pacote</string>
+    <string name="shop_terms_line">Pago em bitcoin · sem reembolso</string>
+    <string name="shop_terms_info">Sobre comprar aqui</string>
+    <string name="shop_price_short">%1$s sat por GB</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Pagar com</string>
+    <string name="shop_way_lightning_sub">De qualquer carteira Lightning</string>
+    <string name="shop_way_wallet">Carteira do app</string>
+    <string name="shop_way_wallet_sub">%1$s sat em mints que esta saída aceita</string>
+    <string name="shop_way_wallet_sub_plain">Da carteira deste app</string>
+    <string name="shop_way_token">Token Cashu</string>
+    <string name="shop_way_token_sub">Cole um da sua carteira</string>
+    <string name="shop_way_onchain_sub">Mais lento: espera uma confirmação</string>
+    <string name="shop_left">Restam %1$s</string>
+    <string name="shop_package_line">Pacote %1$s · %2$s</string>
+    <string name="shop_package_line_until">Pacote %1$s · %2$s · até %3$s</string>
+    <string name="shop_meter_short">Usado desde %1$s: %2$s (saída) · %3$s (este celular)</string>
+    <string name="shop_meter_short_shared">Usado desde %1$s: %2$s (saída, todos os membros) · %3$s (este celular)</string>
     <string name="shop_your_package_header">Seu pacote</string>
     <string name="shop_use_on_this_phone">Usar neste celular</string>
     <string name="shop_take_phone_out">Tirar este celular</string>
@@ -27,25 +51,11 @@
 
     <!-- About the exit and this phone's package -->
 
-    <string name="shop_exit_says_country">%1$s, país declarado: %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat por GB, segundo ela mesma.</string>
-    <string name="shop_phone_in_no_package">Este celular não está em nenhum pacote aqui.</string>
     <string name="shop_phone_in_package">Este celular está no pacote %1$s: %2$s, restam %3$s</string>
     <string name="shop_phone_in_package_until">Este celular está no pacote %1$s: %2$s, restam %3$s, até %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Levado só por IPv6: outro cliente tem o endereço interno deste celular</string>
-    <string name="shop_meter">Desde %1$s, a saída contou %2$s usados do pacote, e este celular, %3$s enviados e recebidos pela saída.</string>
-    <string name="shop_meter_shared">Desde %1$s, a saída contou %2$s usados do pacote, incluindo os outros membros dele, e este celular, %3$s enviados e recebidos pela saída.</string>
-    <string name="shop_meter_note">O número da saída pode estar alguns segundos atrasado; dados perdidos no caminho, e o que a saída recusa depois que o pacote se esgota, fazem os dois diferirem um pouco.</string>
     <string name="shop_sells_nothing_now">Ela não vende nenhum pacote no momento (o mint dela pode estar fora do ar).</string>
     <string name="shop_sells_nothing">Ela não vende nenhum pacote.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s por %3$d sat, %4$d dia</item>
-        <item quantity="many">%1$s — %2$s por %3$d sat, %4$d de dias</item>
-        <item quantity="other">%1$s — %2$s por %3$d sat, %4$d dias</item>
-    </plurals>
-    <string name="shop_pay_wallet">Carteira</string>
-    <string name="shop_pay_token">Token</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">On-chain</string>
 
@@ -164,8 +174,6 @@
 
     <!-- The package whose key this phone keeps -->
 
-    <string name="shop_package_status">Pacote %1$s: %2$s, restam %3$s. Quem tem a chave dele vê quem está nele, remove membros e o recarrega.</string>
-    <string name="shop_package_status_until">Pacote %1$s: %2$s, restam %3$s, até %4$s. Quem tem a chave dele vê quem está nele, remove membros e o recarrega.</string>
     <string name="shop_package_empty">Ninguém está nele.</string>
     <string name="shop_remove">Remover</string>
     <string name="shop_key_title">Pacote %1$s</string>

@@ -9,9 +9,32 @@
     <string name="shop_qr_description">QR-Code für die Zahlung</string>
     <string name="shop_open_in_wallet">In einer Wallet öffnen</string>
     <string name="shop_copy">Kopieren</string>
-    <string name="shop_packages_header">Pakete</string>
     <string name="shop_packages_about">Was der Exit-Knoten anbietet, nach seinen eigenen Angaben, über das Mesh abgefragt. Bezahlt wird mit einem Cashu-Token einer Mint, die er akzeptiert, oder mit Lightning oder Bitcoin aus einer Wallet von dir: Diese App hält kein Geld. Das Gekaufte zu liefern, liegt in der Hand des Exit-Knotens; es gibt keine Erstattungen.</string>
     <string name="shop_packages_about_wallet">Was der Exit-Knoten anbietet, nach seinen eigenen Angaben, über das Mesh abgefragt. Bezahlt wird mit einem Cashu-Token einer Mint, die er akzeptiert (aus der Wallet dieser App oder aus einer anderen eingefügt), oder mit Lightning oder Bitcoin aus einer Wallet von dir. Das Gekaufte zu liefern, liegt in der Hand des Exit-Knotens; es gibt keine Erstattungen.</string>
+    <string name="shop_choose_header">Paket wählen</string>
+    <string name="shop_terms_line">Bezahlt in Bitcoin · keine Erstattung</string>
+    <string name="shop_terms_info">Über das Kaufen hier</string>
+    <string name="shop_price_short">%1$s sat pro GB</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Bezahlen mit</string>
+    <string name="shop_way_lightning_sub">Mit jeder Lightning-Wallet</string>
+    <string name="shop_way_wallet">App-Wallet</string>
+    <string name="shop_way_wallet_sub">%1$s sat bei Mints dieses Exit-Knotens</string>
+    <string name="shop_way_wallet_sub_plain">Aus der Wallet dieser App</string>
+    <string name="shop_way_token">Cashu-Token</string>
+    <string name="shop_way_token_sub">Aus deiner Wallet einfügen</string>
+    <string name="shop_way_onchain_sub">Langsamer: wartet auf eine Bestätigung</string>
+    <string name="shop_left">Noch %1$s</string>
+    <string name="shop_package_line">Paket %1$s · %2$s</string>
+    <string name="shop_package_line_until">Paket %1$s · %2$s · bis %3$s</string>
+    <string name="shop_meter_short">Verbraucht seit %1$s: %2$s (Exit) · %3$s (dieses Smartphone)</string>
+    <string name="shop_meter_short_shared">Verbraucht seit %1$s: %2$s (Exit, alle Mitglieder) · %3$s (dieses Smartphone)</string>
     <string name="shop_your_package_header">Dein Paket</string>
     <string name="shop_use_on_this_phone">Hier nutzen</string>
     <string name="shop_take_phone_out">Smartphone austragen</string>
@@ -21,24 +44,11 @@
     <string name="shop_asking_exit">Exit-Knoten wird gefragt…</string>
     <string name="shop_exit_not_asked">Der Exit-Knoten konnte nicht gefragt werden: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, gibt als Standort %2$s an</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat pro GB, nach eigener Angabe.</string>
-    <string name="shop_phone_in_no_package">Dieses Smartphone ist hier in keinem Paket.</string>
     <string name="shop_phone_in_package">Dieses Smartphone ist in Paket %1$s: %2$s, %3$s übrig</string>
     <string name="shop_phone_in_package_until">Dieses Smartphone ist in Paket %1$s: %2$s, %3$s übrig, bis %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Nur über IPv6: Ein anderer Client hat die innere Adresse dieses Smartphones</string>
-    <string name="shop_meter">Seit %1$s hat der Exit-Knoten %2$s davon als verbraucht gezählt, und dieses Smartphone hat %3$s über den Exit-Knoten gesendet und empfangen.</string>
-    <string name="shop_meter_shared">Seit %1$s hat der Exit-Knoten %2$s davon als verbraucht gezählt, die anderen Mitglieder des Pakets eingeschlossen, und dieses Smartphone hat %3$s über den Exit-Knoten gesendet und empfangen.</string>
-    <string name="shop_meter_note">Die Zahl des Exit-Knotens kann ein paar Sekunden hinterherhinken; unterwegs verlorene Netzwerkpakete und das, was der Exit-Knoten nach Verbrauch des Pakets ablehnt, lassen die beiden Zahlen etwas voneinander abweichen.</string>
     <string name="shop_sells_nothing_now">Der Exit-Knoten bietet gerade kein Paket an (seine Mint ist vielleicht nicht erreichbar).</string>
     <string name="shop_sells_nothing">Der Exit-Knoten bietet kein Paket an.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s – %2$s für %3$d sat, %4$d Tag</item>
-        <item quantity="other">%1$s – %2$s für %3$d sat, %4$d Tage</item>
-    </plurals>
-    <string name="shop_pay_wallet">Wallet</string>
-    <string name="shop_pay_token">Token</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">On-Chain</string>
 
@@ -151,8 +161,6 @@
     <string name="shop_copied">Kopiert</string>
 
     <!-- The package whose key this phone keeps. -->
-    <string name="shop_package_status">Paket %1$s: %2$s, %3$s übrig. Wer seinen Schlüssel hat, sieht, wer darin ist, nimmt Mitglieder heraus und stockt es auf.</string>
-    <string name="shop_package_status_until">Paket %1$s: %2$s, %3$s übrig, bis %4$s. Wer seinen Schlüssel hat, sieht, wer darin ist, nimmt Mitglieder heraus und stockt es auf.</string>
     <string name="shop_package_empty">Niemand ist darin.</string>
     <string name="shop_remove">Entfernen</string>
     <string name="shop_key_title">Paket %1$s</string>

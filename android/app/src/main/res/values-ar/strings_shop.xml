@@ -9,9 +9,36 @@
     <string name="shop_qr_description">رمز QR لما يجب دفعه</string>
     <string name="shop_open_in_wallet">فتح في محفظة</string>
     <string name="shop_copy">نسخ</string>
-    <string name="shop_packages_header">الباقات</string>
     <string name="shop_packages_about">ما تبيعه عقدة الخروج، كما تقول هي نفسها، بعد سؤالها عبر الشبكة المتشابكة. يُدفع برمز Cashu من دار سكّ تقبلها، أو عبر Lightning أو بيتكوين من محفظة لك: هذا التطبيق لا يحتفظ بأي مال. تقديم ما يُشترى بيد عقدة الخروج وحدها؛ ولا يُستردّ المال.</string>
     <string name="shop_packages_about_wallet">ما تبيعه عقدة الخروج، كما تقول هي نفسها، بعد سؤالها عبر الشبكة المتشابكة. يُدفع برمز Cashu من دار سكّ تقبلها (من محفظة هذا التطبيق، أو ملصوق من محفظة أخرى)، أو عبر Lightning أو بيتكوين من محفظة لك. تقديم ما يُشترى بيد عقدة الخروج وحدها؛ ولا يُستردّ المال.</string>
+    <string name="shop_choose_header">اختر باقة</string>
+    <string name="shop_terms_line">الدفع بالبيتكوين · لا استرداد</string>
+    <string name="shop_terms_info">عن الشراء هنا</string>
+    <string name="shop_price_short">‏%1$s sat لكل غيغابايت</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">%d يوم</item>
+        <item quantity="two">%d يومان</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يومًا</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">الدفع عبر</string>
+    <string name="shop_way_lightning_sub">من أي محفظة Lightning</string>
+    <string name="shop_way_wallet">محفظة التطبيق</string>
+    <string name="shop_way_wallet_sub">‏%1$s sat لدى دور سكّ تقبلها عقدة الخروج هذه</string>
+    <string name="shop_way_wallet_sub_plain">من محفظة هذا التطبيق</string>
+    <string name="shop_way_token">رمز Cashu</string>
+    <string name="shop_way_token_sub">الصق رمزًا من محفظتك</string>
+    <string name="shop_way_onchain_sub">أبطأ: ينتظر تأكيدًا</string>
+    <string name="shop_left">المتبقي %1$s</string>
+    <string name="shop_package_line">الباقة %1$s · %2$s</string>
+    <string name="shop_package_line_until">الباقة %1$s · %2$s · حتى %3$s</string>
+    <string name="shop_meter_short">المستخدم منذ %1$s: %2$s (عقدة الخروج) · %3$s (هذا الهاتف)</string>
+    <string name="shop_meter_short_shared">المستخدم منذ %1$s: %2$s (عقدة الخروج، كل الأعضاء) · %3$s (هذا الهاتف)</string>
     <string name="shop_your_package_header">باقتك</string>
     <string name="shop_use_on_this_phone">استخدامها على هذا الهاتف</string>
     <string name="shop_take_phone_out">إخراج هذا الهاتف منها</string>
@@ -22,28 +49,11 @@
     <string name="shop_asking_exit">جارٍ سؤال عقدة الخروج…</string>
     <string name="shop_exit_not_asked">تعذّر سؤال عقدة الخروج: %1$s</string>
 
-    <string name="shop_exit_says_country">‏%1$s‎، تقول إنها في %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">‏%1$s sat لكل غيغابايت، كما تقول هي نفسها.</string>
-    <string name="shop_phone_in_no_package">هذا الهاتف ليس في أي باقة هنا.</string>
     <string name="shop_phone_in_package">هذا الهاتف في الباقة %1$s: %2$s، والمتبقي %3$s</string>
     <string name="shop_phone_in_package_until">هذا الهاتف في الباقة %1$s: %2$s، والمتبقي %3$s، حتى %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. تُنقل الحركة عبر IPv6 فقط: لدى عميل آخر العنوان الداخلي لهذا الهاتف</string>
-    <string name="shop_meter">منذ %1$s، احتسبت عقدة الخروج استخدام %2$s من الباقة، وأرسل هذا الهاتف واستقبل %3$s عبر عقدة الخروج.</string>
-    <string name="shop_meter_shared">منذ %1$s، احتسبت عقدة الخروج استخدام %2$s من الباقة، بما في ذلك أعضاؤها الآخرون، وأرسل هذا الهاتف واستقبل %3$s عبر عقدة الخروج.</string>
-    <string name="shop_meter_note">قد يتأخر رقم عقدة الخروج بضع ثوانٍ؛ والحزم الضائعة في الطريق، وما ترفضه عقدة الخروج بعد استنفاد الباقة، تجعل الرقمين يختلفان قليلًا.</string>
     <string name="shop_sells_nothing_now">لا تبيع أي باقة حاليًا (ربما دار السكّ الخاصة بها غير متاحة).</string>
     <string name="shop_sells_nothing">لا تبيع أي باقة.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="zero">‏%1$s — %2$s مقابل %3$d sat، لمدة %4$d يوم</item>
-        <item quantity="one">‏%1$s — %2$s مقابل %3$d sat، لمدة يوم واحد</item>
-        <item quantity="two">‏%1$s — %2$s مقابل %3$d sat، لمدة يومين</item>
-        <item quantity="few">‏%1$s — %2$s مقابل %3$d sat، لمدة %4$d أيام</item>
-        <item quantity="many">‏%1$s — %2$s مقابل %3$d sat، لمدة %4$d يومًا</item>
-        <item quantity="other">‏%1$s — %2$s مقابل %3$d sat، لمدة %4$d يوم</item>
-    </plurals>
-    <string name="shop_pay_wallet">المحفظة</string>
-    <string name="shop_pay_token">رمز</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">على السلسلة</string>
 
@@ -160,8 +170,6 @@
     <string name="shop_copied">تم النسخ</string>
 
     <!-- The package whose key this phone keeps. -->
-    <string name="shop_package_status">الباقة %1$s: %2$s، والمتبقي %3$s. من يملك مفتاحها يرى من فيها، ويُخرج الأعضاء منها، ويضيف إليها.</string>
-    <string name="shop_package_status_until">الباقة %1$s: %2$s، والمتبقي %3$s، حتى %4$s. من يملك مفتاحها يرى من فيها، ويُخرج الأعضاء منها، ويضيف إليها.</string>
     <string name="shop_package_empty">لا أحد فيها.</string>
     <string name="shop_remove">إزالة</string>
     <string name="shop_key_title">الباقة %1$s</string>

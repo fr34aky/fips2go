@@ -9,9 +9,33 @@
     <string name="shop_qr_description">Código QR de lo que hay que pagar</string>
     <string name="shop_open_in_wallet">Abrir en una billetera</string>
     <string name="shop_copy">Copiar</string>
-    <string name="shop_packages_header">Paquetes</string>
     <string name="shop_packages_about">Lo que vende el nodo de salida, según dice él mismo, consultado a través de la malla. Se paga con un token Cashu de un mint que acepte, o con Lightning o bitcoin desde una billetera tuya: esta app no guarda dinero. Entregar lo comprado depende del nodo de salida; no hay reembolsos.</string>
     <string name="shop_packages_about_wallet">Lo que vende el nodo de salida, según dice él mismo, consultado a través de la malla. Se paga con un token Cashu de un mint que acepte (de la billetera de esta app, o pegado desde otra), o con Lightning o bitcoin desde una billetera tuya. Entregar lo comprado depende del nodo de salida; no hay reembolsos.</string>
+    <string name="shop_choose_header">Elige un paquete</string>
+    <string name="shop_terms_line">Pago en bitcoin · sin reembolsos</string>
+    <string name="shop_terms_info">Sobre comprar aquí</string>
+    <string name="shop_price_short">%1$s sat por GB</string>
+    <string name="shop_where_price">%1$s · %2$s</string>
+    <plurals name="shop_days">
+        <item quantity="one">%d día</item>
+        <item quantity="many">%d días</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="shop_price_pill">%1$s sat</string>
+    <string name="shop_pay_sheet_title">%1$s · %2$s · %3$s sat</string>
+    <string name="shop_pay_with">Pagar con</string>
+    <string name="shop_way_lightning_sub">Desde cualquier billetera Lightning</string>
+    <string name="shop_way_wallet">Billetera de la app</string>
+    <string name="shop_way_wallet_sub">%1$s sat en mints que acepta este nodo de salida</string>
+    <string name="shop_way_wallet_sub_plain">Desde la billetera de esta app</string>
+    <string name="shop_way_token">Token Cashu</string>
+    <string name="shop_way_token_sub">Pega uno de tu billetera</string>
+    <string name="shop_way_onchain_sub">Más lento: espera una confirmación</string>
+    <string name="shop_left">Quedan %1$s</string>
+    <string name="shop_package_line">Paquete %1$s · %2$s</string>
+    <string name="shop_package_line_until">Paquete %1$s · %2$s · hasta %3$s</string>
+    <string name="shop_meter_short">Usado desde %1$s: %2$s (salida) · %3$s (este teléfono)</string>
+    <string name="shop_meter_short_shared">Usado desde %1$s: %2$s (salida, todos los miembros) · %3$s (este teléfono)</string>
     <string name="shop_your_package_header">Tu paquete</string>
     <string name="shop_use_on_this_phone">Usarlo en este teléfono</string>
     <string name="shop_take_phone_out">Sacar este teléfono</string>
@@ -21,25 +45,11 @@
     <string name="shop_asking_exit">Consultando el nodo de salida…</string>
     <string name="shop_exit_not_asked">No se pudo consultar el nodo de salida: %1$s</string>
 
-    <string name="shop_exit_says_country">%1$s, dice que está en %2$s</string>
-    <string name="shop_country_name_code">%1$s (%2$s)</string>
-    <string name="shop_price_per_gb">%1$s sat por GB, según dice él mismo.</string>
-    <string name="shop_phone_in_no_package">Este teléfono no está en ningún paquete aquí.</string>
     <string name="shop_phone_in_package">Este teléfono está en el paquete %1$s: %2$s, quedan %3$s</string>
     <string name="shop_phone_in_package_until">Este teléfono está en el paquete %1$s: %2$s, quedan %3$s, hasta %4$s</string>
     <string name="shop_phone_ipv6_only">%1$s. Solo se transporta por IPv6: otro cliente tiene la dirección interna de este teléfono</string>
-    <string name="shop_meter">Desde %1$s, el nodo de salida contó %2$s del paquete como usados, y este teléfono, %3$s enviados y recibidos a través de él.</string>
-    <string name="shop_meter_shared">Desde %1$s, el nodo de salida contó %2$s del paquete como usados, incluidos los demás miembros del paquete, y este teléfono, %3$s enviados y recibidos a través de él.</string>
-    <string name="shop_meter_note">La cifra del nodo de salida puede ir unos segundos por detrás; los paquetes de red que se pierden por el camino, y lo que el nodo de salida rechaza una vez agotado el paquete, hacen que las dos cifras difieran un poco.</string>
     <string name="shop_sells_nothing_now">Ahora mismo no vende ningún paquete (puede que su mint no esté disponible).</string>
     <string name="shop_sells_nothing">No vende ningún paquete.</string>
-    <plurals name="shop_package_offer">
-        <item quantity="one">%1$s — %2$s por %3$d sat, %4$d día</item>
-        <item quantity="many">%1$s — %2$s por %3$d sat, %4$d de días</item>
-        <item quantity="other">%1$s — %2$s por %3$d sat, %4$d días</item>
-    </plurals>
-    <string name="shop_pay_wallet">Billetera</string>
-    <string name="shop_pay_token">Token</string>
     <string name="shop_pay_lightning">Lightning</string>
     <string name="shop_pay_onchain">On-chain</string>
 
@@ -153,8 +163,6 @@
     <string name="shop_copied">Copiado</string>
 
     <!-- The package whose key this phone keeps. -->
-    <string name="shop_package_status">Paquete %1$s: %2$s, quedan %3$s. Quien tenga su clave ve quién está en él, puede sacar miembros y añadirle más.</string>
-    <string name="shop_package_status_until">Paquete %1$s: %2$s, quedan %3$s, hasta %4$s. Quien tenga su clave ve quién está en él, puede sacar miembros y añadirle más.</string>
     <string name="shop_package_empty">No hay nadie en él.</string>
     <string name="shop_remove">Quitar</string>
     <string name="shop_key_title">Paquete %1$s</string>
