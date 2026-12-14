@@ -9,6 +9,7 @@
     <string name="exits_title">Выход в интернет</string>
     <string name="exits_summary">Где интернет-трафик ваших mesh-приложений выходит в интернет. Через выходной узел он передаётся по mesh-сети до этого узла, а тот отправляет его дальше, как это сделал бы VPN. Mesh-адреса и имена .fips всегда остаются в mesh-сети.</string>
     <string name="exits_warning">Оператор выходного узла видит весь интернет-трафик, который вы через него отправляете, а сайты видят адрес выходного узла вместо вашего. Используйте только выходные узлы, которым доверяете. Если выходной узел недоступен, интернет-трафик блокируется — он никогда не пойдёт в обход через подключение телефона. Через выходной узел идёт только IPv4. Публичные доменные имена через fips, которые этот телефон уже проверил, продолжают работать; новые не ищутся, пока выбран выходной узел.</string>
+    <string name="exits_warning_short">Выходной узел видит ваш интернет-трафик, а когда он недоступен, у приложений mesh нет интернета. Пользуйтесь только узлами, которым доверяете.</string>
     <string name="exits_header_route">Направлять интернет-трафик через</string>
     <string name="exits_route_phone">Подключение этого телефона</string>
     <string name="exits_route_phone_detail">Mesh-приложения выходят в интернет, как любые другие</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">Кошелёк приложения</string>
     <string name="exits_apply_hint">Подключено — изменение применится, когда вы покинете этот экран, без отключения от mesh-сети.</string>
 
-    <string name="exits_header_add">Добавить выходной узел</string>
+    <string name="exits_add_by_npub">Добавить выходной узел по npub</string>
     <string name="exits_name_hint">Имя (необязательно)</string>
     <string name="exits_add">Добавить</string>
     <string name="exits_error_empty">Введите npub выходного узла</string>
@@ -40,7 +41,7 @@
     <string name="exits_connect_first">Сначала подключитесь к mesh-сети: поиск идёт через узел.</string>
     <string name="exits_searching">Поиск…</string>
     <string name="exits_search_failed">Поиск не удался: %1$s</string>
-    <string name="exits_no_relay">Некого спросить: нет ни одного реле, и в этой сети не объявлен ни один выходной узел. Сейчас у телефона нет интернета и не задано ни одного mesh-реле: добавьте его в «Настройки → Mesh-реле для поиска выходных узлов».</string>
+    <string name="exits_no_relay">Некого спросить: нет ни одного реле, и в этой сети не объявлен ни один выходной узел. Сейчас у телефона нет интернета и не задано ни одного mesh-реле: добавьте его в «Настройки → Дополнительно → Mesh-реле для поиска выходных узлов».</string>
     <string name="exits_found_none">Ни один выходной узел не объявлен ни на опрошенных реле (%1$s), ни в этой сети.</string>
     <string name="exits_found_none_in">Ни один выходной узел в стране %1$s не объявлен ни на опрошенных реле (%2$s), ни в этой сети.</string>
     <plurals name="exits_found">
@@ -197,7 +198,6 @@
 
     <string name="exits_header_this_phone">Этот телефон</string>
     <string name="exits_own_npub_summary">Выходной узел, не открытый для всех, передаёт трафик только для npub, которые разрешил его оператор. Отправьте оператору вот этот:</string>
-    <string name="exits_copy">Копировать</string>
     <string name="exits_npub_copied">Открытый ключ скопирован</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

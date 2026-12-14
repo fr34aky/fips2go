@@ -62,7 +62,7 @@
     <string name="settings_names_witnesses_from_hosts_adds">Confiar nos meus Nomes da mesh como testemunhas (adiciona %1$d)</string>
     <string name="settings_names_witnesses_from_hosts_info">Também conta os nós de Nomes da mesh — o nó de onde os nomes são sincronizados e o nó de cada nome — como testemunhas, além das digitadas acima. Desligado por padrão: um nó em que você confia para servir um nome não é automaticamente um nó em que você confia para atestar outros domínios. Um nó nunca conta como testemunha do próprio domínio. Vale a partir da próxima conexão, então nomes sincronizados depois passam a contar a partir daí.</string>
     <string name="settings_names_dnssec">DNSSEC para nomes públicos</string>
-    <string name="settings_names_dnssec_info">Valida o registro DNS de um domínio com DNSSEC e aceita a prova DNSSEC trazida na declaração dele, o que permite verificar sem internet um domínio nunca visto. Deixe ligado. Desligado, o registro é tirado de respostas DNS comuns e, sem internet, só as testemunhas acima atestam — útil para testá-las.</string>
+    <string name="settings_names_dnssec_info">Valida o registro DNS de um domínio com DNSSEC e aceita a prova DNSSEC trazida na declaração dele, o que permite verificar sem internet um domínio nunca visto. Deixe ligado. Desligado, o registro é tirado de respostas DNS comuns e, sem internet, só as testemunhas em Avançado atestam — útil para testá-las.</string>
     <string name="settings_names_dnssec_summary">Deixe ligado.</string>
     <string name="settings_names_forget_pins">Esquecer domínios verificados</string>
     <string name="settings_names_forget_pins_info">Descarta todos os domínios verificados até agora; cada um é verificado de novo na próxima consulta — pelo registro DNS, pela prova da declaração ou pelas testemunhas. Reconecte para aplicar.</string>
@@ -83,7 +83,7 @@
     <string name="settings_battery_saver">Economia de bateria (timers espaçados)</string>
     <string name="settings_battery_saver_info">Desacelera os timers e sinais de vida da mesh em segundo plano, reduzindo o uso de CPU e as vezes em que o rádio é acordado quando ocioso. Os pares percebem um link caído um pouco mais tarde. Recomendado em celulares.</string>
     <string name="settings_auto_update">Verificar atualizações ao abrir</string>
-    <string name="settings_auto_update_info">Procura uma nova versão sempre que o app é aberto e oferece instalá-la (ou adiar). As versões são lidas do anúncio assinado do publicador no Nostr — enquanto conectado, também dos relays na mesh em Conectividade, ou seja, também sem internet — e do GitHub quando nenhum relay tem uma. O download é conferido com a soma de verificação que o anúncio indica e com a chave de assinatura deste app; instalar mantém sua identidade e suas configurações. Quando desligado, Diagnóstico → Verificar atualizações continua funcionando.</string>
+    <string name="settings_auto_update_info">Procura uma nova versão sempre que o app é aberto e oferece instalá-la (ou adiar). As versões são lidas do anúncio assinado do publicador no Nostr — enquanto conectado, também dos relays na mesh em Avançado, ou seja, também sem internet — e do GitHub quando nenhum relay tem uma. O download é conferido com a soma de verificação que o anúncio indica e com a chave de assinatura deste app; instalar mantém sua identidade e suas configurações. Quando desligado, Diagnóstico → Verificar atualizações continua funcionando.</string>
     <string name="settings_update_mirrors_hint">Espelhos de atualização na mesh</string>
     <string name="settings_update_mirrors_info">Nós que guardam cópias do app, um por linha: http://npub1….fips[:port][/path]. Quando os lugares que uma atualização indica não podem ser alcançados, o download é pedido a eles pela mesh, pela soma de verificação, então as atualizações funcionam sem internet. Toda cópia é conferida com a soma de verificação que o publicador assinou, então não é preciso confiar no espelho; ele fica sabendo que este celular baixa a atualização. O do próprio publicador, listado por padrão, é npub1tqyv…dtf7r.fips:3000. Em branco: nenhum.</string>
     <string name="settings_update_mirrors_invalid">Não é um espelho http://npub1….fips, ignorado: %1$s</string>
@@ -107,6 +107,9 @@
     <string name="settings_advanced_summary">Os padrões servem para o uso normal. Altere isto só se souber por quê.</string>
     <string name="settings_advanced_expand">Expandir configurações avançadas</string>
     <string name="settings_advanced_collapse">Recolher configurações avançadas</string>
+    <string name="settings_exits_subheader">Encontrar saídas</string>
+    <string name="settings_names_subheader">Nomes de domínio públicos</string>
+    <string name="settings_updates_subheader">Atualizações</string>
     <string name="settings_inbound_firewall_subheader">Firewall de entrada</string>
     <string name="settings_inbound_ports_hint">Portas de entrada permitidas</string>
     <string name="settings_inbound_ports_summary">Separadas por vírgula, ex.: 22, 8080. Em branco, nenhuma é permitida.</string>
@@ -149,7 +152,7 @@
     <string name="relays_reset">Restaurar padrões</string>
     <string name="relays_remove">Remover %1$s</string>
     <string name="relays_error_empty">Digite o endereço de um relay</string>
-    <string name="relays_error_mesh_relay">Um relay na mesh: o fips só o alcança depois de conectado, então ele não ajuda a encontrar pares. Ele vai em Configurações → Relays na mesh para encontrar saídas, como ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">Um relay na mesh: o fips só o alcança depois de conectado, então ele não ajuda a encontrar pares. Ele vai em Configurações → Avançado → Relays na mesh para encontrar saídas, como ws://npub1….fips.</string>
     <string name="relays_error_invalid">Não é um endereço de relay — esperado wss://host ou ws://host</string>
     <string name="relays_error_duplicate">Já está na lista</string>
     <plurals name="relays_error_too_many">

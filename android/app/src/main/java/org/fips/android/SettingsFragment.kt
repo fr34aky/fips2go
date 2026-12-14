@@ -139,6 +139,9 @@ class SettingsFragment : Fragment() {
             syncSaveButton(view)
         }
         watchForEdits(view)
+        // Only when the page is first built: after a rotation the fold is as
+        // the user left it.
+        if (savedInstanceState == null) openAdvancedOnError(view)
         // Backing out of the activity destroys unsaved edits too.
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -281,17 +284,23 @@ class SettingsFragment : Fragment() {
                 else -> null
             }
             val threshold = CS.parseAttestationThreshold(k.text.toString())
-            view.findViewById<TextInputLayout>(R.id.names_attestation_k_layout).error = when {
-                valid.isNotEmpty() && threshold > valid.size ->
+            view.findViewById<TextInputLayout>(R.id.names_attestation_k_layout).error =
+                if (valid.isNotEmpty() && threshold > valid.size) {
                     resources.getQuantityString(
                         R.plurals.settings_names_attestation_k_too_high, valid.size, valid.size
                     )
-                // With the proof path closed, witnesses are the only way a
-                // domain never seen verifies offline.
-                !sw(view, R.id.names_dnssec).isChecked && (valid.isEmpty() || threshold == 0) ->
-                    getString(R.string.settings_names_attestation_k_no_dnssec)
-                else -> null
-            }
+                } else {
+                    null
+                }
+            // With the proof path closed, witnesses are the only way a domain
+            // never seen verifies offline. Said under the switch, which is
+            // where it is turned off: the witnesses sit in Advanced, folded.
+            val noProof =
+                !sw(view, R.id.names_dnssec).isChecked && (valid.isEmpty() || threshold == 0)
+            view.findViewById<TextView>(R.id.names_dnssec_summary).text = getString(
+                if (noProof) R.string.settings_names_attestation_k_no_dnssec
+                else R.string.settings_names_dnssec_summary
+            )
         }
         witnesses.doAfterTextChanged { showWitnessState() }
         k.doAfterTextChanged { showWitnessState() }
@@ -432,6 +441,26 @@ class SettingsFragment : Fragment() {
     // Dropdown fields need setText(value, false) — plain setText would run the
     // autocomplete filter and shrink the dropdown to the current value.
     private fun drop(view: View, id: Int) = view.findViewById<MaterialAutoCompleteTextView>(id)
+
+    /**
+     * Advanced holds the technical fields (the mesh relays, witnesses, update
+     * mirrors): one that shows an error (the watchers in [watchForEdits] have
+     * just checked them) opens it, so the error is not hidden behind a fold.
+     * Every error there is a value the shim would drop or that cannot work;
+     * an advisory belongs outside, by what it is about (DNSSEC off is said
+     * under its switch).
+     */
+    private fun openAdvancedOnError(view: View) {
+        val content = view.findViewById<LinearLayout>(R.id.advanced_content)
+        fun hasError(v: View): Boolean = when (v) {
+            is TextInputLayout -> v.error != null
+            is ViewGroup -> (0 until v.childCount).any { hasError(v.getChildAt(it)) }
+            else -> false
+        }
+        if (!advancedExpanded && hasError(content)) {
+            setAdvancedExpanded(content, view.findViewById(R.id.advanced_chevron), true)
+        }
+    }
 
     /** Expand/collapse the Advanced group, flipping the chevron with it. */
     private fun setupAdvancedToggle(view: View) {

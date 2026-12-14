@@ -9,6 +9,7 @@
     <string name="exits_title">Rota para a internet</string>
     <string name="exits_summary">Por onde sai o tráfego de internet dos seus apps da mesh. Por um nó de saída, ele é levado pela mesh até esse nó, que o envia adiante como uma VPN faria. Endereços da mesh e nomes .fips sempre ficam na mesh.</string>
     <string name="exits_warning">O operador de uma saída pode ver todo o tráfego de internet que você envia por ela, e os sites veem o endereço da saída em vez do seu. Só use saídas em que você confia. Se a saída não puder ser alcançada, o tráfego de internet é bloqueado — ele nunca passa a usar a conexão do celular. Só IPv4 passa por uma saída. Os nomes de domínio públicos via fips que este celular já verificou continuam funcionando; nomes novos não são consultados enquanto uma saída está selecionada.</string>
+    <string name="exits_warning_short">A saída vê seu tráfego de internet e, quando não pode ser alcançada, seus apps da malha ficam sem internet. Use só saídas em que você confia.</string>
     <string name="exits_header_route">Rotear o tráfego de internet por</string>
     <string name="exits_route_phone">Conexão deste celular</string>
     <string name="exits_route_phone_detail">Os apps da mesh acessam a internet como qualquer outro app</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">Carteira deste app</string>
     <string name="exits_apply_hint">Conectado — a alteração vale quando você sair desta tela, sem derrubar a mesh.</string>
 
-    <string name="exits_header_add">Adicionar um nó de saída</string>
+    <string name="exits_add_by_npub">Adicionar uma saída pelo npub</string>
     <string name="exits_name_hint">Nome (opcional)</string>
     <string name="exits_add">Adicionar</string>
     <string name="exits_error_empty">Digite o npub do nó de saída</string>
@@ -39,7 +40,7 @@
     <string name="exits_connect_first">Conecte-se à mesh primeiro: a busca passa pelo nó.</string>
     <string name="exits_searching">Buscando…</string>
     <string name="exits_search_failed">A busca falhou: %1$s</string>
-    <string name="exits_no_relay">Nenhum relay para consultar e nenhuma saída anunciada nesta rede. Este celular está sem internet agora e nenhum relay na mesh está configurado: adicione um em Configurações → Relays na mesh para encontrar saídas.</string>
+    <string name="exits_no_relay">Nenhum relay para consultar e nenhuma saída anunciada nesta rede. Este celular está sem internet agora e nenhum relay na mesh está configurado: adicione um em Configurações → Avançado → Relays na mesh para encontrar saídas.</string>
     <string name="exits_found_none">Nenhuma saída encontrada consultando %1$s, nem anunciada nesta rede.</string>
     <string name="exits_found_none_in">%1$s: nenhuma saída encontrada consultando %2$s, nem anunciada nesta rede.</string>
     <plurals name="exits_found">
@@ -178,7 +179,6 @@
 
     <string name="exits_header_this_phone">Este celular</string>
     <string name="exits_own_npub_summary">Uma saída que não é aberta só leva tráfego dos npubs que o operador dela permitiu. Envie a ele este aqui:</string>
-    <string name="exits_copy">Copiar</string>
     <string name="exits_npub_copied">Chave pública copiada</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

@@ -60,7 +60,7 @@
     <string name="settings_names_witnesses_from_hosts_adds">Meinen Mesh-Namen als Zeugen vertrauen (fügt %1$d hinzu)</string>
     <string name="settings_names_witnesses_from_hosts_info">Zählt auch die Knoten in „Mesh-Namen“ – den Knoten, von dem die Namen synchronisiert werden, und den Knoten jedes Namens – als Zeugen, zusätzlich zu den oben eingetragenen. Standardmäßig aus: Einem Knoten, dem du einen Namen anvertraust, traust du damit nicht automatisch zu, für andere Domains zu bürgen. Ein Knoten zählt nie als Zeuge für seine eigene Domain. Gilt ab der nächsten Verbindung; später synchronisierte Namen zählen also erst ab dann.</string>
     <string name="settings_names_dnssec">DNSSEC für öffentliche Namen</string>
-    <string name="settings_names_dnssec_info">Prüft den DNS-Eintrag einer Domain mit DNSSEC und akzeptiert den DNSSEC-Nachweis in ihrer Erklärung, wodurch sich eine noch nie gesehene Domain ohne Internet verifizieren lässt. Lass dies an. Ist es aus, wird der Eintrag aus einfachen DNS-Antworten übernommen, und ohne Internet bürgen nur die Zeugen oben – nützlich, um sie zu testen.</string>
+    <string name="settings_names_dnssec_info">Prüft den DNS-Eintrag einer Domain mit DNSSEC und akzeptiert den DNSSEC-Nachweis in ihrer Erklärung, wodurch sich eine noch nie gesehene Domain ohne Internet verifizieren lässt. Lass dies an. Ist es aus, wird der Eintrag aus einfachen DNS-Antworten übernommen, und ohne Internet bürgen nur die Zeugen unter „Erweitert“ – nützlich, um sie zu testen.</string>
     <string name="settings_names_dnssec_summary">Lass dies an.</string>
     <string name="settings_names_forget_pins">Verifizierte Domains vergessen</string>
     <string name="settings_names_forget_pins_info">Verwirft alle bisher verifizierten Domains; jede wird bei ihrer nächsten Abfrage neu verifiziert – über ihren DNS-Eintrag, den Nachweis in ihrer Erklärung oder die Zeugen. Zum Übernehmen neu verbinden.</string>
@@ -81,7 +81,7 @@
     <string name="settings_battery_saver">Akkusparmodus (lockere Timer)</string>
     <string name="settings_battery_saver_info">Verlangsamt die Hintergrund-Timer und Lebenszeichen des Mesh und spart so im Leerlauf Rechenzeit und Aufwachvorgänge des Funkmoduls. Peers bemerken eine abgebrochene Verbindung etwas später. Auf Smartphones empfohlen.</string>
     <string name="settings_auto_update">Beim Start nach Updates suchen</string>
-    <string name="settings_auto_update_info">Sucht bei jedem Öffnen der App nach einer neuen Version und bietet an, sie zu installieren (oder das zu verschieben). Versionen werden aus der signierten Ankündigung des Herausgebers auf Nostr gelesen – bei bestehender Verbindung auch von den Mesh-Relays unter „Konnektivität“, also auch ohne Internet – und von GitHub, wenn kein Relay eine hat. Der Download wird mit der Prüfsumme abgeglichen, die die Ankündigung nennt, und mit dem Signaturschlüssel dieser App; die Installation behält deine Identität und Einstellungen. Ist dies aus, funktioniert „Diagnose → Nach Updates suchen“ trotzdem.</string>
+    <string name="settings_auto_update_info">Sucht bei jedem Öffnen der App nach einer neuen Version und bietet an, sie zu installieren (oder das zu verschieben). Versionen werden aus der signierten Ankündigung des Herausgebers auf Nostr gelesen – bei bestehender Verbindung auch von den Mesh-Relays unter „Erweitert“, also auch ohne Internet – und von GitHub, wenn kein Relay eine hat. Der Download wird mit der Prüfsumme abgeglichen, die die Ankündigung nennt, und mit dem Signaturschlüssel dieser App; die Installation behält deine Identität und Einstellungen. Ist dies aus, funktioniert „Diagnose → Nach Updates suchen“ trotzdem.</string>
     <string name="settings_update_mirrors_hint">Update-Mirrors im Mesh</string>
     <string name="settings_update_mirrors_info">Knoten, die Kopien der App bereithalten, einer pro Zeile: http://npub1….fips[:port][/path]. Sind die Orte, die ein Update nennt, nicht erreichbar, wird der Download über das Mesh bei diesen angefragt, anhand seiner Prüfsumme, sodass Updates auch ohne Internet funktionieren. Jede Kopie muss zur Prüfsumme passen, die der Herausgeber signiert hat, daher muss man einem Mirror nicht vertrauen; er erfährt, dass dieses Smartphone das Update herunterlädt. Der Mirror des Herausgebers, standardmäßig eingetragen, ist npub1tqyv…dtf7r.fips:3000. Leer: keine.</string>
     <string name="settings_update_mirrors_invalid">Kein http://npub1….fips-Mirror, ignoriert: %1$s</string>
@@ -105,6 +105,9 @@
     <string name="settings_advanced_summary">Die Standardwerte passen für die normale Nutzung. Ändere sie nur, wenn du weißt, warum.</string>
     <string name="settings_advanced_expand">Erweiterte Einstellungen aufklappen</string>
     <string name="settings_advanced_collapse">Erweiterte Einstellungen zuklappen</string>
+    <string name="settings_exits_subheader">Exit-Knoten finden</string>
+    <string name="settings_names_subheader">Öffentliche Domainnamen</string>
+    <string name="settings_updates_subheader">Updates</string>
     <string name="settings_inbound_firewall_subheader">Firewall (eingehend)</string>
     <string name="settings_inbound_ports_hint">Erlaubte eingehende Ports</string>
     <string name="settings_inbound_ports_summary">Durch Kommas getrennt, z. B. 22, 8080. Leer erlaubt keine.</string>
@@ -147,7 +150,7 @@
     <string name="relays_reset">Auf Standard zurücksetzen</string>
     <string name="relays_remove">%1$s entfernen</string>
     <string name="relays_error_empty">Gib eine Relay-Adresse ein</string>
-    <string name="relays_error_mesh_relay">Ein Relay im Mesh: fips erreicht es erst, wenn es verbunden ist, daher hilft es nicht, Peers zu finden. Es gehört in „Einstellungen → Mesh-Relays für die Exit-Suche“, als ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">Ein Relay im Mesh: fips erreicht es erst, wenn es verbunden ist, daher hilft es nicht, Peers zu finden. Es gehört in „Einstellungen → Erweitert → Mesh-Relays für die Exit-Suche“, als ws://npub1….fips.</string>
     <string name="relays_error_invalid">Keine Relay-Adresse – erwartet wird wss://host oder ws://host</string>
     <string name="relays_error_duplicate">Schon in der Liste</string>
     <plurals name="relays_error_too_many">

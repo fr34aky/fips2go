@@ -9,6 +9,7 @@
     <string name="exits_title">上网线路</string>
     <string name="exits_summary">你的网状网络应用的互联网流量从哪里出去。经由出口节点时，流量会通过网状网络送到该节点，再由它像 VPN 一样转发出去。网状网络地址和 .fips 名称始终留在网状网络内。</string>
     <string name="exits_warning">出口节点的运营者能看到你经由它发送的所有互联网流量，网站看到的是出口节点的地址，而不是你的地址。只使用你信任的出口节点。如果无法连接到出口节点，互联网流量会被阻断，绝不会退回到本机的网络连接。只有 IPv4 流量经由出口节点。通过 fips 访问的公共域名中，本机已验证过的仍可使用；选中出口节点期间，不会查询新的域名。</string>
+    <string name="exits_warning_short">出口节点能看到你的互联网流量；它无法连接时，网状网络应用将没有网络。只使用你信任的出口节点。</string>
     <string name="exits_header_route">互联网流量经由</string>
     <string name="exits_route_phone">本机的网络连接</string>
     <string name="exits_route_phone_detail">网状网络应用像其他应用一样上网</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">本应用的钱包</string>
     <string name="exits_apply_hint">已连接：离开此界面时更改生效，不会中断网状网络。</string>
 
-    <string name="exits_header_add">添加出口节点</string>
+    <string name="exits_add_by_npub">通过 npub 添加出口节点</string>
     <string name="exits_name_hint">名称（可选）</string>
     <string name="exits_add">添加</string>
     <string name="exits_error_empty">请输入出口节点的 npub</string>
@@ -37,7 +38,7 @@
     <string name="exits_connect_first">请先连接到网状网络：搜索要经由节点进行。</string>
     <string name="exits_searching">正在搜索…</string>
     <string name="exits_search_failed">搜索失败：%1$s</string>
-    <string name="exits_no_relay">没有可查询的中继，此网络上也没有出口节点发布公告。本机目前没有互联网，也没有设置网状网络中继：请在“设置 → 用于查找出口节点的网状网络中继”中添加一个。</string>
+    <string name="exits_no_relay">没有可查询的中继，此网络上也没有出口节点发布公告。本机目前没有互联网，也没有设置网状网络中继：请在“设置 → 高级 → 用于查找出口节点的网状网络中继”中添加一个。</string>
     <string name="exits_found_none">在所查询的 %1$s 上以及此网络上，都没有出口节点发布公告。</string>
     <string name="exits_found_none_in">在所查询的 %2$s 上以及此网络上，都没有公告位于%1$s的出口节点。</string>
     <plurals name="exits_found">
@@ -140,7 +141,6 @@
 
     <string name="exits_header_this_phone">本机</string>
     <string name="exits_own_npub_summary">非开放的出口节点只为其运营者允许的 npub 转发流量。请把下面这个发给运营者：</string>
-    <string name="exits_copy">复制</string>
     <string name="exits_npub_copied">已复制公钥</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

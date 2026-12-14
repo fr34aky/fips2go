@@ -26,10 +26,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp"
-                android:text="@string/hosts_intro" />
+            <!-- The page's introduction is behind the (i) in the top bar. -->
 
             <!-- Add / re-point -->
             <com.google.android.material.textfield.TextInputLayout
@@ -118,7 +115,7 @@
                         android:text="@string/sync_enabled" />
 
                     <TextView
-                        style="@style/Widget.Fips.Summary"
+                        style="@style/Widget.Fips.Summary.Info"
                         android:text="@string/sync_intro" />
 
                     <LinearLayout

@@ -26,10 +26,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp"
-                android:text="@string/relays_intro" />
+            <!-- The page's introduction is behind the (i) in the top bar. -->
 
             <!-- Add -->
             <LinearLayout

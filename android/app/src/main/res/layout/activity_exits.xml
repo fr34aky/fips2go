@@ -27,20 +27,30 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp"
-                android:text="@string/exits_summary" />
-
-            <TextView
+            <!-- What an exit means for this phone, in one line: a consequence
+                 to see before choosing one (CLAUDE.md, UI conventions). The
+                 whole of it behind the (i). The page's own introduction is
+                 behind the (i) in the top bar. -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_field"
-                android:padding="12dp"
-                android:text="@string/exits_warning"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:orientation="vertical"
+                android:paddingVertical="4dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/exits_warning_short"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="@string/exits_warning" />
+            </LinearLayout>
 
             <TextView
                 style="@style/SettingsHeader"
@@ -87,66 +97,11 @@
 
             <TextView
                 style="@style/SettingsHeader"
-                android:layout_marginTop="8dp"
-                android:text="@string/exits_header_add" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/exit_name_layout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/exits_name_hint">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/exit_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:imeOptions="actionNext"
-                    android:inputType="text|textCapWords"
-                    android:maxLength="40" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="top"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/exit_npub_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="npub1…">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/exit_npub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:imeOptions="actionDone"
-                        android:inputType="textNoSuggestions|textVisiblePassword" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/exit_add"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/exits_add" />
-            </LinearLayout>
-
-            <TextView
-                style="@style/SettingsHeader"
                 android:layout_marginTop="16dp"
                 android:text="@string/exits_header_find" />
 
             <TextView
-                style="@style/Widget.Fips.Summary"
-                android:layout_marginTop="0dp"
+                style="@style/Widget.Fips.Summary.Info"
                 android:text="@string/exits_find_summary" />
 
             <LinearLayout
@@ -202,41 +157,110 @@
                     android:paddingVertical="4dp" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Adding an exit by its npub, folded away: searching is the
+                 usual way to find one. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/exit_add_toggle"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/exits_add_by_npub" />
+
+            <LinearLayout
+                android:id="@+id/exit_add_form"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/exit_name_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/exits_name_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/exit_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="text|textCapWords"
+                        android:maxLength="40" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/exit_npub_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="npub1…">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/exit_npub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionDone"
+                            android:inputType="textNoSuggestions|textVisiblePassword" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/exit_add"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/exits_add" />
+                </LinearLayout>
+            </LinearLayout>
+
             <TextView
                 style="@style/SettingsHeader"
                 android:layout_marginTop="16dp"
                 android:text="@string/exits_header_this_phone" />
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Fips.Card">
+            <TextView
+                style="@style/Widget.Fips.Summary.Info"
+                android:text="@string/exits_own_npub_summary" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+            <!-- This phone's npub, as on the Overview: in a field, with a copy icon. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_field"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp"
+                android:paddingStart="12dp">
+
+                <TextView
+                    android:id="@+id/exit_own_npub"
+                    style="@style/Widget.Fips.Mono"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_weight="1"
+                    android:paddingVertical="8dp"
+                    android:textIsSelectable="true" />
 
-                    <TextView
-                        style="@style/Widget.Fips.Summary"
-                        android:layout_marginTop="0dp"
-                        android:text="@string/exits_own_npub_summary" />
-
-                    <TextView
-                        android:id="@+id/exit_own_npub"
-                        style="@style/Widget.Fips.Mono"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textIsSelectable="true" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/exit_copy_npub"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/exits_copy" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/exit_copy_npub"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/identity_copy_public_key"
+                    app:icon="@drawable/ic_copy"
+                    app:iconSize="20dp" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

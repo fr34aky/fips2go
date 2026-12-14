@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -14,6 +15,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.appcompat.widget.Toolbar
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputLayout
 
@@ -125,6 +127,9 @@ object InfoTips {
     }
 
     private fun infoButton(ctx: Context, label: CharSequence, info: TextView) =
+        button(ctx, label) { info.text }
+
+    private fun button(ctx: Context, label: CharSequence, text: () -> CharSequence) =
         ImageButton(ctx).apply {
             setImageResource(R.drawable.ic_info)
             background = TypedValue().let {
@@ -132,8 +137,24 @@ object InfoTips {
                 ctx.getDrawable(it.resourceId)
             }
             contentDescription = ctx.getString(R.string.info_about, label)
-            setOnClickListener { show(it, info.text) }
+            setOnClickListener { show(it, text()) }
         }
+
+    /**
+     * A page's introduction behind an (i) in its top bar, instead of a
+     * paragraph above everything else: the page opens on what it is for.
+     * The (i) is the menu item's own view, so the balloon points at it.
+     */
+    fun onToolbar(toolbar: Toolbar, text: CharSequence) {
+        val ctx = toolbar.context
+        val label = toolbar.title ?: ""
+        toolbar.menu.add(ctx.getString(R.string.info_about, label)).apply {
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            actionView = button(ctx, label) { text }.apply {
+                layoutParams = ViewGroup.LayoutParams(dp(ctx, 48), dp(ctx, 48))
+            }
+        }
+    }
 
     /**
      * The balloon: below [anchor] with its arrow on the anchor's centre, or

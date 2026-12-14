@@ -31,7 +31,10 @@ class HostsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_hosts)
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<MaterialToolbar>(R.id.toolbar).apply {
+            setNavigationOnClickListener { finish() }
+            InfoTips.onToolbar(this, getString(R.string.hosts_intro))
+        }
 
         findViewById<MaterialButton>(R.id.host_add).setOnClickListener { add() }
         findViewById<EditText>(R.id.host_npub).setOnEditorActionListener { _, action, _ ->
@@ -53,6 +56,7 @@ class HostsActivity : AppCompatActivity() {
         }
         loadSync()
         render()
+        InfoTips.attach(findViewById(android.R.id.content))
     }
 
     override fun onResume() {

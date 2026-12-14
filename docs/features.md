@@ -56,7 +56,7 @@ usable on a device you also use for everything else.
   (internet access only; the operator's choice). Exits can announce
   themselves on Nostr, and the app can search for them (Internet route →
   *Find exit nodes*), on mesh relays even with no internet of its own
-  (Settings → *Mesh relays for finding exits*; by default the one exits
+  (Settings → Advanced → *Mesh relays for finding exits*; by default the one exits
   publish to), and on the Wi-Fi it is on: an exit run with fips-exit's
   `ADVERT_MDNS=on` announces itself there, and the search lists it as
   *Announced on this network*. An exit run by an organization that wants
@@ -182,7 +182,7 @@ usable on a device you also use for everything else.
   Releases alone is asked only when no relay has the events. **Without
   internet** a connected phone still updates: the relays on the mesh in
   Settings are asked for the same signed events, and the APK comes from a
-  mirror on the mesh (Settings → *Update mirrors on the mesh*, which lists
+  mirror on the mesh (Settings → Advanced → *Update mirrors on the mesh*, which lists
   the publisher's own by default; or a node running
   `mirror/update-mirror.sh`) by its signed SHA-256 — 62 MB in
   about 35 s on the emulator test. Before the system installer gets it, the app also

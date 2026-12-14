@@ -9,6 +9,7 @@
     <string name="exits_title">مسار الإنترنت</string>
     <string name="exits_summary">المكان الذي تخرج منه حركة الإنترنت لتطبيقات الشبكة المتشابكة. عبر عقدة خروج، تُنقل الحركة عبر الشبكة المتشابكة إلى تلك العقدة، فترسلها إلى وجهتها كما تفعل خدمة VPN. تبقى عناوين الشبكة المتشابكة وأسماء ‎.fips دائمًا على الشبكة المتشابكة.</string>
     <string name="exits_warning">يستطيع مشغّل عقدة الخروج رؤية كل حركة الإنترنت التي ترسلها عبرها، وترى المواقع عنوان عقدة الخروج بدلًا من عنوانك. لا تستخدم إلا عقد خروج تثق بها. إذا تعذّر الوصول إلى عقدة الخروج، تُحظر حركة الإنترنت — ولا تعود أبدًا إلى اتصال الهاتف. لا يمرّ عبر عقدة الخروج إلا IPv4. تظل «أسماء النطاقات العامة عبر fips» التي تحقق منها هذا الهاتف سابقًا تعمل؛ أما الجديدة فلا يُبحث عنها ما دامت عقدة خروج مختارة.</string>
+    <string name="exits_warning_short">ترى عقدة الخروج حركة الإنترنت لديك، وحين يتعذّر الوصول إليها لا تحصل تطبيقات الشبكة على إنترنت. استخدم عقد خروج تثق بها.</string>
     <string name="exits_header_route">توجيه حركة الإنترنت عبر</string>
     <string name="exits_route_phone">اتصال هذا الهاتف</string>
     <string name="exits_route_phone_detail">تتصل تطبيقات الشبكة المتشابكة بالإنترنت كأي تطبيق آخر</string>
@@ -17,7 +18,7 @@
     <string name="exits_wallet">محفظة هذا التطبيق</string>
     <string name="exits_apply_hint">متصل — يُطبَّق التغيير عند مغادرة هذه الشاشة، دون قطع الشبكة المتشابكة.</string>
 
-    <string name="exits_header_add">إضافة عقدة خروج</string>
+    <string name="exits_add_by_npub">إضافة عقدة خروج بمفتاح npub</string>
     <string name="exits_name_hint">الاسم (اختياري)</string>
     <string name="exits_add">إضافة</string>
     <string name="exits_error_empty">أدخل npub عقدة الخروج</string>
@@ -42,7 +43,7 @@
     <string name="exits_connect_first">اتصل بالشبكة المتشابكة أولًا: يجري البحث عبر العقدة.</string>
     <string name="exits_searching">جارٍ البحث…</string>
     <string name="exits_search_failed">فشل البحث: %1$s</string>
-    <string name="exits_no_relay">لا يوجد مرحّل لسؤاله، ولم تُعلن أي عقدة خروج عن نفسها على هذه الشبكة. لا إنترنت لهذا الهاتف الآن ولم يُحدَّد أي مرحّل على الشبكة المتشابكة: أضف واحدًا في «الإعدادات ← مرحّلات الشبكة المتشابكة للبحث عن عقد خروج».</string>
+    <string name="exits_no_relay">لا يوجد مرحّل لسؤاله، ولم تُعلن أي عقدة خروج عن نفسها على هذه الشبكة. لا إنترنت لهذا الهاتف الآن ولم يُحدَّد أي مرحّل على الشبكة المتشابكة: أضف واحدًا في «الإعدادات ← خيارات متقدّمة ← مرحّلات الشبكة المتشابكة للبحث عن عقد خروج».</string>
     <string name="exits_found_none">لم يُعثر على أي عقدة خروج تعلن عن نفسها بسؤال %1$s، ولا على هذه الشبكة.</string>
     <string name="exits_found_none_in">لم يُعثر على أي عقدة خروج تعلن عن نفسها في %1$s بسؤال %2$s، ولا على هذه الشبكة.</string>
     <plurals name="exits_found">
@@ -235,7 +236,6 @@
 
     <string name="exits_header_this_phone">هذا الهاتف</string>
     <string name="exits_own_npub_summary">عقدة الخروج غير المفتوحة لا تنقل الحركة إلا لمفاتيح npub التي سمح بها مشغّلها. أرسل إليه هذا المفتاح:</string>
-    <string name="exits_copy">نسخ</string>
     <string name="exits_npub_copied">نُسخ المفتاح العام</string>
 
     <!-- ===== Wallet screen (activity_wallet.xml, WalletActivity) ===== -->

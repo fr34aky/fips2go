@@ -122,7 +122,7 @@
         <item quantity="one">More than the %1$d witness listed: attestations can never count</item>
         <item quantity="other">More than the %1$d witnesses listed: attestations can never count</item>
     </plurals>
-    <!-- Error under the Witnesses that must agree field -->
+    <!-- Shown under the DNSSEC for public names switch, in place of its "Leave this on.", while DNSSEC is off and no witnesses would vouch -->
     <string name="settings_names_attestation_k_no_dnssec">DNSSEC is off: without witnesses nothing verifies a new domain offline</string>
     <!-- Switch. “Mesh names” is the name of a card on the Overview tab and
          its screen (a list of names of mesh nodes): use the same words as
@@ -135,8 +135,8 @@
     <!-- Switch -->
     <string name="settings_names_dnssec">DNSSEC for public names</string>
     <!-- Explanation of the DNSSEC for public names switch -->
-    <string name="settings_names_dnssec_info">Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses above vouch — useful to test them.</string>
-    <!-- Always shown under the DNSSEC for public names switch -->
+    <string name="settings_names_dnssec_info">Validate a domain\'s DNS record with DNSSEC and accept the DNSSEC proof carried in its claim, which lets a domain never seen verify without internet. Leave this on. Off, the record is taken from plain DNS answers, and without internet only the witnesses under Advanced vouch — useful to test them.</string>
+    <!-- Shown under the DNSSEC for public names switch (while it is off with no witnesses, the DNSSEC-is-off warning takes its place) -->
     <string name="settings_names_dnssec_summary">Leave this on.</string>
     <!-- Button -->
     <string name="settings_names_forget_pins">Forget verified domains</string>
@@ -175,10 +175,10 @@
     <!-- Switch -->
     <string name="settings_auto_update">Check for updates on start</string>
     <!-- Explanation of the Check for updates on start switch.
-         “Connectivity” is the section settings_connectivity_header;
+         “Advanced” is the group settings_advanced_title;
          “Diagnostics → Check for updates” is the Diagnostics tab and its
          button: use the same words as there. -->
-    <string name="settings_auto_update_info">Looks for a new release each time the app opens and offers to install it (or postpone). Releases are read from the publisher\'s signed announcement on Nostr — while connected also from the mesh relays under Connectivity, so without internet too — and from GitHub when no relay has one. The download is checked against the checksum the announcement names and against this app\'s signing key; installing keeps your identity and settings. When off, Diagnostics → Check for updates still works.</string>
+    <string name="settings_auto_update_info">Looks for a new release each time the app opens and offers to install it (or postpone). Releases are read from the publisher\'s signed announcement on Nostr — while connected also from the mesh relays under Advanced, so without internet too — and from GitHub when no relay has one. The download is checked against the checksum the announcement names and against this app\'s signing key; installing keeps your identity and settings. When off, Diagnostics → Check for updates still works.</string>
     <!-- Label of a text field holding one mirror address per line -->
     <string name="settings_update_mirrors_hint">Update mirrors on the mesh</string>
     <!-- Explanation of the Update mirrors on the mesh field. Keep the
@@ -220,6 +220,10 @@
     <string name="settings_advanced_expand">Expand advanced settings</string>
     <!-- For screen readers: the arrow that closes the Advanced group -->
     <string name="settings_advanced_collapse">Collapse advanced settings</string>
+    <!-- Sub-headers inside Settings → Advanced, over the technical fields moved there: the mesh relays for finding exit nodes and the user's Nostr npub; the fields of public domain names (mesh relays, witnesses); the update mirrors -->
+    <string name="settings_exits_subheader">Finding exits</string>
+    <string name="settings_names_subheader">Public domain names</string>
+    <string name="settings_updates_subheader">Updates</string>
     <!-- Sub-header in Advanced -->
     <string name="settings_inbound_firewall_subheader">Inbound firewall</string>
     <!-- Label of a text field: port numbers -->
@@ -297,9 +301,9 @@
     <!-- Error under the field: Add with nothing typed -->
     <string name="relays_error_empty">Enter a relay address</string>
     <!-- Error under the field: an address on the mesh was typed.
-         “Settings → Mesh relays for finding exits” is the Settings tab and
+         “Settings → Advanced → Mesh relays for finding exits” is the Settings tab, its Advanced group and
          its field settings_exit_mesh_relays_hint: use the same words. -->
-    <string name="relays_error_mesh_relay">A relay on the mesh: fips reaches it only once it is connected, so it cannot help find peers. It goes in Settings → Mesh relays for finding exits, as ws://npub1….fips.</string>
+    <string name="relays_error_mesh_relay">A relay on the mesh: fips reaches it only once it is connected, so it cannot help find peers. It goes in Settings → Advanced → Mesh relays for finding exits, as ws://npub1….fips.</string>
     <!-- Error under the field -->
     <string name="relays_error_invalid">Not a relay address — expected wss://host or ws://host</string>
     <!-- Error under the field -->
