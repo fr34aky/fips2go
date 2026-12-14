@@ -145,10 +145,9 @@
     <string name="exits_history_unreached">As últimas %1$d sessões não o alcançaram (a última em %2$s)</string>
     <string name="exits_history_known_since">Conhecido desde %1$s</string>
     <string name="exits_history_own">Das próprias sessões deste telefone; nada disso é publicado.</string>
-    <string name="exits_says_both">Ela diz: %1$s Mbit/s, no ar %2$s%% dos últimos 30 dias</string>
-    <string name="exits_says_uplink">Ela diz: %1$s Mbit/s</string>
-    <string name="exits_says_up">Ela diz: no ar %1$s%% dos últimos 30 dias</string>
-    <string name="exits_says_word">O que ela diz de si mesma é a palavra do seu operador: nada aqui verifica isso.</string>
+    <string name="exits_says_head">Autodeclarado, não verificado:</string>
+    <string name="exits_says_bandwidth">Largura de banda: %1$s Mbit/s</string>
+    <string name="exits_says_uptime">Disponibilidade: %1$s%% (últimos 30 dias)</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d relato nos últimos 30 dias, respaldado por %2$s sat</item>
         <item quantity="many">%1$d relatos nos últimos 30 dias, respaldados por %2$s sat</item>

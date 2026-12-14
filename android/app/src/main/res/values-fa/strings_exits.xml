@@ -130,10 +130,9 @@
     <string name="exits_history_unreached">%1$d نشست آخر به آن نرسیدند (آخرین در %2$s)</string>
     <string name="exits_history_known_since">شناخته‌شده از %1$s</string>
     <string name="exits_history_own">از نشست‌های خود این گوشی؛ هیچ‌کدام منتشر نمی‌شود.</string>
-    <string name="exits_says_both">به گفتهٔ خودش: %1$s مگابیت بر ثانیه، %2$s%% از ۳۰ روز گذشته فعال</string>
-    <string name="exits_says_uplink">به گفتهٔ خودش: %1$s مگابیت بر ثانیه</string>
-    <string name="exits_says_up">به گفتهٔ خودش: %1$s%% از ۳۰ روز گذشته فعال</string>
-    <string name="exits_says_word">آنچه دربارهٔ خودش می‌گوید حرف گردانندهٔ آن است: اینجا چیزی آن را بررسی نمی‌کند.</string>
+    <string name="exits_says_head">به گفتهٔ خودش، بررسی‌نشده:</string>
+    <string name="exits_says_bandwidth">پهنای باند: %1$s مگابیت بر ثانیه</string>
+    <string name="exits_says_uptime">زمان فعالیت: %1$s%% (۳۰ روز گذشته)</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d گزارش در ۳۰ روز گذشته، با پشتوانهٔ %2$s sat</item>
         <item quantity="other">%1$d گزارش در ۳۰ روز گذشته، با پشتوانهٔ %2$s sat</item>

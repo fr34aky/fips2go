@@ -190,10 +190,9 @@
     <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
     <string name="exits_history_known_since">معروفة منذ %1$s</string>
     <string name="exits_history_own">من جلسات هذا الهاتف نفسه؛ لا يُنشر شيء منها.</string>
-    <string name="exits_says_both">تقول عن نفسها: %1$s ميغابت/ث، وكانت تعمل %2$s%% من الثلاثين يومًا الأخيرة</string>
-    <string name="exits_says_uplink">تقول عن نفسها: %1$s ميغابت/ث</string>
-    <string name="exits_says_up">تقول عن نفسها: كانت تعمل %1$s%% من الثلاثين يومًا الأخيرة</string>
-    <string name="exits_says_word">ما تقوله عن نفسها هو كلام من يشغّلها: لا شيء هنا يتحقق منه.</string>
+    <string name="exits_says_head">تقول عن نفسها، دون تحقّق:</string>
+    <string name="exits_says_bandwidth">عرض النطاق: %1$s ميغابت/ث</string>
+    <string name="exits_says_uptime">مدة التشغيل: %1$s%% (آخر 30 يومًا)</string>
     <plurals name="exits_others_reports">
         <item quantity="zero">%1$d بلاغ في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
         <item quantity="one">بلاغ واحد في الثلاثين يومًا الأخيرة، مدعوم بـ %2$s sat</item>

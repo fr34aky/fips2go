@@ -209,14 +209,12 @@
     <string name="exits_history_known_since">Known since %1$s</string>
     <!-- Details balloon, last line -->
     <string name="exits_history_own">From this phone\'s own sessions; none of it is published.</string>
-    <!-- Balloon behind the (i) after a found exit, a line of its own: what the exit says of itself in its advert, its operator's word. %1$s: its uplink in megabits per second, e.g. "100"; %2$s: how much of the last 30 days it was up, a percentage to a tenth, e.g. "99.5" -->
-    <string name="exits_says_both">It says: %1$s Mbit/s, up %2$s%% of the last 30 days</string>
-    <!-- The same, where it says only its uplink. %1$s: megabits per second -->
-    <string name="exits_says_uplink">It says: %1$s Mbit/s</string>
-    <!-- The same, where it says only how much it was up. %1$s: a percentage to a tenth, e.g. "99.5" -->
-    <string name="exits_says_up">It says: up %1$s%% of the last 30 days</string>
-    <!-- The same balloon, after what the exit says of itself -->
-    <string name="exits_says_word">What it says of itself is its operator\'s word: nothing here checks it.</string>
+    <!-- Balloon behind the (i) after a found exit, last, after a blank line: the heading of what the exit says of itself in its advert, its operator's word, which nothing checks; a line for each figure follows -->
+    <string name="exits_says_head">Self-reported, unverified:</string>
+    <!-- Under that heading: the exit's uplink. %1$s: megabits per second, e.g. "100" -->
+    <string name="exits_says_bandwidth">Bandwidth: %1$s Mbit/s</string>
+    <!-- Under that heading: how much of the last 30 days the exit was up. %1$s: a percentage to a tenth, e.g. "99.5" -->
+    <string name="exits_says_uptime">Uptime: %1$s%% (last 30 days)</string>
     <!-- Details balloon behind a found exit's (i), its first line: buyers' reports of this exit in the last 30 days that count, each backed by the report tokens of a purchase, and how many sat those purchases came to. %1$d: reports; %2$s: sat, a number already formatted (1,110) -->
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d report in the last 30 days, backed by %2$s sat</item>

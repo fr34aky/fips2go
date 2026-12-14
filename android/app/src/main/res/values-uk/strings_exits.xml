@@ -160,10 +160,9 @@
     <string name="exits_history_unreached">Останні %1$d сеанси не досягли його (останній %2$s)</string>
     <string name="exits_history_known_since">Відомий з %1$s</string>
     <string name="exits_history_own">За власними сеансами цього телефона; нічого з цього не публікується.</string>
-    <string name="exits_says_both">За його словами: %1$s Мбіт/с, працював %2$s %% останніх 30 днів</string>
-    <string name="exits_says_uplink">За його словами: %1$s Мбіт/с</string>
-    <string name="exits_says_up">За його словами: працював %1$s %% останніх 30 днів</string>
-    <string name="exits_says_word">Те, що він каже про себе, — слово його оператора: тут це нічим не перевіряється.</string>
+    <string name="exits_says_head">За його словами, не перевірено:</string>
+    <string name="exits_says_bandwidth">Пропускна здатність: %1$s Мбіт/с</string>
+    <string name="exits_says_uptime">Доступність: %1$s %% (останні 30 днів)</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d скарга за останні 30 днів, підкріплена %2$s sat</item>
         <item quantity="few">%1$d скарги за останні 30 днів, підкріплені %2$s sat</item>
