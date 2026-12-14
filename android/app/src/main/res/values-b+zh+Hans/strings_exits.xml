@@ -115,10 +115,9 @@
     <string name="exits_history_unreached">最近 %1$d 次会话都未能连通它（最近一次在 %2$s）</string>
     <string name="exits_history_known_since">自 %1$s 起已知</string>
     <string name="exits_history_own">来自本机自己的会话；不会公开任何内容。</string>
-    <string name="exits_says_both">它自称：%1$s Mbit/s，过去 30 天中 %2$s%% 的时间在线</string>
-    <string name="exits_says_uplink">它自称：%1$s Mbit/s</string>
-    <string name="exits_says_up">它自称：过去 30 天中 %1$s%% 的时间在线</string>
-    <string name="exits_says_word">它对自己的描述是其运营者的说法：这里不做任何核实。</string>
+    <string name="exits_says_head">自称，未经核实：</string>
+    <string name="exits_says_bandwidth">带宽：%1$s Mbit/s</string>
+    <string name="exits_says_uptime">在线率：%1$s%%（过去 30 天）</string>
     <plurals name="exits_others_reports">
         <item quantity="other">过去 30 天有 %1$d 条报告，以 %2$s sat 为凭</item>
     </plurals>

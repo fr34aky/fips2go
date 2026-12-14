@@ -101,9 +101,9 @@ says so on Nostr, so the app can list it (Internet route → *Find exit nodes*):
 - **`ADVERT_UPLINK_MBIT`** (optional) says how fast the exit's uplink is,
   in Mbit/s, 1 to 100000, as fips-exit's `UPLINK_MBIT` does. Anything else
   stops the exit at start. It is your word too: the app shows it in the
-  exit's (i), as what the exit says of itself. fips-exit also says how much
-  of the last 30 days its exit was up, from its own hourly runs; this
-  container does not measure that.
+  exit's (i) as its bandwidth, under *Self-reported, unverified*. fips-exit
+  also says how much of the last 30 days its exit was up, from its own
+  hourly runs; this container does not measure that.
 - **Relays**: at least one. `default` is where the app looks unless its
   user changed that: a relay on the mesh
   (`ws://npub1lx2m36mtzpvae7caw6tphqzhuyufg82y63p8lvd8n6nvkdkw0thq08hdpz.fips`)

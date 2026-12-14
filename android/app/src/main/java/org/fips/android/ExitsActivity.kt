@@ -348,11 +348,13 @@ class ExitsActivity : AppCompatActivity() {
      * and the sat that back them, each problem's count, and the npubs that
      * put a name to them, those the user follows first and said so (whether
      * [follows] could be had); that it gives no report tokens, or changed
-     * its token keys this period; then what the exit says of itself in its
-     * advert (`says`, its uplink and how much of the last 30 days it was
-     * up), which is its operator's word, and a line that says so; and how
-     * long its key has provably been on Nostr, or that a block that proves
-     * it could not be checked. None where there is nothing to say.
+     * its token keys this period; how long its key has provably been on
+     * Nostr, or that a block that proves it could not be checked; and last,
+     * after a blank line and a heading that says it is unverified, what the
+     * exit says of itself in its advert (`says`): its bandwidth (the uplink)
+     * and its uptime of the last 30 days, a line each. Last, so that nothing
+     * that is checked reads as under that heading. None where there is
+     * nothing to say.
      */
     private fun othersDetails(exit: JSONObject, others: JSONObject?, follows: String?): List<String> {
         val lines = mutableListOf<String>()
@@ -392,19 +394,6 @@ class ExitsActivity : AppCompatActivity() {
             "none" -> lines += getString(R.string.exits_others_no_tokens)
             "changed" -> lines += getString(R.string.exits_others_changed_keys)
         }
-        exit.optJSONObject("says")?.let { says ->
-            val mbit = says.optLong("uplink_mbit").takeIf { !says.isNull("uplink_mbit") && it > 0 }
-            val up = says.optInt("up_permille", -1).takeIf { !says.isNull("up_permille") && it in 0..1000 }
-            val speed = mbit?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
-            // Per mille as a percentage to a tenth: 995 is 99.5, 1000 is 100.
-            val share = up?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()) }
-            when {
-                speed != null && share != null -> lines += getString(R.string.exits_says_both, speed, share)
-                speed != null -> lines += getString(R.string.exits_says_uplink, speed)
-                share != null -> lines += getString(R.string.exits_says_up, share)
-            }
-            if (speed != null || share != null) lines += getString(R.string.exits_says_word)
-        }
         val age = others?.optJSONObject("age")
         if (age != null) {
             val since = day(age.optLong("since"))
@@ -416,6 +405,19 @@ class ExitsActivity : AppCompatActivity() {
             }
         } else if (others != null && !others.isNull("age_not_shown")) {
             lines += getString(R.string.exits_others_age_not_shown)
+        }
+        exit.optJSONObject("says")?.let { says ->
+            val mbit = says.optLong("uplink_mbit").takeIf { !says.isNull("uplink_mbit") && it > 0 }
+            val up = says.optInt("up_permille", -1).takeIf { !says.isNull("up_permille") && it in 0..1000 }
+            val speed = mbit?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
+            // Per mille as a percentage to a tenth: 995 is 99.5, 1000 is 100.
+            val share = up?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()) }
+            if (speed != null || share != null) {
+                if (lines.isNotEmpty()) lines += ""
+                lines += getString(R.string.exits_says_head)
+                speed?.let { lines += getString(R.string.exits_says_bandwidth, it) }
+                share?.let { lines += getString(R.string.exits_says_uptime, it) }
+            }
         }
         return lines
     }
