@@ -222,7 +222,8 @@ Everything crosses JNI as JSON strings.
    (`Report::tags`), and is kept with a time drawn between 2 and 26 hours
    ahead. A job of the app's own (`ReportJob`, a `JobService` that only the
    system can bind, set for that time and a fresh wait of up to an hour,
-   with a network; no new permission) sends what is due to the `wss://`
+   asking the system for no network, which counts the VPN as the app's
+   while it is up; no new permission) sends what is due to the `wss://`
    relays of `exitfind::ADVERT_RELAYS` alone, the exit's certificate of the
    tokens first, each purchase's on a client of its own; the app's own
    sockets never enter the VPN. A report one relay took is kept as sent;

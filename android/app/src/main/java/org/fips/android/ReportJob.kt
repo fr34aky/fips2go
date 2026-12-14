@@ -14,13 +14,17 @@ import kotlin.concurrent.thread
  * Sends the reports that are due to the public relays (fips-exit's
  * docs/reputation.md, *Sending*; `shim/src/report.rs`), from a job of the
  * app's own. It runs once the first report is due, after a wait drawn
- * afresh, and only with a network. It never runs as the app starts or
- * connects: [plan] sets it for when the shim says ([FipsNative.reports]
- * `next`), which is an hour away at the soonest when something is due
- * already.
+ * afresh. It never runs as the app starts or connects: [plan] sets it for
+ * when the shim says ([FipsNative.reports] `next`), which is an hour away
+ * at the soonest when something is due already.
  *
  * The app's own connections leave by the phone's network, never through the
- * VPN, so never through the exit a report is of. A job is lost when the
+ * VPN, so never through the exit a report is of. The job asks the system
+ * for no network all the same: while the VPN is up, the system counts it
+ * as the app's network, and it carries none of the app's own connections,
+ * so a job that waits for a network would never run while connected (seen
+ * on a Pixel, Android 17). A run with no network sends nothing, and the
+ * shim sets the job again an hour or two on. A job is lost when the
  * phone restarts, so [planLater] sets it again whenever the app starts
  * ([FipsApplication]). No permission is needed for that.
  */
@@ -87,7 +91,8 @@ class ReportJob : JobService() {
             val now = System.currentTimeMillis() / 1000
             val job = JobInfo.Builder(JOB, ComponentName(context, ReportJob::class.java))
                 .setMinimumLatency((at - now).coerceAtLeast(0) * 1000)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                // No network asked for: see the class's comment.
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NONE)
                 .build()
             if (scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS) {
                 prefs.edit().putLong(KEY_AT, at).apply()
