@@ -113,6 +113,7 @@ Details, single-ABI builds and the emulator:
 
 ## More
 
+- [Changelog](CHANGELOG.md): what changed in each release.
 - [How it works](docs/how-it-works.md): the tunnel, DNS, exits, the code
   layout.
 - [What is verified, and caveats](docs/status.md).

@@ -62,7 +62,11 @@ git switch main && git pull --ff-only
 ```
 
 Land the bump through a PR like any other change; CI cross-compiles all three
-ABIs, which is the check that matters. Then build from `main` with the bump
+ABIs, which is the check that matters. The same PR moves what
+[`CHANGELOG.md`](CHANGELOG.md) has under `[Unreleased]` into a new
+`## [<x.y.z>] - <date>` below it, leaves `## [Unreleased]` above it empty,
+points the `[Unreleased]` link at `compare/v<x.y.z>...main` and adds a
+`[<x.y.z>]` link below it. Then build from `main` with the bump
 merged: the release is tagged at the commit that was built (step 3), and a
 squash merge gives the PR's commit another id.
 
@@ -168,7 +172,10 @@ repro/rebuild.sh <version>      # about 15 minutes; every APK must say REPRODUCE
 
 ## 4. Release notes
 
-Cover: what changed, which APK to pick, and the signing fingerprint.
+Start from the version's section of [`CHANGELOG.md`](CHANGELOG.md), which
+says what changed; the notes can say more of it, but not otherwise. Then
+add which APK to pick, the signing fingerprint, and what was checked on
+which device.
 
 ```
 aa905e32bd0058874d252990abba26c78ddd8fca018195ebd1cd232a99a7a8e1
