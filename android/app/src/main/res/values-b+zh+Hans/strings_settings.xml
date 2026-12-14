@@ -34,6 +34,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">用于查找出口节点的网状网络中继</string>
     <string name="settings_exit_mesh_relays_info">运行在 fips 节点上的 Nostr 中继，每行一个：ws://npub1….fips[:port]。“上网线路 → 查找出口节点”会通过网状网络向它们查询，因此即使没有互联网也能找到出口节点。只有在本机连接后才能访问它们，所以它们无法帮助本机寻找对等节点。第一个是出口节点默认发布公告的中继。留空：不使用。</string>
+    <string name="settings_nostr_npub_hint">你的 Nostr npub</string>
+    <string name="settings_nostr_npub_info">你自己的 Nostr npub，而非本机的。若通过“上网线路 → 查找出口节点”找到的出口的报告由你关注的人署名，会注明这一点：你的关注列表会向公共中继请求，它们会得知此地址在请求它；绝不会向网状网络上的中继请求。无需签名器。留空：不请求。</string>
     <string name="settings_mesh_relays_invalid">不是 ws://npub1….fips 中继，已忽略：%1$s</string>
     <string name="settings_public_names">通过 fips 访问公共域名</string>
     <string name="settings_public_names_info">像 www.example.ch 这样的网站，可以通过一条 DNS 记录和一份签名的 Nostr 声明，把自己的域名指向某个 fips 节点。开启后，这类域名会经由网状网络到达该节点（只要验证过一次，即使没有互联网也可以），其他域名的工作方式与以前完全相同。域名在使用前都会经过验证；仅凭声明不会解析任何域名。</string>

@@ -187,9 +187,11 @@ object FipsNative {
      * npubs of the user's exit list, a JSON array: the lists of the
      * organizations that run those stay kept. Returns `{"exits": [{npub,
      * name, about, access, country, terms, created_at, expires,
-     * announced_here, operator}], "mesh_relays": n, "public_relays": n,
-     * "announced_here": n, "country": <asked for, or null>,
-     * "relays_reached": n}` or `{"error": "..."}`. `operator` is null, or
+     * announced_here, operator, says, carried_by}], "mesh_relays": n,
+     * "public_relays": n, "announced_here": n, "country": <asked for, or
+     * null>, "relays_reached": n, "relays_answered": [url]}` or `{"error":
+     * "..."}`, which [othersOf] is given. `says` is null or what the exit
+     * says of itself: `{uplink_mbit, up_permille}`, either null. `operator` is null, or
      * the organization that runs the exit where its advert names it and the
      * organization's newest list names the exit too: `{npub, name, about,
      * list_at, current}`, `current` false where that list is the one kept
@@ -201,6 +203,29 @@ object FipsNative {
      * about [timeoutMs]) — call off the main thread.
      */
     external fun findExits(timeoutMs: Int, country: String, lanInterface: String, keepDir: String, shopDir: String, ownExitsJson: String): String
+
+    /**
+     * What others can see of the exits a search listed (`shim/src/others.rs`),
+     * asked once the list is shown: [foundJson] is [findExits]' answer, whose
+     * exits each carry `carried_by` (the relays that gave its advert) and
+     * whose `relays_answered` are asked again, each of the exits it carried
+     * alone, the public ones only while online. The block explorers too, while online, for the blocks that
+     * prove an exit's age; those checked are kept in [keepDir]. [npub] is
+     * the user's own Nostr npub from Settings (`""`: none): its follow list
+     * is asked of the public relays alone, where a report shown is named.
+     * Returns `{"exits": [{npub, reports, token_keys, age, age_not_shown}],
+     * "follows": "known" | "not_had" | null}` or `{"error": "..."}`, each
+     * exit in [foundJson]'s order. `reports` is null but for a paid exit a
+     * relay answered for: `{count, sat, by_problem: [{problem, count}],
+     * named_reports, named: [{npub, follow}], named_more}`, `problem` one of
+     * `unreachable`, `not-served`, `broken`, `advert-wrong`, and `follow`
+     * true, false or null (not known). `token_keys` is `given`, `none`,
+     * `changed` or null; `age` is null or `{since, first_period, certified,
+     * periods}`, `since` in unix seconds; `age_not_shown` says why a block
+     * it needs could not be checked. Blocking (up to about [timeoutMs], and
+     * a few seconds more for the follow list) — call off the main thread.
+     */
+    external fun othersOf(foundJson: String, timeoutMs: Int, keepDir: String, npub: String): String
 
     /**
      * The newest release the publisher announced on Nostr for a phone of

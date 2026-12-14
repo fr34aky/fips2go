@@ -72,9 +72,8 @@ pub const MAX_ADVERTS: usize = 100;
 /// (`ConfigStore.DEFAULT_EXIT_MESH_RELAYS`). Written out here so that
 /// `exit-node/advert.py`'s test can hold its `default` (the two together)
 /// equal to it; this module's test holds both equal to fips-exit's.
-pub const ADVERT_RELAYS: [&str; 6] = [
+pub const ADVERT_RELAYS: [&str; 5] = [
     "wss://nos.lol",
-    "wss://offchain.pub",
     "wss://relay.snort.social",
     "wss://relay.nostr.net",
     "wss://nostr.bitcoiner.social",
@@ -194,6 +193,9 @@ pub struct Advert {
     /// Who runs it, where both say it ([`runby`]); `None` otherwise, which
     /// makes an exit no less.
     pub operator: Option<RunBy>,
+    /// What the exit says of itself, where it says anything: the operator's
+    /// word, as `fips-exit-pay find --json`'s `says`.
+    pub says: Option<Says>,
     /// What this phone's own sessions say of it ([`crate::history`]),
     /// where it used it.
     pub history: Option<Shown>,
@@ -204,6 +206,20 @@ pub struct Advert {
     /// kept them ([`crate::tokens::counted`]; `fips-exit-pay find --json`'s
     /// `tokens`); none where it kept none.
     pub tokens: Option<Purchases>,
+    /// The relays that gave an advert of it, as the search named them (a
+    /// mesh relay by its `ws://<npub>.fips` URL): what one of them has of
+    /// its certificates is all it has ([`crate::others`]).
+    pub carried_by: Vec<String>,
+}
+
+/// What an exit says of itself in its advert (fips-exit's
+/// `docs/reputation.md`, *The exit's own figures*): its uplink in Mbit/s,
+/// and how much of the last 30 days it was up, in per mille, as its own
+/// hourly runs found it. Either may be missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Says {
+    pub uplink_mbit: Option<u32>,
+    pub up_permille: Option<u16>,
 }
 
 /// Of this phone's purchases at an exit, those given tokens and those not.
@@ -473,9 +489,14 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         announced_here: false,
         names: read.operator,
         operator: None,
+        says: (read.uplink_mbit.is_some() || read.up_permille.is_some()).then_some(Says {
+            uplink_mbit: read.uplink_mbit,
+            up_permille: read.up_permille,
+        }),
         history: None,
         known_since: None,
         tokens: None,
+        carried_by: Vec::new(),
     })
 }
 
@@ -618,6 +639,9 @@ pub struct Found {
     /// Relays that answered: none, and an exit's operator can only be one
     /// whose list was kept here.
     pub relays_reached: usize,
+    /// Those relays, as the search named them: asked again for what others
+    /// can see of the exits listed ([`crate::others`]).
+    pub relays_answered: Vec<String>,
 }
 
 /// Ask the relays for exit adverts, and listen on `lan_interface` (the
@@ -651,17 +675,18 @@ pub fn find(
         return Err("not a country: two capital letters, ISO 3166-1 (DE, IS, US, …)".into());
     }
     // The listeners live for this search only.
-    let proxies: Vec<MeshRelayProxy> = mesh_relays
+    // Each with the URL Settings names it by.
+    let proxies: Vec<(&String, MeshRelayProxy)> = mesh_relays
         .iter()
         .filter_map(|url| match MeshRelayProxy::start(link.clone(), url) {
-            Ok(p) => Some(p),
+            Ok(p) => Some((url, p)),
             Err(e) => {
                 tracing::warn!(error = %e, "mesh relay not asked for exit adverts");
                 None
             }
         })
         .collect();
-    let mut urls: Vec<String> = proxies.iter().map(|p| p.local_url.clone()).collect();
+    let mut urls: Vec<String> = proxies.iter().map(|(_, p)| p.local_url.clone()).collect();
     let mesh_count = urls.len();
     let public: &[String] = if online { public_relays } else { &[] };
     urls.extend(public.iter().cloned());
@@ -691,7 +716,11 @@ pub fn find(
             .map_err(|e| format!("runtime: {e}"))?;
         rt.block_on(fetch(&urls, country.is_some(), timeout, now))
     };
-    let Fetched { mut raws, lists, reached } = fetched;
+    let Fetched { mut raws, lists, reached, carried, answered } = fetched;
+    // A mesh relay by its own URL, not its listener's.
+    let named = |url: &String| -> String {
+        proxies.iter().find(|(_, p)| p.local_url == *url).map_or_else(|| url.clone(), |(named, _)| (*named).clone())
+    };
     let lan = heard
         .map(|thread| thread.join().unwrap_or_default())
         .unwrap_or_default();
@@ -707,6 +736,7 @@ pub fn find(
     };
     let mut exits = select(&raws, own_npub, now, country, &standing);
     for exit in &mut exits {
+        exit.carried_by = carried.get(&exit.npub).map(|urls| urls.iter().map(named).collect()).unwrap_or_default();
         exit.history = summaries.get(&exit.npub).map(Shown::of);
         // An npub, read as one (`select`): it names no other file.
         exit.tokens = shop_dir.and_then(|dir| purchases(dir, &exit.npub, now));
@@ -768,12 +798,13 @@ pub fn find(
         announced_here,
         country: country.map(str::to_string),
         relays_reached: reached,
+        relays_answered: answered.iter().map(named).collect(),
     })
 }
 
 /// The tags an advert has once: of each, the first is kept, as
 /// `fips_exit_proto` reads it.
-const ONCE: [&str; 11] = [
+const ONCE: [&str; 13] = [
     "d",
     "v",
     "access",
@@ -781,6 +812,8 @@ const ONCE: [&str; 11] = [
     "about",
     "country",
     "operator",
+    "uplink",
+    "up",
     "price",
     "pay",
     "port",
@@ -867,21 +900,27 @@ const LIST_QUESTIONS: usize = 10;
 
 /// What the relays gave: the adverts (each event once), the lists of the
 /// operators each relay's own adverts name (each holds, not yet the newest of
-/// its operator), and how many relays answered at all.
+/// its operator), and how many relays answered at all; which relays gave an
+/// advert of each exit (npub), and those that answered (as dialled).
 #[derive(Default)]
 struct Fetched {
     raws: Vec<Raw>,
     lists: Vec<Known>,
     reached: usize,
+    carried: HashMap<String, Vec<String>>,
+    answered: Vec<String>,
 }
 
 /// What one relay gave: the adverts no other relay had given, the newest
-/// list of each operator asked of it, and whether it was reached.
+/// list of each operator asked of it, and whether it was reached; the
+/// exits (npubs) it gave an advert of, given before or not.
 #[derive(Default)]
 struct Answered {
+    url: String,
     raws: Vec<Raw>,
     lists: HashMap<String, Known>,
     reached: bool,
+    carried: Vec<String>,
 }
 
 /// What the relays of one search have sent so far, all together: the events
@@ -936,6 +975,12 @@ async fn fetch(urls: &[String], one_country: bool, timeout: Duration, now: u64) 
         fetched.raws.extend(answered.raws);
         fetched.lists.extend(answered.lists.into_values());
         fetched.reached += usize::from(answered.reached);
+        if answered.reached {
+            fetched.answered.push(answered.url.clone());
+        }
+        for npub in answered.carried {
+            fetched.carried.entry(npub).or_default().push(answered.url.clone());
+        }
     }
     client.shutdown().await;
     fetched
@@ -955,7 +1000,7 @@ async fn ask(
     read: Read,
     now: u64,
 ) -> Answered {
-    let mut answered = Answered::default();
+    let mut answered = Answered { url: url.clone(), ..Answered::default() };
     let most = filter.limit.unwrap_or(MAX_EVENTS);
     // The operators this relay's own adverts name, kept or not: those are
     // asked of it. Each a key, at most one per event it sent.
@@ -985,6 +1030,9 @@ async fn ask(
                             && !named.contains(&key)
                         {
                             named.push(key);
+                        }
+                        if !answered.carried.contains(&raw.npub) && answered.carried.len() < MAX_EVENTS {
+                            answered.carried.push(raw.npub.clone());
                         }
                         let new = {
                             let mut kept = read.kept.lock().unwrap_or_else(|e| e.into_inner());
@@ -1368,9 +1416,11 @@ mod tests {
                 announced_here: false,
                 names: None,
                 operator: None,
+                says: None,
                 history: None,
                 known_since: None,
         tokens: None,
+                carried_by: Vec::new(),
             }
         );
         // An operator named is a claim, read as the key it is; never shown as
@@ -1385,6 +1435,19 @@ mod tests {
         assert_eq!(a.name, "");
         let a = advert_of(&with("country", Some("CH")), NOW).unwrap();
         assert_eq!(a.country.as_deref(), Some("CH"));
+        // What it says of itself, each figure on its own; one out of bounds
+        // says nothing, and the exit is listed without it.
+        let a = advert_of(&with("uplink", Some("100")), NOW).unwrap();
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(100), up_permille: None }));
+        let mut both = with("uplink", Some("1000"));
+        both.tags.push(vec!["up".into(), "995".into()]);
+        let a = advert_of(&both, NOW).unwrap();
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(1000), up_permille: Some(995) }));
+        let json = serde_json::to_value(&a).unwrap();
+        assert_eq!(json["says"], serde_json::json!({ "uplink_mbit": 1000, "up_permille": 995 }));
+        let a = advert_of(&with("up", Some("1001")), NOW).unwrap();
+        assert_eq!(a.says, None);
+        assert_eq!(serde_json::to_value(&a).unwrap()["says"], serde_json::Value::Null);
     }
 
     #[test]

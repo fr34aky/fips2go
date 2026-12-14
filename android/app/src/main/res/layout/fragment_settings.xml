@@ -164,6 +164,23 @@
                 <TextView
                     style="@style/Widget.Fips.Summary.Info"
                     android:text="@string/settings_exit_mesh_relays_info" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/nostr_npub_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/settings_nostr_npub_hint">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/nostr_npub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text|textNoSuggestions"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="@string/settings_nostr_npub_info" />
                 <View style="@style/Widget.Fips.Divider" />
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/public_names"

@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
@@ -41,6 +42,10 @@ class ExitsActivity : AppCompatActivity() {
 
     /** The last search's answer ([FipsNative.findExits]), kept across a rotation. */
     private var foundJson: String? = null
+    /** What others can see of the exits it listed ([FipsNative.othersOf]), once had. */
+    private var othersJson: String? = null
+    /** Counts the searches: what others see, asked after one, is shown only while it is the last. */
+    private var searchRound = 0
     @Volatile private var searching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,6 +85,7 @@ class ExitsActivity : AppCompatActivity() {
             action == EditorInfo.IME_ACTION_DONE
         }
         foundJson = savedInstanceState?.getString(STATE_FOUND)
+        othersJson = savedInstanceState?.getString(STATE_OTHERS)
         findViewById<MaterialButton>(R.id.exit_find).setOnClickListener { search() }
         findViewById<EditText>(R.id.exit_country).setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) search()
@@ -113,6 +119,8 @@ class ExitsActivity : AppCompatActivity() {
             return
         }
         searching = true
+        othersJson = null
+        val round = ++searchRound
         findViewById<MaterialButton>(R.id.exit_find).isEnabled = false
         status.text = getString(R.string.exits_searching)
         status.visibility = View.VISIBLE
@@ -160,7 +168,44 @@ class ExitsActivity : AppCompatActivity() {
                     renderFound()
                 }
             }
+            // Then what others can see of the exits listed, asked of the
+            // relays that carried each (shim/src/others.rs): each exit's (i)
+            // fills in once it is had.
+            val listed = try {
+                (JSONObject(json).optJSONArray("exits")?.length() ?: 0) > 0
+            } catch (e: Exception) {
+                false
+            }
+            if (!listed) return@thread
+            val others = try {
+                FipsNative.othersOf(json, OTHERS_MS, keepDir, CS.nostrNpub(this))
+            } catch (e: Throwable) {
+                JSONObject().put("error", e.toString()).toString()
+            }
+            runOnUiThread {
+                if (round != searchRound) return@runOnUiThread
+                othersJson = others
+                if (!isFinishing && !isDestroyed) renderFound()
+            }
         }
+    }
+
+    /**
+     * What others can see of each exit listed, by npub, and whether whom
+     * the user follows was had ([FipsNative.othersOf]); nothing before it
+     * is had, or where it failed.
+     */
+    private fun othersByNpub(): Pair<Map<String, JSONObject>, String?> {
+        val others = try {
+            othersJson?.let { JSONObject(it) }
+        } catch (e: Exception) {
+            null
+        }
+        if (others == null || others.has("error")) return emptyMap<String, JSONObject>() to null
+        val exits = others.optJSONArray("exits")
+        val byNpub = (0 until (exits?.length() ?: 0)).mapNotNull { exits!!.optJSONObject(it) }
+            .associateBy { it.optString("npub") }
+        return byNpub to others.optString("follows").takeIf { !others.isNull("follows") }
     }
 
     /** Show [foundJson]: the adverts, or why there are none. */
@@ -220,6 +265,7 @@ class ExitsActivity : AppCompatActivity() {
         }
         card.visibility = View.VISIBLE
         val ownNpub = ownNpub()
+        val (others, follows) = othersByNpub()
         for (i in 0 until exits.length()) {
             val exit = exits.optJSONObject(i) ?: continue
             val npub = exit.optString("npub")
@@ -227,6 +273,7 @@ class ExitsActivity : AppCompatActivity() {
             val v = layoutInflater.inflate(R.layout.item_found_exit, list, false)
             v.findViewById<TextView>(R.id.found_title).text =
                 name.ifEmpty { CS.exitLabel(CS.ExitNode("", npub)) }
+            showOthers(v.findViewById(R.id.found_others), exit, others[npub], follows, name.ifEmpty { npub })
             showHistory(v.findViewById(R.id.found_history), exit)
             v.findViewById<TextView>(R.id.found_access).text = when (exit.optString("access")) {
                 "open" -> getString(R.string.exits_access_open)
@@ -274,6 +321,103 @@ class ExitsActivity : AppCompatActivity() {
             }
             list.addView(v)
         }
+    }
+
+    /**
+     * The (i) after a found exit's name, where there is anything of what
+     * others can see of it or of what it says of itself, and the balloon it
+     * opens ([othersDetails]). The chip after it stays this phone's own.
+     */
+    private fun showOthers(button: ImageButton, exit: JSONObject, others: JSONObject?, follows: String?, label: String) {
+        val lines = othersDetails(exit, others, follows)
+        if (lines.isEmpty()) {
+            button.visibility = View.GONE
+            button.setOnClickListener(null)
+            return
+        }
+        button.visibility = View.VISIBLE
+        button.contentDescription = getString(R.string.info_about, label)
+        button.setOnClickListener { InfoTips.show(it, lines.joinToString("\n")) }
+    }
+
+    /**
+     * The balloon behind the (i), a short line each, as fips-exit-pay find
+     * says the same (fips-exit's `docs/reputation.md`, *Reading reports*,
+     * *Reading the age*): what [others] (the exit's, from
+     * [FipsNative.othersOf]) shows, its buyers' reports of the last 30 days
+     * and the sat that back them, each problem's count, and the npubs that
+     * put a name to them, those the user follows first and said so (whether
+     * [follows] could be had); that it gives no report tokens, or changed
+     * its token keys this period; then what the exit says of itself in its
+     * advert (`says`, its uplink and how much of the last 30 days it was
+     * up), which is its operator's word, and a line that says so; and how
+     * long its key has provably been on Nostr, or that a block that proves
+     * it could not be checked. None where there is nothing to say.
+     */
+    private fun othersDetails(exit: JSONObject, others: JSONObject?, follows: String?): List<String> {
+        val lines = mutableListOf<String>()
+        others?.optJSONObject("reports")?.takeIf { it.optInt("count") > 0 }?.let { reports ->
+            val count = reports.optInt("count")
+            val sat = Ui.decimal(this, java.math.BigDecimal.valueOf(reports.optLong("sat")))
+            lines += resources.getQuantityString(R.plurals.exits_others_reports, count, count, sat)
+            val problems = reports.optJSONArray("by_problem")
+            for (i in 0 until (problems?.length() ?: 0)) {
+                val problem = problems!!.optJSONObject(i) ?: continue
+                // The report screen's own words for each.
+                val label = when (problem.optString("problem")) {
+                    "unreachable" -> R.string.report_problem_unreachable
+                    "not-served" -> R.string.report_problem_not_served
+                    "broken" -> R.string.report_problem_broken
+                    "advert-wrong" -> R.string.report_problem_advert_wrong
+                    else -> continue
+                }
+                lines += getString(R.string.exits_others_problem, getString(label), problem.optInt("count"))
+            }
+            val namedReports = reports.optInt("named_reports")
+            val named = reports.optJSONArray("named")
+            if (namedReports > 0 && named != null && named.length() > 0) {
+                lines += resources.getQuantityString(R.plurals.exits_others_named, namedReports, namedReports)
+                for (i in 0 until named.length()) {
+                    val name = named.optJSONObject(i) ?: continue
+                    val npub = CS.exitLabel(CS.ExitNode("", name.optString("npub")))
+                    val followed = !name.isNull("follow") && name.optBoolean("follow")
+                    lines += if (followed) getString(R.string.exits_others_you_follow, npub) else npub
+                }
+                val more = reports.optInt("named_more")
+                if (more > 0) lines += resources.getQuantityString(R.plurals.exits_others_named_more, more, more)
+                if (follows == "not_had") lines += getString(R.string.exits_others_follows_not_had)
+            }
+        }
+        when (others?.optString("token_keys")) {
+            "none" -> lines += getString(R.string.exits_others_no_tokens)
+            "changed" -> lines += getString(R.string.exits_others_changed_keys)
+        }
+        exit.optJSONObject("says")?.let { says ->
+            val mbit = says.optLong("uplink_mbit").takeIf { !says.isNull("uplink_mbit") && it > 0 }
+            val up = says.optInt("up_permille", -1).takeIf { !says.isNull("up_permille") && it in 0..1000 }
+            val speed = mbit?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
+            // Per mille as a percentage to a tenth: 995 is 99.5, 1000 is 100.
+            val share = up?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()) }
+            when {
+                speed != null && share != null -> lines += getString(R.string.exits_says_both, speed, share)
+                speed != null -> lines += getString(R.string.exits_says_uplink, speed)
+                share != null -> lines += getString(R.string.exits_says_up, share)
+            }
+            if (speed != null || share != null) lines += getString(R.string.exits_says_word)
+        }
+        val age = others?.optJSONObject("age")
+        if (age != null) {
+            val since = day(age.optLong("since"))
+            val periods = age.optInt("periods")
+            lines += if (periods <= 1) {
+                getString(R.string.exits_others_age_one, since)
+            } else {
+                resources.getQuantityString(R.plurals.exits_others_age, periods, since, age.optInt("certified"), periods)
+            }
+        } else if (others != null && !others.isNull("age_not_shown")) {
+            lines += getString(R.string.exits_others_age_not_shown)
+        }
+        return lines
     }
 
     /**
@@ -593,6 +737,7 @@ class ExitsActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_APPLIED, appliedExit)
         outState.putString(STATE_FOUND, foundJson)
+        outState.putString(STATE_OTHERS, othersJson)
     }
 
     /** onPause: still in the foreground, so startService is legal; see RelaysActivity. */
@@ -608,7 +753,10 @@ class ExitsActivity : AppCompatActivity() {
     private companion object {
         const val STATE_APPLIED = "applied_exit"
         const val STATE_FOUND = "found_exits"
+        const val STATE_OTHERS = "others_of_exits"
         const val SEARCH_MS = 8000
+        /** What others can see of the exits: several questions of each relay, and the block explorers. */
+        const val OTHERS_MS = 15_000
         /** The newest sessions none of which reached an exit to avoid (fips-exit-proto's `AVOID_AFTER`). */
         const val AVOID_AFTER = 3
     }

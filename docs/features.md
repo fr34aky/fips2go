@@ -70,7 +70,19 @@ usable on a device you also use for everything else.
   they went, a measure a line, and when the phone first listed the
   exit. Nothing is counted while the phone has no link to the mesh. Those
   that worked
-  are listed first, those to avoid last. *Avoid* is an exit that did not
+  are listed first, those to avoid last. An (i) after an exit's name opens
+  what others can see of it and what it says of itself (fips-exit's
+  reputation, phases 3 and 4): its buyers' reports of the last 30 days,
+  weighed by the sat that back them, how many say each problem, and who
+  signed them by name, those you follow first where your own Nostr npub
+  is set in Settings; that it gives no report tokens, or changed its token
+  keys this period; what it says of itself in its advert, its operator's
+  word: its uplink, and from fips-exit how much of the last 30 days it was
+  up (the exit container's `ADVERT_UPLINK_MBIT`); and how long its key has
+  provably been on Nostr, by a Bitcoin block, and in how many 30-day
+  periods since it certified its keys. What others can see is asked once
+  the list is shown, of the relays that sent each exit, and the (i) fills in as
+  it comes. *Avoid* is an exit that did not
   reach the phone's last three sessions on two days or more, or a paid one
   whose packages it did not serve as paid outweigh, in the sat the phone
   paid for them, those it did. A package is judged once it is over

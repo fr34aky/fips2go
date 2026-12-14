@@ -130,6 +130,33 @@
     <string name="exits_history_unreached">Die letzten %1$d Sitzungen haben es nicht erreicht (die letzte am %2$s)</string>
     <string name="exits_history_known_since">Bekannt seit %1$s</string>
     <string name="exits_history_own">Aus den eigenen Sitzungen dieses Smartphones; nichts davon wird veröffentlicht.</string>
+    <string name="exits_says_both">Laut eigener Angabe: %1$s Mbit/s, %2$s %% der letzten 30 Tage in Betrieb</string>
+    <string name="exits_says_uplink">Laut eigener Angabe: %1$s Mbit/s</string>
+    <string name="exits_says_up">Laut eigener Angabe: %1$s %% der letzten 30 Tage in Betrieb</string>
+    <string name="exits_says_word">Was er über sich sagt, ist das Wort seines Betreibers: Die App prüft es nicht.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d Meldung in den letzten 30 Tagen, gedeckt durch %2$s sat</item>
+        <item quantity="other">%1$d Meldungen in den letzten 30 Tagen, gedeckt durch %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">%d davon mit Namen unterzeichnet:</item>
+        <item quantity="other">%d davon mit Namen unterzeichnet:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (du folgst dieser npub)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">und %d weitere</item>
+        <item quantity="other">und %d weitere</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Deine Folgeliste war auf keinem öffentlichen Relay: Wem du folgst, wird nicht angezeigt.</string>
+    <string name="exits_others_no_tokens">Er gibt keine Melde-Tokens: Die Meldungen seiner Käufer lassen sich nicht gewichten.</string>
+    <string name="exits_others_changed_keys">Er hat in diesem Zeitraum seine Token-Schlüssel gewechselt: nach einem Leck, oder um seine Käufer zu unterscheiden.</string>
+    <string name="exits_others_age_one">Seit %1$s auf Nostr, belegt in einem Bitcoin-Block; in diesem 30-Tage-Zeitraum zertifiziert</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">Seit %1$s auf Nostr, belegt in einem Bitcoin-Block; in %2$d von %3$d 30-Tage-Zeitraum seither zertifiziert</item>
+        <item quantity="other">Seit %1$s auf Nostr, belegt in einem Bitcoin-Block; in %2$d von %3$d 30-Tage-Zeiträumen seither zertifiziert</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Sein Alter wird nicht angezeigt: Ein Bitcoin-Block, der es belegt, ließ sich nicht prüfen.</string>
 
     <string name="exits_header_this_phone">Dieses Smartphone</string>
     <string name="exits_own_npub_summary">Ein Exit-Knoten, der nicht offen ist, leitet nur Verkehr für npubs weiter, die sein Betreiber zugelassen hat. Schick ihm diese:</string>

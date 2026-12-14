@@ -1673,6 +1673,7 @@ dependencies = [
  "fips-exit-pay",
  "fips-exit-proto",
  "fips-mesh",
+ "futures-util",
  "getrandom 0.3.4",
  "ipstack",
  "jni 0.21.1",
@@ -1689,6 +1690,7 @@ dependencies = [
  "smoltcp",
  "socket2",
  "tokio",
+ "tokio-tungstenite 0.26.2",
  "tracing",
  "tracing-subscriber",
  "tungstenite 0.26.2",
@@ -1719,7 +1721,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+source = "git+https://github.com/fr34aky/fips-exit?rev=88be432#88be432fdcc19f539317f1ac8068604436e39ee9"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1728,23 +1730,25 @@ dependencies = [
 
 [[package]]
 name = "fips-exit-pay"
-version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+version = "0.12.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=88be432#88be432fdcc19f539317f1ac8068604436e39ee9"
 dependencies = [
  "cashu",
  "fips-exit-channel",
  "fips-exit-proto",
  "qrcode",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "ureq",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
 name = "fips-exit-proto"
-version = "0.9.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=90be79e#90be79ed18f1fbd498d6117c669d5d1655c0bd82"
+version = "0.10.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=88be432#88be432fdcc19f539317f1ac8068604436e39ee9"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",

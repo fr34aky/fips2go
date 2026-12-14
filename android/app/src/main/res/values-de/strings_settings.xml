@@ -35,6 +35,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Mesh-Relays für die Exit-Suche</string>
     <string name="settings_exit_mesh_relays_info">Nostr-Relays auf fips-Knoten, eines pro Zeile: ws://npub1….fips[:port]. „Internet-Route → Exit-Knoten finden“ fragt sie über das Mesh, sodass Exit-Knoten auch ohne Internet gefunden werden. Sie sind erst erreichbar, wenn dieses Smartphone verbunden ist, und helfen ihm daher nicht, Peers zu finden. Das erste ist das Relay, auf dem Exit-Knoten standardmäßig veröffentlichen. Leer: keine.</string>
+    <string name="settings_nostr_npub_hint">Deine Nostr-npub</string>
+    <string name="settings_nostr_npub_info">Deine eigene Nostr-npub, nicht die dieses Smartphones. Ist eine Meldung zu einem unter „Internet-Route → Exit-Knoten finden“ gefundenen Exit-Knoten von jemandem unterzeichnet, dem du folgst, wird das angezeigt: Deine Folgeliste wird bei den öffentlichen Relays erfragt, die so erfahren, dass diese Adresse danach fragt, nie bei einem Relay im Mesh. Kein Signer nötig. Leer: wird nicht erfragt.</string>
     <string name="settings_mesh_relays_invalid">Kein ws://npub1….fips-Relay, ignoriert: %1$s</string>
     <string name="settings_public_names">Öffentliche Domainnamen über fips</string>
     <string name="settings_public_names_info">Eine Website wie www.example.ch kann ihren Namen mit einem DNS-Eintrag und einer signierten Nostr-Erklärung auf einen fips-Knoten zeigen lassen. Ist dies an, erreichen solche Namen den Knoten über das Mesh – nach einer ersten Verifizierung sogar ohne Internet – und alle anderen Namen funktionieren genau wie bisher. Namen werden vor der Nutzung verifiziert; allein aufgrund einer Erklärung wird nichts aufgelöst.</string>

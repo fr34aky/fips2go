@@ -160,6 +160,41 @@
     <string name="exits_history_unreached">Последние %1$d сеанса не достигли его (последний %2$s)</string>
     <string name="exits_history_known_since">Известен с %1$s</string>
     <string name="exits_history_own">По собственным сеансам этого телефона; ничего из этого не публикуется.</string>
+    <string name="exits_says_both">По его словам: %1$s Мбит/с, работал %2$s %% последних 30 дней</string>
+    <string name="exits_says_uplink">По его словам: %1$s Мбит/с</string>
+    <string name="exits_says_up">По его словам: работал %1$s %% последних 30 дней</string>
+    <string name="exits_says_word">То, что он говорит о себе, — слово его оператора: здесь это ничем не проверяется.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="one">%1$d жалоба за последние 30 дней, подкреплена %2$s sat</item>
+        <item quantity="few">%1$d жалобы за последние 30 дней, подкреплены %2$s sat</item>
+        <item quantity="many">%1$d жалоб за последние 30 дней, подкреплены %2$s sat</item>
+        <item quantity="other">%1$d жалобы за последние 30 дней, подкреплены %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="one">%d из них подписана именем:</item>
+        <item quantity="few">%d из них подписаны именем:</item>
+        <item quantity="many">%d из них подписаны именем:</item>
+        <item quantity="other">%d из них подписаны именем:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (вы подписаны)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="one">и ещё %d</item>
+        <item quantity="few">и ещё %d</item>
+        <item quantity="many">и ещё %d</item>
+        <item quantity="other">и ещё %d</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Ваш список подписок не найден ни на одном публичном реле: на кого вы подписаны, не указано.</string>
+    <string name="exits_others_no_tokens">Он не выдаёт токенов для жалоб: жалобы его покупателей нельзя взвесить.</string>
+    <string name="exits_others_changed_keys">Он сменил ключи токенов в этом периоде: после утечки или чтобы различать своих покупателей.</string>
+    <string name="exits_others_age_one">В Nostr с %1$s, подтверждено в блоке Bitcoin; сертифицирован в этом 30-дневном периоде</string>
+    <plurals name="exits_others_age">
+        <item quantity="one">В Nostr с %1$s, подтверждено в блоке Bitcoin; сертифицирован в %2$d из %3$d 30-дневного периода с тех пор</item>
+        <item quantity="few">В Nostr с %1$s, подтверждено в блоке Bitcoin; сертифицирован в %2$d из %3$d 30-дневных периодов с тех пор</item>
+        <item quantity="many">В Nostr с %1$s, подтверждено в блоке Bitcoin; сертифицирован в %2$d из %3$d 30-дневных периодов с тех пор</item>
+        <item quantity="other">В Nostr с %1$s, подтверждено в блоке Bitcoin; сертифицирован в %2$d из %3$d 30-дневного периода с тех пор</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Его возраст не показан: блок Bitcoin, который его подтверждает, не удалось проверить.</string>
 
     <string name="exits_header_this_phone">Этот телефон</string>
     <string name="exits_own_npub_summary">Выходной узел, не открытый для всех, передаёт трафик только для npub, которые разрешил его оператор. Отправьте оператору вот этот:</string>

@@ -34,6 +34,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Relay mesh untuk mencari node keluar</string>
     <string name="settings_exit_mesh_relays_info">Relay Nostr yang berjalan di node fips, satu per baris: ws://npub1….fips[:port]. Rute internet → Cari node keluar menanyai relay ini lewat mesh, sehingga node keluar dapat ditemukan bahkan tanpa internet. Relay ini baru terjangkau setelah ponsel ini terhubung, jadi tidak dapat membantunya menemukan peer. Yang pertama adalah relay tempat node keluar mengumumkan diri secara bawaan. Kosong: tidak ada.</string>
+    <string name="settings_nostr_npub_hint">npub Nostr Anda</string>
+    <string name="settings_nostr_npub_info">npub Nostr Anda sendiri, bukan milik ponsel ini. Jika laporan tentang node keluar yang ditemukan lewat Rute internet → Cari node keluar ditandatangani oleh orang yang Anda ikuti, hal itu disebutkan: daftar ikuti Anda diminta dari relay publik, yang jadi tahu bahwa alamat ini memintanya, tidak pernah dari relay di mesh. Tidak perlu penanda tangan. Kosong: tidak diminta.</string>
     <string name="settings_mesh_relays_invalid">Bukan relay ws://npub1….fips, diabaikan: %1$s</string>
     <string name="settings_public_names">Nama domain publik lewat fips</string>
     <string name="settings_public_names_info">Situs web seperti www.example.ch dapat mengarahkan namanya ke node fips dengan catatan DNS dan klaim Nostr yang ditandatangani. Jika aktif, nama seperti itu menjangkau node tersebut lewat mesh — bahkan tanpa internet, setelah sekali diverifikasi — dan semua nama lain bekerja persis seperti sebelumnya. Nama diverifikasi sebelum dipakai; klaim saja tidak pernah cukup.</string>

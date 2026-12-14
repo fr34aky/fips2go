@@ -123,7 +123,21 @@ ping through the exit to 1.1.1.1, which the exit and Cloudflare see.
 
 **When you search for exits** (only when you tap Search), the public
 relays asked learn that your IP address looks for an exit. That happens
-only while the phone has a working internet connection.
+only while the phone has a working internet connection. Once the list is
+shown, each relay that answered is asked again for what others can see
+of the exits whose adverts it had just sent: their certificates and the
+proofs of their stamps, and of the paid ones the reports of the last 30
+days and the names put to the reports it gave. A relay learns nothing of
+the exits it did not send, and an exit heard only on your Wi-Fi is asked
+of no relay. While the phone has a working internet connection, two block
+explorers, mempool.space and blockstream.info, are asked for the Bitcoin
+blocks that prove an exit's age, those the app has not kept yet
+(`files/exits/headers`, each kept once a day old): each learns your IP
+address and which blocks, and so roughly whose age you look at. Where you
+set your own Nostr npub in Settings and a report shown is signed by name,
+your follow list is asked of the public relays alone, which learn that
+your IP address asks for it; never of a relay on the mesh, which would
+learn which fips node that npub is. The npub stays in the app.
 
 **When you buy from a paid exit,** the app first asks the relays a search
 asks (the mesh relays, and the public ones while the phone has a working

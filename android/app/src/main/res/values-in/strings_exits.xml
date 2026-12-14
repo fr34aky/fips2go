@@ -115,6 +115,29 @@
     <string name="exits_history_unreached">%1$d sesi terakhir tidak menjangkaunya (terakhir %2$s)</string>
     <string name="exits_history_known_since">Dikenal sejak %1$s</string>
     <string name="exits_history_own">Dari sesi ponsel ini sendiri; tidak ada yang dipublikasikan.</string>
+    <string name="exits_says_both">Katanya: %1$s Mbit/s, aktif %2$s%% dari 30 hari terakhir</string>
+    <string name="exits_says_uplink">Katanya: %1$s Mbit/s</string>
+    <string name="exits_says_up">Katanya: aktif %1$s%% dari 30 hari terakhir</string>
+    <string name="exits_says_word">Apa yang dikatakannya tentang dirinya adalah kata operatornya: tidak ada yang memeriksanya di sini.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="other">%1$d laporan dalam 30 hari terakhir, didukung %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="other">%d di antaranya ditandatangani dengan nama:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s (Anda mengikutinya)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="other">dan %d lainnya</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">Daftar ikuti Anda tidak ditemukan di relay publik mana pun: siapa yang Anda ikuti tidak disebutkan.</string>
+    <string name="exits_others_no_tokens">Tidak memberi token laporan: laporan pembelinya tidak dapat ditimbang.</string>
+    <string name="exits_others_changed_keys">Mengganti kunci tokennya pada periode ini: setelah kebocoran, atau untuk membedakan pembelinya.</string>
+    <string name="exits_others_age_one">Di Nostr sejak %1$s, terbukti dalam blok Bitcoin; tersertifikasi pada periode 30 hari ini</string>
+    <plurals name="exits_others_age">
+        <item quantity="other">Di Nostr sejak %1$s, terbukti dalam blok Bitcoin; tersertifikasi pada %2$d dari %3$d periode 30 hari sejak itu</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">Usianya tidak ditampilkan: blok Bitcoin yang membuktikannya tidak dapat diperiksa.</string>
 
     <string name="exits_header_this_phone">Ponsel ini</string>
     <string name="exits_own_npub_summary">Node keluar yang tidak terbuka hanya membawa lalu lintas untuk npub yang diizinkan operatornya. Kirimkan npub ini kepada mereka:</string>

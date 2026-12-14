@@ -36,6 +36,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Relais du maillage pour trouver des sorties</string>
     <string name="settings_exit_mesh_relays_info">Des relais Nostr fonctionnant sur des nœuds fips, un par ligne : ws://npub1….fips[:port]. « Accès Internet → Trouver des nœuds de sortie » les interroge via le maillage, si bien que des sorties sont trouvées même sans Internet. Joignables seulement une fois ce téléphone connecté, ils ne peuvent pas l’aider à trouver des pairs. Le premier est le relais où les sorties publient par défaut. Vide : aucun.</string>
+    <string name="settings_nostr_npub_hint">Votre npub Nostr</string>
+    <string name="settings_nostr_npub_info">Votre propre npub Nostr, pas celui de ce téléphone. Quand un signalement d’une sortie trouvée par « Accès Internet → Trouver des nœuds de sortie » est signé par quelqu’un que vous suivez, c’est indiqué : votre liste d’abonnements est demandée aux relais publics, qui apprennent que cette adresse la demande, jamais à un relais du maillage. Aucun signataire n’est nécessaire. Vide : non demandée.</string>
     <string name="settings_mesh_relays_invalid">Pas un relais ws://npub1….fips, ignoré : %1$s</string>
     <string name="settings_public_names">Noms de domaine publics via fips</string>
     <string name="settings_public_names_info">Un site web comme www.example.ch peut faire pointer son nom vers un nœud fips grâce à un enregistrement DNS et une déclaration Nostr signée. Activé, ces noms atteignent le nœud via le maillage — même sans Internet, une fois vérifiés une première fois — et tous les autres noms fonctionnent exactement comme avant. Les noms sont vérifiés avant usage ; rien n’est résolu sur la seule foi d’une déclaration.</string>

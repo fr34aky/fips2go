@@ -35,6 +35,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Çıkış bulmak için mesh röleleri</string>
     <string name="settings_exit_mesh_relays_info">fips düğümlerinde çalışan Nostr röleleri, her satıra bir tane: ws://npub1….fips[:port]. İnternet yolu → Çıkış düğümü bul bunlara mesh ağı üzerinden sorar; böylece internet olmadan da çıkışlar bulunur. Bunlara ancak bu telefon bağlandıktan sonra ulaşılır, bu yüzden telefonun eş bulmasına yardım edemezler. İlki, çıkışların varsayılan olarak duyurularını yayımladığı röledir. Boş: hiçbiri.</string>
+    <string name="settings_nostr_npub_hint">Nostr npub\'ınız</string>
+    <string name="settings_nostr_npub_info">Bu telefonun değil, kendi Nostr npub\'ınız. İnternet yolu → Çıkış düğümü bul ile bulunan bir çıkışın bildirimi takip ettiğiniz biri tarafından imzalanmışsa bu söylenir: takip listeniz genel rölelerden istenir ve onlar bu adresin onu istediğini öğrenir; mesh ağındaki bir röleden asla istenmez. İmzalayıcı gerekmez. Boş: istenmez.</string>
     <string name="settings_mesh_relays_invalid">ws://npub1….fips rölesi değil, yok sayıldı: %1$s</string>
     <string name="settings_public_names">fips üzerinden genel alan adları</string>
     <string name="settings_public_names_info">www.example.ch gibi bir web sitesi, bir DNS kaydı ve imzalı bir Nostr beyanıyla adını bir fips düğümüne yönlendirebilir. Bu açıkken bu tür adlar düğüme mesh ağı üzerinden ulaşır — bir kez doğrulandıktan sonra internet olmadan bile — ve diğer tüm adlar tam olarak eskisi gibi çalışır. Adlar kullanılmadan önce doğrulanır; yalnızca bir beyana dayanarak hiçbir ad çözümlenmez.</string>

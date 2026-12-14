@@ -233,6 +233,15 @@ class SettingsFragment : Fragment() {
         }
         exitRelays.doAfterTextChanged { showInvalidExit() }
         showInvalidExit()
+        // Kept as typed, and used only where it is an npub (CS.nostrNpub).
+        val nostrNpub = edit(view, R.id.nostr_npub)
+        val showInvalidNpub = {
+            val typed = nostrNpub.text.toString().trim()
+            view.findViewById<TextInputLayout>(R.id.nostr_npub_layout).error =
+                if (typed.isEmpty() || CS.isNpub(typed)) null else getString(R.string.hosts_error_npub)
+        }
+        nostrNpub.doAfterTextChanged { showInvalidNpub() }
+        showInvalidNpub()
         val mirrors = edit(view, R.id.update_mirrors)
         val showInvalidMirror = {
             val bad = CS.invalidMirrors(mirrors.text.toString())
@@ -351,6 +360,7 @@ class SettingsFragment : Fragment() {
             CS.namesWitnessesFromHosts(requireContext()) ||
             e(R.id.names_mesh_relays) != p.getString(CS.NAMES_MESH_RELAYS, "") ||
             e(R.id.exit_mesh_relays) != p.getString(CS.EXIT_MESH_RELAYS, "") ||
+            e(R.id.nostr_npub) != p.getString(CS.NOSTR_NPUB, "") ||
             e(R.id.update_mirrors) != p.getString(CS.UPDATE_MIRRORS, "") ||
             e(R.id.names_witnesses) != p.getString(CS.NAMES_WITNESSES, "") ||
             CS.parseAttestationThreshold(e(R.id.names_attestation_k)) !=
@@ -514,6 +524,7 @@ class SettingsFragment : Fragment() {
         edit(view, R.id.inbound_ports).setText(p.getString(CS.INBOUND_PORTS, ""))
         edit(view, R.id.names_mesh_relays).setText(p.getString(CS.NAMES_MESH_RELAYS, ""))
         edit(view, R.id.exit_mesh_relays).setText(p.getString(CS.EXIT_MESH_RELAYS, ""))
+        edit(view, R.id.nostr_npub).setText(p.getString(CS.NOSTR_NPUB, ""))
         edit(view, R.id.update_mirrors).setText(p.getString(CS.UPDATE_MIRRORS, ""))
         edit(view, R.id.names_witnesses).setText(p.getString(CS.NAMES_WITNESSES, ""))
         edit(view, R.id.names_attestation_k)
@@ -572,6 +583,7 @@ class SettingsFragment : Fragment() {
             )
             .putString(CS.NAMES_MESH_RELAYS, edit(view, R.id.names_mesh_relays).text.toString().trim())
             .putString(CS.EXIT_MESH_RELAYS, edit(view, R.id.exit_mesh_relays).text.toString().trim())
+            .putString(CS.NOSTR_NPUB, edit(view, R.id.nostr_npub).text.toString().trim())
             .putString(CS.UPDATE_MIRRORS, edit(view, R.id.update_mirrors).text.toString().trim())
             .putString(CS.NAMES_WITNESSES, edit(view, R.id.names_witnesses).text.toString().trim())
             .putInt(
@@ -608,6 +620,7 @@ class SettingsFragment : Fragment() {
         val TEXT_FIELDS = intArrayOf(
             R.id.peer_npub, R.id.peer_endpoint, R.id.peer_transport, R.id.inbound_ports,
             R.id.worker_threads, R.id.log_level, R.id.theme, R.id.names_mesh_relays, R.id.exit_mesh_relays,
+            R.id.nostr_npub,
             R.id.names_witnesses, R.id.names_attestation_k, R.id.update_mirrors,
         )
     }

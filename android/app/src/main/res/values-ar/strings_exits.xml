@@ -190,6 +190,49 @@
     <string name="exits_history_unreached">لم تصل إليها آخر %1$d جلسات (آخرها في %2$s)</string>
     <string name="exits_history_known_since">معروفة منذ %1$s</string>
     <string name="exits_history_own">من جلسات هذا الهاتف نفسه؛ لا يُنشر شيء منها.</string>
+    <string name="exits_says_both">تقول عن نفسها: %1$s ميغابت/ث، وكانت تعمل %2$s%% من الثلاثين يومًا الأخيرة</string>
+    <string name="exits_says_uplink">تقول عن نفسها: %1$s ميغابت/ث</string>
+    <string name="exits_says_up">تقول عن نفسها: كانت تعمل %1$s%% من الثلاثين يومًا الأخيرة</string>
+    <string name="exits_says_word">ما تقوله عن نفسها هو كلام من يشغّلها: لا شيء هنا يتحقق منه.</string>
+    <plurals name="exits_others_reports">
+        <item quantity="zero">%1$d بلاغ في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
+        <item quantity="one">بلاغ واحد في الثلاثين يومًا الأخيرة، مدعوم بـ %2$s sat</item>
+        <item quantity="two">بلاغان في الثلاثين يومًا الأخيرة، مدعومان بـ %2$s sat</item>
+        <item quantity="few">%1$d بلاغات في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
+        <item quantity="many">%1$d بلاغًا في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
+        <item quantity="other">%1$d بلاغ في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
+    </plurals>
+    <string name="exits_others_problem">%1$s: %2$d</string>
+    <plurals name="exits_others_named">
+        <item quantity="zero">%d منها موقّعة باسم:</item>
+        <item quantity="one">واحد منها موقّع باسم:</item>
+        <item quantity="two">اثنان منها موقّعان باسم:</item>
+        <item quantity="few">%d منها موقّعة باسم:</item>
+        <item quantity="many">%d منها موقّعة باسم:</item>
+        <item quantity="other">%d منها موقّعة باسم:</item>
+    </plurals>
+    <string name="exits_others_you_follow">%1$s‎ (تتابعه)</string>
+    <plurals name="exits_others_named_more">
+        <item quantity="zero">و%d غيرهم</item>
+        <item quantity="one">وواحد آخر</item>
+        <item quantity="two">واثنان آخران</item>
+        <item quantity="few">و%d آخرون</item>
+        <item quantity="many">و%d آخرين</item>
+        <item quantity="other">و%d آخرين</item>
+    </plurals>
+    <string name="exits_others_follows_not_had">لم توجد قائمة متابعتك على أي مرحّل عام: لا يُذكر من تتابع.</string>
+    <string name="exits_others_no_tokens">لا تعطي رموز إبلاغ: لا يمكن وزن بلاغات مشتريها.</string>
+    <string name="exits_others_changed_keys">غيّرت مفاتيح رموزها في هذه الفترة: بعد تسرّب، أو لتمييز مشتريها بعضهم عن بعض.</string>
+    <string name="exits_others_age_one">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في فترة الثلاثين يومًا هذه</string>
+    <plurals name="exits_others_age">
+        <item quantity="zero">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من %3$d فترة ثلاثين يومًا منذ ذلك</item>
+        <item quantity="one">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من فترة ثلاثين يومًا واحدة منذ ذلك</item>
+        <item quantity="two">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من فترتي ثلاثين يومًا منذ ذلك</item>
+        <item quantity="few">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من %3$d فترات ثلاثين يومًا منذ ذلك</item>
+        <item quantity="many">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من %3$d فترةً من ثلاثين يومًا منذ ذلك</item>
+        <item quantity="other">على Nostr منذ %1$s، مثبت في كتلة بيتكوين؛ موثّقة في %2$d من %3$d فترة ثلاثين يومًا منذ ذلك</item>
+    </plurals>
+    <string name="exits_others_age_not_shown">عمرها غير معروض: تعذّر التحقق من كتلة بيتكوين تثبته.</string>
 
     <string name="exits_header_this_phone">هذا الهاتف</string>
     <string name="exits_own_npub_summary">عقدة الخروج غير المفتوحة لا تنقل الحركة إلا لمفاتيح npub التي سمح بها مشغّلها. أرسل إليه هذا المفتاح:</string>

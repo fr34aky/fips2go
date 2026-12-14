@@ -36,6 +36,8 @@
     </plurals>
     <string name="settings_exit_mesh_relays_hint">Relés en la malla para buscar salidas</string>
     <string name="settings_exit_mesh_relays_info">Relés de Nostr que funcionan en nodos de fips, uno por línea: ws://npub1….fips[:port]. Ruta a internet → Buscar nodos de salida los consulta a través de la malla, así que los nodos de salida se encuentran incluso sin internet. Solo se alcanzan una vez que este teléfono está conectado, así que no pueden ayudarle a encontrar pares. El primero es el relé en el que publican los nodos de salida por defecto. En blanco: ninguno.</string>
+    <string name="settings_nostr_npub_hint">Tu npub de Nostr</string>
+    <string name="settings_nostr_npub_info">Tu propio npub de Nostr, no el de este teléfono. Cuando un reporte de una salida encontrada con Ruta a internet → Buscar nodos de salida está firmado por alguien a quien sigues, se indica: tu lista de seguidos se pide a los relés públicos, que saben así que esta dirección la pide, nunca a un relé de la malla. No hace falta un firmante. En blanco: no se pide.</string>
     <string name="settings_mesh_relays_invalid">No es un relé ws://npub1….fips, se ignora: %1$s</string>
     <string name="settings_public_names">Nombres de dominio públicos por fips</string>
     <string name="settings_public_names_info">Un sitio web como www.example.ch puede apuntar su nombre a un nodo de fips con un registro DNS y una declaración firmada en Nostr. Con esto activado, esos nombres llegan al nodo a través de la malla (incluso sin internet, tras verificarlos una vez) y todos los demás nombres funcionan exactamente igual que antes. Los nombres se verifican antes de usarse; nada se resuelve solo con una declaración.</string>

@@ -240,15 +240,20 @@ class Relays(unittest.TestCase):
         self.assertIn(f'"{a.DEFAULT_RELAYS[0]}"', app.read_text())
 
     def test_check_command(self):
-        self.assertEqual(a.main(["check", "open", "My exit", "", "", "", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "", "wss://relay.example.org"]), 0)
-        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", OPERATOR_NPUB, "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "", "", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", "", "", "wss://relay.example.org"]), 0)
+        self.assertEqual(a.main(["check", "open", "My exit", "", "DE", OPERATOR_NPUB, "100", "wss://relay.example.org"]), 0)
         with contextlib.redirect_stderr(io.StringIO()) as said:
-            self.assertEqual(a.main(["check", "open", "My exit", "", "", ""]), 1)
-            self.assertEqual(a.main(["check", "paid", "", "", "", "", "wss://relay.example.org"]), 1)
-            self.assertEqual(a.main(["check", "open", "", "", "Germany", "", "wss://relay.example.org"]), 1)
-            self.assertEqual(a.main(["check", "open", "", "", "", OPERATOR, "wss://relay.example.org"]), 1)
+            self.assertEqual(a.main(["check", "open", "My exit", "", "", "", ""]), 1)
+            self.assertEqual(a.main(["check", "paid", "", "", "", "", "", "wss://relay.example.org"]), 1)
+            self.assertEqual(a.main(["check", "open", "", "", "Germany", "", "", "wss://relay.example.org"]), 1)
+            self.assertEqual(a.main(["check", "open", "", "", "", OPERATOR, "", "wss://relay.example.org"]), 1)
         self.assertIn("advert: ADVERT_OPERATOR is the npub of the organization that runs this exit", said.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            for bad in ("0", "0100", "100001", "+100", "1e3", "100 Mbit", "１００"):
+                self.assertEqual(a.main(["check", "open", "", "", "", "", bad, "wss://relay.example.org"]), 1, bad)
+        self.assertIn("advert: ADVERT_UPLINK_MBIT is the uplink's speed in Mbit/s, 1 to 100000", said.getvalue())
+        self.assertEqual(a.main(["check", "open", "", "", "", "", "100000", "wss://relay.example.org"]), 0)
 
     def test_event_command(self):
         with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
@@ -256,12 +261,15 @@ class Relays(unittest.TestCase):
             key.flush()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", OPERATOR_NPUB, "3600"]), 0)
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "CH", OPERATOR_NPUB, "250", "3600"]), 0)
             tags = json.loads(out.getvalue())["tags"]
             self.assertIn(["country", "CH"], tags)
             self.assertIn(["operator", OPERATOR], tags)
+            self.assertIn(["uplink", "250"], tags)
+            # After the operator, as fips-exit puts it.
+            self.assertEqual([tag[0] for tag in tags][-3:], ["operator", "uplink", "expiration"])
             with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "", "3600"]), 1)
+                self.assertEqual(a.main(["event", key.name, "allow-list", "", "", "ch", "", "", "3600"]), 1)
 
 
 class LocalRelay:
@@ -443,7 +451,7 @@ class Publishing(unittest.TestCase):
             key.write(KEY.hex())
             key.flush()
             with contextlib.redirect_stdout(out):
-                code = a.main(["publish", key.name, "open", "", "", "", "", "3600", slow.url, reject.url, good.url])
+                code = a.main(["publish", key.name, "open", "", "", "", "", "", "3600", slow.url, reject.url, good.url])
         self.assertEqual(code, 3, "some relays took it")
         # The entrypoint takes a line that starts with a URL for a relay to
         # try again: a relay's remark stays on its own line.
@@ -697,7 +705,7 @@ class Carrying(unittest.TestCase):
             key.write(KEY.hex())
             key.flush()
             with contextlib.redirect_stdout(out):
-                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600", has.url, has_none.url])
+                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "", "3600", has.url, has_none.url])
         self.assertEqual(code, 0)
         lines = out.getvalue().splitlines()
         self.assertEqual(lines[:2], [f"{has.url}: accepted", f"{has_none.url}: accepted"])
@@ -721,7 +729,7 @@ class Carrying(unittest.TestCase):
             key.write(KEY.hex())
             key.flush()
             with contextlib.redirect_stdout(out):
-                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600", mesh.url,
+                code = a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "", "3600", mesh.url,
                                "--list", public.url, mesh.url])
         self.assertEqual(code, 0)
         lines = out.getvalue().splitlines()
@@ -737,7 +745,7 @@ class Carrying(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()) as said:
             key.write(KEY.hex())
             key.flush()
-            self.assertEqual(a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "3600",
+            self.assertEqual(a.main(["publish", key.name, "open", "", "", "", OPERATOR_NPUB, "", "3600",
                                      mesh.url, "--list", "http://not-a-relay"]), 1)
         self.assertIn("not a relay URL (ws:// or wss://): 'http://not-a-relay'", said.getvalue())
         self.assertEqual(len(mesh.sent), before)
@@ -749,7 +757,7 @@ class Carrying(unittest.TestCase):
             key.write(KEY.hex())
             key.flush()
             with contextlib.redirect_stdout(out):
-                self.assertEqual(a.main(["publish", key.name, "open", "", "", "", "", "3600", r.url]), 0)
+                self.assertEqual(a.main(["publish", key.name, "open", "", "", "", "", "", "3600", r.url]), 0)
         self.assertEqual(out.getvalue().splitlines(), [f"{r.url}: accepted"])
         self.assertEqual(r.questions, [])
 
