@@ -157,7 +157,10 @@ Do this before reading a single diff hunk.
 15. **Versioning follows the policy.** Pre-1.0 semver: **minor** for new
     user-visible features, **patch** for fixes and polish, `versionCode` a
     plain +1 counter. `1.0` is reserved for the native npub-addressed API
-    milestone.
+    milestone. A change a user would notice adds a line under
+    `[Unreleased]` in `CHANGELOG.md`, in the part that fits (Added,
+    Changed, Fixed, Removed, Security); the version bump moves them under
+    the version (`RELEASING.md`, step 2).
 
 16. **Destructive device behaviour is called out.** Anything that changes
     install, uninstall, identity, or the VPN lifecycle should say so plainly.
