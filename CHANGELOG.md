@@ -10,6 +10,8 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-14
+
 The reputation of exits comes to the phone: report tokens at each purchase,
 reporting a problem with an exit, putting your name to a report, and seeing
 what others reported of an exit, beside its age and its own figures. The
@@ -29,7 +31,8 @@ shop and the other pages read at a glance.
   relay on the mesh. The card lists what you reported and whether it went;
   one that has not gone yet can be withdrawn
   ([#182](https://github.com/fr34aky/fips2go/pull/182),
-  [#183](https://github.com/fr34aky/fips2go/pull/183)).
+  [#183](https://github.com/fr34aky/fips2go/pull/183),
+  [#190](https://github.com/fr34aky/fips2go/pull/190)).
 - **Put your name to it**: with a NIP-55 signer such as Amber, a report can
   carry the name of your own Nostr key. The app first says what a name
   tells, and never sees the secret key
@@ -836,7 +839,8 @@ daemon in an Android VPN app. The apps you select reach the mesh over
   be exported.
 - A battery saver that relaxes the node's timers.
 
-[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.20.0...main
+[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.21.0...main
+[0.21.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.20.0
 [0.19.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.19.0
 [0.18.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.18.0

@@ -69,7 +69,9 @@ crates.io per MPL §3.2(b).
 | async-wsocket | 0.13.2 | MIT |
 | async-wsocket | 0.17.0 | MIT |
 | atomic-destructor | 0.3.0 | MIT |
+| base16ct | 1.0.0 | Apache-2.0 OR MIT |
 | base64 | 0.22.1 | MIT OR Apache-2.0 |
+| base64ct | 1.8.3 | Apache-2.0 OR MIT |
 | bech32 | 0.11.1 | MIT |
 | bech32 | 0.12.0 | MIT |
 | bitcoin-consensus-encoding | 1.1.0 | CC0-1.0 |
@@ -79,6 +81,7 @@ crates.io per MPL §3.2(b).
 | bitcoin_hashes | 1.2.0 | CC0-1.0 |
 | bitflags | 1.3.2 | MIT/Apache-2.0 |
 | bitflags | 2.13.1 | MIT OR Apache-2.0 |
+| blind-rsa-signatures | 0.19.0 | MIT |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
 | block-padding | 0.3.3 | MIT OR Apache-2.0 |
@@ -101,6 +104,7 @@ crates.io per MPL §3.2(b).
 | compact_str | 0.9.1 | MIT |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT |
 | convert_case | 0.10.0 | MIT |
+| cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | cpufeatures | 0.3.0 | MIT OR Apache-2.0 |
 | critical-section | 1.2.0 | MIT OR Apache-2.0 |
@@ -108,14 +112,19 @@ crates.io per MPL §3.2(b).
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
 | crossbeam-utils | 0.8.22 | MIT OR Apache-2.0 |
 | crossterm | 0.29.0 | MIT |
+| crypto-bigint | 0.7.12 | Apache-2.0 OR MIT |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 |
-| ctutils | 0.4.2 | Apache-2.0 OR MIT |
+| crypto-primes | 0.7.2 | Apache-2.0 OR MIT |
+| ct-codecs | 1.1.8 | MIT |
+| ctutils | 0.4.9 | Apache-2.0 OR MIT |
 | darling | 0.24.0 | MIT |
 | darling_core | 0.24.0 | MIT |
 | darling_macro | 0.24.0 | MIT |
 | data-encoding | 2.11.1 | MIT |
+| der | 0.8.3 | Apache-2.0 OR MIT |
 | deranged | 0.5.8 | MIT OR Apache-2.0 |
+| derive-new | 0.7.0 | MIT |
 | derive_more | 2.1.1 | MIT |
 | derive_more-impl | 2.1.1 | MIT |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
@@ -160,6 +169,8 @@ crates.io per MPL §3.2(b).
 | hickory-resolver | 0.26.3 | MIT OR Apache-2.0 |
 | hkdf | 0.13.0 | MIT OR Apache-2.0 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 |
+| hmac-sha256 | 1.1.16 | ISC |
+| hmac-sha512 | 1.1.14 | ISC |
 | http | 1.5.0 | MIT OR Apache-2.0 |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 |
@@ -232,8 +243,11 @@ crates.io per MPL §3.2(b).
 | option-ext | 0.2.0 | MPL-2.0 |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
+| pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT |
+| pkcs1 | 0.8.0 | Apache-2.0 OR MIT |
+| pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
 | poly1305 | 0.8.0 | Apache-2.0 OR MIT |
 | portable-atomic | 1.14.0 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.5 | Unicode-3.0 |
@@ -245,7 +259,7 @@ crates.io per MPL §3.2(b).
 | psl-types | 2.0.11 | MIT/Apache-2.0 |
 | qrcode | 0.14.1 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
-| rand | 0.10.2 | MIT OR Apache-2.0 |
+| rand | 0.10.5 | MIT OR Apache-2.0 |
 | rand | 0.8.7 | MIT OR Apache-2.0 |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
@@ -262,6 +276,7 @@ crates.io per MPL §3.2(b).
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 |
 | resolv-conf | 0.7.6 | MIT OR Apache-2.0 |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
+| rsa | 0.10.0 | MIT OR Apache-2.0 |
 | rustix | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 |
@@ -277,6 +292,7 @@ crates.io per MPL §3.2(b).
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
 | serde_json | 1.0.151 | MIT OR Apache-2.0 |
 | serde_yaml | 0.9.34+deprecated | MIT OR Apache-2.0 |
+| serdect | 0.4.3 | Apache-2.0 OR MIT |
 | sha1 | 0.10.7 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | sha2 | 0.11.0 | MIT OR Apache-2.0 |
@@ -284,6 +300,7 @@ crates.io per MPL §3.2(b).
 | signal-hook | 0.3.18 | Apache-2.0/MIT |
 | signal-hook-mio | 0.2.5 | MIT OR Apache-2.0 |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 |
+| signature | 3.0.0 | Apache-2.0 OR MIT |
 | simd_cesu8 | 1.2.0 | Apache-2.0 OR MIT |
 | simdutf8 | 0.1.5 | MIT OR Apache-2.0 |
 | simple-dns | 0.11.3 | MIT |
@@ -294,6 +311,7 @@ crates.io per MPL §3.2(b).
 | socket-pktinfo | 0.4.1 | MIT |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
 | spin | 0.9.9 | MIT |
+| spki | 0.8.1 | Apache-2.0 OR MIT |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | static_assertions | 1.1.0 | MIT OR Apache-2.0 |
 | strsim | 0.11.1 | MIT |
@@ -336,6 +354,7 @@ crates.io per MPL §3.2(b).
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
 | unicode-truncate | 2.0.1 | MIT OR Apache-2.0 |
 | unicode-width | 0.2.2 | MIT OR Apache-2.0 |
+| unicode-xid | 0.2.6 | MIT OR Apache-2.0 |
 | universal-hash | 0.5.1 | MIT OR Apache-2.0 |
 | universal-time | 0.3.1 | MIT |
 | unsafe-libyaml | 0.2.11 | MIT |
