@@ -117,7 +117,8 @@ class FipsVpnService : VpnService() {
          * node is torn down and restarted on the same tun fd and the engine
          * reports "not running" for a couple of seconds. Overview's single
          * connect toggle keys off it: during that gap a tap must still mean
-         * "disconnect". Written only by the service; changes no behaviour here.
+         * "disconnect". Written only by the service ([markTunnel]); what the
+         * report job asks for follows it ([ReportJob]).
          */
         @Volatile var tunnelActive: Boolean = false
             private set
@@ -315,7 +316,7 @@ class FipsVpnService : VpnService() {
                 // turn — see finishShutdown().
                 if (stopping.get()) {
                     Log.i(TAG, "connect queued: the previous shutdown is still stopping the engine")
-                    tunnelActive = true
+                    markTunnel(true)
                     connectQueued.set(true)
                     startForegroundWithNotification(address)
                     return START_STICKY
@@ -375,9 +376,20 @@ class FipsVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
+    /**
+     * [tunnelActive] made [active]; where that changes it, the report job is
+     * set again for the VPN as it is now ([ReportJob], which asks for a
+     * network only while the VPN is down).
+     */
+    private fun markTunnel(active: Boolean) {
+        if (tunnelActive == active) return
+        tunnelActive = active
+        ReportJob.planLater(applicationContext)
+    }
+
     private fun beginConnect(id: Identity) {
         val config = ConfigStore.buildConfigJson(this, id.nsec)
-        tunnelActive = true
+        markTunnel(true)
         rebindAfterConnect.set(false)
         val attempt = connectAttempt.incrementAndGet()
         startForegroundWithNotification(id.address)
@@ -1290,7 +1302,7 @@ class FipsVpnService : VpnService() {
     }
 
     private fun shutdown() {
-        tunnelActive = false
+        markTunnel(false)
         connectQueued.set(false) // a Disconnect outranks a connect still waiting
         connectAttempt.incrementAndGet() // cancels a connect still in flight
         rebindAfterConnect.set(false)
@@ -1329,14 +1341,14 @@ class FipsVpnService : VpnService() {
                 beginConnect(id)
                 return
             }
-            tunnelActive = false
+            markTunnel(false)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
-        tunnelActive = false
+        markTunnel(false)
         HostsSync.onDisconnected()
         stopHotspot()
         stopBle()
