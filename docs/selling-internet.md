@@ -94,8 +94,8 @@ still reachable on the Wi-Fi, says the package is live. So, in a pause:
   pauses often shows it.
 
 This is new in fips-exit's protocol and reputation, and goes into
-*Phases*, 1. It answers the user's choice of short packages with the
-pause rule it needs; it is to be confirmed with the user before phase 1.
+*Phases*, 1. It is the pause rule short packages need, accepted by the
+user on 2026-12-21.
 
 ## Networks
 
@@ -302,6 +302,9 @@ release build before phase 3 is tried on phones.
 - Pauses for low battery, leaving the Wi-Fi, losing the uplink, and heat.
 - Blocked: fips-exit's list, the phone's networks, the phone, TCP 25.
   Unpaid peers reach only the payment service.
+- In a pause, packages are *paused*, not live: their end moves later by the
+  time paused, within the session, and buyers' clients count pauses apart
+  from unserved time.
 - Equal share of the uplink, 256 connections a buyer, about 16 buyers.
 - Byte counts only (the address kept only while needed, as above), and
   the owner's responsibility confirmed once.
