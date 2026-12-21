@@ -123,6 +123,8 @@ Details, single-ABI builds and the emulator:
 - Behind build features, not in releases: an
   [in-app wallet](docs/wallet.md) and
   [paying an exit by channel](docs/channels.md).
+- [Selling internet on a local network](docs/selling-internet.md): design,
+  not built yet.
 
 ## License
 

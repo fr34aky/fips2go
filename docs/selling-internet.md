@@ -1,0 +1,249 @@
+# Selling internet on a local network
+
+Design, not built yet. A phone running fips2go sells internet to the fips
+peers on the Wi-Fi it is on, when that Wi-Fi has none of its own. It is a
+paid exit, like a fips-exit box, but local: it is found by mDNS only and
+serves only the peers on that Wi-Fi, for the few hours it is there.
+
+It depends on fips-exit's design for paying with no internet
+(fips-exit, `docs/paying-offline.md`), which says how a buyer who holds
+ecash but has no internet pays. This document says what the phone does as
+the exit.
+
+## The use case
+
+A few people are on a Wi-Fi with no internet: a `!FIPS` network, a
+travel router, a venue's local network. Their phones run fips and find
+each other by mDNS. One phone has internet of its own, usually mobile
+data. Its owner switches on *Sell internet* for the next few hours; the
+others see it in their exit list, buy a package with the ecash they hold,
+and route through it.
+
+What it is not:
+
+- **Not a public exit.** It is never announced on Nostr, and it refuses
+  anyone not on that Wi-Fi (*Local only*). A phone that moves around makes
+  a poor public exit: it would be gone the next day and earn a bad name.
+- **Not a long-lived service.** It sells for a session the owner chooses,
+  and nothing beyond its end.
+- **Not tethering.** A device on this phone's own Android hotspot gets
+  internet from the kernel, for free, with no app able to step in. Selling
+  is for a Wi-Fi the phone joined, not one it makes.
+
+## A session
+
+Selling is switched on for a session: *Sell internet until 18:00, at most
+2 GB of mobile data*. Both are asked each time, with the last answers
+offered.
+
+- **It sells only what it can serve.** Every package it offers ends before
+  the session does: packages of hours (1 h, 3 h …), with their bytes,
+  shorter ones as the end comes near. It stops selling when the largest
+  package on offer would not fit in what is left of the data cap.
+- **Channels too**, where the buyer's client supports them: the buyer pays
+  as it goes and so never loses what it paid for and did not use. Each
+  channel is closed when the session ends, while the phone still has its
+  uplink; channels are opened short, to expire soon after the session.
+- **The mDNS advert expires with the session**, and is withdrawn at once
+  when selling pauses or stops.
+- **Ending early** (stopped by hand before its end) costs the buyers with
+  time left, and their clients count it against the phone as "not served as
+  paid". The stop button says how many packages are still live first.
+
+Selling sits beside the phone's own use of fips: the phone's apps keep the
+route set in *Internet route*, through an exit or straight out, and the
+buyers' traffic always leaves straight out of the phone's uplink, never
+through another exit. It runs only while the node runs, under the
+foreground service there is already; there is no second service.
+
+## Pauses
+
+Selling pauses by itself, withdraws its advert, and says why, while any of
+these holds; it resumes when none does:
+
+| Pause | When |
+|---|---|
+| Local Wi-Fi left | the phone is no longer on the Wi-Fi it sells on |
+| Uplink lost | no network with internet, or only one it may not use (roaming, unless allowed) |
+| Low battery | below a level the owner sets (30% to start with), unless charging |
+| Heat | Android reports the phone as severely hot (`PowerManager` thermal status), until it cools |
+| Data cap | the session's cap is used up (this one ends the session) |
+
+A pause costs buyers the time it lasts, as packages are of time. In a
+package of hours that is minutes, and a pause for heat or battery is
+better for them than a phone that slows down or dies.
+
+## Networks
+
+The Wi-Fi the phone sells on is never its uplink. Two layouts:
+
+**`!FIPS` as a second Wi-Fi.** What the FIPS Hotspot does now
+(`docs/features.md`): on a phone that holds two Wi-Fi networks (Android
+12+), `!FIPS` is joined as a second, local-only network with a fips UDP
+transport bound to it, and the phone's own network stays the default. The
+buyers' traffic leaves on the default network, mobile data or a Wi-Fi with
+internet.
+
+**An offline Wi-Fi as the main Wi-Fi.** New. The owner joins a Wi-Fi with
+no internet as usual, and picks it on the Sell screen. Android then makes
+mobile data the default network and may drop that Wi-Fi as useless; so the
+app requests it as a network without internet (`NetworkRequest` with
+`NET_CAPABILITY_INTERNET` removed), which keeps it up while the request
+lives. fips's local UDP transport and mDNS are bound to it, the way the
+`!FIPS` transport is bound now, and a multicast lock keeps mDNS going with
+the screen off. The exit's sockets to the internet are bound to the uplink
+network (`Network.bindSocket`).
+
+Either way, the uplink is mobile data unless a Wi-Fi with internet is
+there. Mobile data is allowed by default, with the session's cap; roaming
+is not, unless allowed in settings. When the uplink changes in a session
+(mobile data to a Wi-Fi with internet, say), the buyers' connections break
+and are made again; selling pauses for that moment.
+
+## Local only
+
+Only the peers on that Wi-Fi are served, and that is enforced, not only
+announced.
+
+fips does not say which link a packet came over, but it does guarantee
+who sent it: a packet reaches the app only from a session whose key is
+proven, and fips writes its IPv6 source address itself, from that key
+(fips at the revision pinned here: `node/handlers/session.rs`, the
+`FSP_PORT_IPV6_SHIM` delivery and `proven_key`; `ipv6tun/lifecycle.rs`,
+`deliver`). The sender never sends an address, so it cannot claim
+another's, over one hop or several.
+
+So the phone decides by sender. From the node's read handle
+(`show_peers`, which Diagnostics reads now), it keeps a set of the peers
+allowed, refreshed every tick:
+
+- a direct peer, `connectivity` *Connected*,
+- with a live UDP path (`paths[]`: `transport_type` udp, `state` live)
+- whose remote address is in the selling Wi-Fi's subnet, which the app
+  takes from Android (`LinkProperties`), as fips does not give it.
+
+A buyer's packet whose source is not in the set is dropped, paid or not.
+A distant node a local peer relays for is refused: its packets carry its
+own address. A buyer who walks out of range loses its direct link and is
+dropped within a few seconds. What no exit can stop: a local buyer sharing
+what it bought with others; its package's limits still hold.
+
+## What buyers may reach
+
+The same as from a fips-exit box, from the same code:
+
+- **Not the non-public internet.** fips-exit's list of what is not the
+  public internet (private ranges, carrier-grade NAT, loopback,
+  link-local, multicast, documentation and benchmark ranges, the NAT64
+  prefixes …), taken from its `fips-exit-net` crate, which fips-exit's
+  script, its exit daemon and the Docker exit already hold equal by tests.
+  Not a fourth copy.
+- **Not the networks the phone is on.** The selling Wi-Fi's subnet (its
+  router, other devices on it: they are reached over fips or not at all),
+  and the mobile network's own addresses, as Android reports them for each
+  network, followed as they change.
+- **Not the phone.** The buyers' traffic ends in the app's own stack and
+  is dialled out from there; a destination that is one of the phone's own
+  addresses is refused, so nothing listening on the phone is reached.
+  Nothing from the internet reaches a buyer but the answers to what it
+  opened.
+- **Not TCP port 25**, for every buyer: server-to-server mail, which
+  nobody sends from a phone and every spammer sends from an exit. The same
+  default as the other exits.
+- **Unpaid peers** on the Wi-Fi reach the phone's payment service over
+  the mesh, with its limits on requests, and nothing else: no DNS, no
+  internet.
+
+## Limits
+
+- **A fair share.** When the uplink is full, each active buyer gets an
+  equal share of it; what one does not use, others may.
+- **256 connections** open at once per buyer, for the phone's memory and
+  the mobile network's NAT.
+- **About 16 buyers** at once. A full phone stops selling, rather than
+  sell what it cannot serve.
+
+## What is kept
+
+Per package: bytes used and when, for billing and the figures it shows.
+No destinations, no connection log. That keeps the buyers' privacy, and
+leaves the owner nothing to show of who did what.
+
+Which is why the first time selling is switched on, the app says, and asks
+to confirm:
+
+- the buyers' traffic leaves from the owner's connection, and is
+  attributed to it: complaints and requests from authorities reach the
+  subscriber;
+- many mobile contracts forbid reselling or sharing data.
+
+## What the owner sees
+
+- **The notification** (the foreground service's, there anyway): selling,
+  the buyers, data used, earned; or why it is paused. Problems (the cap
+  near, the uplink lost, a channel to close) are notified; a buyer coming
+  is not.
+- **A Sell internet screen**: the session and its switches; the buyers,
+  each with its package and what is left; data against the cap; battery and
+  heat; what was earned and the wallet it went to.
+- **A card on Overview**, with the state at a glance.
+- Later, perhaps: a Quick Settings tile to pause and resume.
+
+## How it is built
+
+The phone becomes the server side of what it is the client side of now.
+In its Rust shim, behind a cargo feature first, as channels were:
+
+- **The payment service.** fips-exit's payment service (`fips-exit-payd`)
+  is a daemon with a SQLite store. Its parts the phone needs (terms, orders,
+  channels, the change swap of `paying-offline.md`, the store) become a
+  library the shim links, in fips-exit, with the daemon on top of it.
+- **The forwarding.** A packet from a paid buyer is taken off the mesh,
+  checked against *Local only* and *What buyers may reach*, and carried out
+  of the uplink by the shim's user-space TCP/IP stack (smoltcp), as the phone
+  cannot forward IP itself without root. Counting bytes against packages
+  and the fair share happen there.
+- **Wallet.** What is earned goes into the app's wallet (`docs/wallet.md`)
+  and is sent on from there.
+- **Android.** The Sell screen, the network requests and bindings, the
+  pauses, the locks: a wake lock and a Wi-Fi lock (high performance), held
+  only while a buyer is active.
+
+## Phases
+
+1. **fips-exit**: the change swap (`paying-offline.md`, its phase 1), and
+   the payment service as a library.
+2. **fips2go as a buyer** with no internet: paying with change
+   (`paying-offline.md`, its phase 2).
+3. **fips2go selling**, behind a feature: `!FIPS` as a second Wi-Fi,
+   packages only, everything above but the offline main Wi-Fi.
+4. The offline Wi-Fi as the main one; channels; the release.
+
+Each phase is a release of its own, and none of fips2go's changes is in a
+release build before phase 3 is tried on phones.
+
+## Open questions
+
+- **The TCP/IP stack.** The shim has smoltcp already, for its own
+  connections over the mesh (`meshtcp.rs`, `meshudp.rs`). Whether it carries
+  16 buyers' traffic well, and what that costs the phone in CPU and
+  battery, is to be measured on a phone in phase 3.
+- **Package sizes for a phone.** The hours and bytes offered by default.
+- **Two phones selling on one Wi-Fi.** Both are listed and buyers choose;
+  whether anything more is wanted.
+
+## Decided with the user, 2026-12-21
+
+- The use case: paid internet on a local Wi-Fi with no internet, found by
+  mDNS only, never announced on Nostr.
+- Short packages ending before a "serving until" time; channels where the
+  buyer supports them.
+- Local only, enforced, by sender as above.
+- Pauses for low battery, leaving the Wi-Fi, losing the uplink, and heat.
+- Blocked: fips-exit's list, the phone's networks, the phone, TCP 25.
+  Unpaid peers reach only the payment service.
+- Equal share of the uplink, 256 connections a buyer, about 16 buyers.
+- Byte counts only, and the owner's responsibility confirmed once.
+- `!FIPS` as a second Wi-Fi and any offline Wi-Fi as the main one; mobile
+  data allowed with a cap per session, not when roaming unless allowed.
+  This replaces an earlier "Wi-Fi only, mobile data opt-in".
