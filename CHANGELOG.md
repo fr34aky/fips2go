@@ -25,6 +25,10 @@ on GitHub, which also say which APK to pick and what was checked.
   follow from its words. An answer that never came is found at the mint
   when it is next reached ([docs/wallet.md](docs/wallet.md), *Paying with
   no internet*).
+- A payment channel opens with no internet (in a build with `channels`):
+  the exit locks it (`fund`), with a token the wallet makes of coins it
+  holds, and gives the change, which comes home with what is left of the
+  channel ([docs/channels.md](docs/channels.md), *With no internet*).
 - fips-exit's crates pinned at its 4123ccf.
 
 ### Changed

@@ -230,6 +230,9 @@ impl Purse {
         let db = WalletSqliteDatabase::new(&dir.join("wallet.sqlite"))
             .await
             .map_err(said)?;
+        // Coins held while a channel's were picked, where the app stopped
+        // before they were let go.
+        db.release_proofs(&change::HELD.parse().map_err(said)?).await.map_err(said)?;
         Ok(Purse {
             dir: dir.to_path_buf(),
             db: Arc::new(db),
@@ -1039,6 +1042,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                         &params["keys"],
                         params["npub"].as_str(),
                         params["package"].as_str(),
+                        params["for_channel"].as_bool() == Some(true),
                         now,
                     )
                     .await

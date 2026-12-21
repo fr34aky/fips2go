@@ -1441,6 +1441,7 @@ fn channel_json(
             params["sat"].as_u64(),
             params["hours"].as_u64(),
             params["add"].as_bool() == Some(true),
+            params.get("keyset").filter(|keyset| keyset.is_object()),
         ),
         "channel_pay" => payer.pay(params["sat"].as_u64().unwrap_or(0)),
         "channel_keep_step" => payer.keep_step(ahead, params["price"].as_u64()),
