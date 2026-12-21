@@ -38,12 +38,22 @@ offered.
 
 - **It sells only what it can serve.** Every package it offers ends before
   the session does: packages of hours (1 h, 3 h …), with their bytes,
-  shorter ones as the end comes near. It stops selling when the largest
-  package on offer would not fit in what is left of the data cap.
+  shorter ones as the end comes near. Packages are of whole days in
+  fips-exit's protocol now (`Package.days`, 1 and up), so a term in
+  seconds is added to it first (*Phases*, 1): a package with one is read
+  by clients that know it, and skipped by older ones.
+- **Within the data cap.** Before each sale the phone counts what the
+  session used and what every live package may still use; it sells only
+  where that, with the new package's bytes, fits in the cap. So the cap is
+  never what ends a session with packages still owed.
 - **Channels too**, where the buyer's client supports them: the buyer pays
-  as it goes and so never loses what it paid for and did not use. Each
-  channel is closed when the session ends, while the phone still has its
-  uplink; channels are opened short, to expire soon after the session.
+  as it goes and so never loses what it paid for and did not use. A
+  channel lives 2 hours at the least (fips-exit's `LEAST_LIFE`), so they are
+  offered only while the session has 2 hours and a margin left, and their
+  expiry is accepted only up to the session's end with that margin. The
+  phone closes each one when the session ends, while it still has its
+  uplink. One it cannot close (the uplink lost at the end) comes back to
+  its payer at the expiry: the seller loses that pay, the buyer nothing.
 - **The mDNS advert expires with the session**, and is withdrawn at once
   when selling pauses or stops.
 - **Ending early** (stopped by hand before its end) costs the buyers with
@@ -69,9 +79,23 @@ these holds; it resumes when none does:
 | Heat | Android reports the phone as severely hot (`PowerManager` thermal status), until it cools |
 | Data cap | the session's cap is used up (this one ends the session) |
 
-A pause costs buyers the time it lasts, as packages are of time. In a
-package of hours that is minutes, and a pause for heat or battery is
-better for them than a phone that slows down or dies.
+A pause must cost neither the buyers nor the phone. In a package of hours
+a few minutes paused are more than the tenth of its time a buyer's client
+allows unserved before it judges the package *not served as paid*
+(fips-exit, `docs/reputation.md`, *Judged*), while the payment service,
+still reachable on the Wi-Fi, says the package is live. So, in a pause:
+
+- the phone's payment service says the package is *paused*, not live, and
+  a buyer's client counts paused time neither as served nor as unserved;
+- the package's end moves later by the time paused, within the session
+  (a pause that runs past the session's end leaves the rest unsold: what
+  was paid for it is lost to the buyer, as with any exit that stops);
+- pauses are counted in the buyer's history on their own, so a phone that
+  pauses often shows it.
+
+This is new in fips-exit's protocol and reputation, and goes into
+*Phases*, 1. It answers the user's choice of short packages with the
+pause rule it needs; it is to be confirmed with the user before phase 1.
 
 ## Networks
 
@@ -100,6 +124,15 @@ is not, unless allowed in settings. When the uplink changes in a session
 (mobile data to a Wi-Fi with internet, say), the buyers' connections break
 and are made again; selling pauses for that moment.
 
+**Node restarts.** fips2go restarts its node when a FIPS Hotspot joins or
+leaves and when the uplink's IPv6 changes (`FipsVpnService`,
+`rebindNode`). That takes every buyer's fips session down with it. So the
+selling state does not live in the node: the store is a file in the app's
+storage, and a restart is a pause, after which buyers' sessions are made
+again and their packages go on. Where the node can be kept instead (the
+hotspot overlay changed by hand rather than by a restart), that is
+preferred, and looked at in phase 3.
+
 ## Local only
 
 Only the peers on that Wi-Fi are served, and that is enforced, not only
@@ -119,6 +152,10 @@ allowed, refreshed every tick:
 
 - a direct peer, `connectivity` *Connected*,
 - with a live UDP path (`paths[]`: `transport_type` udp, `state` live)
+- on the transport bound to the selling Wi-Fi (the path's `transport`, the
+  instance name: the `!FIPS` one, or the one bound to the offline main
+  Wi-Fi), not the phone's other UDP transport: a venue's Wi-Fi with
+  internet and a `!FIPS` router can use the same private range,
 - whose remote address is in the selling Wi-Fi's subnet, which the app
   takes from Android (`LinkProperties`), as fips does not give it.
 
@@ -144,12 +181,16 @@ The same as from a fips-exit box, from the same code:
   network, followed as they change.
 - **Not the phone.** The buyers' traffic ends in the app's own stack and
   is dialled out from there; a destination that is one of the phone's own
-  addresses is refused, so nothing listening on the phone is reached.
+  addresses is refused, so nothing listening on the phone is reached but the DNS below.
   Nothing from the internet reaches a buyer but the answers to what it
   opened.
 - **Not TCP port 25**, for every buyer: server-to-server mail, which
   nobody sends from a phone and every spammer sends from an exit. The same
   default as the other exits.
+- **DNS.** Paid buyers' clients ask their exit's fips address, UDP port
+  53, as with any exit (fips-exit, `docs/running-an-exit.md`). The phone
+  answers there for paid buyers only, resolving over its uplink. This is
+  the one service on the phone a buyer reaches.
 - **Unpaid peers** on the Wi-Fi reach the phone's payment service over
   the mesh, with its limits on requests, and nothing else: no DNS, no
   internet.
@@ -166,8 +207,16 @@ The same as from a fips-exit box, from the same code:
 ## What is kept
 
 Per package: bytes used and when, for billing and the figures it shows.
-No destinations, no connection log. That keeps the buyers' privacy, and
-leaves the owner nothing to show of who did what.
+No destinations, no connection log.
+
+A package is bound to its buyer's fips address, as in fips-exit's store
+(orders and channels keep it: that is how traffic is matched to what was
+paid). So while it is kept, a package's times and bytes can be linked to
+a buyer, though never to where it went. The phone keeps that only as long
+as it needs: while the package is live, and the 7 days a buyer may ask
+for its change again (fips-exit, `docs/paying-offline.md`); then the
+address is taken off, and only the sums are left. fips-exit's store has
+no such mode now: it is added with the library (*Phases*, 1).
 
 Which is why the first time selling is switched on, the app says, and asks
 to confirm:
@@ -198,11 +247,18 @@ In its Rust shim, behind a cargo feature first, as channels were:
   is a daemon with a SQLite store. Its parts the phone needs (terms, orders,
   channels, the change swap of `paying-offline.md`, the store) become a
   library the shim links, in fips-exit, with the daemon on top of it.
-- **The forwarding.** A packet from a paid buyer is taken off the mesh,
-  checked against *Local only* and *What buyers may reach*, and carried out
-  of the uplink by the shim's user-space TCP/IP stack (smoltcp), as the phone
-  cannot forward IP itself without root. Counting bytes against packages
-  and the fair share happen there.
+- **The forwarding.** A buyer's tunnel carries IPv4 and IPv6 inside fips
+  (fips-exit-net: a buyer's inner IPv4 is in `100.64.0.0/10`). A packet from
+  a paid buyer is taken off the mesh, checked against *Local only* and
+  *What buyers may reach*, and ended in a user-space TCP/IP stack that
+  dials the destination out of the uplink, as the phone cannot forward IP
+  itself without root. The shim does this already for the phone's own
+  apps (`forward.rs`, with `ipstack`): that is the base, fed from the
+  buyers' tunnels instead of the phone's TUN. (smoltcp in the shim is
+  IPv6 only and for its own mesh connections.) Counting bytes against
+  packages and the fair share happen there.
+- **DNS** for paid buyers on the phone's fips address (*What buyers may
+  reach*).
 - **Wallet.** What is earned goes into the app's wallet (`docs/wallet.md`)
   and is sent on from there.
 - **Android.** The Sell screen, the network requests and bindings, the
@@ -211,10 +267,15 @@ In its Rust shim, behind a cargo feature first, as channels were:
 
 ## Phases
 
-1. **fips-exit**: the change swap (`paying-offline.md`, its phase 1), and
-   the payment service as a library.
+1. **fips-exit**: the change swap (`paying-offline.md`, its phase 1); the
+   payment service as a library, with addresses taken off old packages; in
+   the protocol, package terms in seconds and the *paused* state, with
+   buyers' clients and their reputation counting pauses apart.
 2. **fips2go as a buyer** with no internet: paying with change
-   (`paying-offline.md`, its phase 2).
+   (`paying-offline.md`, its phase 2); the exit search browsing every
+   Wi-Fi the phone is on, the `!FIPS` one included (it listens on one now,
+   `ExitsActivity.lanInterface`, so a seller on `!FIPS` goes unheard by a
+   buyer whose main Wi-Fi is another one).
 3. **fips2go selling**, behind a feature: `!FIPS` as a second Wi-Fi,
    packages only, everything above but the offline main Wi-Fi.
 4. The offline Wi-Fi as the main one; channels; the release.
@@ -224,10 +285,9 @@ release build before phase 3 is tried on phones.
 
 ## Open questions
 
-- **The TCP/IP stack.** The shim has smoltcp already, for its own
-  connections over the mesh (`meshtcp.rs`, `meshudp.rs`). Whether it carries
-  16 buyers' traffic well, and what that costs the phone in CPU and
-  battery, is to be measured on a phone in phase 3.
+- **The forwarder's cost.** Whether `forward.rs`'s stack carries 16
+  buyers' traffic well, and what that costs the phone in CPU and battery,
+  is to be measured on a phone in phase 3.
 - **Package sizes for a phone.** The hours and bytes offered by default.
 - **Two phones selling on one Wi-Fi.** Both are listed and buyers choose;
   whether anything more is wanted.
@@ -243,7 +303,8 @@ release build before phase 3 is tried on phones.
 - Blocked: fips-exit's list, the phone's networks, the phone, TCP 25.
   Unpaid peers reach only the payment service.
 - Equal share of the uplink, 256 connections a buyer, about 16 buyers.
-- Byte counts only, and the owner's responsibility confirmed once.
+- Byte counts only (the address kept only while needed, as above), and
+  the owner's responsibility confirmed once.
 - `!FIPS` as a second Wi-Fi and any offline Wi-Fi as the main one; mobile
   data allowed with a cap per session, not when roaming unless allowed.
   This replaces an earlier "Wi-Fi only, mobile data opt-in".
