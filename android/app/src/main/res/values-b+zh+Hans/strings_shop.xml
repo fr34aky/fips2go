@@ -76,6 +76,10 @@
     <string name="shop_open">开启</string>
     <string name="shop_cancel">取消</string>
     <string name="shop_making_token">正在本应用的钱包中生成代币…</string>
+    <string name="shop_making_token_offline">无网络：正在用本应用钱包中的币支付，找零将退回…</string>
+    <string name="shop_wallet_no_internet">本手机没有网络，且无法连接钱包的铸币厂。</string>
+    <string name="shop_change_came">%1$d sat 已作为找零退回钱包。</string>
+    <string name="shop_change_to_come">找零尚未退回：手机重新联网后，钱包会向铸币厂索取。</string>
     <string name="shop_channel_locking_offering">正在铸币厂锁定，并提供给出口节点…</string>
     <string name="shop_token_back">%1$s 代币已退回钱包。</string>
     <string name="shop_channel_opened">通道已开启：现在可以为流量付费了。</string>

@@ -78,6 +78,10 @@
     <string name="shop_open">Открыть</string>
     <string name="shop_cancel">Отмена</string>
     <string name="shop_making_token">Создание токена в кошельке приложения…</string>
+    <string name="shop_making_token_offline">Нет интернета: оплата монетами из кошелька приложения; сдача вернётся…</string>
+    <string name="shop_wallet_no_internet">У телефона нет интернета, а монетный двор кошелька недоступен.</string>
+    <string name="shop_change_came">%1$d sat вернулись в кошелёк как сдача.</string>
+    <string name="shop_change_to_come">Сдача ещё не вернулась: кошелёк запросит её у монетного двора, когда у телефона снова будет интернет.</string>
     <string name="shop_channel_locking_offering">Блокировка на монетном дворе и предложение выходному узлу…</string>
     <string name="shop_token_back">%1$s Токен вернулся в кошелёк.</string>
     <string name="shop_channel_opened">Канал открыт: теперь им можно оплачивать байты.</string>

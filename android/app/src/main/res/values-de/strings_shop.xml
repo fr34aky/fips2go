@@ -76,6 +76,10 @@
     <string name="shop_open">Öffnen</string>
     <string name="shop_cancel">Abbrechen</string>
     <string name="shop_making_token">Token wird in der Wallet dieser App erstellt…</string>
+    <string name="shop_making_token_offline">Kein Internet: Bezahlung mit Münzen aus der Wallet dieser App; das Wechselgeld kommt zurück…</string>
+    <string name="shop_wallet_no_internet">Dieses Telefon hat kein Internet, und die Mint der Wallet ist nicht erreichbar.</string>
+    <string name="shop_change_came">%1$d sat kamen als Wechselgeld in die Wallet zurück.</string>
+    <string name="shop_change_to_come">Das Wechselgeld ist noch nicht zurück: Die Wallet fragt die Mint danach, sobald das Telefon wieder Internet hat.</string>
     <string name="shop_channel_locking_offering">Wird bei der Mint gesperrt und dem Exit-Knoten angeboten…</string>
     <string name="shop_token_back">%1$s Das Token ist zurück in der Wallet.</string>
     <string name="shop_channel_opened">Der Kanal ist offen: Er kann jetzt Bytes bezahlen.</string>

@@ -79,6 +79,10 @@
     <string name="shop_open">باز کردن</string>
     <string name="shop_cancel">لغو</string>
     <string name="shop_making_token">در حال ساخت توکن در کیف پول این برنامه…</string>
+    <string name="shop_making_token_offline">اینترنت نیست: پرداخت با سکه‌های کیف پول این برنامه؛ باقی‌مانده برمی‌گردد…</string>
+    <string name="shop_wallet_no_internet">این گوشی اینترنت ندارد و ضرابخانهٔ کیف پول در دسترس نیست.</string>
+    <string name="shop_change_came">%1$d sat به‌عنوان باقی‌مانده به کیف پول برگشت.</string>
+    <string name="shop_change_to_come">باقی‌مانده هنوز برنگشته است: کیف پول وقتی گوشی دوباره اینترنت داشته باشد، آن را از ضرابخانه می‌خواهد.</string>
     <string name="shop_channel_locking_offering">در حال قفل کردن آن در ضرابخانه، و پیشنهاد آن به خروجی…</string>
     <string name="shop_token_back">‏%1$s توکن به کیف پول برگشت.</string>
     <string name="shop_channel_opened">کانال باز است: اکنون می‌تواند هزینه بایت‌ها را بپردازد.</string>

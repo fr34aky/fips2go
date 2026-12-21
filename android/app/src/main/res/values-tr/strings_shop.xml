@@ -78,6 +78,10 @@
     <string name="shop_open">Aç</string>
     <string name="shop_cancel">İptal</string>
     <string name="shop_making_token">Bu uygulamanın cüzdanında token oluşturuluyor…</string>
+    <string name="shop_making_token_offline">İnternet yok: bu uygulamanın cüzdanındaki paralarla ödeniyor; para üstü geri gelecek…</string>
+    <string name="shop_wallet_no_internet">Bu telefonun interneti yok ve cüzdanın darphanesine ulaşılamıyor.</string>
+    <string name="shop_change_came">%1$d sat para üstü olarak cüzdana geri döndü.</string>
+    <string name="shop_change_to_come">Para üstü henüz gelmedi: telefon yeniden internete bağlandığında cüzdan onu darphaneden isteyecek.</string>
     <string name="shop_channel_locking_offering">Darphanede kilitleniyor ve çıkışa sunuluyor…</string>
     <string name="shop_token_back">%1$s Token cüzdana geri döndü.</string>
     <string name="shop_channel_opened">Kanal açık: artık baytlar için ödeme yapabilir.</string>

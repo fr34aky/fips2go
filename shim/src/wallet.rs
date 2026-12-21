@@ -42,6 +42,10 @@ use cdk::wallet::{ReceiveOptions, SendOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use serde_json::{Value, json};
 
+/// Paying an exit with no internet: a token worth more, and its change.
+#[path = "wallet_change.rs"]
+mod change;
+
 /// The most this wallet holds, in sat.
 pub const CAP_SAT: u64 = 20_000;
 /// The longest token read, as an exit reads it.
@@ -70,6 +74,12 @@ async fn within<T, E: std::fmt::Display>(
         Ok(answer) => answer.map_err(said),
         Err(_) => Err("the mint did not answer in time".into()),
     }
+}
+
+/// Whether `e` is of a mint not heard: no answer at all, as against one
+/// that refuses.
+fn not_heard(e: &cdk::Error) -> bool {
+    matches!(e, cdk::Error::HttpError(None, _) | cdk::Error::Timeout)
 }
 
 /// Twelve new words: a new wallet.
@@ -190,6 +200,7 @@ impl Ledger {
 
 /// The wallet in `dir`, of `words`.
 pub struct Purse {
+    dir: PathBuf,
     db: Arc<WalletSqliteDatabase>,
     seed: [u8; 64],
     ledger: Ledger,
@@ -220,6 +231,7 @@ impl Purse {
             .await
             .map_err(said)?;
         Ok(Purse {
+            dir: dir.to_path_buf(),
             db: Arc::new(db),
             seed,
             ledger: Ledger::at(dir),
@@ -243,15 +255,52 @@ impl Purse {
     /// up on after [`MINT_TIME`] is, to the library, a crash, and this is its
     /// way back from one. Before anything else is done there.
     async fn recover(&self, wallet: &Wallet) -> Result<(), String> {
-        within(wallet.recover_incomplete_sagas())
-            .await
-            .map_err(|e| format!("{e} (finishing what was cut off there)"))?;
-        // Not in the way of what is asked: a mint slow to list its keysets
-        // leaves what is held as it is, this time.
-        if let Err(why) = self.set_aside_unlisted(wallet).await {
+        self.recover_heard(wallet).await.map(|_| ()).map_err(|(why, _)| why)
+    }
+
+    /// The same, and whether the mint answered when asked for its keysets:
+    /// `false` only where it gave no answer at all. What was cut off failing
+    /// to be finished is an error, with whether that was for no answer.
+    async fn recover_heard(&self, wallet: &Wallet) -> Result<bool, (String, bool)> {
+        match tokio::time::timeout(MINT_TIME, wallet.recover_incomplete_sagas()).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => return Err((format!("{e} (finishing what was cut off there)"), not_heard(&e))),
+            Err(_) => {
+                return Err(("the mint did not answer in time (finishing what was cut off there)".into(), true));
+            }
+        }
+        let listed = match self.listed(wallet).await {
+            Ok(listed) => listed,
+            Err((why, unheard)) => {
+                tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
+                return Ok(!unheard);
+            }
+        };
+        // Change of a token paid with no internet, whose answer did not come:
+        // the mint gives its signatures again.
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        if let Err(why) = self.change_found(wallet, now).await {
+            tracing::warn!("change to come at {} not looked for: {why}", wallet.mint_url);
+        }
+        // Not in the way of what is asked: what is held stays as it is, this
+        // time.
+        if let Err(why) = self.set_aside_unlisted(wallet, &listed).await {
             tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
         }
-        Ok(())
+        Ok(true)
+    }
+
+    /// The keysets `wallet`'s mint lists, asked of the mint itself: the
+    /// library's own list keeps every keyset it ever learnt, listed by the
+    /// mint now or not. Where it is not had, whether the mint gave no answer.
+    async fn listed(&self, wallet: &Wallet) -> Result<Vec<Id>, (String, bool)> {
+        use cdk::wallet::MintConnector;
+        let client = cdk::wallet::HttpClient::new(wallet.mint_url.clone(), None);
+        match tokio::time::timeout(MINT_TIME, client.get_mint_keysets()).await {
+            Ok(Ok(listed)) => Ok(listed.keysets.iter().map(|keyset| keyset.id).collect()),
+            Ok(Err(e)) => Err((format!("{e} (asked for its keysets)"), not_heard(&e))),
+            Err(_) => Err(("the mint did not answer in time (asked for its keysets)".into(), true)),
+        }
     }
 
     /// Proofs of a keyset the mint does not list are no use there: a token
@@ -261,18 +310,7 @@ impl Purse {
     /// wallet spends, into `wallet-unlisted.json`, not thrown away; and put
     /// back once the mint lists their keyset again. What is set aside now,
     /// in sat.
-    async fn set_aside_unlisted(&self, wallet: &Wallet) -> Result<u64, String> {
-        // Asked of the mint itself: the library's own list keeps every
-        // keyset it ever learnt, listed by the mint now or not.
-        use cdk::wallet::MintConnector;
-        let client = cdk::wallet::HttpClient::new(wallet.mint_url.clone(), None);
-        let listed: Vec<Id> = within(client.get_mint_keysets())
-            .await
-            .map_err(|e| format!("{e} (asked for its keysets)"))?
-            .keysets
-            .iter()
-            .map(|keyset| keyset.id)
-            .collect();
+    async fn set_aside_unlisted(&self, wallet: &Wallet, listed: &[Id]) -> Result<u64, String> {
         if listed.is_empty() {
             return Ok(0);
         }
@@ -592,6 +630,34 @@ impl Purse {
         package: Option<&str>,
         now: u64,
     ) -> Result<Value, String> {
+        self.send_heard(mints, sat, npub, package, now).await.map_err(|(why, _)| why)
+    }
+
+    /// The same, and where no token was made, whether that was for the mint
+    /// not heard: where it may be paid with change, with no mint
+    /// ([`Purse::send_offline`]).
+    async fn send_heard(
+        &self,
+        mints: &[String],
+        sat: u64,
+        npub: Option<&str>,
+        package: Option<&str>,
+        now: u64,
+    ) -> Result<Value, (String, bool)> {
+        let mut unheard = false;
+        let done = self.send_at(mints, sat, npub, package, now, &mut unheard).await;
+        done.map_err(|why| (why, unheard))
+    }
+
+    async fn send_at(
+        &self,
+        mints: &[String],
+        sat: u64,
+        npub: Option<&str>,
+        package: Option<&str>,
+        now: u64,
+        unheard: &mut bool,
+    ) -> Result<Value, String> {
         if sat == 0 {
             return Err("how much?".into());
         }
@@ -610,15 +676,37 @@ impl Purse {
                 continue;
             }
             let wallet = self.at(&url)?;
-            self.recover(&wallet).await?;
+            // What was cut off there is finished first, at the mint: where it
+            // does not answer, nothing more is asked of it, and no coins are
+            // set aside for a swap it is not heard on.
+            match self.recover_heard(&wallet).await {
+                Ok(true) => {}
+                Ok(false) => {
+                    *unheard = true;
+                    why = format!("{url} does not answer");
+                    continue;
+                }
+                Err((e, true)) => {
+                    *unheard = true;
+                    why = e;
+                    continue;
+                }
+                Err((e, false)) => return Err(e),
+            }
             let options = SendOptions {
                 include_fee: true,
                 ..SendOptions::default()
             };
-            let prepared = match within(wallet.prepare_send(Amount::from(sat), options)).await {
-                Ok(prepared) => prepared,
-                Err(e) => {
-                    why = e;
+            let prepared = match tokio::time::timeout(MINT_TIME, wallet.prepare_send(Amount::from(sat), options)).await {
+                Ok(Ok(prepared)) => prepared,
+                Ok(Err(e)) => {
+                    *unheard |= not_heard(&e);
+                    why = said(e);
+                    continue;
+                }
+                Err(_) => {
+                    *unheard = true;
+                    why = "the mint did not answer in time".into();
                     continue;
                 }
             };
@@ -637,12 +725,19 @@ impl Purse {
                     "what is given out could not be written down, so nothing is: {e}"
                 ));
             }
-            let token = match within(prepared.confirm(None)).await {
-                Ok(token) => token.to_string(),
+            let token = match tokio::time::timeout(MINT_TIME, prepared.confirm(None)).await {
+                Ok(Ok(token)) => token.to_string(),
                 // Cut off: the library finishes or undoes it when this mint
                 // is next asked ([`Purse::recover`]); it stays written down
                 // till then.
-                Err(e) => return Err(format!("the token was not made: {e}")),
+                Ok(Err(e)) => {
+                    *unheard |= not_heard(&e);
+                    return Err(format!("the token was not made: {e}"));
+                }
+                Err(_) => {
+                    *unheard = true;
+                    return Err("the token was not made: the mint did not answer in time".into());
+                }
             };
             return Ok(json!({ "id": id, "mint": url.to_string(), "sat": sat, "token": token }));
         }
@@ -734,6 +829,8 @@ impl Purse {
         // back, or not, when the mint is next asked.
         let back = within(wallet.revoke_send(name)).await?.to_u64();
         self.ledger.strike(id)?;
+        // Nobody swapped it: no change is to come of it.
+        self.change_not_to_come(id)?;
         Ok(json!({ "sat": back }))
     }
 
@@ -909,20 +1006,44 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                 let mints = list("mints");
                 let npub = params["npub"].as_str();
                 let package = params["package"].as_str();
-                purse
-                    .send(
+                let sent = purse
+                    .send_heard(
                         &mints,
                         params["sat"].as_u64().unwrap_or(0),
                         npub,
                         package,
                         now,
                     )
-                    .await
+                    .await;
+                match sent {
+                    Ok(sent) => Ok(sent),
+                    // The mint not heard: the app may pay with change instead.
+                    Err((why, true)) => Ok(json!({ "error": why, "unheard": true })),
+                    Err((why, false)) => Err(why),
+                }
             }
             "token" => match purse.token(&s("id")).await? {
-                Some(token) => Ok(json!({ "token": token })),
+                // With the change it asked for, the same as the first time.
+                Some(token) => Ok(match purse.change_asked(&s("id"))? {
+                    Some(change) => json!({ "token": token, "change": change }),
+                    None => json!({ "token": token }),
+                }),
                 None => Err("the wallet has that token no more".into()),
             },
+            "send_offline" => {
+                let mints = list("mints");
+                purse
+                    .send_offline(
+                        &mints,
+                        params["sat"].as_u64().unwrap_or(0),
+                        &params["keys"],
+                        params["npub"].as_str(),
+                        params["package"].as_str(),
+                        now,
+                    )
+                    .await
+            }
+            "change_came" => purse.change_came(&s("id"), &params["change"]).await,
             "settled" => purse.settled(&s("id")).await,
             "take_back" => purse.take_back(&s("id")).await,
             "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,

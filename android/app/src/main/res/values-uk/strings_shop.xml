@@ -78,6 +78,10 @@
     <string name="shop_open">Відкрити</string>
     <string name="shop_cancel">Скасувати</string>
     <string name="shop_making_token">Створення токена в гаманці цього застосунку…</string>
+    <string name="shop_making_token_offline">Немає інтернету: оплата монетами з гаманця цього застосунку; решта повернеться…</string>
+    <string name="shop_wallet_no_internet">У телефона немає інтернету, а монетний двір гаманця недоступний.</string>
+    <string name="shop_change_came">%1$d sat повернулися в гаманець як решта.</string>
+    <string name="shop_change_to_come">Решта ще не повернулася: гаманець запросить її в монетного двору, щойно телефон знову матиме інтернет.</string>
     <string name="shop_channel_locking_offering">Блокування на монетному дворі та пропозиція вихідному вузлу…</string>
     <string name="shop_token_back">%1$s Токен повернуто в гаманець.</string>
     <string name="shop_channel_opened">Канал відкрито: тепер він може платити за байти.</string>

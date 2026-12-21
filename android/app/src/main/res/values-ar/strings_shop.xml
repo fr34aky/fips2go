@@ -81,6 +81,10 @@
     <string name="shop_open">فتح</string>
     <string name="shop_cancel">إلغاء</string>
     <string name="shop_making_token">جارٍ إنشاء رمز في محفظة هذا التطبيق…</string>
+    <string name="shop_making_token_offline">لا يوجد إنترنت: الدفع بعملات من محفظة هذا التطبيق، وسيعود الباقي…</string>
+    <string name="shop_wallet_no_internet">لا يتصل هذا الهاتف بالإنترنت، ولا يمكن الوصول إلى دار السكّ الخاصة بالمحفظة.</string>
+    <string name="shop_change_came">عاد %1$d sat إلى المحفظة كباقٍ.</string>
+    <string name="shop_change_to_come">لم يعد الباقي بعد: ستطلبه المحفظة من دار السكّ حين يعود الإنترنت إلى الهاتف.</string>
     <string name="shop_channel_locking_offering">جارٍ حجزها لدى دار السكّ، وعرضها على عقدة الخروج…</string>
     <string name="shop_token_back">‏%1$s عاد الرمز إلى المحفظة.</string>
     <string name="shop_channel_opened">القناة مفتوحة: يمكنها الدفع مقابل البايتات الآن.</string>

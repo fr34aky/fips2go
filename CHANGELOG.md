@@ -16,8 +16,16 @@ on GitHub, which also say which APK to pick and what was checked.
   unverified*, how many packages bought there are live, where a paid exit
   says it (fips-exit 0.18.0 and later): *Active packages: at least 25*.
   The exit says the band the count is in, never the count, and nothing under
-  5, so that one purchase does not show. fips-exit-proto pinned at fips-exit's
-  76b7230.
+  5, so that one purchase does not show.
+- The in-app wallet pays with no internet (in a build with the `wallet`
+  feature; no release has it): where the exit gives change (fips-exit
+  after 0.18.0) and Android says the phone has no internet, or the mint
+  does not answer, it pays with a token of coins it holds, worth more than
+  the price, and gets the rest back as coins of its own, from outputs that
+  follow from its words. An answer that never came is found at the mint
+  when it is next reached ([docs/wallet.md](docs/wallet.md), *Paying with
+  no internet*).
+- fips-exit's crates pinned at its 4123ccf.
 
 ### Changed
 
