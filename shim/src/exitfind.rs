@@ -809,7 +809,7 @@ pub fn find(
 
 /// The tags an advert has once: of each, the first is kept, as
 /// `fips_exit_proto` reads it.
-const ONCE: [&str; 13] = [
+const ONCE: [&str; 14] = [
     "d",
     "v",
     "access",
@@ -819,6 +819,7 @@ const ONCE: [&str; 13] = [
     "operator",
     "uplink",
     "up",
+    "active",
     "price",
     "pay",
     "port",
