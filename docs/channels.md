@@ -64,9 +64,10 @@ has it do:
   the fee to redeem it, up to 10 times that, and all of the keys the mint
   signs with now, as the exit passes them on (`GET /v1/mints/keys`, taken
   only if of their id). The channel is planned by their fee alone, so
-  coins of keys the mint signed with before are not taken: where the token
-  would need them, no channel is opened with no internet. The wallet makes
-  no change of its own: the channel's is its own.
+  coins of keys the mint signed with before are held out of it (the
+  wallet's library would take those first): where the coins of the keys
+  it signs with now are too few, no channel is opened with no internet.
+  The wallet makes no change of its own: the channel's is its own.
 - The channel is worked out and written down as any, and the exit is sent
   its parameters, the token, and outputs for the change (from the channel's
   key, written down with it). The exit swaps the token at the mint for what
@@ -76,12 +77,16 @@ has it do:
   the channel, and comes home with what is left of it when it closes.
 - The exit then has the channel open, with nothing signed: it is sent the
   first signature, of nothing, without which it cannot close it; again,
-  when the channel is looked at or closed, until it has it.
-- Turned away before anything went to the mint, what was kept of the
-  channel is set aside and the token is taken back (when the mint can be
-  reached). An answer that did not come is asked again, the same, when the
-  channel is gone on with or closed. Change the exit no longer gives is
-  asked of the mint (NUT-09), at the close at the latest.
+  when the channel is looked at or closed, until it has it. Where that
+  first one is lost, the channel is open all the same.
+- Turned away, the first time, for what the exit looks at before anything
+  goes to the mint, what was kept of the channel is set aside and the
+  token is taken back (when the mint can be reached). Turned away for
+  anything else, or with no answer, the exit may have taken the token to
+  the mint: what was kept stays, and the token stays out. Going on with
+  the channel asks the exit the same again; closing it asks the mint what
+  became of the token. Change the exit no longer gives is asked of the
+  mint (NUT-09), at the close at the latest.
 
 ## Report tokens
 
@@ -124,8 +129,13 @@ The report tokens are tested on the host against an exit the tests script
 (`cargo test --features channels channel::`), and so is a channel the exit
 locks, with a mint whose keys are the test's: locked as its own outputs
 say, with and without a fee, its change checked and kept, the first
-signature sent; one turned away is set aside, one at an exit that locks
-none is not asked, and one whose answer was lost is asked the same again.
+signature sent, and sent again where it was lost; one turned away before
+the mint is set aside, one turned away otherwise kept, one at an exit
+that locks none not asked, and one whose answer was lost asked the same
+again. So is the wallet's token for it: no change of the wallet's, and
+coins of the keys the mint signs with now only, those of older keys held
+out of the library's pick, and let go after, or when the wallet is next
+opened.
 CI checks that the feature builds. A channel the exit locks has not been
 opened on a phone yet: that takes an exit on fips-exit's `main`.
 

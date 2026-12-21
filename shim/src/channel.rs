@@ -316,8 +316,16 @@ impl Payer<'_> {
             // Locked by the exit, and open there with nothing signed: the
             // first signature, of nothing, without which it cannot close it.
             State::Locking if record.by_exit => {
-                self.fund(&mut record, fresh)?;
-                self.paid(&record)?
+                let funded = self.fund(&mut record, fresh)?;
+                // Sent again when the channel is looked at or closed, till
+                // the exit has it: the channel is open all the same.
+                match self.paid(&record) {
+                    Ok(view) => view,
+                    Err(stop) => {
+                        tracing::info!("the first signature did not reach the exit: {}", stop.said);
+                        funded
+                    }
+                }
             }
             State::Locking => {
                 self.lock(&mint, &mut record, fresh)?;
@@ -463,11 +471,26 @@ impl Payer<'_> {
 
     /// Have the exit lock `record` (`fund`): it swaps the token at the mint
     /// for the channel's funding and this phone's change, and the channel
-    /// is open there with nothing signed. `fresh`: nothing of it was sent
-    /// by any call before this one.
-    fn fund(&self, record: &mut Record, fresh: bool) -> Result<(), Stop> {
-        let asked = payer::fund_asked(record).map_err(failed)?;
+    /// is open there with nothing signed: its view. `fresh`: nothing of it
+    /// was sent by any call before this one.
+    ///
+    /// The screen takes the token back after a refusal that is not
+    /// `waiting`: every refusal is, after which what is kept of the channel
+    /// stays, as the exit may have taken the token to the mint.
+    fn fund(&self, record: &mut Record, fresh: bool) -> Result<Value, Stop> {
         let again = "go on with the channel again; or close it, which asks the mint what became of it";
+        let asked = match payer::fund_asked(record) {
+            Ok(asked) => asked,
+            Err(why) if fresh => {
+                self.journal
+                    .channel_over(self.npub(), &record.id(), None)
+                    .map_err(failed)?;
+                return Err(failed(format!(
+                    "{why}. Nothing was sent to the exit, and nothing is kept of the channel"
+                )));
+            }
+            Err(why) => return Err(waiting(format!("{why}: {again}"))),
+        };
         let view = match self.sent(&asked) {
             Ok(Ok(view)) => view,
             // Turned away, the first time, for what the exit looks at before
@@ -485,20 +508,19 @@ impl Payer<'_> {
                 return Err(waiting(format!("{}: {again}", refusal(&answer))));
             }
             Ok(Err(answer)) => {
-                return Err(failed(format!(
-                    "the exit did not lock the channel: {}. A call before this one sent the same, and what is kept of \
-                     it stays: {again}",
+                return Err(waiting(format!(
+                    "the exit did not lock the channel: {}. It may have taken the token to the mint all the same, so \
+                     what is kept of the channel stays: {again}",
                     refusal(&answer)
                 )));
             }
-            Err(stop) if stop.waiting => return Err(waiting(format!("{}: {again}", stop.said))),
-            Err(stop) => return Err(stop),
+            Err(stop) => return Err(waiting(format!("{}: {again}", stop.said))),
         };
         if view["funding"].is_null() {
             return Err(waiting(format!("the exit is locking it still: {again}")));
         }
         payer::funded(record, &view)
-            .map_err(|why| failed(format!("{why}. What is kept of the channel stays: {again}")))?;
+            .map_err(|why| waiting(format!("{why}. What is kept of the channel stays: {again}")))?;
         if record.change_due {
             // Asked of the mint now where it can be, else when it is closed.
             if let Ok(mint) = Mint::at(&record.params.mint) {
@@ -506,7 +528,8 @@ impl Payer<'_> {
             }
         }
         record.state = State::Open;
-        self.keep_record(record)
+        self.keep_record(record)?;
+        Ok(view)
     }
 
     /// Send `asked` to the exit's channels, again where it is not known what
@@ -1595,32 +1618,47 @@ mod tests {
         terms
     }
 
-    /// An exit that locks the channel it is asked to (`fund`), as the mint
-    /// signs it with `mint`'s keys, and takes the signatures sent; or turns
-    /// `fund` away with `refuse`, or gives no answer to it `lost` times.
+    /// How the exit of [`locking`] behaves, and what it was sent.
+    #[derive(Default)]
+    struct Exit {
+        /// It locks channels itself.
+        change: bool,
+        /// It turns `fund` away, with this code.
+        refuse: Option<&'static str>,
+        /// It gives no answer to `fund` this many times.
+        lost: Cell<usize>,
+        /// It gives no answer to a signature this many times.
+        unsigned: Cell<usize>,
+        asked: RefCell<Vec<Value>>,
+    }
+
+    /// An exit `npub` that locks the channel it is asked to (`fund`), as
+    /// the mint signs it with `mint`'s keys, and takes the signatures sent;
+    /// as `exit` says.
     fn locking<'a>(
         npub: &'a str,
         mint: &'a Signs,
         receiver: &'a cashu::nuts::SecretKey,
-        change: bool,
-        refuse: Option<&'a str>,
-        lost: &'a Cell<usize>,
-        asked: &'a RefCell<Vec<Value>>,
+        exit: &'a Exit,
     ) -> impl Fn(&str, &str, Option<&Value>) -> Result<Answer, Failed> + 'a {
         move |method, path, body| match (method, path) {
-            ("GET", "/v1/terms") => ok(200, channel_terms(npub, &receiver.public_key(), change)),
+            ("GET", "/v1/terms") => ok(200, channel_terms(npub, &receiver.public_key(), exit.change)),
             ("POST", "/v1/channel") => {
                 let body = body.unwrap().clone();
-                asked.borrow_mut().push(body.clone());
+                exit.asked.borrow_mut().push(body.clone());
                 let params = fips_exit_channel::Params::from_json(&body["params"]);
                 if body.get("fund").is_none() {
+                    if exit.unsigned.get() > 0 {
+                        exit.unsigned.set(exit.unsigned.get() - 1);
+                        return Err(Failed::NotKnown("no answer in time".into()));
+                    }
                     return ok(200, json!({ "channel": body["channel"], "state": "open", "balance": body["balance"] }));
                 }
-                if let Some(code) = refuse {
+                if let Some(code) = exit.refuse {
                     return ok(400, json!({ "error": "no", "code": code }));
                 }
-                if lost.get() > 0 {
-                    lost.set(lost.get() - 1);
+                if exit.lost.get() > 0 {
+                    exit.lost.set(exit.lost.get() - 1);
                     return Err(Failed::NotKnown("no answer in time".into()));
                 }
                 let theirs = fips_exit_channel::Channel::between(params.unwrap(), mint.of_channel(), receiver).unwrap();
@@ -1633,8 +1671,16 @@ mod tests {
                     "change": { "outputs": outputs, "signatures": mint.sign(&outputs) },
                 }))
             }
+            // Nothing is paid through these channels.
+            ("GET", channel) if channel.starts_with("/v1/channel/") => {
+                ok(200, json!({ "channel": &channel["/v1/channel/".len()..], "state": "open", "balance": 0 }))
+            }
             _ => panic!("asked {method} {path}"),
         }
+    }
+
+    fn signatures(exit: &Exit) -> usize {
+        exit.asked.borrow().iter().filter(|body| body.get("fund").is_none()).count()
     }
 
     /// A phone with no internet has the exit lock its channel: it is locked
@@ -1646,8 +1692,8 @@ mod tests {
         for fee_ppk in [0, 100] {
             let (at, npub) = (dir(&format!("channel-fund-{fee_ppk}")), "npub1channelfund");
             let (mint, receiver) = (Signs::new(fee_ppk), cashu::nuts::SecretKey::generate());
-            let (lost, asked) = (Cell::new(0), RefCell::new(Vec::new()));
-            let ask = locking(npub, &mint, &receiver, true, None, &lost, &asked);
+            let exit = Exit { change: true, ..Exit::default() };
+            let ask = locking(npub, &mint, &receiver, &exit);
             let keyset = serde_json::to_value(&mint.keyset).unwrap();
             let token = mint.token(&[512]);
             let opened = payer_at(&at, npub, &ask, &no_relay, |payer| {
@@ -1655,7 +1701,7 @@ mod tests {
             })
             .unwrap();
             assert_eq!(opened["channel"]["state"], "open", "{opened}");
-            let asked = asked.borrow();
+            let asked = exit.asked.borrow();
             assert_eq!(asked.len(), 2, "{asked:?}");
             assert_eq!(asked[0]["fund"]["token"], json!(token));
             assert_eq!((asked[1]["balance"].as_u64(), asked[1]["signature"].is_string()), (Some(0), true));
@@ -1669,32 +1715,65 @@ mod tests {
         }
     }
 
+    /// Locked, and the first signature lost: the channel is open all the
+    /// same, and the signature sent again when it is gone on with.
+    #[test]
+    fn a_channel_the_exit_locked_is_open_with_its_first_signature_lost() {
+        let (at, npub) = (dir("channel-fund-unsigned"), "npub1channelfundunsigned");
+        let (mint, receiver) = (Signs::new(0), cashu::nuts::SecretKey::generate());
+        let exit = Exit { change: true, unsigned: Cell::new(TRIES), ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
+        let keyset = serde_json::to_value(&mint.keyset).unwrap();
+        let token = mint.token(&[512]);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            let opened = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap();
+            assert_eq!(opened["channel"]["state"], "open", "{opened}");
+            assert_eq!(payer.kept().unwrap().unwrap().state, State::Open);
+            let unanswered = signatures(&exit);
+            payer.open(None, None, None, false, None).unwrap();
+            assert_eq!(signatures(&exit), unanswered + 1);
+        });
+    }
+
     #[test]
     fn a_channel_the_exit_turns_away_is_set_aside_and_one_not_answered_goes_on() {
         let (mint, receiver) = (Signs::new(0), cashu::nuts::SecretKey::generate());
         let keyset = serde_json::to_value(&mint.keyset).unwrap();
         let token = mint.token(&[512]);
-        // Turned away before anything went to the mint: nothing is under way.
+        // Turned away before anything went to the mint: nothing is under way,
+        // and the token is the wallet's to take back.
         let (at, npub) = (dir("channel-fund-refused"), "npub1channelfundrefused");
-        let (lost, asked) = (Cell::new(0), RefCell::new(Vec::new()));
-        let ask = locking(npub, &mint, &receiver, true, Some("too-much"), &lost, &asked);
+        let exit = Exit { change: true, refuse: Some("too-much"), ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
         payer_at(&at, npub, &ask, &no_relay, |payer| {
             let refused = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
             assert!(!refused.waiting && refused.said.contains("untouched"), "{}", refused.said);
             assert!(payer.kept().unwrap().is_none());
         });
+        // Turned away for what may come after the mint: kept, and the token
+        // not to be taken back.
+        let (at, npub) = (dir("channel-fund-unknown"), "npub1channelfundunknown");
+        let exit = Exit { change: true, refuse: Some("something-new"), ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            let refused = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
+            assert!(refused.waiting, "{}", refused.said);
+            assert_eq!(payer.kept().unwrap().unwrap().state, State::Locking);
+        });
         // An exit that locks none itself is not asked to.
         let (at, npub) = (dir("channel-fund-none"), "npub1channelfundnone");
-        let ask = locking(npub, &mint, &receiver, false, None, &lost, &asked);
+        let exit = Exit::default();
+        let ask = locking(npub, &mint, &receiver, &exit);
         payer_at(&at, npub, &ask, &no_relay, |payer| {
             let refused = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
             assert!(refused.said.contains("locks no channel itself"), "{}", refused.said);
             assert!(payer.kept().unwrap().is_none());
         });
+        assert!(exit.asked.borrow().is_empty());
         // Its answer lost: kept, and going on with it asks the same again.
         let (at, npub) = (dir("channel-fund-lost"), "npub1channelfundlost");
-        let (lost, asked) = (Cell::new(TRIES), RefCell::new(Vec::new()));
-        let ask = locking(npub, &mint, &receiver, true, None, &lost, &asked);
+        let exit = Exit { change: true, lost: Cell::new(TRIES), ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
         payer_at(&at, npub, &ask, &no_relay, |payer| {
             let waiting = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
             assert!(waiting.waiting, "{}", waiting.said);
@@ -1702,7 +1781,7 @@ mod tests {
             let opened = payer.open(None, None, None, false, None).unwrap();
             assert_eq!(opened["channel"]["state"], "open", "{opened}");
         });
-        let asked = asked.borrow();
+        let asked = exit.asked.borrow();
         assert!(asked.iter().filter(|body| body.get("fund").is_some()).all(|body| *body == asked[0]));
     }
 

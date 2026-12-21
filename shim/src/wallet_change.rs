@@ -40,6 +40,11 @@ use serde_json::{Value, json};
 
 use super::{OUT, Out, Purse, mint_of, said, write_file};
 
+/// The operation coins of other keysets are held under while the library
+/// picks a channel's (it takes those first): released once it has, and
+/// whenever the wallet is opened, should the app have stopped between.
+pub(super) const HELD: &str = "f1b5e7a0-c4a2-4e1d-9b0a-000000c4a221";
+
 /// How long change that never came is looked for at the mint: as long as
 /// the exit gives it again.
 const KEPT: u64 = 7 * 24 * 60 * 60;
@@ -255,72 +260,34 @@ impl Purse {
             };
             self.db.add_mint_keysets(url.clone(), vec![info]).await.map_err(said)?;
         }
-        let most = fips_exit_proto::change::MOST_TIMES_THE_PRICE.saturating_mul(price);
-        let too_much = || {
-            format!(
-                "the coins this wallet holds make no token for {price} sat that the exit gives change for \
-                 ({most} sat at the most)"
-            )
+        // A channel's coins are of the keyset it is planned by: those of
+        // others are held while the library picks.
+        let held = HELD.parse().map_err(said)?;
+        let others: Vec<_> = match channel {
+            true => wallet
+                .get_unspent_proofs()
+                .await
+                .map_err(said)?
+                .iter()
+                .filter(|proof| proof.keyset_id != keyset.id)
+                .map(|proof| proof.y())
+                .collect::<Result<_, _>>()
+                .map_err(said)?,
+            false => Vec::new(),
         };
-        // The library's coins for `target`, the least it has over that; and
-        // where they do not pay the price and their fee too, for the price
-        // and that fee. The library's own count of the fee is of a token
-        // split for the price, not of the coins it takes.
-        let mut target = price;
-        let (prepared, value, sat) = loop {
-            let options = SendOptions {
-                send_kind: SendKind::OfflineTolerance(Amount::from(most.saturating_sub(target))),
-                include_fee: false,
-                ..SendOptions::default()
-            };
-            let prepared = match wallet.prepare_send(Amount::from(target), options).await {
-                Ok(prepared) => prepared,
-                Err(cdk::Error::InsufficientFunds) => {
-                    let has = wallet.total_balance().await.map_err(said)?.to_u64();
-                    return Err(match has < target {
-                        true => format!("this wallet has no {price} sat and the mint's fee for it here"),
-                        false => too_much(),
-                    });
-                }
-                Err(e) => return Err(said(e)),
-            };
-            let value: u64 = prepared.proofs().iter().map(|proof| proof.amount.to_u64()).sum();
-            let fee = match self.fee_of(&prepared.proofs()).await {
-                Ok(fee) => fee,
-                Err(e) => {
-                    let _ = prepared.cancel().await;
-                    return Err(e);
-                }
-            };
-            // A channel's coins are of the keyset it is planned by: the
-            // library takes those of older keysets first, where it has any.
-            if channel && prepared.proofs().iter().any(|proof| proof.keyset_id != keyset.id) {
+        if !others.is_empty() {
+            self.db.reserve_proofs(others.clone(), &held).await.map_err(said)?;
+        }
+        let picked = self.picked(wallet, keyset, price, channel, !others.is_empty()).await;
+        if !others.is_empty()
+            && let Err(e) = self.db.release_proofs(&held).await
+        {
+            if let Ok((prepared, _, _)) = picked {
                 let _ = prepared.cancel().await;
-                return Err(
-                    "some of the coins this wallet holds here are of keys the mint signed with before: with no \
-                     internet, a channel is made only of coins of the keys it signs with now"
-                        .into(),
-                );
             }
-            match due(value, fee, price) {
-                // A channel's change is its own.
-                Ok(_) if channel => break (prepared, value, 0),
-                Ok(sat) => break (prepared, value, sat),
-                Err(NoChange::TooMuch) => {
-                    let _ = prepared.cancel().await;
-                    return Err(too_much());
-                }
-                // These are under `price + fee`, and so is all it has under
-                // that: what it takes next is more.
-                Err(NoChange::TooLittle) => {
-                    let _ = prepared.cancel().await;
-                    target = price.saturating_add(fee);
-                    if target > most {
-                        return Err(too_much());
-                    }
-                }
-            }
-        };
+            return Err(said(e));
+        }
+        let (prepared, value, sat) = picked?;
         let id = prepared.operation_id().to_string();
         let count = amounts(sat).len() as u32;
         let counter = match count {
@@ -379,6 +346,89 @@ impl Purse {
             sent["keyset"] = serde_json::to_value(&planned).map_err(said)?;
         }
         Ok(sent)
+    }
+
+    /// The library's coins for a token of `price` at `wallet`, prepared;
+    /// their value, and the change due for them. `held`: coins of keysets
+    /// other than `keyset` are held out of its reach.
+    async fn picked<'w>(
+        &self,
+        wallet: &'w Wallet,
+        keyset: &KeySet,
+        price: u64,
+        channel: bool,
+        held: bool,
+    ) -> Result<(cdk::wallet::PreparedSend<'w>, u64, u64), String> {
+        let most = fips_exit_proto::change::MOST_TIMES_THE_PRICE.saturating_mul(price);
+        let too_much = || {
+            format!(
+                "the coins this wallet holds make no token for {price} sat that the exit gives change for \
+                 ({most} sat at the most)"
+            )
+        };
+        // The library's coins for `target`, the least it has over that; and
+        // where they do not pay the price and their fee too, for the price
+        // and that fee. The library's own count of the fee is of a token
+        // split for the price, not of the coins it takes.
+        let mut target = price;
+        loop {
+            let options = SendOptions {
+                send_kind: SendKind::OfflineTolerance(Amount::from(most.saturating_sub(target))),
+                include_fee: false,
+                ..SendOptions::default()
+            };
+            let prepared = match wallet.prepare_send(Amount::from(target), options).await {
+                Ok(prepared) => prepared,
+                Err(cdk::Error::InsufficientFunds) => {
+                    let has = wallet.total_balance().await.map_err(said)?.to_u64();
+                    return Err(match has < target {
+                        true if held => format!(
+                            "this wallet has no {price} sat and the mint's fee for it here in coins of the keys the \
+                             mint signs with now: with no internet, a channel is made only of those"
+                        ),
+                        true => format!("this wallet has no {price} sat and the mint's fee for it here"),
+                        false => too_much(),
+                    });
+                }
+                Err(e) => return Err(said(e)),
+            };
+            let value: u64 = prepared.proofs().iter().map(|proof| proof.amount.to_u64()).sum();
+            let fee = match self.fee_of(&prepared.proofs()).await {
+                Ok(fee) => fee,
+                Err(e) => {
+                    let _ = prepared.cancel().await;
+                    return Err(e);
+                }
+            };
+            // A channel's coins are of the keyset it is planned by: the
+            // library takes those of older keysets first, where it has any.
+            if channel && prepared.proofs().iter().any(|proof| proof.keyset_id != keyset.id) {
+                let _ = prepared.cancel().await;
+                return Err(
+                    "some of the coins this wallet holds here are of keys the mint signed with before: with no \
+                     internet, a channel is made only of coins of the keys it signs with now"
+                        .into(),
+                );
+            }
+            match due(value, fee, price) {
+                // A channel's change is its own.
+                Ok(_) if channel => return Ok((prepared, value, 0)),
+                Ok(sat) => return Ok((prepared, value, sat)),
+                Err(NoChange::TooMuch) => {
+                    let _ = prepared.cancel().await;
+                    return Err(too_much());
+                }
+                // These are under `price + fee`, and so is all it has under
+                // that: what it takes next is more.
+                Err(NoChange::TooLittle) => {
+                    let _ = prepared.cancel().await;
+                    target = price.saturating_add(fee);
+                    if target > most {
+                        return Err(too_much());
+                    }
+                }
+            }
+        }
     }
 
     /// The fee to swap `proofs`, as the mint and the exit count it.
@@ -671,20 +721,43 @@ mod tests {
         assert!(sent.get("change").is_none() && Owed::at(&dir).read().is_empty());
         assert_eq!(sent["keyset"], serde_json::to_value(&mint.keyset).unwrap());
         assert_eq!(super::super::Ledger::at(&dir).get(sent["id"].as_str().unwrap()).unwrap().sat, 512);
-        // Coins of keys the mint signed with before, where the token needs
-        // them: not for a channel.
+        // Coins of keys the mint signed with before, which the library takes
+        // first: held out of a channel's. Without them too little, it is
+        // said so, and they are the wallet's to spend, as before.
         let older = Signer::new(0);
         holding(&dir, &words, url, &older, &[64]);
         holding(&dir, &words, url, &mint, &[256]);
+        let unspent = |id: cdk::nuts::Id| {
+            block(async {
+                let purse = Purse::open(&dir, &words, 1).await.unwrap();
+                let wallet = purse.at(&MintUrl::from_str(url).unwrap()).unwrap();
+                let proofs = wallet.get_unspent_proofs().await.unwrap();
+                proofs.iter().filter(|proof| proof.keyset_id == id).map(|proof| proof.amount.to_u64()).sum::<u64>()
+            })
+        };
         block(async {
             let purse = Purse::open(&dir, &words, 1).await.unwrap();
             let mut info = purse.db.get_keyset_by_id(&older.keyset.id).await.unwrap().unwrap();
             info.active = false;
             purse.db.add_mint_keysets(MintUrl::from_str(url).unwrap(), vec![info]).await.unwrap();
         });
-        let mixed = call("send_offline", json!({ "mints": [url], "sat": 300, "keys": keys, "for_channel": true }));
-        assert!(mixed["error"].as_str().unwrap().contains("signed with before"), "{mixed}");
-        assert_eq!(super::super::Ledger::at(&dir).read().len(), 1);
+        let short = call("send_offline", json!({ "mints": [url], "sat": 300, "keys": keys, "for_channel": true }));
+        assert!(short["error"].as_str().unwrap().contains("keys the mint signs with now"), "{short}");
+        assert_eq!((unspent(older.keyset.id), unspent(mint.keyset.id)), (64, 256));
+        holding(&dir, &words, url, &mint, &[512]);
+        let sent = call("send_offline", json!({ "mints": [url], "sat": 300, "keys": keys, "for_channel": true }));
+        // Not 64 and 256, as the library would have it: the 512 alone.
+        assert_eq!(sent["sat"].as_u64(), Some(512), "{sent}");
+        assert_eq!((unspent(older.keyset.id), unspent(mint.keyset.id)), (64, 256));
+        assert_eq!(super::super::Ledger::at(&dir).read().len(), 2);
+        // Held when the app stopped: let go when the wallet is next opened.
+        block(async {
+            let purse = Purse::open(&dir, &words, 1).await.unwrap();
+            let wallet = purse.at(&MintUrl::from_str(url).unwrap()).unwrap();
+            let ys = wallet.get_unspent_proofs().await.unwrap().iter().map(|proof| proof.y().unwrap()).collect();
+            purse.db.reserve_proofs(ys, &HELD.parse().unwrap()).await.unwrap();
+        });
+        assert_eq!((unspent(older.keyset.id), unspent(mint.keyset.id)), (64, 256));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
