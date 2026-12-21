@@ -219,6 +219,15 @@ impl Purse {
         package: Option<&str>,
         now: u64,
     ) -> Result<Value, String> {
+        // A keyset of the first version names its keys and nothing else: its
+        // fee, by which the exit counts the change, would be the exit's word
+        // alone. It is taken where the wallet knows it from the mint.
+        let known = self.db.get_keyset_by_id(&keyset.id).await.map_err(said)?;
+        if known.is_none() && keyset.id.get_version() == cdk::nuts::nut02::KeySetVersion::Version00 {
+            return Err(
+                "the mint signs with keys this wallet has not seen, whose fee it cannot check with no internet".into(),
+            );
+        }
         // The keys the change is made in, where the wallet has not seen them:
         // the mint is asked about them when it is next reached. Not as keys
         // the mint signs with now: the library makes its own outputs in the
@@ -226,7 +235,7 @@ impl Purse {
         if self.db.get_keys(&keyset.id).await.map_err(said)?.is_none() {
             self.db.add_keys(keyset.clone()).await.map_err(said)?;
         }
-        if self.db.get_keyset_by_id(&keyset.id).await.map_err(said)?.is_none() {
+        if known.is_none() {
             let info = KeySetInfo {
                 id: keyset.id,
                 unit: CurrencyUnit::Sat,
@@ -372,14 +381,26 @@ impl Purse {
         self.keep_change(&pending, proofs).await
     }
 
-    /// `proofs` of the change `pending`, into the wallet.
+    /// `proofs` of the change `pending`, into the wallet: those it has not
+    /// already, which may be spent, or on their way to be, since.
     async fn keep_change(&self, pending: &Pending, proofs: Vec<Proof>) -> Result<Value, String> {
         let url = mint_of(&pending.mint)?;
         let mut infos = Vec::new();
         for proof in proofs {
             infos.push(ProofInfo::new(proof, url.clone(), ProofState::Unspent, CurrencyUnit::Sat).map_err(said)?);
         }
-        self.db.update_proofs(infos, vec![]).await.map_err(said)?;
+        let had: Vec<_> = self
+            .db
+            .get_proofs_by_ys(infos.iter().map(|info| info.y).collect())
+            .await
+            .map_err(said)?
+            .into_iter()
+            .map(|info| info.y)
+            .collect();
+        infos.retain(|info| !had.contains(&info.y));
+        if !infos.is_empty() {
+            self.db.update_proofs(infos, vec![]).await.map_err(said)?;
+        }
         self.owed().drop(&pending.id)?;
         Ok(json!({ "sat": pending.sat }))
     }
@@ -391,34 +412,40 @@ impl Purse {
     /// The change of a token taken back goes at once.
     pub(super) async fn change_found(&self, wallet: &Wallet, now: u64) -> Result<u64, String> {
         let mut found = 0;
-        let mut why = None;
         for pending in self.owed().read() {
             if mint_of(&pending.mint).ok().as_ref() != Some(&wallet.mint_url) {
                 continue;
             }
             match self.change_found_of(wallet, &pending).await {
                 Ok(Some(sat)) => found += sat,
-                Ok(None) if self.ledger.get(&pending.id).is_some() => {}
-                Ok(None) | Err(_) if now.saturating_sub(pending.at) > KEPT && self.ledger.get(&pending.id).is_none() => {
+                // The mint's word that it signed none of it.
+                Ok(None) if now.saturating_sub(pending.at) > KEPT && self.ledger.get(&pending.id).is_none() => {
                     tracing::warn!("change of {} sat never signed at {}: let go", pending.sat, pending.mint);
                     self.owed().drop(&pending.id)?;
                 }
                 Ok(None) => {}
-                Err(e) => why = Some(e),
+                // Not heard: nothing more is asked of it this time.
+                Err((why, true)) => return Err(why),
+                Err((why, false)) => {
+                    tracing::warn!("change of {} sat at {} not looked for: {why}", pending.sat, pending.mint);
+                }
             }
         }
-        match why {
-            Some(e) => Err(e),
-            None => Ok(found),
-        }
+        Ok(found)
     }
 
-    /// The change `pending`, if the mint signed it.
-    async fn change_found_of(&self, wallet: &Wallet, pending: &Pending) -> Result<Option<u64>, String> {
-        let made = pending.outputs(&self.seed)?;
+    /// The change `pending`, if the mint signed it; where it is not known,
+    /// whether the mint gave no answer.
+    async fn change_found_of(&self, wallet: &Wallet, pending: &Pending) -> Result<Option<u64>, (String, bool)> {
+        let ours = |e: String| (e, false);
+        let made = pending.outputs(&self.seed).map_err(ours)?;
         let outputs: Vec<BlindedMessage> = made.into_iter().map(|(output, _, _)| output).collect();
         let request = RestoreRequest { outputs: outputs.clone() };
-        let restored = super::within(wallet.mint_connector().post_restore(request)).await?;
+        let restored = match tokio::time::timeout(super::MINT_TIME, wallet.mint_connector().post_restore(request)).await {
+            Ok(Ok(restored)) => restored,
+            Ok(Err(e)) => return Err((said(&e), super::not_heard(&e))),
+            Err(_) => return Err(("the mint did not answer in time".into(), true)),
+        };
         let signed: Option<Vec<BlindSignature>> = outputs
             .iter()
             .map(|output| {
@@ -430,8 +457,8 @@ impl Purse {
             })
             .collect();
         let Some(signatures) = signed else { return Ok(None) };
-        let proofs = pending.proofs(&self.seed, signatures)?;
-        self.keep_change(pending, proofs).await?;
+        let proofs = pending.proofs(&self.seed, signatures).map_err(ours)?;
+        self.keep_change(pending, proofs).await.map_err(ours)?;
         Ok(Some(pending.sat))
     }
 
@@ -451,7 +478,7 @@ mod tests {
     use cdk::nuts::{SwapRequest, Token};
     use cdk::wallet::{HttpClient, MintConnector};
 
-    use super::super::{act, new_words};
+    use super::super::{act, new_words, seed_of};
     use super::*;
 
     /// A mint of the test's own: its keys, and the keyset they make.
@@ -469,6 +496,13 @@ mod tests {
             let keyset =
                 KeySet { id, unit: CurrencyUnit::Sat, active: Some(true), keys, input_fee_ppk, final_expiry: None };
             Signer { secrets, keyset }
+        }
+
+        /// One whose keyset id is of the first version: of its keys alone.
+        fn v1(input_fee_ppk: u64) -> Signer {
+            let mut signer = Signer::new(input_fee_ppk);
+            signer.keyset.id = cdk::nuts::Id::v1_from_keys(&signer.keyset.keys);
+            signer
         }
 
         fn sign(&self, outputs: &[BlindedMessage]) -> Vec<BlindSignature> {
@@ -563,6 +597,27 @@ mod tests {
         assert!(relayed(&json!({ "https://mint.example": usd }), &url).is_err());
     }
 
+    /// A keyset of the first version names only its keys: its fee, if the
+    /// wallet has not seen it, is the exit's word alone, and no change is
+    /// made in it. One the wallet knows, it pays with.
+    #[test]
+    fn keys_whose_fee_the_wallet_cannot_check_make_no_change() {
+        let dir = std::env::temp_dir().join(format!("fips-wallet-v1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let words = new_words().unwrap();
+        let url = "http://127.0.0.1:9";
+        let known = Signer::v1(0);
+        holding(&dir, &words, url, &known, &[512]);
+        let call = |action: &str, params: Value| act(&dir, &words, action, &params, 1);
+        let unseen = Signer::v1(0);
+        let refused = call("send_offline", json!({ "mints": [url], "sat": 99, "keys": { url: unseen.keyset } }));
+        assert!(refused["error"].as_str().unwrap().contains("cannot check"), "{refused}");
+        assert!(Owed::at(&dir).read().is_empty() && super::super::Ledger::at(&dir).read().is_empty());
+        let sent = call("send_offline", json!({ "mints": [url], "sat": 99, "keys": { url: known.keyset } }));
+        assert_eq!(sent["change_sat"], 413, "{sent}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A wallet with `coins` of `mint`'s at `url`, where no mint answers.
     fn holding(dir: &Path, words: &str, url: &str, mint: &Signer, coins: &[u64]) {
         block(async {
@@ -641,6 +696,37 @@ mod tests {
         let came = call("change_came", json!({ "id": sent["id"], "change": given }));
         assert_eq!(came, json!({ "sat": 412 }));
         assert!(Owed::at(&dir).read().is_empty());
+        // Found again (its entry not struck, say), the change's coins are
+        // left as they are: here on their way to be spent.
+        let pending = Pending {
+            id: sent["id"].as_str().unwrap().into(),
+            mint: url.into(),
+            keyset: mint.keyset.clone(),
+            counter: 0,
+            sat: 412,
+            at: 1,
+        };
+        let ys: Vec<_> = pending
+            .proofs(&seed_of(&words).unwrap(), mint.sign(&outputs))
+            .unwrap()
+            .iter()
+            .map(|proof| proof.y().unwrap())
+            .collect();
+        block(async {
+            let purse = Purse::open(&dir, &words, 1).await.unwrap();
+            purse.db.update_proofs_state(ys.clone(), ProofState::Reserved).await.unwrap();
+            purse.owed().add(pending.clone()).unwrap();
+        });
+        assert_eq!(call("change_came", json!({ "id": sent["id"], "change": given }))["sat"], 412);
+        let states = block(async {
+            let purse = Purse::open(&dir, &words, 1).await.unwrap();
+            purse.db.get_proofs_by_ys(ys.clone()).await.unwrap().into_iter().map(|p| p.state).collect::<Vec<_>>()
+        });
+        assert!(states.len() == ys.len() && states.iter().all(|s| *s == ProofState::Reserved), "{states:?}");
+        block(async {
+            let purse = Purse::open(&dir, &words, 1).await.unwrap();
+            purse.db.update_proofs_state(ys, ProofState::Unspent).await.unwrap();
+        });
         let held = block(async { Purse::open(&dir, &words, 1).await.unwrap().held().await.unwrap() });
         assert_eq!(held.values().sum::<u64>(), 412);
         // Its outputs are not made again: the counter went on.

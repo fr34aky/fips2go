@@ -255,28 +255,51 @@ impl Purse {
     /// up on after [`MINT_TIME`] is, to the library, a crash, and this is its
     /// way back from one. Before anything else is done there.
     async fn recover(&self, wallet: &Wallet) -> Result<(), String> {
-        self.recover_heard(wallet).await.map(|_| ())
+        self.recover_heard(wallet).await.map(|_| ()).map_err(|(why, _)| why)
     }
 
-    /// The same, and whether the mint answered when asked for its keysets.
-    async fn recover_heard(&self, wallet: &Wallet) -> Result<bool, String> {
-        within(wallet.recover_incomplete_sagas())
-            .await
-            .map_err(|e| format!("{e} (finishing what was cut off there)"))?;
+    /// The same, and whether the mint answered when asked for its keysets:
+    /// `false` only where it gave no answer at all. What was cut off failing
+    /// to be finished is an error, with whether that was for no answer.
+    async fn recover_heard(&self, wallet: &Wallet) -> Result<bool, (String, bool)> {
+        match tokio::time::timeout(MINT_TIME, wallet.recover_incomplete_sagas()).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => return Err((format!("{e} (finishing what was cut off there)"), not_heard(&e))),
+            Err(_) => {
+                return Err(("the mint did not answer in time (finishing what was cut off there)".into(), true));
+            }
+        }
+        let listed = match self.listed(wallet).await {
+            Ok(listed) => listed,
+            Err((why, unheard)) => {
+                tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
+                return Ok(!unheard);
+            }
+        };
         // Change of a token paid with no internet, whose answer did not come:
         // the mint gives its signatures again.
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         if let Err(why) = self.change_found(wallet, now).await {
             tracing::warn!("change to come at {} not looked for: {why}", wallet.mint_url);
         }
-        // Not in the way of what is asked: a mint slow to list its keysets
-        // leaves what is held as it is, this time.
-        match self.set_aside_unlisted(wallet).await {
-            Ok(_) => Ok(true),
-            Err(why) => {
-                tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
-                Ok(false)
-            }
+        // Not in the way of what is asked: what is held stays as it is, this
+        // time.
+        if let Err(why) = self.set_aside_unlisted(wallet, &listed).await {
+            tracing::warn!("proofs of keysets {} does not list not looked for: {why}", wallet.mint_url);
+        }
+        Ok(true)
+    }
+
+    /// The keysets `wallet`'s mint lists, asked of the mint itself: the
+    /// library's own list keeps every keyset it ever learnt, listed by the
+    /// mint now or not. Where it is not had, whether the mint gave no answer.
+    async fn listed(&self, wallet: &Wallet) -> Result<Vec<Id>, (String, bool)> {
+        use cdk::wallet::MintConnector;
+        let client = cdk::wallet::HttpClient::new(wallet.mint_url.clone(), None);
+        match tokio::time::timeout(MINT_TIME, client.get_mint_keysets()).await {
+            Ok(Ok(listed)) => Ok(listed.keysets.iter().map(|keyset| keyset.id).collect()),
+            Ok(Err(e)) => Err((format!("{e} (asked for its keysets)"), not_heard(&e))),
+            Err(_) => Err(("the mint did not answer in time (asked for its keysets)".into(), true)),
         }
     }
 
@@ -287,18 +310,7 @@ impl Purse {
     /// wallet spends, into `wallet-unlisted.json`, not thrown away; and put
     /// back once the mint lists their keyset again. What is set aside now,
     /// in sat.
-    async fn set_aside_unlisted(&self, wallet: &Wallet) -> Result<u64, String> {
-        // Asked of the mint itself: the library's own list keeps every
-        // keyset it ever learnt, listed by the mint now or not.
-        use cdk::wallet::MintConnector;
-        let client = cdk::wallet::HttpClient::new(wallet.mint_url.clone(), None);
-        let listed: Vec<Id> = within(client.get_mint_keysets())
-            .await
-            .map_err(|e| format!("{e} (asked for its keysets)"))?
-            .keysets
-            .iter()
-            .map(|keyset| keyset.id)
-            .collect();
+    async fn set_aside_unlisted(&self, wallet: &Wallet, listed: &[Id]) -> Result<u64, String> {
         if listed.is_empty() {
             return Ok(0);
         }
@@ -674,11 +686,12 @@ impl Purse {
                     why = format!("{url} does not answer");
                     continue;
                 }
-                Err(e) => {
+                Err((e, true)) => {
                     *unheard = true;
                     why = e;
                     continue;
                 }
+                Err((e, false)) => return Err(e),
             }
             let options = SendOptions {
                 include_fee: true,

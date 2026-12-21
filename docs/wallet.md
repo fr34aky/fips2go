@@ -110,8 +110,9 @@ rest back from the exit.
 - **Only then.** With internet the token is made at the mint, exact, as
   ever: nothing of it is in the exit's hands. With change it is when
   Android says the phone has no internet, or when the mint does not answer
-  (asked for its keysets before anything else; the online send says so
-  with `"unheard": true`), and the exit gives change. Coins that make
+  (no answer at all when asked for its keysets, before anything else; the
+  online send says so with `"unheard": true`), and the exit gives change.
+  A mint that answers with an error is not paid around. Coins that make
   the price exactly, its fee included, are sent as they are, with no
   change.
 - **The rest comes back as the wallet's own coins.** For what the token is
@@ -128,18 +129,22 @@ rest back from the exit.
 - **The keys are the exit's word, till the mint is reached.** The mint may
   sign with keys the wallet has not seen; the exit passes on the ones it
   signs with now (`GET /v1/mints/keys`, as the mint gave them at most 15
-  minutes before), taken only if they are of their id (NUT-02). The wallet
-  keeps them, not as keys the mint signs with now; once the mint is reached,
-  a keyset it does not list is set aside, as any is.
+  minutes before), taken only if they are of their id (NUT-02). An id of
+  the first version (`00…`) names the keys and nothing else, not their fee,
+  by which the change is counted: keys of such an id that the wallet has not
+  seen from the mint itself make no change. The wallet keeps the keys it
+  takes, not as keys the mint signs with now; once the mint is reached, a
+  keyset it does not list is set aside, as any is.
 - **Written down first.** The change to come is written down
   (`<files>/wallet/wallet-change.json`: the token, the keyset, the first
   number of the counter) before the token is, beside it in what was given
   out. The token sent again carries the same outputs. An answer that never
   came is not lost: whenever the mint is next asked (every balance, and
   before anything is done there), the wallet asks it for its signatures on
-  those outputs (NUT-09), and makes what it signed its coins. Change the
-  mint never signed, whose token is out no more, is let go after 7 days;
-  that of a token taken back at once.
+  those outputs (NUT-09), and makes what it signed its coins (those it has
+  not already: they are left as they are). Change the mint says it never
+  signed, whose token is out no more, is let go after 7 days; that of a
+  token taken back at once.
 - **The exit learns no more than with any token**, and something of the
   wallet: what its coins were worth beside the price. The change outputs
   are blinded; the exit cannot tell them from its own, nor the mint.
