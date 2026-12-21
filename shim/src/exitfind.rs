@@ -214,12 +214,15 @@ pub struct Advert {
 
 /// What an exit says of itself in its advert (fips-exit's
 /// `docs/reputation.md`, *The exit's own figures*): its uplink in Mbit/s,
-/// and how much of the last 30 days it was up, in per mille, as its own
-/// hourly runs found it. Either may be missing.
+/// how much of the last 30 days it was up, in per mille, as its own
+/// hourly runs found it, and at least how many packages bought there are
+/// live, a paid exit's band of them (fips-exit-proto's `ACTIVE_BANDS`:
+/// never the number, nothing under 5). Any may be missing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub struct Says {
     pub uplink_mbit: Option<u32>,
     pub up_permille: Option<u16>,
+    pub active_packages: Option<u32>,
 }
 
 /// Of this phone's purchases at an exit, those given tokens and those not.
@@ -489,10 +492,12 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         announced_here: false,
         names: read.operator,
         operator: None,
-        says: (read.uplink_mbit.is_some() || read.up_permille.is_some()).then_some(Says {
-            uplink_mbit: read.uplink_mbit,
-            up_permille: read.up_permille,
-        }),
+        says: (read.uplink_mbit.is_some() || read.up_permille.is_some() || read.active_packages.is_some())
+            .then_some(Says {
+                uplink_mbit: read.uplink_mbit,
+                up_permille: read.up_permille,
+                active_packages: read.active_packages,
+            }),
         history: None,
         known_since: None,
         tokens: None,
@@ -1438,16 +1443,34 @@ mod tests {
         // What it says of itself, each figure on its own; one out of bounds
         // says nothing, and the exit is listed without it.
         let a = advert_of(&with("uplink", Some("100")), NOW).unwrap();
-        assert_eq!(a.says, Some(Says { uplink_mbit: Some(100), up_permille: None }));
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(100), up_permille: None, active_packages: None }));
         let mut both = with("uplink", Some("1000"));
         both.tags.push(vec!["up".into(), "995".into()]);
         let a = advert_of(&both, NOW).unwrap();
-        assert_eq!(a.says, Some(Says { uplink_mbit: Some(1000), up_permille: Some(995) }));
+        assert_eq!(a.says, Some(Says { uplink_mbit: Some(1000), up_permille: Some(995), active_packages: None }));
         let json = serde_json::to_value(&a).unwrap();
-        assert_eq!(json["says"], serde_json::json!({ "uplink_mbit": 1000, "up_permille": 995 }));
+        assert_eq!(json["says"], serde_json::json!({ "uplink_mbit": 1000, "up_permille": 995, "active_packages": null }));
         let a = advert_of(&with("up", Some("1001")), NOW).unwrap();
         assert_eq!(a.says, None);
         assert_eq!(serde_json::to_value(&a).unwrap()["says"], serde_json::Value::Null);
+        // A paid exit's live packages, by band; one that is not a band, or
+        // said by an exit that does not sell, says nothing.
+        let busy = |band: &str| {
+            let mut raw = paid("npub1paid", NOW - 60, "DE");
+            raw.tags.push(vec!["active".into(), band.into()]);
+            advert_of(&raw, NOW).unwrap().says
+        };
+        assert_eq!(busy("25"), Some(Says { uplink_mbit: None, up_permille: None, active_packages: Some(25) }));
+        assert_eq!(busy("7"), None);
+        assert_eq!(busy("1"), None);
+        assert_eq!(advert_of(&with("active", Some("25")), NOW).unwrap().says, None, "an open exit sells nothing");
+        let json = serde_json::to_value(advert_of(&{
+            let mut raw = paid("npub1paid", NOW - 60, "DE");
+            raw.tags.push(vec!["active".into(), "100".into()]);
+            raw
+        }, NOW).unwrap())
+        .unwrap();
+        assert_eq!(json["says"]["active_packages"], 100);
     }
 
     #[test]

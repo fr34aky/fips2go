@@ -194,6 +194,7 @@
     <string name="exits_says_head">تقول عن نفسها، دون تحقّق:</string>
     <string name="exits_says_bandwidth">عرض النطاق: %1$s ميغابت/ث</string>
     <string name="exits_says_uptime">مدة التشغيل: %1$s%% (آخر 30 يومًا)</string>
+    <string name="exits_says_active">الباقات النشطة: %1$s على الأقل</string>
     <plurals name="exits_others_reports">
         <item quantity="zero">%1$d بلاغ في الثلاثين يومًا الأخيرة، مدعومة بـ %2$s sat</item>
         <item quantity="one">بلاغ واحد في الثلاثين يومًا الأخيرة، مدعوم بـ %2$s sat</item>

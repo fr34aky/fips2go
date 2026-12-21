@@ -134,6 +134,7 @@
     <string name="exits_says_head">به گفتهٔ خودش، بررسی‌نشده:</string>
     <string name="exits_says_bandwidth">پهنای باند: %1$s مگابیت بر ثانیه</string>
     <string name="exits_says_uptime">زمان فعالیت: %1$s%% (۳۰ روز گذشته)</string>
+    <string name="exits_says_active">بسته‌های فعال: دست‌کم %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d گزارش در ۳۰ روز گذشته، با پشتوانهٔ %2$s sat</item>
         <item quantity="other">%1$d گزارش در ۳۰ روز گذشته، با پشتوانهٔ %2$s sat</item>

@@ -191,7 +191,8 @@ object FipsNative {
      * "public_relays": n, "announced_here": n, "country": <asked for, or
      * null>, "relays_reached": n, "relays_answered": [url]}` or `{"error":
      * "..."}`, which [othersOf] is given. `says` is null or what the exit
-     * says of itself: `{uplink_mbit, up_permille}`, either null. `operator` is null, or
+     * says of itself: `{uplink_mbit, up_permille, active_packages}`, any null
+     * (`active_packages`: a paid exit's band of its live packages, by its lower bound). `operator` is null, or
      * the organization that runs the exit where its advert names it and the
      * organization's newest list names the exit too: `{npub, name, about,
      * list_at, current}`, `current` false where that list is the one kept

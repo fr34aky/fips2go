@@ -164,6 +164,7 @@
     <string name="exits_says_head">По его словам, не проверено:</string>
     <string name="exits_says_bandwidth">Пропускная способность: %1$s Мбит/с</string>
     <string name="exits_says_uptime">Доступность: %1$s %% (последние 30 дней)</string>
+    <string name="exits_says_active">Активных пакетов: не менее %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d жалоба за последние 30 дней, подкреплена %2$s sat</item>
         <item quantity="few">%1$d жалобы за последние 30 дней, подкреплены %2$s sat</item>

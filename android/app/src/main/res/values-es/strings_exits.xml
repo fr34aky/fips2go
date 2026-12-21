@@ -149,6 +149,7 @@
     <string name="exits_says_head">Según dice, sin verificar:</string>
     <string name="exits_says_bandwidth">Ancho de banda: %1$s Mbit/s</string>
     <string name="exits_says_uptime">Disponibilidad: %1$s %% (últimos 30 días)</string>
+    <string name="exits_says_active">Paquetes activos: al menos %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d reporte en los últimos 30 días, respaldado por %2$s sat</item>
         <item quantity="many">%1$d reportes en los últimos 30 días, respaldados por %2$s sat</item>

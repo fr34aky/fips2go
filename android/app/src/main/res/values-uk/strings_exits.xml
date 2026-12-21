@@ -164,6 +164,7 @@
     <string name="exits_says_head">За його словами, не перевірено:</string>
     <string name="exits_says_bandwidth">Пропускна здатність: %1$s Мбіт/с</string>
     <string name="exits_says_uptime">Доступність: %1$s %% (останні 30 днів)</string>
+    <string name="exits_says_active">Активних пакетів: щонайменше %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d скарга за останні 30 днів, підкріплена %2$s sat</item>
         <item quantity="few">%1$d скарги за останні 30 днів, підкріплені %2$s sat</item>
