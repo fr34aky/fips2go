@@ -119,6 +119,7 @@
     <string name="exits_says_head">Klaim sendiri, belum diverifikasi:</string>
     <string name="exits_says_bandwidth">Bandwidth: %1$s Mbit/s</string>
     <string name="exits_says_uptime">Waktu aktif: %1$s%% (30 hari terakhir)</string>
+    <string name="exits_says_active">Paket aktif: setidaknya %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="other">%1$d laporan dalam 30 hari terakhir, didukung %2$s sat</item>
     </plurals>

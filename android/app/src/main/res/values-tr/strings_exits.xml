@@ -134,6 +134,7 @@
     <string name="exits_says_head">Kendi beyanı, doğrulanmadı:</string>
     <string name="exits_says_bandwidth">Bant genişliği: %1$s Mbit/sn</string>
     <string name="exits_says_uptime">Çalışma süresi: %%%1$s (son 30 gün)</string>
+    <string name="exits_says_active">Etkin paketler: en az %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">Son 30 günde %1$d bildirim, %2$s sat ile destekli</item>
         <item quantity="other">Son 30 günde %1$d bildirim, %2$s sat ile destekli</item>

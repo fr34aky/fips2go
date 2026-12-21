@@ -149,6 +149,7 @@
     <string name="exits_says_head">Déclaré, non vérifié :</string>
     <string name="exits_says_bandwidth">Bande passante : %1$s Mbit/s</string>
     <string name="exits_says_uptime">Disponibilité : %1$s %% (30 derniers jours)</string>
+    <string name="exits_says_active">Forfaits actifs : au moins %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d signalement ces 30 derniers jours, appuyé par %2$s sat</item>
         <item quantity="many">%1$d signalements ces 30 derniers jours, appuyés par %2$s sat</item>

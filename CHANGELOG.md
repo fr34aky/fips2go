@@ -10,6 +10,20 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+### Added
+
+- The balloon behind a found exit's (i) shows, under *Self-reported,
+  unverified*, how many packages bought there are live, where a paid exit
+  says it (fips-exit 0.18.0 and later): *Active packages: at least 25*.
+  The exit says the band the count is in, never the count, and nothing under
+  5, so that one purchase does not show. fips-exit-proto pinned at fips-exit's
+  76b7230.
+
+### Changed
+
+- RELEASING.md names the signing keystore where it is,
+  `~/.android-keys/`.
+
 ## [0.21.0] - 2026-12-14
 
 The reputation of exits comes to the phone: report tokens at each purchase,

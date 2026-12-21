@@ -149,6 +149,7 @@
     <string name="exits_says_head">Autodeclarado, não verificado:</string>
     <string name="exits_says_bandwidth">Largura de banda: %1$s Mbit/s</string>
     <string name="exits_says_uptime">Disponibilidade: %1$s%% (últimos 30 dias)</string>
+    <string name="exits_says_active">Pacotes ativos: pelo menos %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d relato nos últimos 30 dias, respaldado por %2$s sat</item>
         <item quantity="many">%1$d relatos nos últimos 30 dias, respaldados por %2$s sat</item>

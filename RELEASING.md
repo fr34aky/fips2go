@@ -38,7 +38,7 @@ The updater compares dotted numerics, so differing segment counts (`0.2` vs
 
 | Need | Where |
 |---|---|
-| Signing keystore | `~/.config/.android/fips-android-release.keystore` on the publisher's workstation, referenced by gitignored `android/keystore.properties` |
+| Signing keystore | `~/.android-keys/fips-android-release.keystore` on the publisher's workstation (mode 600, its directory 700), referenced by gitignored `android/keystore.properties` |
 | Container engine | Docker, or Podman with `CONTAINER=podman`: the release is built in `repro/`'s container, which brings its own toolchain |
 | Signing tools | JDK 17 (`~/.local/jdk-17`), the SDK's build-tools (`apksigner`, `zipalign`) and the NDK's `llvm-readelf`, for signing and checking on the workstation |
 | GitHub CLI | `gh auth status` — needs `repo` scope |

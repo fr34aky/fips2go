@@ -134,6 +134,7 @@
     <string name="exits_says_head">Eigene Angaben, ungeprüft:</string>
     <string name="exits_says_bandwidth">Bandbreite: %1$s Mbit/s</string>
     <string name="exits_says_uptime">Verfügbarkeit: %1$s %% (letzte 30 Tage)</string>
+    <string name="exits_says_active">Aktive Pakete: mindestens %1$s</string>
     <plurals name="exits_others_reports">
         <item quantity="one">%1$d Meldung in den letzten 30 Tagen, gedeckt durch %2$s sat</item>
         <item quantity="other">%1$d Meldungen in den letzten 30 Tagen, gedeckt durch %2$s sat</item>

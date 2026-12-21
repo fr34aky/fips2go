@@ -119,6 +119,7 @@
     <string name="exits_says_head">自称，未经核实：</string>
     <string name="exits_says_bandwidth">带宽：%1$s Mbit/s</string>
     <string name="exits_says_uptime">在线率：%1$s%%（过去 30 天）</string>
+    <string name="exits_says_active">活跃套餐：至少 %1$s 个</string>
     <plurals name="exits_others_reports">
         <item quantity="other">过去 30 天有 %1$d 条报告，以 %2$s sat 为凭</item>
     </plurals>

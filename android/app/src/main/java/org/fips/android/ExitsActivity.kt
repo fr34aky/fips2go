@@ -423,11 +423,15 @@ class ExitsActivity : AppCompatActivity() {
             val speed = mbit?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
             // Per mille as a percentage to a tenth: 995 is 99.5, 1000 is 100.
             val share = up?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()) }
-            if (speed != null || share != null) {
+            // A paid exit's live packages, by the lower bound of its band (the shim read it as one).
+            val active = says.optLong("active_packages").takeIf { !says.isNull("active_packages") && it >= 5 }
+                ?.let { Ui.decimal(this, java.math.BigDecimal.valueOf(it)) }
+            if (speed != null || share != null || active != null) {
                 if (lines.isNotEmpty()) lines += ""
                 lines += getString(R.string.exits_says_head)
                 speed?.let { lines += getString(R.string.exits_says_bandwidth, it) }
                 share?.let { lines += getString(R.string.exits_says_uptime, it) }
+                active?.let { lines += getString(R.string.exits_says_active, it) }
             }
         }
         return lines
