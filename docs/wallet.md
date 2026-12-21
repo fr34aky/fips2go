@@ -149,7 +149,7 @@ rest back from the exit.
   wallet: what its coins were worth beside the price. The change outputs
   are blinded; the exit cannot tell them from its own, nor the mint.
 
-Not yet with a payment channel: a channel opens with internet, as before.
+A payment channel, with no internet, is locked by the exit: [channels.md](channels.md), *With no internet*.
 
 ## Tested
 

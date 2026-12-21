@@ -168,6 +168,14 @@ impl Purse {
     /// reached), worth up to 10 times the price; and outputs for the rest, in
     /// the keyset the exit passed on (`keys`). Written down before it is
     /// made, as any token, with the change to come.
+    ///
+    /// `channel`: for a payment channel the exit locks (`fund`), of `price`
+    /// sat at the most. Its change is the channel's, made and kept with it,
+    /// and comes home when it closes: the wallet makes none. Its coins are
+    /// all of the keyset passed on, as the channel is planned by its fee
+    /// alone; and that keyset is in the answer (`keyset`), with the fee the
+    /// wallet knows from the mint where it knows one.
+    #[allow(clippy::too_many_arguments)]
     pub async fn send_offline(
         &self,
         mints: &[String],
@@ -175,6 +183,7 @@ impl Purse {
         keys: &Value,
         npub: Option<&str>,
         package: Option<&str>,
+        channel: bool,
         now: u64,
     ) -> Result<Value, String> {
         if price == 0 {
@@ -200,7 +209,7 @@ impl Purse {
                 }
             };
             let wallet = self.at(&url)?;
-            match self.send_offline_at(&wallet, &url, &keyset, price, npub, package, now).await {
+            match self.send_offline_at(&wallet, &url, &keyset, price, npub, package, channel, now).await {
                 Ok(sent) => return Ok(sent),
                 Err(e) => why = e,
             }
@@ -217,6 +226,7 @@ impl Purse {
         price: u64,
         npub: Option<&str>,
         package: Option<&str>,
+        channel: bool,
         now: u64,
     ) -> Result<Value, String> {
         // A keyset of the first version names its keys and nothing else: its
@@ -282,7 +292,19 @@ impl Purse {
                     return Err(e);
                 }
             };
+            // A channel's coins are of the keyset it is planned by: the
+            // library takes those of older keysets first, where it has any.
+            if channel && prepared.proofs().iter().any(|proof| proof.keyset_id != keyset.id) {
+                let _ = prepared.cancel().await;
+                return Err(
+                    "some of the coins this wallet holds here are of keys the mint signed with before: with no \
+                     internet, a channel is made only of coins of the keys it signs with now"
+                        .into(),
+                );
+            }
             match due(value, fee, price) {
+                // A channel's change is its own.
+                Ok(_) if channel => break (prepared, value, 0),
                 Ok(sat) => break (prepared, value, sat),
                 Err(NoChange::TooMuch) => {
                     let _ = prepared.cancel().await;
@@ -345,6 +367,16 @@ impl Purse {
         let mut sent = json!({ "id": id, "mint": url.to_string(), "sat": value, "token": token, "change_sat": sat });
         if sat > 0 {
             sent["change"] = change;
+        }
+        if channel {
+            // Its fee as the mint gave it, where the wallet has it: that of a
+            // keyset of the first version is not named by its id.
+            let mut planned = keyset.clone();
+            if let Some(known) = known.filter(|_| keyset.id.get_version() == cdk::nuts::nut02::KeySetVersion::Version00) {
+                planned.input_fee_ppk = known.input_fee_ppk;
+                planned.final_expiry = known.final_expiry;
+            }
+            sent["keyset"] = serde_json::to_value(&planned).map_err(said)?;
         }
         Ok(sent)
     }
@@ -615,6 +647,44 @@ mod tests {
         assert!(Owed::at(&dir).read().is_empty() && super::super::Ledger::at(&dir).read().is_empty());
         let sent = call("send_offline", json!({ "mints": [url], "sat": 99, "keys": { url: known.keyset } }));
         assert_eq!(sent["change_sat"], 413, "{sent}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A token for a channel the exit locks: no change of the wallet's (the
+    /// channel's is its own), the keys it is planned by in the answer, and
+    /// only coins of those keys.
+    #[test]
+    fn a_token_for_a_channel_has_no_change_of_the_wallets_and_coins_of_one_keyset() {
+        let dir = std::env::temp_dir().join(format!("fips-wallet-channel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let words = new_words().unwrap();
+        let url = "http://127.0.0.1:9";
+        let mint = Signer::new(100);
+        holding(&dir, &words, url, &mint, &[512]);
+        let call = |action: &str, params: Value| act(&dir, &words, action, &params, 1);
+        let keys = json!({ url: mint.keyset });
+        let sent = call(
+            "send_offline",
+            json!({ "mints": [url], "sat": 300, "keys": keys, "npub": "npub1x", "package": "channel", "for_channel": true }),
+        );
+        assert_eq!((sent["sat"].as_u64(), sent["change_sat"].as_u64()), (Some(512), Some(0)), "{sent}");
+        assert!(sent.get("change").is_none() && Owed::at(&dir).read().is_empty());
+        assert_eq!(sent["keyset"], serde_json::to_value(&mint.keyset).unwrap());
+        assert_eq!(super::super::Ledger::at(&dir).get(sent["id"].as_str().unwrap()).unwrap().sat, 512);
+        // Coins of keys the mint signed with before, where the token needs
+        // them: not for a channel.
+        let older = Signer::new(0);
+        holding(&dir, &words, url, &older, &[64]);
+        holding(&dir, &words, url, &mint, &[256]);
+        block(async {
+            let purse = Purse::open(&dir, &words, 1).await.unwrap();
+            let mut info = purse.db.get_keyset_by_id(&older.keyset.id).await.unwrap().unwrap();
+            info.active = false;
+            purse.db.add_mint_keysets(MintUrl::from_str(url).unwrap(), vec![info]).await.unwrap();
+        });
+        let mixed = call("send_offline", json!({ "mints": [url], "sat": 300, "keys": keys, "for_channel": true }));
+        assert!(mixed["error"].as_str().unwrap().contains("signed with before"), "{mixed}");
+        assert_eq!(super::super::Ledger::at(&dir).read().len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

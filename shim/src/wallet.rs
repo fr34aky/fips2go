@@ -1039,6 +1039,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                         &params["keys"],
                         params["npub"].as_str(),
                         params["package"].as_str(),
+                        params["for_channel"].as_bool() == Some(true),
                         now,
                     )
                     .await

@@ -37,7 +37,8 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
   down there first, as any token), the channel is worked out and written
   down (`<files>/shop/channels/<npub>.json`), locked at the mint with the
   token, and offered to the exit. Refused before anything was locked, the
-  token is taken back into the wallet.
+  token is taken back into the wallet. With no internet, the exit locks
+  it (below).
 - **Pay more**: a higher balance, written down, then signed and sent; sent
   again, it is the same payment.
 - **Pay as it is used**: every half minute, where the package has less than
@@ -49,6 +50,38 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
 - **Close**: the exit is asked to close it, and what is left comes home as
   a token, kept in what is written down of the channel, and taken into the
   wallet whenever the screen is opened, once.
+
+## With no internet
+
+A channel is locked at the mint, and a phone with no internet has no way
+to it. Where the exit gives change (fips-exit after 0.18.0; its
+`docs/channels.md`, `fund`), and Android says the phone has no internet,
+or the mint does not answer, the exit locks it, as fips-exit's Linux payer
+has it do:
+
+- The wallet makes the token of coins it holds, without the mint (as for a
+  purchase with no internet, [wallet.md](wallet.md)): worth the channel and
+  the fee to redeem it, up to 10 times that, and all of the keys the mint
+  signs with now, as the exit passes them on (`GET /v1/mints/keys`, taken
+  only if of their id). The channel is planned by their fee alone, so
+  coins of keys the mint signed with before are not taken: where the token
+  would need them, no channel is opened with no internet. The wallet makes
+  no change of its own: the channel's is its own.
+- The channel is worked out and written down as any, and the exit is sent
+  its parameters, the token, and outputs for the change (from the channel's
+  key, written down with it). The exit swaps the token at the mint for what
+  the channel locks and the change, and answers with the proofs of what is
+  locked and the mint's signatures on the change: each checked by the
+  channel's own outputs and the mint's DLEQ proofs. The change is kept with
+  the channel, and comes home with what is left of it when it closes.
+- The exit then has the channel open, with nothing signed: it is sent the
+  first signature, of nothing, without which it cannot close it; again,
+  when the channel is looked at or closed, until it has it.
+- Turned away before anything went to the mint, what was kept of the
+  channel is set aside and the token is taken back (when the mint can be
+  reached). An answer that did not come is asked again, the same, when the
+  channel is gone on with or closed. Change the exit no longer gives is
+  asked of the mint (NUT-09), at the close at the latest.
 
 ## Report tokens
 
@@ -84,11 +117,17 @@ test 14):
 - the exit listed both channels as collected, paid from the phone's npub,
   and its wallet held exactly what was paid.
 
-Host tests do not cover this module, but for its report tokens: its parts
-are fips-exit's, tested there against a real mint; what is the phone's own
-is the conversation, seen whole above. The report tokens are tested on the
-host against an exit the tests script (`cargo test --features channels
-channel::`), and CI checks that the feature builds.
+Host tests do not cover this module, but for its report tokens and a
+channel the exit locks: its parts are fips-exit's, tested there against a
+real mint; what is the phone's own is the conversation, seen whole above.
+The report tokens are tested on the host against an exit the tests script
+(`cargo test --features channels channel::`), and so is a channel the exit
+locks, with a mint whose keys are the test's: locked as its own outputs
+say, with and without a fee, its change checked and kept, the first
+signature sent; one turned away is set aside, one at an exit that locks
+none is not asked, and one whose answer was lost is asked the same again.
+CI checks that the feature builds. A channel the exit locks has not been
+opened on a phone yet: that takes an exit on fips-exit's `main`.
 
 ## Not settled yet
 

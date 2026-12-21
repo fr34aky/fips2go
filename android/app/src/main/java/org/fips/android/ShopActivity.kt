@@ -543,20 +543,14 @@ class ShopActivity : AppCompatActivity() {
             .setView(box)
             .setPositiveButton(R.string.shop_open) { _, _ ->
                 val sat = field.text.toString().toLongOrNull()?.takeIf { it in 1..most } ?: return@setPositiveButton
-                busy = true
-                status(getString(R.string.shop_making_token))
                 val params = JSONObject().put("mints", offer.optJSONArray("mints") ?: org.json.JSONArray())
                     .put("sat", sat).put("npub", npub).put("package", WalletStore.FOR_CHANNEL)
-                thread(name = "fips-wallet") {
-                    val made = WalletStore.call(this, "send", params)
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (made.has("error")) {
-                            busy = false
-                            return@runOnUiThread status(made.optString("error"))
-                        }
-                        channelOpen(JSONObject().put("token", made.optString("token")), made.optString("id"))
-                    }
+                makeToken(params, forChannel = true) { made ->
+                    // Made with no internet: the exit locks the channel, in
+                    // the keys the wallet made it by.
+                    val open = JSONObject().put("token", made.optString("token"))
+                    made.optJSONObject("keyset")?.let { open.put("keyset", it) }
+                    channelOpen(open, made.optString("id"))
                 }
             }
             .setNegativeButton(R.string.shop_cancel, null)
@@ -825,16 +819,27 @@ class ShopActivity : AppCompatActivity() {
 
     private fun payFromWallet(pkg: String, shown: Shown, add: Boolean) {
         val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
-        // Where the exit gives change, a phone with no internet, or whose
-        // mint is not heard, pays with a token of coins the wallet holds and
-        // gets the rest back (fips-exit's docs/paying-offline.md). With
-        // internet the token is made at the mint, exact, as ever.
+        val params = JSONObject().put("mints", mints).put("sat", shown.sat).put("npub", npub).put("package", pkg)
+        makeToken(params, forChannel = false) { made ->
+            sendToken(pkg, add, made.optString("id"), made.optString("token"), shown, made.optJSONObject("change"))
+        }
+    }
+
+    /**
+     * A token of the wallet's, as [params] ask, handed to [then] on the main
+     * thread; or what went wrong, shown. Where the exit gives change, a phone
+     * with no internet, or whose mint does not answer, makes it of coins the
+     * wallet holds, worth more (fips-exit's docs/paying-offline.md): for a
+     * purchase with outputs for the rest; [forChannel], for a channel the
+     * exit locks, whose change is the channel's. With internet the token is
+     * made at the mint, exact, as ever.
+     */
+    private fun makeToken(params: JSONObject, forChannel: Boolean, then: (JSONObject) -> Unit) {
         val change = terms?.optBoolean("change") == true
         val offline = change && terms?.optBoolean("online", true) == false
         busy = true
         status(getString(if (offline) R.string.shop_making_token_offline else R.string.shop_making_token))
         thread(name = "fips-wallet") {
-            val params = JSONObject().put("mints", mints).put("sat", shown.sat).put("npub", npub).put("package", pkg)
             var made = if (offline) {
                 JSONObject().put("error", getString(R.string.shop_wallet_no_internet)).put("unheard", true)
             } else {
@@ -849,7 +854,9 @@ class ShopActivity : AppCompatActivity() {
                     offline && keys.optBoolean("online") -> WalletStore.call(this, "send", params)
                     else -> {
                         runOnUiThread { status(getString(R.string.shop_making_token_offline)) }
-                        WalletStore.call(this, "send_offline", JSONObject(params.toString()).put("keys", keys.optJSONObject("keys")))
+                        val asked = JSONObject(params.toString()).put("keys", keys.optJSONObject("keys"))
+                        if (forChannel) asked.put("for_channel", true)
+                        WalletStore.call(this, "send_offline", asked)
                     }
                 }
             }
@@ -859,7 +866,7 @@ class ShopActivity : AppCompatActivity() {
                     busy = false
                     return@runOnUiThread status(made.optString("error"))
                 }
-                sendToken(pkg, add, made.optString("id"), made.optString("token"), shown, made.optJSONObject("change"))
+                then(made)
             }
         }
     }

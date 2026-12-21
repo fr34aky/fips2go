@@ -52,6 +52,29 @@ const CLOSING: u32 = 24;
 /// exit may be away before it stops.
 const KEEP_EVERY: Duration = Duration::from_secs(30);
 const SILENT: u32 = 20;
+/// What the exit turns a channel it is asked to lock away for before
+/// anything goes to the mint (`fund`): its refusals, and an order's. As
+/// fips-exit's Linux payer has them.
+const BEFORE_THE_MINT: [&str; 18] = [
+    "no-channels",
+    "bad-request",
+    "not-taken",
+    "no-key",
+    "too-many",
+    "token",
+    "mint",
+    "mint-away",
+    "too-little",
+    "too-much",
+    "change",
+    "used",
+    "full",
+    "taken-back",
+    "listed",
+    "no-ipv4",
+    "exit-down",
+    "not-sold",
+];
 
 /// The channel's side of the purchase screen: [`Shop`]'s way to the exit,
 /// and where channels are written down.
@@ -68,6 +91,8 @@ struct Offer {
     /// The shortest and the longest life it takes, inside [`EDGE`].
     life: (u64, u64),
     price: u64,
+    /// It locks a channel itself, of a token worth more, and gives change.
+    change: bool,
 }
 
 /// A record, for a screen: nothing of its key or its proofs.
@@ -181,6 +206,7 @@ impl Payer<'_> {
             capacity_most: offer["capacity_most"].as_u64().unwrap_or(0),
             life,
             price: terms["price_msat_per_gb"].as_u64().unwrap_or(0),
+            change: terms["change"].as_bool() == Some(true),
         })
     }
 
@@ -233,12 +259,19 @@ impl Payer<'_> {
     /// Open a channel of `token`'s ecash at this exit, or go on with the one
     /// under way (no `token`). `sat`: the most it may pay. `add`: what it
     /// pays goes into the package whose key is kept.
+    ///
+    /// `keyset`: the channel is locked by the exit (`fund`), in these keys
+    /// of the token's mint, as the exit passed them on: a phone with no
+    /// internet cannot lock it at the mint. The exit swaps the token for
+    /// what the channel locks and its change, which comes home with what is
+    /// left of the channel.
     pub fn open(
         &self,
         token: Option<&str>,
         sat: Option<u64>,
         hours: Option<u64>,
         add: bool,
+        keyset: Option<&Value>,
     ) -> Result<Value, Stop> {
         let key = match add {
             true => Some(
@@ -275,16 +308,23 @@ impl Payer<'_> {
             }
             (None, None) => return Err(failed("of which token?")),
             (None, Some(token)) => {
-                let (record, mint) = self.planned(token.trim(), sat, hours, key)?;
+                let (record, mint) = self.planned(token.trim(), sat, hours, key, keyset)?;
                 (record, mint, true)
             }
         };
-        if record.state == State::Locking {
-            self.lock(&mint, &mut record, fresh)?;
-        }
         let view = match record.state {
+            // Locked by the exit, and open there with nothing signed: the
+            // first signature, of nothing, without which it cannot close it.
+            State::Locking if record.by_exit => {
+                self.fund(&mut record, fresh)?;
+                self.paid(&record)?
+            }
+            State::Locking => {
+                self.lock(&mint, &mut record, fresh)?;
+                self.offered(&mut record)?
+            }
             State::Open => self.asked(&record)?,
-            _ => self.offered(&mut record)?,
+            State::Locked => self.offered(&mut record)?,
         };
         self.keep_package_key(&record, &view);
         Ok(json!({ "channel": shown(&record), "view": view_shown(&view) }))
@@ -298,8 +338,15 @@ impl Payer<'_> {
         sat: Option<u64>,
         hours: Option<u64>,
         add: Option<String>,
+        keyset: Option<&Value>,
     ) -> Result<(Record, Mint), Stop> {
         let offer = self.offer()?;
+        if keyset.is_some() && !offer.change {
+            return Err(failed(
+                "the exit locks no channel itself: one is locked at the mint, and with no internet there is no way \
+                 to it. The token is untouched",
+            ));
+        }
         let of = payer::mint_of(token).map_err(failed)?;
         if !offer.mints.contains(&of) {
             return Err(failed(format!(
@@ -342,7 +389,17 @@ impl Payer<'_> {
             now,
             expiry: now + life,
         };
-        let mut record = payer::plan(&mint, token, &wanted).map_err(failed)?;
+        let mut record = match keyset {
+            Some(keyset) => {
+                let keyset: cashu::nuts::KeySet = serde_json::from_value(keyset.clone())
+                    .map_err(|_| failed("keys this app does not read, for a channel the exit locks"))?;
+                keyset
+                    .verify_id()
+                    .map_err(|_| failed("keys that are not those their id names, for a channel the exit locks"))?;
+                payer::plan_by_exit(&keyset, token, &wanted).map_err(failed)?
+            }
+            None => payer::plan(&mint, token, &wanted).map_err(failed)?,
+        };
         record.add = add;
         // Written down before anything is sent: the key is what brings back
         // what is locked.
@@ -402,6 +459,54 @@ impl Payer<'_> {
                  asks the mint and ends it"
             ))),
         }
+    }
+
+    /// Have the exit lock `record` (`fund`): it swaps the token at the mint
+    /// for the channel's funding and this phone's change, and the channel
+    /// is open there with nothing signed. `fresh`: nothing of it was sent
+    /// by any call before this one.
+    fn fund(&self, record: &mut Record, fresh: bool) -> Result<(), Stop> {
+        let asked = payer::fund_asked(record).map_err(failed)?;
+        let again = "go on with the channel again; or close it, which asks the mint what became of it";
+        let view = match self.sent(&asked) {
+            Ok(Ok(view)) => view,
+            // Turned away, the first time, for what the exit looks at before
+            // anything goes to the mint: the key opens nothing. It is set
+            // aside all the same, and not thrown away.
+            Ok(Err(answer)) if fresh && BEFORE_THE_MINT.contains(&code_of(&answer)) => {
+                self.aside(record.written(), "not-locked")?;
+                return Err(failed(format!(
+                    "the exit did not lock the channel: {}. The token is untouched; what was kept of the channel is \
+                     set aside",
+                    refusal(&answer)
+                )));
+            }
+            Ok(Err(answer)) if code_of(&answer) == "not-yet" || answer.status >= 500 => {
+                return Err(waiting(format!("{}: {again}", refusal(&answer))));
+            }
+            Ok(Err(answer)) => {
+                return Err(failed(format!(
+                    "the exit did not lock the channel: {}. A call before this one sent the same, and what is kept of \
+                     it stays: {again}",
+                    refusal(&answer)
+                )));
+            }
+            Err(stop) if stop.waiting => return Err(waiting(format!("{}: {again}", stop.said))),
+            Err(stop) => return Err(stop),
+        };
+        if view["funding"].is_null() {
+            return Err(waiting(format!("the exit is locking it still: {again}")));
+        }
+        payer::funded(record, &view)
+            .map_err(|why| failed(format!("{why}. What is kept of the channel stays: {again}")))?;
+        if record.change_due {
+            // Asked of the mint now where it can be, else when it is closed.
+            if let Ok(mint) = Mint::at(&record.params.mint) {
+                let _ = payer::change_found(&mint, record);
+            }
+        }
+        record.state = State::Open;
+        self.keep_record(record)
     }
 
     /// Send `asked` to the exit's channels, again where it is not known what
@@ -490,11 +595,13 @@ impl Payer<'_> {
             )));
         }
         let view = answer.body;
-        if view["state"] == "open"
-            && view["balance"]
-                .as_u64()
-                .is_some_and(|theirs| theirs < record.balance)
-        {
+        // The exit has less than was signed over; or, of a channel it
+        // locked, maybe not the first signature, of nothing, without which
+        // it cannot close it: sent again (the same again is no payment).
+        let behind = view["balance"]
+            .as_u64()
+            .is_some_and(|theirs| theirs < record.balance);
+        if view["state"] == "open" && (behind || (record.by_exit && record.balance == 0)) {
             return self.paid(record);
         }
         Ok(view)
@@ -658,6 +765,24 @@ impl Payer<'_> {
         };
         stop_keeping(self.npub());
         let mint = Mint::at(&record.params.mint).map_err(failed)?;
+        // One the exit was asked to lock: asked again what became of it, and
+        // given the first signature, without which it cannot close it.
+        if record.by_exit
+            && record.state == State::Locking
+            && let Err(stop) = self.fund(&mut record, false)
+        {
+            tracing::info!("the exit did not say it locked the channel: {}", stop.said);
+        }
+        if record.by_exit && record.state != State::Locking && record.balance == 0 {
+            match self.paid(&record) {
+                Ok(_) if record.state == State::Locked => {
+                    record.state = State::Open;
+                    self.keep_record(&record)?;
+                }
+                Ok(_) => {}
+                Err(stop) => tracing::info!("the first signature did not reach the exit: {}", stop.said),
+            }
+        }
         // The exit is asked to take it to the mint, and waited for: it does
         // so within seconds, when it is there. One that is locked and not
         // known to be open there is asked about too: the exit may have taken
@@ -758,6 +883,11 @@ impl Payer<'_> {
                         not_closed
                             .map(|why| format!(" ({why})"))
                             .unwrap_or_default()
+                    ),
+                    _ if record.by_exit => format!(
+                        "the exit locked the channel and has not taken the first signature: closing it again sends it \
+                         again. {}",
+                        self.locked_said(&record)
                     ),
                     _ => format!(
                         "the exit never took the channel. {}",
@@ -1386,6 +1516,194 @@ mod tests {
         let kept = Kept::at(at, npub).reports();
         assert_eq!(kept.len(), 1, "{kept:?}");
         kept[0].clone()
+    }
+
+    /// A mint of the test's own, its keys in the test: what an exit that
+    /// locks a channel (`fund`) gets signed at the mint.
+    struct Signs {
+        secrets: std::collections::BTreeMap<u64, cashu::nuts::SecretKey>,
+        keyset: cashu::nuts::KeySet,
+    }
+
+    const MINT: &str = "https://mint.example.org";
+
+    impl Signs {
+        fn new(fee_ppk: u64) -> Signs {
+            let secrets: std::collections::BTreeMap<u64, cashu::nuts::SecretKey> =
+                (0..13).map(|bit| (1u64 << bit, cashu::nuts::SecretKey::generate())).collect();
+            let keys = cashu::nuts::Keys::new(
+                secrets.iter().map(|(amount, k)| (cashu::Amount::from(*amount), k.public_key())).collect(),
+            );
+            let id = cashu::nuts::Id::v2_from_data(&keys, &cashu::nuts::CurrencyUnit::Sat, fee_ppk, None);
+            let keyset = cashu::nuts::KeySet {
+                id,
+                unit: cashu::nuts::CurrencyUnit::Sat,
+                active: Some(true),
+                keys,
+                input_fee_ppk: fee_ppk,
+                final_expiry: None,
+            };
+            Signs { secrets, keyset }
+        }
+
+        fn sign(&self, outputs: &[cashu::nuts::BlindedMessage]) -> Vec<BlindSignature> {
+            outputs
+                .iter()
+                .map(|output| {
+                    let k = &self.secrets[&output.amount.to_u64()];
+                    let c = cashu::dhke::sign_message(k, &output.blinded_secret).unwrap();
+                    BlindSignature::new(output.amount, c, output.keyset_id, &output.blinded_secret, k).unwrap()
+                })
+                .collect()
+        }
+
+        /// A token of coins of `amounts`.
+        fn token(&self, amounts: &[u64]) -> String {
+            let proofs = amounts
+                .iter()
+                .map(|amount| {
+                    let secret = cashu::secret::Secret::generate();
+                    let (blinded, r) = cashu::dhke::blind_message(secret.as_bytes(), None).unwrap();
+                    let output = cashu::nuts::BlindedMessage::new(cashu::Amount::from(*amount), self.keyset.id, blinded);
+                    let keys = &self.keyset.keys;
+                    cashu::dhke::construct_proofs(self.sign(&[output]), vec![r], vec![secret], keys).unwrap().remove(0)
+                })
+                .collect();
+            cashu::nuts::Token::new(MINT.parse().unwrap(), proofs, None, cashu::nuts::CurrencyUnit::Sat).to_string()
+        }
+
+        /// As a channel has it.
+        fn of_channel(&self) -> fips_exit_channel::Keyset {
+            fips_exit_channel::Keyset {
+                id: self.keyset.id,
+                unit: "sat".into(),
+                fee_ppk: self.keyset.input_fee_ppk,
+                keys: self.keyset.keys.iter().map(|(amount, key)| (amount.to_u64(), *key)).collect(),
+            }
+        }
+    }
+
+    /// The terms of an exit `npub` that takes channels at [`MINT`], whose
+    /// key is `receiver`'s; and locks them itself, where `change`.
+    fn channel_terms(npub: &str, receiver: &cashu::nuts::PublicKey, change: bool) -> Value {
+        let mut terms = of(npub, terms());
+        terms["change"] = json!(change);
+        terms["channel"] = json!({
+            "draft": DRAFT, "unit": "sat", "pubkey": receiver.to_hex(), "mints": [MINT],
+            "life_least": 3600, "life_most": 7 * 24 * 3600, "capacity_most": 10_000,
+        });
+        terms
+    }
+
+    /// An exit that locks the channel it is asked to (`fund`), as the mint
+    /// signs it with `mint`'s keys, and takes the signatures sent; or turns
+    /// `fund` away with `refuse`, or gives no answer to it `lost` times.
+    fn locking<'a>(
+        npub: &'a str,
+        mint: &'a Signs,
+        receiver: &'a cashu::nuts::SecretKey,
+        change: bool,
+        refuse: Option<&'a str>,
+        lost: &'a Cell<usize>,
+        asked: &'a RefCell<Vec<Value>>,
+    ) -> impl Fn(&str, &str, Option<&Value>) -> Result<Answer, Failed> + 'a {
+        move |method, path, body| match (method, path) {
+            ("GET", "/v1/terms") => ok(200, channel_terms(npub, &receiver.public_key(), change)),
+            ("POST", "/v1/channel") => {
+                let body = body.unwrap().clone();
+                asked.borrow_mut().push(body.clone());
+                let params = fips_exit_channel::Params::from_json(&body["params"]);
+                if body.get("fund").is_none() {
+                    return ok(200, json!({ "channel": body["channel"], "state": "open", "balance": body["balance"] }));
+                }
+                if let Some(code) = refuse {
+                    return ok(400, json!({ "error": "no", "code": code }));
+                }
+                if lost.get() > 0 {
+                    lost.set(lost.get() - 1);
+                    return Err(Failed::NotKnown("no answer in time".into()));
+                }
+                let theirs = fips_exit_channel::Channel::between(params.unwrap(), mint.of_channel(), receiver).unwrap();
+                let id = theirs.id().to_string();
+                let funding = theirs.funded(&mint.sign(&theirs.funding_messages().unwrap())).unwrap();
+                let outputs: Vec<cashu::nuts::BlindedMessage> =
+                    serde_json::from_value(body["fund"]["change"]["outputs"].clone()).unwrap();
+                ok(200, json!({
+                    "channel": id, "state": "open", "balance": 0, "funding": funding,
+                    "change": { "outputs": outputs, "signatures": mint.sign(&outputs) },
+                }))
+            }
+            _ => panic!("asked {method} {path}"),
+        }
+    }
+
+    /// A phone with no internet has the exit lock its channel: it is locked
+    /// as the channel's own outputs say, the change of the token is checked
+    /// and kept to come home with it, and the exit is given the first
+    /// signature, of nothing.
+    #[test]
+    fn a_channel_the_exit_locks_is_open_with_its_change() {
+        for fee_ppk in [0, 100] {
+            let (at, npub) = (dir(&format!("channel-fund-{fee_ppk}")), "npub1channelfund");
+            let (mint, receiver) = (Signs::new(fee_ppk), cashu::nuts::SecretKey::generate());
+            let (lost, asked) = (Cell::new(0), RefCell::new(Vec::new()));
+            let ask = locking(npub, &mint, &receiver, true, None, &lost, &asked);
+            let keyset = serde_json::to_value(&mint.keyset).unwrap();
+            let token = mint.token(&[512]);
+            let opened = payer_at(&at, npub, &ask, &no_relay, |payer| {
+                payer.open(Some(&token), Some(300), None, false, Some(&keyset))
+            })
+            .unwrap();
+            assert_eq!(opened["channel"]["state"], "open", "{opened}");
+            let asked = asked.borrow();
+            assert_eq!(asked.len(), 2, "{asked:?}");
+            assert_eq!(asked[0]["fund"]["token"], json!(token));
+            assert_eq!((asked[1]["balance"].as_u64(), asked[1]["signature"].is_string()), (Some(0), true));
+            let journal = Journal::at(Some(&at.join("channels").display().to_string()), &|_| None);
+            let record = Record::read(&journal.channel(npub).unwrap()).unwrap();
+            assert!(record.by_exit && record.state == State::Open && !record.change_due);
+            assert!(record.params.capacity <= 300 && record.params.capacity > 290, "{}", record.params.capacity);
+            let worth = |proofs: &[Proof]| proofs.iter().map(|p| p.amount.to_u64()).sum::<u64>();
+            assert_eq!((worth(&record.funding), worth(&record.change)), (record.params.funding, record.over));
+            assert!(record.over > 0);
+        }
+    }
+
+    #[test]
+    fn a_channel_the_exit_turns_away_is_set_aside_and_one_not_answered_goes_on() {
+        let (mint, receiver) = (Signs::new(0), cashu::nuts::SecretKey::generate());
+        let keyset = serde_json::to_value(&mint.keyset).unwrap();
+        let token = mint.token(&[512]);
+        // Turned away before anything went to the mint: nothing is under way.
+        let (at, npub) = (dir("channel-fund-refused"), "npub1channelfundrefused");
+        let (lost, asked) = (Cell::new(0), RefCell::new(Vec::new()));
+        let ask = locking(npub, &mint, &receiver, true, Some("too-much"), &lost, &asked);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            let refused = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
+            assert!(!refused.waiting && refused.said.contains("untouched"), "{}", refused.said);
+            assert!(payer.kept().unwrap().is_none());
+        });
+        // An exit that locks none itself is not asked to.
+        let (at, npub) = (dir("channel-fund-none"), "npub1channelfundnone");
+        let ask = locking(npub, &mint, &receiver, false, None, &lost, &asked);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            let refused = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
+            assert!(refused.said.contains("locks no channel itself"), "{}", refused.said);
+            assert!(payer.kept().unwrap().is_none());
+        });
+        // Its answer lost: kept, and going on with it asks the same again.
+        let (at, npub) = (dir("channel-fund-lost"), "npub1channelfundlost");
+        let (lost, asked) = (Cell::new(TRIES), RefCell::new(Vec::new()));
+        let ask = locking(npub, &mint, &receiver, true, None, &lost, &asked);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            let waiting = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
+            assert!(waiting.waiting, "{}", waiting.said);
+            assert_eq!(payer.kept().unwrap().unwrap().state, State::Locking);
+            let opened = payer.open(None, None, None, false, None).unwrap();
+            assert_eq!(opened["channel"]["state"], "open", "{opened}");
+        });
+        let asked = asked.borrow();
+        assert!(asked.iter().filter(|body| body.get("fund").is_some()).all(|body| *body == asked[0]));
     }
 
     #[test]
