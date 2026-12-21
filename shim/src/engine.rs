@@ -1359,9 +1359,14 @@ pub fn shop_json(
                     (selected == npub).then_some((c.sent + c.received, c.generation))
                 })
             };
-            shop.terms(&counted)
+            // And whether this phone has internet, as Android says: where it
+            // has none, the wallet pays with change.
+            shop.terms(&counted).map(|mut terms| {
+                terms["online"] = serde_json::json!(INTERNET_VALIDATED.load(Ordering::SeqCst));
+                terms
+            })
         }
-        "buy" => shop.buy(
+        "buy" => shop.buy_giving(
             &string("package"),
             &string("method"),
             params["token"].as_str(),
@@ -1374,7 +1379,14 @@ pub fn shop_json(
                     days: params["days"].as_u64().unwrap_or(0),
                 },
             },
+            params.get("change").filter(|change| change.is_object()),
         ),
+        // The keys the exit's mints sign with now, for a wallet with no
+        // internet; and whether this phone has internet now.
+        "mint_keys" => {
+            let online = INTERNET_VALIDATED.load(Ordering::SeqCst);
+            shop.mint_keys().map(|keys| serde_json::json!({ "keys": keys, "online": online }))
+        }
         "order" => shop.order(&string("order"), params["waited"].as_bool() == Some(true)),
         "new_key" => shop
             .new_key(&string("order"))

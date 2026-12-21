@@ -75,6 +75,10 @@
     <string name="shop_open">Buka</string>
     <string name="shop_cancel">Batal</string>
     <string name="shop_making_token">Membuat token di dompet aplikasi ini…</string>
+    <string name="shop_making_token_offline">Tanpa internet: membayar dengan koin di dompet aplikasi ini; kembaliannya akan kembali…</string>
+    <string name="shop_wallet_no_internet">Ponsel ini tidak punya internet, dan mint dompet tidak dapat dijangkau.</string>
+    <string name="shop_change_came">%1$d sat kembali ke dompet sebagai kembalian.</string>
+    <string name="shop_change_to_come">Kembalian belum kembali: dompet akan memintanya ke mint begitu ponsel terhubung ke internet lagi.</string>
     <string name="shop_channel_locking_offering">Menguncinya di mint, dan menawarkannya ke node keluar…</string>
     <string name="shop_token_back">%1$s Token sudah kembali ke dompet.</string>
     <string name="shop_channel_opened">Kanal terbuka: kanal kini dapat membayar byte.</string>

@@ -144,6 +144,11 @@
     <string name="shop_cancel">Cancel</string>
     <!-- Status line. -->
     <string name="shop_making_token">Making a token in this app\'s wallet…</string>
+    <!-- Paying with no internet: a token worth more, and the rest back as change (fips-exit docs/paying-offline.md). %1$d: sat -->
+    <string name="shop_making_token_offline">No internet: paying with coins this app\'s wallet holds; the change comes back…</string>
+    <string name="shop_wallet_no_internet">This phone has no internet, and the wallet\'s mint cannot be reached.</string>
+    <string name="shop_change_came">%1$d sat came back into the wallet as change.</string>
+    <string name="shop_change_to_come">The change has not come back yet: the wallet asks the mint for it once the phone has internet again.</string>
     <!-- Status line. -->
     <string name="shop_channel_locking_offering">Locking it at the mint, and offering it to the exit…</string>
     <!-- %1$s: why the channel was refused, in English (from the app's network code). -->

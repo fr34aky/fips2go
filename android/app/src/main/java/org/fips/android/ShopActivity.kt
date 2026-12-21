@@ -825,20 +825,50 @@ class ShopActivity : AppCompatActivity() {
 
     private fun payFromWallet(pkg: String, shown: Shown, add: Boolean) {
         val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
+        // Where the exit gives change, a phone with no internet, or whose
+        // mint is not heard, pays with a token of coins the wallet holds and
+        // gets the rest back (fips-exit's docs/paying-offline.md). With
+        // internet the token is made at the mint, exact, as ever.
+        val change = terms?.optBoolean("change") == true
+        val offline = change && terms?.optBoolean("online", true) == false
         busy = true
-        status(getString(R.string.shop_making_token))
+        status(getString(if (offline) R.string.shop_making_token_offline else R.string.shop_making_token))
         thread(name = "fips-wallet") {
             val params = JSONObject().put("mints", mints).put("sat", shown.sat).put("npub", npub).put("package", pkg)
-            val made = WalletStore.call(this, "send", params)
+            var made = if (offline) {
+                JSONObject().put("error", getString(R.string.shop_wallet_no_internet)).put("unheard", true)
+            } else {
+                WalletStore.call(this, "send", params)
+            }
+            if (change && made.optBoolean("unheard")) {
+                val keys = shopNow("mint_keys")
+                made = when {
+                    // The exit gives no keys: what the wallet said stands.
+                    keys.has("error") -> made
+                    // Internet came back since the terms were read.
+                    offline && keys.optBoolean("online") -> WalletStore.call(this, "send", params)
+                    else -> {
+                        runOnUiThread { status(getString(R.string.shop_making_token_offline)) }
+                        WalletStore.call(this, "send_offline", JSONObject(params.toString()).put("keys", keys.optJSONObject("keys")))
+                    }
+                }
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (made.has("error")) {
                     busy = false
                     return@runOnUiThread status(made.optString("error"))
                 }
-                sendToken(pkg, add, made.optString("id"), made.optString("token"), shown)
+                sendToken(pkg, add, made.optString("id"), made.optString("token"), shown, made.optJSONObject("change"))
             }
         }
+    }
+
+    /** The shop's [action], asked now: off the main thread. */
+    private fun shopNow(action: String, params: JSONObject = JSONObject()): JSONObject = try {
+        JSONObject(FipsNative.shop(action, npub, port, params.toString(), shopDir(this).path, TIMEOUT_MS))
+    } catch (e: Throwable) {
+        JSONObject().put("error", e.toString())
     }
 
     /** A token given out for a package here before, sent again: the same purchase. */
@@ -857,8 +887,9 @@ class ShopActivity : AppCompatActivity() {
                         busy = false
                         return@runOnUiThread status(token.optString("error"))
                     }
-                    // The same purchase: held to nothing shown since.
-                    sendToken(pkg, add, id, token.optString("token"), null)
+                    // The same purchase: held to nothing shown since, with
+                    // the same outputs for its change, if it asked for any.
+                    sendToken(pkg, add, id, token.optString("token"), null, token.optJSONObject("change"))
                 }
             }
             Unit
@@ -879,11 +910,16 @@ class ShopActivity : AppCompatActivity() {
      * into the wallet, unless it was sent again: the exit may have redeemed
      * it the first time, and taking it back would strike it off, with the
      * purchase's key never come. Not known: left as it is, to be sent again.
+     * With [change], the outputs for what the token is worth over the price:
+     * the mint's signatures on them, in the answer, are made into the
+     * wallet's coins; where they are not in it, the wallet finds them at the
+     * mint when it is next reached.
      */
-    private fun sendToken(pkg: String, add: Boolean, id: String, token: String, shown: Shown?) {
+    private fun sendToken(pkg: String, add: Boolean, id: String, token: String, shown: Shown?, change: JSONObject? = null) {
         status(getString(R.string.shop_paying_wallet_token))
         val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
         if (shown == null) params.put("again", true) else shown.into(params)
+        change?.let { params.put("change", it) }
         call("buy", params) { answer ->
             if (answer.has("error")) {
                 if (answer.optBoolean("waiting") || shown == null) {
@@ -909,8 +945,21 @@ class ShopActivity : AppCompatActivity() {
                 return@call
             }
             busy = false
-            status(paidNote(answer, fromWallet = true))
-            thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) }
+            val paid = paidNote(answer, fromWallet = true)
+            status(paid)
+            thread(name = "fips-wallet") {
+                if (change != null) {
+                    val came = answer.optJSONObject("change")?.let { given ->
+                        WalletStore.call(this, "change_came", JSONObject().put("id", id).put("change", given))
+                    }
+                    val note = when {
+                        came != null && !came.has("error") -> getString(R.string.shop_change_came, came.optLong("sat"))
+                        else -> getString(R.string.shop_change_to_come)
+                    }
+                    runOnUiThread { if (!isFinishing && !isDestroyed) status(Ui.sentences(this, listOf(paid, note))) }
+                }
+                WalletStore.call(this, "settled", JSONObject().put("id", id))
+            }
             loadTermsQuietly()
         }
     }

@@ -758,6 +758,9 @@ impl Shop<'_> {
             "packages": packages,
             "methods": methods,
             "mints": mints,
+            // A token worth more is taken, and the rest given back: what a
+            // wallet with no internet pays with.
+            "change": terms["change"].as_bool() == Some(true),
             "you": { "address": text(you, "address", 45), "package": package },
             "meter": match (&package, counted) {
                 (Some(p), Some((counted, since))) if is_package_id(p["id"].as_str().unwrap_or_default()) => {
@@ -791,6 +794,21 @@ impl Shop<'_> {
         token: Option<&str>,
         add: bool,
         shown: Shown,
+    ) -> Result<Value, Stop> {
+        self.buy_giving(package, method, token, add, shown, None)
+    }
+
+    /// The same, with outputs for the change of a token worth more than the
+    /// price (`{"outputs"}`, fips-exit `docs/paying-offline.md`): the answer
+    /// carries the mint's signatures on them, for the wallet that made them.
+    pub fn buy_giving(
+        &self,
+        package: &str,
+        method: &str,
+        token: Option<&str>,
+        add: bool,
+        shown: Shown,
+        change: Option<&Value>,
     ) -> Result<Value, Stop> {
         match shown {
             Shown::Offer { sat: 0, .. } => return Err(failed("no price was shown for it: nothing is bought")),
@@ -849,6 +867,9 @@ impl Shop<'_> {
         let mut order = json!({ "package": package, "method": method });
         if let Some(key) = &key {
             order["key"] = json!(key);
+        }
+        if let Some(change) = change.filter(|_| token.is_some()) {
+            order["change"] = change.clone();
         }
         let plan = self.plan(&terms, price, token.as_deref(), &mut order);
         match token {
@@ -1129,6 +1150,16 @@ impl Shop<'_> {
         )))
     }
 
+    /// The keys the exit's mints that give change sign with now (`GET
+    /// /v1/mints/keys`): what a wallet with no internet makes its change in.
+    pub fn mint_keys(&self) -> Result<Value, Stop> {
+        match (self.ask)("GET", "/v1/mints/keys", None) {
+            Ok(answer) if answer.status == 200 => Ok(answer.body),
+            Ok(answer) => Err(failed(refusal(&answer))),
+            Err(f) => Err(failed(f.said())),
+        }
+    }
+
     /// A purchase by token, done: what arrived, the package, and its key,
     /// kept, where this purchase made one.
     fn bought(&self, bought: &Value) -> Value {
@@ -1151,6 +1182,8 @@ impl Shop<'_> {
             "key": key,
             "kept": kept.as_ref().map(|k| k.is_ok()),
             "not_kept": kept.and_then(|k| k.err()),
+            // The mint's signatures on the wallet's change, for it to unblind.
+            "change": bought.get("change").filter(|change| change.is_object()),
         })
     }
 
@@ -1804,6 +1837,44 @@ pub(crate) mod tests {
             });
             assert!(refused.said.contains("only a token is sent again"), "{method}: {}", refused.said);
         }
+    }
+
+    /// A wallet with no internet pays with a token worth more, and outputs
+    /// for the rest: they go with the order, and the mint's signatures on
+    /// them come back in the answer, for the wallet. Only with a token.
+    #[test]
+    fn change_goes_with_a_token_and_comes_back() {
+        let outputs = json!({ "outputs": [{ "amount": 4, "id": "00ab", "B_": "02aa" }] });
+        let given = json!({ "outputs": outputs["outputs"], "signatures": [{ "amount": 4, "id": "00ab", "C_": "02bb" }] });
+        let bought = json!({
+            "order": ORDER, "paid_sat": 1500, "fee_sat": 0, "added": false, "again": false,
+            "package": { "id": PACKAGE }, "key": KEY, "change": given,
+        });
+        let done = with("change", vec![ok(200, terms()), ok(200, bought)], |shop, exit| {
+            let done = shop
+                .buy_giving("1gb", "cashu", Some("cashuBexample"), false, GB, Some(&outputs))
+                .unwrap();
+            let order = exit.asked.borrow()[1].2.clone().unwrap();
+            assert_eq!(order["change"], outputs);
+            done
+        });
+        assert_eq!(done["change"], given);
+        // With no change in the answer, none is passed on.
+        let bought = json!({
+            "order": ORDER, "paid_sat": 1500, "fee_sat": 0, "added": false, "again": false,
+            "package": { "id": PACKAGE }, "key": KEY,
+        });
+        let done = with("no-change", vec![ok(200, terms()), ok(200, bought)], |shop, _| {
+            shop.buy("1gb", "cashu", Some("cashuBexample"), false, GB).unwrap()
+        });
+        assert!(done["change"].is_null(), "{done}");
+        // Nor are outputs sent with an invoice.
+        let invoice = json!({ "order": ORDER, "bolt11": "lnbc1", "sat": 1500 });
+        with("change-invoice", vec![ok(200, terms()), ok(200, invoice)], |shop, exit| {
+            let _ = shop.buy_giving("1gb", "bolt11", None, false, GB, Some(&outputs));
+            let order = exit.asked.borrow()[1].2.clone().unwrap();
+            assert!(order.get("change").is_none(), "{order}");
+        });
     }
 
     #[test]

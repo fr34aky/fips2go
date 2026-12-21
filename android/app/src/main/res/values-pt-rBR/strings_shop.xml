@@ -84,6 +84,10 @@
     <string name="shop_open">Abrir</string>
     <string name="shop_cancel">Cancelar</string>
     <string name="shop_making_token">Criando um token na carteira deste app…</string>
+    <string name="shop_making_token_offline">Sem internet: pagando com moedas da carteira deste app; o troco volta…</string>
+    <string name="shop_wallet_no_internet">Este telefone está sem internet e a mint da carteira não pode ser alcançada.</string>
+    <string name="shop_change_came">%1$d sat voltaram para a carteira como troco.</string>
+    <string name="shop_change_to_come">O troco ainda não voltou: a carteira vai pedi-lo à mint quando o telefone tiver internet de novo.</string>
     <string name="shop_channel_locking_offering">Bloqueando no mint e oferecendo à saída…</string>
     <string name="shop_token_back">%1$s O token voltou para a carteira.</string>
     <string name="shop_channel_opened">O canal está aberto: ele já pode pagar por bytes.</string>

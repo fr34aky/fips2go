@@ -76,6 +76,10 @@
     <string name="shop_open">Ouvrir</string>
     <string name="shop_cancel">Annuler</string>
     <string name="shop_making_token">Création d’un jeton dans le portefeuille de cette appli…</string>
+    <string name="shop_making_token_offline">Pas d’internet : paiement avec des pièces du portefeuille de cette appli ; la monnaie revient…</string>
+    <string name="shop_wallet_no_internet">Ce téléphone n’a pas d’internet, et la mint du portefeuille est injoignable.</string>
+    <string name="shop_change_came">%1$d sat sont revenus dans le portefeuille comme monnaie.</string>
+    <string name="shop_change_to_come">La monnaie n’est pas encore revenue : le portefeuille la demandera à la mint dès que le téléphone aura de nouveau internet.</string>
     <string name="shop_channel_locking_offering">Blocage chez le mint, et proposition à la sortie…</string>
     <string name="shop_token_back">%1$s Le jeton est revenu dans le portefeuille.</string>
     <string name="shop_channel_opened">Le canal est ouvert : il peut maintenant payer des octets.</string>

@@ -30,6 +30,7 @@ fips-exit's payment service runs) and what it costs.
 - **Pays an exit**: on the purchase screen, *Wallet* beside each package,
   where the exit takes Cashu tokens. A token of the price, its fee to
   redeem it included, at the first mint the exit takes that has enough.
+- **Pays with no internet**, where the exit gives change (below).
 - **Gives money back out** as a token to paste into another wallet, and
   receives one from another wallet. The token names its mint, and anyone
   can paste one: the mint is kept among the wallet's (each is asked at
@@ -97,6 +98,54 @@ user), and the library keeps the token itself until it is redeemed.
   is not paid twice), and the wallet's screen to take it back while nobody
   redeemed it.
 
+## Paying with no internet
+
+A token of the price is made at the mint: the wallet swaps its coins for
+some that add up to the price. With no internet there is no mint to ask.
+Where the exit gives change (fips-exit after 0.18.0: the terms say
+`"change": true`; fips-exit's `docs/paying-offline.md`), the wallet pays
+with coins it holds as they are, worth more than the price, and gets the
+rest back from the exit.
+
+- **Only then.** With internet the token is made at the mint, exact, as
+  ever: nothing of it is in the exit's hands. With change it is when
+  Android says the phone has no internet, or when the mint does not answer
+  (asked for its keysets before anything else; the online send says so
+  with `"unheard": true`), and the exit gives change. Coins that make
+  the price exactly, its fee included, are sent as they are, with no
+  change.
+- **The rest comes back as the wallet's own coins.** For what the token is
+  worth over the price and the mint's fee to redeem it, the wallet makes
+  blinded outputs (NUT-00) of its own: one per power of two, at the next
+  numbers of its counter for the keyset (NUT-13), so they follow from its
+  words. The exit swaps the token at the mint with those outputs among its
+  own, and its answer carries the mint's signatures on them, each with its
+  DLEQ proof (NUT-12), checked against the keys before the wallet makes
+  them its coins. A token worth more than 10 times the price is not made
+  (the exit would not take it): the wallet's coins are chosen by the
+  library, the least it has over the price, and then over the price and
+  its fee.
+- **The keys are the exit's word, till the mint is reached.** The mint may
+  sign with keys the wallet has not seen; the exit passes on the ones it
+  signs with now (`GET /v1/mints/keys`, as the mint gave them at most 15
+  minutes before), taken only if they are of their id (NUT-02). The wallet
+  keeps them, not as keys the mint signs with now; once the mint is reached,
+  a keyset it does not list is set aside, as any is.
+- **Written down first.** The change to come is written down
+  (`<files>/wallet/wallet-change.json`: the token, the keyset, the first
+  number of the counter) before the token is, beside it in what was given
+  out. The token sent again carries the same outputs. An answer that never
+  came is not lost: whenever the mint is next asked (every balance, and
+  before anything is done there), the wallet asks it for its signatures on
+  those outputs (NUT-09), and makes what it signed its coins. Change the
+  mint never signed, whose token is out no more, is let go after 7 days;
+  that of a token taken back at once.
+- **The exit learns no more than with any token**, and something of the
+  wallet: what its coins were worth beside the price. The change outputs
+  are blinded; the exit cannot tell them from its own, nor the mint.
+
+Not yet with a payment channel: a channel opens with internet, as before.
+
 ## Tested
 
 - Host tests (`cargo test --features wallet wallet::`, in CI): the words
@@ -113,6 +162,16 @@ user), and the library keeps the token itself until it is redeemed.
   exit written down, read again, taken back; one redeemed by another
   wallet, which cannot be taken back; and the money found again from the
   words in an empty directory.
+- Paying with no internet, on the host (in CI): the change's outputs
+  follow from the words and the counter, and are made into coins only with
+  the mint's DLEQ proofs, in their order; keys passed on are taken only if
+  of their id, unit and fee; a wallet whose mint cannot be reached pays
+  with a token of its coins, gets its change from the answer, and the next
+  change is at new numbers. Against a mint, `paying_with_no_internet`
+  (run as `a_wallet_at_a_mint` is; with the test mint's fee, `serve
+  127.0.0.1:3340 400`, too): the exit's swap gives the change; an answer
+  lost is found at the mint when it is next reached; a token never swapped
+  is taken back, with no change to come of it.
 
 ## Not settled yet
 
