@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">این گوشی در %1$s نیست: تا وقتی به FIPS Hotspot نپیوندد کسی نمی‌تواند بخرد.</string>
     <string name="sell_until_label">فروش تا</string>
     <string name="sell_data_label">داده‌ی همراهی که نشست حداکثر می‌تواند مصرف کند (گیگابایت)</string>
-    <string name="sell_packages_label">بسته‌ها: دقیقه، مگابایت و قیمت به sat</string>
+    <string name="sell_packages_label">بسته‌ها</string>
     <string name="sell_package_minutes">دقیقه</string>
     <string name="sell_package_mb">مگابایت</string>
     <string name="sell_package_sat">sat</string>

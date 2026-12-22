@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">Este teléfono no está en %1$s: nadie puede comprar hasta que se una al FIPS Hotspot.</string>
     <string name="sell_until_label">Vender hasta</string>
     <string name="sell_data_label">Datos móviles que la sesión puede usar, como máximo (GB)</string>
-    <string name="sell_packages_label">Paquetes: minutos, MB y precio en sat</string>
+    <string name="sell_packages_label">Paquetes</string>
     <string name="sell_package_minutes">Minutos</string>
     <string name="sell_package_mb">MB</string>
     <string name="sell_package_sat">sat</string>

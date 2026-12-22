@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">这部手机不在 %1$s 上：加入 FIPS Hotspot 之前，没人能购买。</string>
     <string name="sell_until_label">出售至</string>
     <string name="sell_data_label">本时段最多可用的移动数据（GB）</string>
-    <string name="sell_packages_label">套餐：分钟、MB 和以 sat 计的价格</string>
+    <string name="sell_packages_label">套餐</string>
     <string name="sell_package_minutes">分钟</string>
     <string name="sell_package_mb">MB</string>
     <string name="sell_package_sat">sat</string>

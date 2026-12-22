@@ -21,13 +21,13 @@
     <string name="sell_until_label">Sell until</string>
     <!-- Heading above the field for the session's data cap, in gigabytes. -->
     <string name="sell_data_label">Mobile data the session may use, at most (GB)</string>
-    <!-- Heading above the package rows: each has three fields, below. -->
-    <string name="sell_packages_label">Packages: minutes, MB and price in sat</string>
-    <!-- Hint in a package's first field: how long it lasts. -->
+    <!-- Heading above the packages: a table with the three columns below. -->
+    <string name="sell_packages_label">Packages</string>
+    <!-- Above the first column of the packages, and the hint in its fields: how long one lasts. -->
     <string name="sell_package_minutes">Minutes</string>
-    <!-- Hint in a package's second field: its data, in megabytes. -->
+    <!-- Above the second column, and the hint in its fields: a package's data, in megabytes. -->
     <string name="sell_package_mb">MB</string>
-    <!-- Hint in a package's third field: its price, in satoshi. -->
+    <!-- Above the third column, and the hint in its fields: a package's price, in satoshi. -->
     <string name="sell_package_sat">sat</string>
     <!-- Heading above the field for the mints' addresses (Cashu mints, where
          ecash is issued). -->

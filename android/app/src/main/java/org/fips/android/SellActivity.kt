@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -15,6 +16,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import java.util.Calendar
@@ -53,6 +55,8 @@ class SellActivity : AppCompatActivity() {
     // The form's answers, while it is shown.
     private var hour = 0
     private var minute = 0
+    /** Whether that end was chosen, here or before, and is not the one suggested. */
+    private var chosen = false
     private var untilButton: MaterialButton? = null
     private var gbField: EditText? = null
     private val packageFields = mutableListOf<List<EditText>>()
@@ -60,6 +64,8 @@ class SellActivity : AppCompatActivity() {
     private var nameField: EditText? = null
     private var batteryField: EditText? = null
     private var roamingBox: CheckBox? = null
+    /** What the form was filled with, or was last kept as: what differs from it was typed since. */
+    private var filled: SellStore.Form? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +82,7 @@ class SellActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        keepForm()
         resumed = false
         handler.removeCallbacks(poll)
     }
@@ -112,6 +119,7 @@ class SellActivity : AppCompatActivity() {
         )
         val selling = status.optBoolean("selling")
         if (selling) {
+            keepForm()
             showing = true
             showSession(status)
         } else if (showing != false) {
@@ -256,7 +264,8 @@ class SellActivity : AppCompatActivity() {
         if (endedAtCap) body.addView(text(getString(R.string.sell_ended_cap)))
         earningsIn(body)
         val last = SellStore.last(this)
-        if (last != null) {
+        chosen = last?.hour != null && last.minute != null
+        if (last?.hour != null && last.minute != null) {
             hour = last.hour
             minute = last.minute
         } else {
@@ -277,19 +286,26 @@ class SellActivity : AppCompatActivity() {
             .also { body.addView(it, wide()) }
 
         body.addView(header(getString(R.string.sell_packages_label)))
-        val packages = last?.packages?.takeIf { it.isNotEmpty() } ?: SellStore.DEFAULT_PACKAGES
+        val packages = last?.packages ?: SellStore.DEFAULT_PACKAGES
+        val table = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_table)
+            clipToOutline = true
+            dividerDrawable = getDrawable(R.drawable.table_line)
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            addView(tableRow(listOf(R.string.sell_package_minutes, R.string.sell_package_mb, R.string.sell_package_sat).map { columnName(it) }))
+        }
+        body.addView(table, wide().apply { topMargin = dp(4) })
         for (i in 0 until PACKAGES_SHOWN) {
             val p = packages.getOrNull(i)
             val fields = listOf(
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_minutes)).apply { setText(p?.minutes?.toString().orEmpty()) },
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_mb)).apply { setText(p?.mb?.toString().orEmpty()) },
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(p?.sat?.toString().orEmpty()) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_minutes)).apply { setText(shown(p?.minutes?.toLong())) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_mb)).apply { setText(shown(p?.mb)) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(shown(p?.sat)) },
             )
             packageFields.add(fields)
-            body.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                fields.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
-            })
+            fields.forEach { cell(it, 48).setBackgroundResource(R.drawable.bg_table_cell) }
+            table.addView(tableRow(fields))
         }
 
         body.addView(header(getString(R.string.sell_mints_label)))
@@ -304,7 +320,7 @@ class SellActivity : AppCompatActivity() {
 
         body.addView(header(getString(R.string.sell_battery_label)))
         batteryField = field(InputType.TYPE_CLASS_NUMBER)
-            .apply { setText((last?.battery ?: SellStore.DEFAULT_BATTERY).toString()) }
+            .apply { setText((if (last == null) SellStore.DEFAULT_BATTERY else last.battery)?.toString().orEmpty()) }
             .also { body.addView(it, wide()) }
         roamingBox = CheckBox(this).apply {
             text = getString(R.string.sell_roaming)
@@ -312,6 +328,38 @@ class SellActivity : AppCompatActivity() {
         }.also { body.addView(it, wide()) }
 
         body.addView(row(button(getString(R.string.sell_start)) { start() }))
+        filled = typed()
+    }
+
+    /** The form as it stands, right or wrong: what is no number is shown empty again. */
+    private fun typed() = SellStore.Form(
+        hour.takeIf { chosen }, minute.takeIf { chosen },
+        textOf(gbField),
+        packageFields.map { fields -> fields.map { textOf(it) } }.map {
+            SellStore.Pkg(it[0].toIntOrNull() ?: 0, it[1].toLongOrNull() ?: 0, it[2].toLongOrNull() ?: 0)
+        },
+        textOf(mintsField).split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct(),
+        textOf(nameField),
+        textOf(batteryField).toIntOrNull(),
+        roamingBox?.isChecked == true,
+    )
+
+    /** A package's number as its field shows it: one not given (0) is empty. */
+    private fun shown(n: Long?) = n?.takeIf { it != 0L }?.toString().orEmpty()
+
+    private fun textOf(field: EditText?) = field?.text?.toString()?.trim().orEmpty()
+
+    /**
+     * Keep what was typed into the form, where it is shown: it goes with the
+     * screen otherwise. An end only suggested is not kept: the next time it
+     * is three hours from then.
+     */
+    private fun keepForm() {
+        if (showing != false) return
+        val form = typed()
+        if (form == filled) return
+        SellStore.keepLast(this, form)
+        filled = form
     }
 
     /** The mints this phone's wallet holds coins at, where it has one: offered first. */
@@ -322,7 +370,12 @@ class SellActivity : AppCompatActivity() {
             val mints = (0 until (held?.length() ?: 0)).mapNotNull { held?.optJSONObject(it)?.optString("mint")?.ifEmpty { null } }
             runOnUiThread {
                 val field = mintsField ?: return@runOnUiThread
-                if (field.text.isNullOrBlank() && mints.isNotEmpty()) field.setText(mints.joinToString("\n"))
+                if (field.text.isNullOrBlank() && mints.isNotEmpty()) {
+                    // Offered, not typed.
+                    keepForm()
+                    field.setText(mints.joinToString("\n"))
+                    filled = typed()
+                }
             }
         }
     }
@@ -331,6 +384,7 @@ class SellActivity : AppCompatActivity() {
         TimePickerDialog(this, { _, h, m ->
             hour = h
             minute = m
+            chosen = true
             showUntil()
         }, hour, minute, android.text.format.DateFormat.is24HourFormat(this)).show()
     }
@@ -359,29 +413,22 @@ class SellActivity : AppCompatActivity() {
         if (minutes < SellStore.LEAST_MINUTES || minutes > SellStore.MOST_MINUTES) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_until))
         }
-        val gbText = gbField?.text?.toString()?.trim()?.replace(',', '.').orEmpty()
+        val typed = typed()
+        val gbText = typed.gb.replace(',', '.')
         val bytes = gbText.toBigDecimalOrNull()?.movePointRight(9)?.toLong() ?: 0
         if (bytes <= 0) return Ui.snack(anchor, getString(R.string.sell_wrong_data))
-        val packages = mutableListOf<SellStore.Pkg>()
-        for (fields in packageFields) {
-            val texts = fields.map { it.text?.toString()?.trim().orEmpty() }
-            if (texts.all { it.isEmpty() }) continue
-            val p = SellStore.Pkg(
-                texts[0].toIntOrNull() ?: 0, texts[1].toLongOrNull() ?: 0, texts[2].toLongOrNull() ?: 0,
-            )
-            if (!p.valid) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
-            packages.add(p)
+        val packages = typed.packages.filter { !it.empty }
+        if (packages.isEmpty() || packages.any { !it.valid }) {
+            return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
         }
-        if (packages.isEmpty()) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
-        val mints = mintsField?.text?.toString()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty().distinct()
-        if (mints.isEmpty() || mints.any { !SellStore.isMint(it) }) {
+        if (typed.mints.isEmpty() || typed.mints.any { !SellStore.isMint(it) }) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
         }
-        val name = nameField?.text?.toString()?.trim().orEmpty()
-        val battery = batteryField?.text?.toString()?.trim()?.toIntOrNull()
-        if (battery == null || battery !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
-        val form = SellStore.Form(hour, minute, gbText, packages, mints, name, battery, roamingBox?.isChecked == true)
+        if (typed.battery == null || typed.battery !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
+        val form = typed.copy(hour = hour, minute = minute, gb = gbText)
         SellStore.keepLast(this, form)
+        chosen = true
+        filled = typed()
         val params = SellStore.params(this, until, bytes, packages, form)
         if (SellStore.confirmed(this)) begin(params) else askConfirm(params)
     }
@@ -426,6 +473,28 @@ class SellActivity : AppCompatActivity() {
         text = s
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
         setPadding(0, dp(20), 0, dp(4))
+    }
+
+    /** The name of a column of the packages, at the table's top. */
+    private fun columnName(name: Int) = cell(TextView(this), 40).apply {
+        setText(name)
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
+        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+    }
+
+    /** [view] as a cell of the table: names and numbers end at the same edge. */
+    private fun <T : TextView> cell(view: T, height: Int): T = view.apply {
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        minHeight = dp(height)
+        setPadding(dp(12), dp(4), dp(12), dp(4))
+    }
+
+    /** [cells] side by side, each as wide as the others, with lines between. */
+    private fun tableRow(cells: List<View>) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        dividerDrawable = getDrawable(R.drawable.table_line)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        cells.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
     }
 
     private fun button(label: String, onClick: (View) -> Unit) =

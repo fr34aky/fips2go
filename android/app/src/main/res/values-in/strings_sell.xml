@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">Ponsel ini tidak berada di %1$s: tidak ada yang bisa membeli sampai ponsel bergabung ke FIPS Hotspot.</string>
     <string name="sell_until_label">Jual sampai</string>
     <string name="sell_data_label">Data seluler yang boleh dipakai sesi, paling banyak (GB)</string>
-    <string name="sell_packages_label">Paket: menit, MB, dan harga dalam sat</string>
+    <string name="sell_packages_label">Paket</string>
     <string name="sell_package_minutes">Menit</string>
     <string name="sell_package_mb">MB</string>
     <string name="sell_package_sat">sat</string>

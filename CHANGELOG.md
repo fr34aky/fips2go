@@ -52,6 +52,8 @@ on GitHub, which also say which APK to pick and what was checked.
   buyers see; the first time, after a confirmation of what selling means
   for the owner), shows how it stands and what the selling wallet holds,
   and stops it, which ends it: one started again with the same end is new.
+  What is typed into the form is kept when the screen is left, not only once
+  a session is started with it.
   The session goes on after the app or the node was stopped in it, a
   disconnect taking its advert away before the hotspot goes, and the
   notification says how selling stands; a start that fails counts nothing
