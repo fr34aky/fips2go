@@ -124,6 +124,14 @@ class FipsVpnService : VpnService() {
             private set
 
         /**
+         * How selling stands, in a line ([SellStore.line]): the
+         * notification's text, and Overview's card. Null while nothing is
+         * sold.
+         */
+        @Volatile var sellLine: String? = null
+            private set
+
+        /**
          * UI-visible: a Disconnect is still stopping the engine and closing
          * the tunnel ([shutdown] to [finishShutdown]). What the updater waits
          * out before it hands an APK to the installer, since replacing the
@@ -206,6 +214,9 @@ class FipsVpnService : VpnService() {
      * when discovery is off or can't work (cellular). Null when mDNS is off.
      */
     private var multicastLock: WifiManager.MulticastLock? = null
+
+    /** Selling, in a build that has it: kept going while the node runs. */
+    private val sellKeeper by lazy { SellKeeper(this) { showSelling(it) } }
 
     private fun updateMulticastLock(network: Network?) {
         val lock = multicastLock ?: return
@@ -465,6 +476,7 @@ class FipsVpnService : VpnService() {
             startHotspot()
             startBle()
             HostsSync.onConnected(this)
+            sellKeeper.start()
             if (rebindAfterConnect.getAndSet(false)) rebindNode()
         }
     }
@@ -1310,6 +1322,7 @@ class FipsVpnService : VpnService() {
         if (!stopping.compareAndSet(false, true)) return
         tearingDown = true
         HostsSync.onDisconnected()
+        sellKeeper.stop()
         stopHotspot()
         stopBle()
         unregisterNetworkMonitoring()
@@ -1320,6 +1333,8 @@ class FipsVpnService : VpnService() {
         val fd = tunFd
         tunFd = null
         thread(name = "fips-disconnect") {
+            // Selling first, while the node can still say goodbye for it.
+            sellKeeper.halt()
             FipsNative.stop()
             fd?.close()
             mainHandler.post { finishShutdown() }
@@ -1350,10 +1365,13 @@ class FipsVpnService : VpnService() {
     override fun onDestroy() {
         markTunnel(false)
         HostsSync.onDisconnected()
+        sellKeeper.stop()
         stopHotspot()
         stopBle()
         unregisterNetworkMonitoring()
         releaseMulticastLock()
+        sellKeeper.halt()
+        sellKeeper.close()
         FipsNative.stop()
         tunFd?.close()
         tunFd = null
@@ -1367,23 +1385,38 @@ class FipsVpnService : VpnService() {
         super.onRevoke()
     }
 
-    private fun startForegroundWithNotification(address: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.service_channel_name), NotificationManager.IMPORTANCE_LOW)
-        )
+    /** The foreground notification: its text is how selling stands, or this phone's mesh address. */
+    private fun notification(address: String): Notification {
         val contentIntent = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
-        val notification: Notification = Notification.Builder(this, CHANNEL_ID)
+        return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.service_notification_title))
-            .setContentText(address)
+            .setContentText(sellLine ?: address)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .build()
+    }
+
+    /** Selling's state ([SellKeeper]), into the notification where it changed it. */
+    private fun showSelling(status: JSONObject?) {
+        val line = status?.let { SellStore.line(this, it) }
+        if (line == sellLine) return
+        sellLine = line
+        if (!tunnelActive) return
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION_ID, notification(meshAddress.orEmpty()))
+    }
+
+    private fun startForegroundWithNotification(address: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.service_channel_name), NotificationManager.IMPORTANCE_LOW)
+        )
+        val notification = notification(address)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // The `location` type lets the hotspot Wi-Fi watcher read SSIDs
             // (location-gated) while we run as a service; only legal to

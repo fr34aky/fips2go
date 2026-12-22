@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Продаж інтернету</string>
+    <string name="sell_back">Назад</string>
+    <string name="sell_intro">Продавайте інтернет цього телефона вузлам fips у %1$s, FIPS Hotspot, на сеанс, який ви оберете. Покупці платять ecash; продаються лише пакети, що закінчуються до кінця сеансу й вміщуються в його трафік.</string>
+    <string name="sell_not_running">Спершу під\'єднайтеся: продаж працює разом із під\'єднанням до mesh-мережі.</string>
+    <string name="sell_no_hotspot">Цей телефон не в %1$s: ніхто не зможе купити, доки він не приєднається до FIPS Hotspot.</string>
+    <string name="sell_until_label">Продавати до</string>
+    <string name="sell_data_label">Мобільний трафік, який сеанс може використати, не більше (ГБ)</string>
+    <string name="sell_packages_label">Пакети: хвилини, МБ і ціна в sat</string>
+    <string name="sell_package_minutes">Хвилини</string>
+    <string name="sell_package_mb">МБ</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Мінти, у яких вам платять, по одному в рядку</string>
+    <string name="sell_name_label">Ім\'я, яке бачать покупці (необов\'язково)</string>
+    <string name="sell_start">Почати продаж</string>
+    <string name="sell_stop">Зупинити продаж</string>
+    <string name="sell_wrong_until">Сеанс закінчується не раніше ніж за 15 хвилин і в межах доби.</string>
+    <string name="sell_wrong_data">Вкажіть мобільний трафік, який може використати сеанс.</string>
+    <string name="sell_wrong_packages">Кожному пакету потрібно %1$d хвилин або більше, трохи трафіку й ціна; вкажіть хоча б один.</string>
+    <string name="sell_wrong_mints">Вкажіть хоча б один мінт за його адресою (https://…).</string>
+    <string name="sell_failed">Продаж не почався: %1$s</string>
+    <string name="sell_confirm_title">Перш ніж продавати</string>
+    <string name="sell_confirm_text">Трафік покупців виходить через ваше під\'єднання і приписується вам: скарги й запити влади надходять абонентові.\n\nБагато договорів мобільного зв\'язку забороняють перепродавати трафік або ділитися ним.</string>
+    <string name="sell_confirm_ok">Зрозуміло</string>
+    <string name="sell_state_selling">Продаж до %1$s</string>
+    <string name="sell_state_paused">Продаж призупинено</string>
+    <string name="sell_data_used">Використано: %1$s з %2$s</string>
+    <string name="sell_counts">Активних пакетів: %1$d · з\'єднань: %2$d · вузлів у %4$s: %3$d</string>
+    <string name="sell_announced">Оголошено в %1$s</string>
+    <string name="sell_not_announced">Зараз не оголошено: купити нічого.</string>
+    <string name="sell_stop_live">Ще активних пакетів: %1$d. Якщо зупинити зараз, їхні покупці втратять решту часу, а їхні клієнти зарахують це проти цього телефона.</string>
+    <string name="sell_line">Продаж інтернету до %1$s · %2$s з %3$s</string>
+    <string name="sell_line_paused">Продаж призупинено · %1$s з %2$s</string>
+    <string name="overview_sell_off">Не продається</string>
+</resources>

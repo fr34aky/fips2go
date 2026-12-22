@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Vender internet</string>
+    <string name="sell_back">Atrás</string>
+    <string name="sell_intro">Vende el internet de este teléfono a los pares de fips en %1$s, el FIPS Hotspot, durante una sesión que tú eliges. Los compradores pagan con ecash; solo se venden paquetes que terminan antes del fin de la sesión y caben en sus datos.</string>
+    <string name="sell_not_running">Conéctate primero: la venta funciona con la conexión a la malla.</string>
+    <string name="sell_no_hotspot">Este teléfono no está en %1$s: nadie puede comprar hasta que se una al FIPS Hotspot.</string>
+    <string name="sell_until_label">Vender hasta</string>
+    <string name="sell_data_label">Datos móviles que la sesión puede usar, como máximo (GB)</string>
+    <string name="sell_packages_label">Paquetes: minutos, MB y precio en sat</string>
+    <string name="sell_package_minutes">Minutos</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Mints en las que te pagan, una por línea</string>
+    <string name="sell_name_label">Nombre que ven los compradores (opcional)</string>
+    <string name="sell_start">Empezar a vender</string>
+    <string name="sell_stop">Dejar de vender</string>
+    <string name="sell_wrong_until">Una sesión termina en 15 minutos como mínimo, y dentro de un día.</string>
+    <string name="sell_wrong_data">Indica los datos móviles que la sesión puede usar.</string>
+    <string name="sell_wrong_packages">Cada paquete necesita %1$d minutos o más, algo de datos y un precio; indica al menos uno.</string>
+    <string name="sell_wrong_mints">Indica al menos una mint, por su dirección (https://…).</string>
+    <string name="sell_failed">La venta no empezó: %1$s</string>
+    <string name="sell_confirm_title">Antes de vender</string>
+    <string name="sell_confirm_text">El tráfico de los compradores sale por tu conexión y se te atribuye a ti: las quejas y las solicitudes de las autoridades llegan al titular de la línea.\n\nMuchos contratos móviles prohíben revender o compartir datos.</string>
+    <string name="sell_confirm_ok">Entiendo</string>
+    <string name="sell_state_selling">Vendiendo hasta las %1$s</string>
+    <string name="sell_state_paused">Venta en pausa</string>
+    <string name="sell_data_used">Datos usados: %1$s de %2$s</string>
+    <string name="sell_counts">Paquetes activos: %1$d · conexiones: %2$d · pares en %4$s: %3$d</string>
+    <string name="sell_announced">Anunciado en %1$s</string>
+    <string name="sell_not_announced">Sin anunciar ahora: no se puede comprar nada.</string>
+    <string name="sell_stop_live">Paquetes aún activos: %1$d. Si paras ahora, sus compradores pierden el tiempo que les queda, y sus clientes lo cuentan en contra de este teléfono.</string>
+    <string name="sell_line">Vendiendo internet hasta las %1$s · %2$s de %3$s</string>
+    <string name="sell_line_paused">Venta en pausa · %1$s de %2$s</string>
+    <string name="overview_sell_off">Sin vender</string>
+</resources>

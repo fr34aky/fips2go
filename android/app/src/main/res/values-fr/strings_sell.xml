@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Vendre internet</string>
+    <string name="sell_back">Retour</string>
+    <string name="sell_intro">Vendez l\'internet de ce téléphone aux pairs fips de %1$s, le FIPS Hotspot, pour une session de votre choix. Les acheteurs paient en ecash ; seuls les forfaits qui se terminent avant la fin de la session et tiennent dans ses données sont vendus.</string>
+    <string name="sell_not_running">Connectez-vous d\'abord : la vente fonctionne avec la connexion au maillage.</string>
+    <string name="sell_no_hotspot">Ce téléphone n\'est pas sur %1$s : personne ne peut acheter tant qu\'il n\'a pas rejoint le FIPS Hotspot.</string>
+    <string name="sell_until_label">Vendre jusqu\'à</string>
+    <string name="sell_data_label">Données mobiles que la session peut utiliser, au plus (Go)</string>
+    <string name="sell_packages_label">Forfaits : minutes, Mo et prix en sat</string>
+    <string name="sell_package_minutes">Minutes</string>
+    <string name="sell_package_mb">Mo</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Mints où vous êtes payé, une par ligne</string>
+    <string name="sell_name_label">Nom vu par les acheteurs (facultatif)</string>
+    <string name="sell_start">Commencer à vendre</string>
+    <string name="sell_stop">Arrêter de vendre</string>
+    <string name="sell_wrong_until">Une session se termine dans 15 minutes au moins, et dans la journée.</string>
+    <string name="sell_wrong_data">Indiquez les données mobiles que la session peut utiliser.</string>
+    <string name="sell_wrong_packages">Chaque forfait demande %1$d minutes ou plus, des données et un prix ; indiquez-en au moins un.</string>
+    <string name="sell_wrong_mints">Indiquez au moins une mint, par son adresse (https://…).</string>
+    <string name="sell_failed">La vente n\'a pas démarré : %1$s</string>
+    <string name="sell_confirm_title">Avant de vendre</string>
+    <string name="sell_confirm_text">Le trafic des acheteurs sort par votre connexion et vous est attribué : les plaintes et les demandes des autorités parviennent à l\'abonné.\n\nDe nombreux contrats mobiles interdisent de revendre ou de partager des données.</string>
+    <string name="sell_confirm_ok">Je comprends</string>
+    <string name="sell_state_selling">Vente jusqu\'à %1$s</string>
+    <string name="sell_state_paused">Vente en pause</string>
+    <string name="sell_data_used">Données utilisées : %1$s sur %2$s</string>
+    <string name="sell_counts">Forfaits actifs : %1$d · connexions : %2$d · pairs sur %4$s : %3$d</string>
+    <string name="sell_announced">Annoncé sur %1$s</string>
+    <string name="sell_not_announced">Pas annoncé pour l\'instant : rien ne peut être acheté.</string>
+    <string name="sell_stop_live">Forfaits encore actifs : %1$d. Arrêter maintenant fait perdre à leurs acheteurs le temps qui leur reste, et leurs clients le comptent contre ce téléphone.</string>
+    <string name="sell_line">Vente d\'internet jusqu\'à %1$s · %2$s sur %3$s</string>
+    <string name="sell_line_paused">Vente en pause · %1$s sur %2$s</string>
+    <string name="overview_sell_off">Pas de vente</string>
+</resources>

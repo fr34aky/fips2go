@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">İnternet sat</string>
+    <string name="sell_back">Geri</string>
+    <string name="sell_intro">Bu telefonun internetini, seçtiğiniz bir oturum boyunca FIPS Hotspot olan %1$s üzerindeki fips eşlerine satın. Alıcılar ecash ile öder; yalnızca oturumun sonuna kadar biten ve verisine sığan paketler satılır.</string>
+    <string name="sell_not_running">Önce bağlanın: satış, mesh bağlantısıyla birlikte çalışır.</string>
+    <string name="sell_no_hotspot">Bu telefon %1$s üzerinde değil: FIPS Hotspot\'a katılana kadar kimse satın alamaz.</string>
+    <string name="sell_until_label">Şu saate kadar sat</string>
+    <string name="sell_data_label">Oturumun en fazla kullanabileceği mobil veri (GB)</string>
+    <string name="sell_packages_label">Paketler: dakika, MB ve sat cinsinden fiyat</string>
+    <string name="sell_package_minutes">Dakika</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Ödeme aldığınız mint\'ler, her satıra bir tane</string>
+    <string name="sell_name_label">Alıcıların gördüğü ad (isteğe bağlı)</string>
+    <string name="sell_start">Satışı başlat</string>
+    <string name="sell_stop">Satışı durdur</string>
+    <string name="sell_wrong_until">Bir oturum en erken 15 dakika içinde ve bir gün içinde biter.</string>
+    <string name="sell_wrong_data">Oturumun kullanabileceği mobil veriyi girin.</string>
+    <string name="sell_wrong_packages">Her paket %1$d dakika veya daha fazla, biraz veri ve bir fiyat ister; en az birini girin.</string>
+    <string name="sell_wrong_mints">En az bir mint\'i adresiyle girin (https://…).</string>
+    <string name="sell_failed">Satış başlamadı: %1$s</string>
+    <string name="sell_confirm_title">Satmadan önce</string>
+    <string name="sell_confirm_text">Alıcıların trafiği sizin bağlantınızdan çıkar ve size atfedilir: şikâyetler ve yetkililerin talepleri abone sahibine ulaşır.\n\nBirçok mobil sözleşme veriyi yeniden satmayı veya paylaşmayı yasaklar.</string>
+    <string name="sell_confirm_ok">Anladım</string>
+    <string name="sell_state_selling">%1$s saatine kadar satılıyor</string>
+    <string name="sell_state_paused">Satış duraklatıldı</string>
+    <string name="sell_data_used">Kullanılan veri: %1$s / %2$s</string>
+    <string name="sell_counts">Etkin paketler: %1$d · bağlantılar: %2$d · %4$s üzerindeki eşler: %3$d</string>
+    <string name="sell_announced">%1$s üzerinde duyuruldu</string>
+    <string name="sell_not_announced">Şu an duyurulmuyor: satın alınacak bir şey yok.</string>
+    <string name="sell_stop_live">Hâlâ etkin paketler: %1$d. Şimdi durdurmak, alıcılarına kalan sürelerini kaybettirir ve istemcileri bunu bu telefonun aleyhine sayar.</string>
+    <string name="sell_line">%1$s saatine kadar internet satılıyor · %2$s / %3$s</string>
+    <string name="sell_line_paused">Satış duraklatıldı · %1$s / %2$s</string>
+    <string name="overview_sell_off">Satış yok</string>
+</resources>

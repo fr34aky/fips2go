@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">出售网络</string>
+    <string name="sell_back">返回</string>
+    <string name="sell_intro">在你选择的时段内，把这部手机的网络出售给 %1$s（FIPS Hotspot）上的 fips 节点。买家用 ecash 付款；只出售在时段结束前到期、且装得进其流量的套餐。</string>
+    <string name="sell_not_running">请先连接：出售随网状网络连接一起运行。</string>
+    <string name="sell_no_hotspot">这部手机不在 %1$s 上：加入 FIPS Hotspot 之前，没人能购买。</string>
+    <string name="sell_until_label">出售至</string>
+    <string name="sell_data_label">本时段最多可用的移动数据（GB）</string>
+    <string name="sell_packages_label">套餐：分钟、MB 和以 sat 计的价格</string>
+    <string name="sell_package_minutes">分钟</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">收款所用的铸币方（mint），每行一个</string>
+    <string name="sell_name_label">买家看到的名称（可选）</string>
+    <string name="sell_start">开始出售</string>
+    <string name="sell_stop">停止出售</string>
+    <string name="sell_wrong_until">时段最早在 15 分钟后结束，且须在一天之内。</string>
+    <string name="sell_wrong_data">请填写本时段可用的移动数据。</string>
+    <string name="sell_wrong_packages">每个套餐需要 %1$d 分钟或以上、一些流量和一个价格；至少填写一个。</string>
+    <string name="sell_wrong_mints">请至少填写一个铸币方的地址（https://…）。</string>
+    <string name="sell_failed">出售未能开始：%1$s</string>
+    <string name="sell_confirm_title">出售之前</string>
+    <string name="sell_confirm_text">买家的流量从你的连接出去，并归于你名下：投诉和有关部门的要求会找到用户本人。\n\n许多移动套餐合约禁止转售或共享流量。</string>
+    <string name="sell_confirm_ok">我明白</string>
+    <string name="sell_state_selling">出售至 %1$s</string>
+    <string name="sell_state_paused">出售已暂停</string>
+    <string name="sell_data_used">已用流量：%1$s / %2$s</string>
+    <string name="sell_counts">有效套餐：%1$d · 连接：%2$d · %4$s 上的节点：%3$d</string>
+    <string name="sell_announced">已在 %1$s 上公布</string>
+    <string name="sell_not_announced">现在未公布：没有可买的东西。</string>
+    <string name="sell_stop_live">仍有效的套餐：%1$d。现在停止会让买家失去剩余时间，他们的客户端会把这记在这部手机头上。</string>
+    <string name="sell_line">出售网络至 %1$s · %2$s / %3$s</string>
+    <string name="sell_line_paused">出售已暂停 · %1$s / %2$s</string>
+    <string name="overview_sell_off">未在出售</string>
+</resources>

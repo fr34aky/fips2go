@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Internet verkaufen</string>
+    <string name="sell_back">Zurück</string>
+    <string name="sell_intro">Verkaufe das Internet dieses Telefons an die fips-Peers in %1$s, dem FIPS Hotspot, für eine Sitzung deiner Wahl. Käufer zahlen mit Ecash; verkauft werden nur Pakete, die bis zum Ende der Sitzung enden und in ihr Datenvolumen passen.</string>
+    <string name="sell_not_running">Erst verbinden: Der Verkauf läuft mit der Mesh-Verbindung.</string>
+    <string name="sell_no_hotspot">Dieses Telefon ist nicht in %1$s: Niemand kann kaufen, bis es dem FIPS Hotspot beitritt.</string>
+    <string name="sell_until_label">Verkaufen bis</string>
+    <string name="sell_data_label">Mobile Daten, die die Sitzung höchstens nutzen darf (GB)</string>
+    <string name="sell_packages_label">Pakete: Minuten, MB und Preis in sat</string>
+    <string name="sell_package_minutes">Minuten</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Mints, bei denen du bezahlt wirst, eine pro Zeile</string>
+    <string name="sell_name_label">Name, den Käufer sehen (optional)</string>
+    <string name="sell_start">Verkauf starten</string>
+    <string name="sell_stop">Verkauf beenden</string>
+    <string name="sell_wrong_until">Eine Sitzung endet frühestens in 15 Minuten und innerhalb eines Tages.</string>
+    <string name="sell_wrong_data">Gib die mobilen Daten an, die die Sitzung nutzen darf.</string>
+    <string name="sell_wrong_packages">Jedes Paket braucht %1$d Minuten oder mehr, etwas Daten und einen Preis; gib mindestens eines an.</string>
+    <string name="sell_wrong_mints">Gib mindestens eine Mint mit ihrer Adresse an (https://…).</string>
+    <string name="sell_failed">Der Verkauf wurde nicht gestartet: %1$s</string>
+    <string name="sell_confirm_title">Bevor du verkaufst</string>
+    <string name="sell_confirm_text">Der Verkehr der Käufer verlässt deinen Anschluss und wird dir zugeordnet: Beschwerden und Anfragen von Behörden erreichen den Anschlussinhaber.\n\nViele Mobilfunkverträge verbieten den Weiterverkauf oder das Teilen von Daten.</string>
+    <string name="sell_confirm_ok">Ich verstehe</string>
+    <string name="sell_state_selling">Verkauf bis %1$s</string>
+    <string name="sell_state_paused">Verkauf pausiert</string>
+    <string name="sell_data_used">Genutzte Daten: %1$s von %2$s</string>
+    <string name="sell_counts">Aktive Pakete: %1$d · Verbindungen: %2$d · Peers in %4$s: %3$d</string>
+    <string name="sell_announced">Angekündigt in %1$s</string>
+    <string name="sell_not_announced">Gerade nicht angekündigt: Es kann nichts gekauft werden.</string>
+    <string name="sell_stop_live">Noch aktive Pakete: %1$d. Wenn du jetzt beendest, verlieren ihre Käufer die verbleibende Zeit, und ihre Clients rechnen es diesem Telefon an.</string>
+    <string name="sell_line">Internet-Verkauf bis %1$s · %2$s von %3$s</string>
+    <string name="sell_line_paused">Verkauf pausiert · %1$s von %2$s</string>
+    <string name="overview_sell_off">Kein Verkauf</string>
+</resources>
