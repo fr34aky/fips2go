@@ -67,6 +67,14 @@ on GitHub, which also say which APK to pick and what was checked.
   the phone holds a wake lock and a Wi-Fi lock, and the carrier's NAT64
   prefix as Android has it is refused with those the phone's resolvers
   give ([docs/selling-internet.md](docs/selling-internet.md), *Pauses*).
+- What was earned by selling goes to the app's wallet (in a build with
+  `sell`): *Move to the wallet*, on the Sell screen, moves what buyers
+  paid out of the payment service's own wallet, which has no words to
+  restore it by, with a session under way or without. A move cut off
+  loses nothing: the next one takes in what was on its way. What the
+  wallet has no room for (20,000 sat at the most) stays, and the screen
+  says so ([docs/selling-internet.md](docs/selling-internet.md),
+  *Phases*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
   it is, and a payment turned away for the pause is kept and sent when it

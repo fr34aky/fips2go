@@ -37,7 +37,7 @@ use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
 use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
-use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSagaState};
+use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSaga, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, SendOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use serde_json::{Value, json};
@@ -125,6 +125,13 @@ fn mint_of(mint: &str) -> Result<MintUrl, String> {
         return Err("a mint's address begins with https://".into());
     }
     Ok(url)
+}
+
+/// `mint` as this wallet writes it, one way for all that name one mint: an
+/// error where the wallet takes none of its money (over plain HTTP).
+#[cfg(feature = "sell")]
+pub fn written(mint: &str) -> Result<String, String> {
+    mint_of(mint).map(|url| url.to_string())
 }
 
 /// Proofs of `mint` set aside: their keyset was not listed there.
@@ -252,6 +259,25 @@ impl Purse {
             None,
         )
         .map_err(said)
+    }
+
+    /// [`Purse::recover`] at `mint` alone, where the wallet knows it: how
+    /// much more it holds there then. An error where the mint is not heard,
+    /// or a token the wallet was taking in is still not known to have come.
+    async fn finish(&self, mint: &str) -> Result<Value, String> {
+        let mint = mint_of(mint)?;
+        if !self.mints().await?.contains(&mint) {
+            return Ok(json!({ "sat": 0 }));
+        }
+        let holds = async || Ok::<_, String>(self.held().await?.get(&mint.to_string()).copied().unwrap_or(0));
+        let before = holds().await?;
+        let heard = self.recover_heard(&self.at(&mint)?).await.map_err(|(why, _)| why)?;
+        let left = self.db.get_incomplete_sagas().await.map_err(said)?;
+        let receiving = |saga: &WalletSaga| saga.mint_url == mint && matches!(saga.state, WalletSagaState::Receive(_));
+        if !heard || left.iter().any(receiving) {
+            return Err("the mint did not say what became of a token taken in before".into());
+        }
+        Ok(json!({ "sat": holds().await?.saturating_sub(before) }))
     }
 
     /// Finish, or undo, what was cut off at `wallet`'s mint: a request given
@@ -1050,6 +1076,10 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             "change_came" => purse.change_came(&s("id"), &params["change"]).await,
             "settled" => purse.settled(&s("id")).await,
             "take_back" => purse.take_back(&s("id")).await,
+            // How much more it may hold; no mint is asked.
+            "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
+            // What was cut off at one mint, and what that brought in.
+            "finish" => purse.finish(&s("mint")).await,
             "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
             "restore" => purse.restore(&s("mint")).await,
             "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,

@@ -30,6 +30,15 @@
     <string name="sell_announced">Angekündigt in %1$s</string>
     <string name="sell_not_announced">Gerade nicht angekündigt: Es kann nichts gekauft werden.</string>
     <string name="sell_earned">Verdient, in der Verkaufs-Wallet dieses Telefons: %1$d sat</string>
+    <string name="sell_earned_unread">Was verdient wurde, lässt sich gerade nicht lesen: %1$s</string>
+    <string name="sell_move">In die Wallet verschieben</string>
+    <string name="sell_moving">Wird in die Wallet verschoben…</string>
+    <string name="sell_moved">In die Wallet verschoben: %1$d sat</string>
+    <string name="sell_move_full">Die Wallet ist voll. Noch in der Verkaufs-Wallet: %1$d sat</string>
+    <string name="sell_move_little">Zu wenig zum Verschieben: Die Gebühr der Mint würde es aufbrauchen.</string>
+    <string name="sell_move_failed">Nicht alles wurde verschoben: %1$s</string>
+    <string name="sell_move_no_wallet">Es gibt noch keine Wallet als Ziel. Richte eine ein oder stelle deine wieder her und verschiebe dann.</string>
+    <string name="sell_move_open_wallet">Wallet öffnen</string>
     <string name="sell_stop_live">Noch aktive Pakete: %1$d. Wenn du jetzt beendest, verlieren ihre Käufer die verbleibende Zeit, und ihre Clients rechnen es diesem Telefon an.</string>
     <string name="sell_line">Internet-Verkauf bis %1$s · %2$s von %3$s</string>
     <string name="sell_line_paused">Verkauf pausiert · %1$s von %2$s</string>

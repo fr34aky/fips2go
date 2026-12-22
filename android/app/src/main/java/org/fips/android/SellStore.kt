@@ -35,6 +35,10 @@ object SellStore {
     private const val KEY_CONFIRMED = "confirmed"
     /** Why the shim refused a start because no node runs. */
     private const val NO_NODE = "the node is not running"
+    /** Why the shim refused a start while a [move] is under way. */
+    private const val MOVING = "what was earned is being moved to the wallet: try again in a moment"
+    /** A mint on this phone itself (a test's, over USB), which alone may be asked over plain HTTP. */
+    private val HERE = Regex("http://(127\\.0\\.0\\.1|localhost|\\[::1])([:/].*)?")
 
     /** The shortest session and the longest, as the shim bounds them. */
     const val LEAST_MINUTES = 15
@@ -118,6 +122,9 @@ object SellStore {
             .put("roaming", form.roaming)
         prefs(context).edit().putString(KEY_LAST, o.toString()).apply()
     }
+
+    /** Whether [address] can be a mint buyers pay at: one whose money the app's wallet takes too. */
+    fun isMint(address: String) = address.startsWith("https://") || HERE.matches(address)
 
     fun confirmed(context: Context) = prefs(context).getBoolean(KEY_CONFIRMED, false)
 
@@ -298,16 +305,24 @@ object SellStore {
         android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(unix * 1000))
 
     /**
-     * What the selling wallet holds, in sat, as the payment service's
-     * `wallet` command says it (a line `mint <name> <state> <holds> …` for
-     * each mint): null where it cannot say. Only while selling. Blocking.
+     * What buyers paid and the selling wallet holds, with a session or
+     * without: `{"held": sat}`, or `{"moving": true}` while a [move] or a
+     * start has the wallet. No mint is asked. Blocking.
      */
-    fun earned(): Long? {
-        val answer = sell("command", JSONObject().put("line", "wallet")).optString("answer")
-        if (!answer.lines().any { it.startsWith("ok") }) return null
-        return answer.lines().filter { it.startsWith("mint ") }
-            .sumOf { it.split(' ').getOrNull(3)?.toLongOrNull() ?: 0 }
-    }
+    fun earnings(context: Context): JSONObject = sell("earnings", JSONObject().put("dir", dir(context).path))
+
+    /**
+     * Move what the selling wallet holds into the app's wallet ([words]), as
+     * far as that has room: `{"moved": sat, "left": sat, "full": …, "why":
+     * […]}`. A move cut off is finished by the next. Blocking, for a minute
+     * and more where a mint is slow; a session can be stopped meanwhile.
+     */
+    fun move(context: Context, words: String): JSONObject = sell(
+        "collect",
+        JSONObject().put("dir", dir(context).path)
+            .put("wallet_dir", WalletStore.dir(context).path)
+            .put("words", words),
+    )
 
     /** Whether the last session ended because it carried its data: until one starts, or selling is stopped. */
     fun endedAtCap(status: JSONObject): Boolean = status.optString("ended") == "cap"
@@ -345,7 +360,8 @@ object SellStore {
             val error = answer.optString("error")
             when {
                 error.isEmpty() -> Log.i(TAG, "the session kept goes on")
-                error == NO_NODE -> {}
+                // For now: the session is kept, and tried again.
+                error == NO_NODE || error == MOVING -> {}
                 else -> {
                     // Not to be tried every few seconds for ever: what was
                     // kept cannot start again.

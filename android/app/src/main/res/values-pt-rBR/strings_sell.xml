@@ -30,6 +30,15 @@
     <string name="sell_announced">Anunciado em %1$s</string>
     <string name="sell_not_announced">Não anunciado agora: nada pode ser comprado.</string>
     <string name="sell_earned">Ganho, na carteira de vendas deste telefone: %1$d sat</string>
+    <string name="sell_earned_unread">O que foi ganho não pode ser lido agora: %1$s</string>
+    <string name="sell_move">Mover para a carteira</string>
+    <string name="sell_moving">Movendo para a carteira…</string>
+    <string name="sell_moved">Movido para a carteira: %1$d sat</string>
+    <string name="sell_move_full">A carteira está cheia. Ainda na carteira de vendas: %1$d sat</string>
+    <string name="sell_move_little">Muito pouco para mover: a taxa do mint levaria tudo.</string>
+    <string name="sell_move_failed">Nem tudo foi movido: %1$s</string>
+    <string name="sell_move_no_wallet">Ainda não há uma carteira para onde mover. Crie uma, ou restaure a sua, e depois mova.</string>
+    <string name="sell_move_open_wallet">Abrir a carteira</string>
     <string name="sell_stop_live">Pacotes ainda ativos: %1$d. Parar agora tira dos compradores o tempo que resta, e os clientes deles contam isso contra este telefone.</string>
     <string name="sell_line">Vendendo internet até %1$s · %2$s de %3$s</string>
     <string name="sell_line_paused">Venda pausada · %1$s de %2$s</string>
