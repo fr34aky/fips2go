@@ -104,6 +104,62 @@ pub async fn serve(
     }
 }
 
+/// The uplink's own NAT64 prefixes, as its resolvers synthesize them (RFC
+/// 7050): from the AAAA records they answer for `ipv4only.arpa`, which has
+/// IPv4 addresses alone. None where they synthesize none, or answer not.
+pub(super) async fn nat64(upstreams: &[SocketAddr]) -> Vec<(Ipv6Addr, u8)> {
+    let mut query = vec![0x64, 0x64, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in ["ipv4only", "arpa"] {
+        query.push(label.len() as u8);
+        query.extend_from_slice(label.as_bytes());
+    }
+    query.extend_from_slice(&[0, 0, 28, 0, 1]);
+    let mut found = Vec::new();
+    if let Some(answer) = ask(upstreams, &query).await {
+        for address in aaaa(&answer) {
+            if let Some(prefix) = super::reach::nat64_prefix(address)
+                && !found.contains(&prefix)
+            {
+                found.push(prefix);
+            }
+        }
+    }
+    found
+}
+
+/// The addresses of the AAAA records answered in `answer`.
+fn aaaa(answer: &[u8]) -> Vec<[u8; 16]> {
+    let mut found = Vec::new();
+    let Some(mut at) = question_end(answer) else { return found };
+    for _ in 0..u16::from_be_bytes([answer[6], answer[7]]) {
+        // The record's name: labels, ended by the root or a pointer.
+        loop {
+            match answer.get(at) {
+                Some(0) => {
+                    at += 1;
+                    break;
+                }
+                Some(length) if length & 0xc0 == 0xc0 => {
+                    at += 2;
+                    break;
+                }
+                Some(&length) if length <= 63 => at += 1 + usize::from(length),
+                _ => return found,
+            }
+        }
+        let Some(fixed) = answer.get(at..at + 10) else { return found };
+        let length = usize::from(u16::from_be_bytes([fixed[8], fixed[9]]));
+        let Some(data) = answer.get(at + 10..at + 10 + length) else { return found };
+        if u16::from_be_bytes([fixed[0], fixed[1]]) == 28
+            && let Ok(address) = <[u8; 16]>::try_from(data)
+        {
+            found.push(address);
+        }
+        at += 10 + length;
+    }
+    found
+}
+
 /// The first answer to `query` from `upstreams`, asked in turn.
 async fn ask(upstreams: &[SocketAddr], query: &[u8]) -> Option<Vec<u8>> {
     let mut buf = vec![0u8; BUFFER];
@@ -199,6 +255,35 @@ mod tests {
         let mut two = query("example.org");
         two[5] = 2;
         assert_eq!(reply(&two, false, 2), None, "two questions");
+    }
+
+    /// The AAAA records of an answer are read, by name or pointer, and
+    /// nothing past its end.
+    #[test]
+    fn the_addresses_of_an_answer_are_read() {
+        let mut answer = query("ipv4only.arpa");
+        answer[2] |= 0x80;
+        answer[7] = 3;
+        // Asked for AAAA, where the helper asks for A.
+        let question = answer.len();
+        answer.truncate(question - 4);
+        answer.extend_from_slice(&[0, 28, 0, 1]);
+        // A pointer to the question's name; then the name in full; then an A.
+        answer.extend_from_slice(&[0xc0, 12, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16]);
+        answer.extend_from_slice(&[0x2a, 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0xc0, 0, 0, 0xaa]);
+        answer.extend_from_slice(&[8, b'i', b'p', b'v', b'4', b'o', b'n', b'l', b'y', 4, b'a', b'r', b'p', b'a', 0]);
+        answer.extend_from_slice(&[0, 28, 0, 1, 0, 0, 0, 60, 0, 16]);
+        answer.extend_from_slice(&[0x2a, 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0xc0, 0, 0, 0xab]);
+        answer.extend_from_slice(&[0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 0, 170]);
+        let found = aaaa(&answer);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!(found[0][15], 0xaa);
+        assert_eq!(found[1][15], 0xab);
+        assert_eq!(super::super::reach::nat64_prefix(found[0]).map(|prefix| prefix.1), Some(96));
+        assert_eq!(aaaa(&answer[..answer.len() - 16]).len(), 2, "the A record gone: what came whole");
+        assert_eq!(aaaa(&answer[..answer.len() - 20]).len(), 1, "a record cut short is not read");
+        answer[7] = 9;
+        assert_eq!(aaaa(&answer).len(), 2, "more records said than came");
     }
 
     /// A buyer has 16 queries asked at once, and all of them 64.

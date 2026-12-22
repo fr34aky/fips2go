@@ -8,9 +8,15 @@
 //! lists as not public (the exits' own list), not to a network the phone is
 //! on nor one of its addresses ([`Networks`]), not to TCP port 25, and only
 //! as TCP or UDP, which are what the phone's stacks carry. Nor as a
-//! fragment, which they do not put together. The exits' list holds the
-//! NAT64 prefixes (in `::/8`), through which a mobile network that
-//! translates would reach any IPv4 address.
+//! fragment, which they do not put together.
+//!
+//! Through a NAT64 prefix, a mobile network that translates reaches any
+//! IPv4 address (RFC 6052). The exits' list holds the well-known ones (in
+//! `::/8`); a carrier's own is found as its resolvers synthesize it (RFC
+//! 7050, [`super::dns::nat64`]) and refused as they are. And a buyer's
+//! IPv6 is carried only while the phone has a global IPv6 address: the
+//! stack answers a connection before it is dialed, so with none it would
+//! seem to open and close at once, and a browser would not try IPv4.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
@@ -22,10 +28,12 @@ const UDP: u8 = 17;
 /// an exit.
 const SMTP: u16 = 25;
 
-/// The networks the phone is on: each address it has, with its prefix.
+/// The networks the phone is on: each address it has, with its prefix;
+/// and its uplink's own NAT64 prefixes.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Networks {
     held: Vec<(IpAddr, u8)>,
+    nat64: Vec<(Ipv6Addr, u8)>,
 }
 
 /// The widest network a phone is taken to be on: an interface's wider than
@@ -44,7 +52,22 @@ impl Networks {
                 _ => (address, len),
             })
             .collect();
-        Networks { held }
+        Networks { held, nat64: Vec::new() }
+    }
+
+    /// These, with the uplink's NAT64 prefixes `nat64`.
+    pub fn with_nat64(self, nat64: Vec<(Ipv6Addr, u8)>) -> Networks {
+        Networks { nat64, ..self }
+    }
+
+    /// Whether the interfaces are as `other`'s.
+    pub fn same_interfaces(&self, other: &Networks) -> bool {
+        self.held == other.held
+    }
+
+    /// Whether the phone has the IPv6 internet: a global IPv6 address.
+    pub fn ipv6(&self) -> bool {
+        self.held.iter().any(|&(address, _)| address.is_ipv6() && public(address))
     }
 
     /// The phone's, as its interfaces have them now: the Wi-Fi sold on, the
@@ -53,10 +76,33 @@ impl Networks {
         Networks::new(interfaces())
     }
 
-    /// Whether `address` is in one of them.
+    /// Whether `address` is in one of them, or in a NAT64 prefix of the
+    /// uplink.
     pub fn hold(&self, address: IpAddr) -> bool {
         self.held.iter().any(|&(net, len)| within(address, net, len))
+            || self.nat64.iter().any(|&(net, len)| within(address, IpAddr::V6(net), len))
     }
+}
+
+/// The NAT64 prefix an address synthesized for `ipv4only.arpa` says it was
+/// made with, and its length: where 192.0.0.170 or .171 sits in it (RFC
+/// 6052 section 2.2, after a prefix of 32 to 96 bits and around the
+/// u-octet, bits 64 to 71, which is zero; RFC 7050 section 3).
+pub fn nat64_prefix(address: [u8; 16]) -> Option<(Ipv6Addr, u8)> {
+    const LAYOUTS: [(u8, [usize; 4]); 6] = [
+        (96, [12, 13, 14, 15]),
+        (64, [9, 10, 11, 12]),
+        (56, [7, 9, 10, 11]),
+        (48, [6, 7, 9, 10]),
+        (40, [5, 6, 7, 9]),
+        (32, [4, 5, 6, 7]),
+    ];
+    LAYOUTS.into_iter().find_map(|(len, at)| {
+        let v4 = at.map(|i| address[i]);
+        let well_known = v4 == [192, 0, 0, 170] || v4 == [192, 0, 0, 171];
+        (well_known && (len == 96 || address[8] == 0))
+            .then(|| (Ipv6Addr::from(u128::from_be_bytes(address) & (u128::MAX << (128 - len))), len))
+    })
 }
 
 /// Whether `address` is in `net`/`len`.
@@ -266,5 +312,32 @@ mod tests {
         assert!(unmasked.hold("203.0.114.7".parse().unwrap()) && unmasked.hold("2a02:1::5".parse().unwrap()));
         assert!(!unmasked.hold("8.8.8.8".parse().unwrap()), "no netmask: the address alone");
         assert!(!unmasked.hold("2001:4860::8888".parse().unwrap()));
+    }
+
+    /// A carrier's NAT64 prefix is read from what its resolvers synthesize
+    /// for `ipv4only.arpa`, whatever its length, and refused; and the phone
+    /// has the IPv6 internet only with a global IPv6 address.
+    #[test]
+    fn a_carriers_nat64_prefix_is_refused() {
+        let prefix = |address: &str| nat64_prefix(address.parse::<Ipv6Addr>().unwrap().octets());
+        assert_eq!(prefix("2a00:1:2:3:4:5:c000:aa"), Some(("2a00:1:2:3:4:5::".parse().unwrap(), 96)));
+        assert_eq!(prefix("2a00:1:2:3:4:5:c000:ab"), Some(("2a00:1:2:3:4:5::".parse().unwrap(), 96)));
+        assert_eq!(prefix("2a00:1:2:3:c0:0:aa00:0"), Some(("2a00:1:2:3::".parse().unwrap(), 64)));
+        assert_eq!(prefix("2a00:1:c000:aa:0:0:0:0"), Some(("2a00:1::".parse().unwrap(), 32)));
+        assert_eq!(prefix("2a00:1:2:3:c0:0:aa00:1"), Some(("2a00:1:2:3::".parse().unwrap(), 64)), "a suffix");
+        assert_eq!(prefix("2a00:1:2:3:4:5:6:7"), None);
+        assert_eq!(prefix("2a00:1:c000:aa:100::"), None, "the u-octet not zero");
+
+        let buyer: Ipv6Addr = BUYER.parse().unwrap();
+        let networks = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)])
+            .with_nat64(vec![("2a00:1:2:3:4:5::".parse().unwrap(), 96)]);
+        assert!(networks.ipv6());
+        assert!(!may_go(&v6(buyer, "2a00:1:2:3:4:5:a00:1", TCP, 443), &networks), "10.0.0.1, translated");
+        assert!(may_go(&v6(buyer, "2a00:1:2:3:4:6::1", TCP, 443), &networks));
+        assert!(!Networks::new(vec![("10.1.2.3".parse().unwrap(), 30), ("fe80::1".parse().unwrap(), 64)]).ipv6());
+        let mut moved = networks.clone();
+        moved.held.push(("10.1.2.3".parse().unwrap(), 30));
+        assert!(!moved.same_interfaces(&networks));
+        assert!(networks.clone().with_nat64(Vec::new()).same_interfaces(&networks));
     }
 }

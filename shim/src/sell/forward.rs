@@ -52,8 +52,9 @@ const TCP: u8 = 6;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// A UDP flow with nothing in either way is closed after this.
 const UDP_IDLE: Duration = Duration::from_secs(60);
-/// A datagram read from the uplink: what the UDP stack sends back is no
-/// more than its MTU in all.
+/// What a datagram from the uplink is read into: more than the UDP stack
+/// sends back, so that one too big for it is known (and dropped, which the
+/// stack would cut short).
 const DATAGRAM: usize = 2048;
 /// Packets waiting for a stack.
 const QUEUE: usize = 1024;
@@ -109,7 +110,7 @@ impl Carry {
 
     /// The inner packet of `outer`, where it goes on: a buyer's own, of a
     /// package carried, for where buyers may go, and what its stack takes;
-    /// counted.
+    /// IPv6 only while the phone has it ([`super::reach`]); counted.
     fn take<'a>(&self, outer: &'a [u8]) -> Option<&'a [u8]> {
         if outer.len() < 40 || outer[0] >> 4 != 6 {
             return None;
@@ -126,7 +127,10 @@ impl Carry {
         }
         let fits = if protocol(inner) == TCP { TCP_MTU } else { UDP_MTU };
         let networks = self.networks.read().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if inner.len() > usize::from(fits) || !reach::may_go(inner, &networks) {
+        if inner.len() > usize::from(fits)
+            || (proto == PROTO_IPV6 && !networks.ipv6())
+            || !reach::may_go(inner, &networks)
+        {
             return None;
         }
         self.seats.count(&account, inner.len() as u64, 0);
@@ -250,7 +254,11 @@ impl Flow {
     }
 
     /// A buyer's UDP flow, dialed out and copied both ways till it is idle.
+    /// A datagram back that does not fit the stack's MTU is dropped, as a
+    /// link too narrow for it would: the stack would cut it short.
     async fn udp(self, mut buyer: ipstack::IpStackUdpStream) {
+        let headers = if buyer.peer_addr().is_ipv4() { 20 + 8 } else { 40 + 8 };
+        let most = usize::from(UDP_MTU) - headers;
         let to = (self.carry.dial)(buyer.peer_addr());
         let any: SocketAddr =
             if to.is_ipv4() { (Ipv4Addr::UNSPECIFIED, 0).into() } else { (Ipv6Addr::UNSPECIFIED, 0).into() };
@@ -269,6 +277,7 @@ impl Flow {
                     Ok(n) => if server.send(&up[..n]).await.is_err() { return },
                 },
                 read = server.recv(&mut down) => match read {
+                    Ok(n) if n > most => continue,
                     Ok(n) => if buyer.write_all(&down[..n]).await.is_err() { return },
                     Err(_) => return,
                 },
@@ -337,4 +346,48 @@ pub async fn serve(mut inbound: mpsc::Receiver<Vec<u8>>, carry: Arc<Carry>) {
         let to = if protocol(inner) == TCP { &to_tcp } else { &to_udp };
         let _ = to.try_send(inner.to_vec());
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sell::carrier::Session;
+
+    /// A buyer's IPv6 is carried only while the phone has a global IPv6
+    /// address; its IPv4 either way.
+    #[test]
+    fn a_buyers_ipv6_is_carried_only_where_the_phone_has_it() {
+        let (ours, buyer): (Ipv6Addr, Ipv6Addr) = ("fd14::1".parse().unwrap(), "fd99::2".parse().unwrap());
+        let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+        let members = [buyer];
+        let account = fips_exit_payd::carrier::Account {
+            name: "p1",
+            granted: 1 << 40,
+            used_in: 0,
+            used_out: 0,
+            members: &members,
+            until: now() + 3600,
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        runtime.block_on(fips_exit_payd::carrier::Carrier::put(&*seats, account)).unwrap();
+        let only_v4 = Networks::new(vec![("10.1.2.3".parse().unwrap(), 30), ("fe80::1".parse().unwrap(), 64)]);
+        let networks = Arc::new(RwLock::new(only_v4));
+        let carry = Carry::new(seats, ours, networks.clone(), Arc::new(|_| {}));
+
+        let mut inner6 = vec![0x60, 0, 0, 0, 0, 8, UDP, 64];
+        inner6.extend_from_slice(&buyer.octets());
+        inner6.extend_from_slice(&"2001:4860::8888".parse::<Ipv6Addr>().unwrap().octets());
+        inner6.extend_from_slice(&[0x9c, 0x40, 0, 53, 0, 8, 0, 0]);
+        let mine = crate::exit::inner_ipv4(&buyer.octets()).octets();
+        let mut inner4 = vec![0x45, 0, 0, 28, 0, 0, 0x40, 0, 64, UDP, 0, 0];
+        inner4.extend_from_slice(&mine);
+        inner4.extend_from_slice(&[8, 8, 8, 8, 0x9c, 0x40, 0, 53, 0, 8, 0, 0]);
+        let (six, four) = (wrap(PROTO_IPV6, &inner6, &buyer, &ours), wrap(PROTO_IPV4, &inner4, &buyer, &ours));
+        assert_eq!(carry.take(&six), None, "no IPv6 uplink");
+        assert_eq!(carry.take(&four), Some(&inner4[..]));
+        *networks.write().unwrap() = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]);
+        assert_eq!(carry.take(&six), Some(&inner6[..]));
+    }
+
+    const UDP: u8 = 17;
 }

@@ -321,8 +321,8 @@ fn start(params: &Value) -> Result<Value, String> {
     let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(4096);
     runtime.spawn(forward::serve(tunnels, carry.clone()));
     let (to_dns, queries) = tokio::sync::mpsc::channel(256);
-    runtime.spawn(dns::serve(queries, upstreams, ours, to_mesh));
-    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark, networks));
+    runtime.spawn(dns::serve(queries, upstreams.clone(), ours, to_mesh));
+    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark, networks, upstreams));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
         Some(Gate { ours, allowed: HashSet::new(), seats: seats.clone(), to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
@@ -331,11 +331,25 @@ fn start(params: &Value) -> Result<Value, String> {
     Ok(json!({}))
 }
 
+/// How often the uplink's NAT64 prefixes are asked for again, where its
+/// interfaces did not change.
+const NAT64_AGAIN: Duration = Duration::from_secs(300);
+
 /// While selling: who is on the Wi-Fi sold on, and the networks the phone
-/// is on, every [`REFRESH`]; what the session carried, written down ahead
+/// is on, every [`REFRESH`], with the uplink's NAT64 prefixes as its
+/// resolvers (`upstreams`) give them, asked again as the interfaces change
+/// and every [`NAT64_AGAIN`]; what the session carried, written down ahead
 /// of it from `mark` on ([`KEPT_AHEAD`]); and at its end, the session `id`
 /// stopped.
-async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64, networks: Arc<RwLock<Networks>>) {
+async fn look_around(
+    id: u64,
+    seats: Arc<Seats>,
+    dir: PathBuf,
+    mut mark: u64,
+    networks: Arc<RwLock<Networks>>,
+    upstreams: Vec<SocketAddr>,
+) {
+    let mut asked: Option<(Networks, std::time::Instant)> = None;
     loop {
         if now() >= seats.session().until {
             // Not on this runtime, which stopping shuts down.
@@ -355,7 +369,17 @@ async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64, ne
         if let Some(gate) = GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()).as_mut() {
             gate.allowed = allowed;
         }
-        let on = Networks::of_the_phone();
+        let mut on = Networks::of_the_phone();
+        match &asked {
+            Some((then, when)) if then.same_interfaces(&on) && when.elapsed() < NAT64_AGAIN => {
+                on = then.clone();
+            }
+            _ => {
+                let nat64 = if on.ipv6() { dns::nat64(&upstreams).await } else { Vec::new() };
+                on = on.with_nat64(nat64);
+                asked = Some((on.clone(), std::time::Instant::now()));
+            }
+        }
         *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
         let session = seats.session();
         if session.used.saturating_add(KEPT_AHEAD / 2) >= mark {

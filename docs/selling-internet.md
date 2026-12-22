@@ -175,7 +175,14 @@ The same as from a fips-exit box, from the same code:
   link-local, multicast, documentation and benchmark ranges, the NAT64
   prefixes …), taken from its `fips-exit-net` crate, which fips-exit's
   script, its exit daemon and the Docker exit already hold equal by tests.
-  Not a fourth copy.
+  Not a fourth copy. That list has the well-known NAT64 prefixes; a
+  carrier's own, through which an IPv6-only mobile network reaches its
+  private IPv4 hosts, is found as the phone's resolvers synthesize it for
+  `ipv4only.arpa` (RFC 7050), asked again as the networks change, and
+  refused the same way. Where the phone's resolvers are not the
+  carrier's, the prefix Android has for the network
+  (`LinkProperties.getNat64Prefix`) is to be passed down with the
+  Android part.
 - **Not the networks the phone is on.** The selling Wi-Fi's subnet (its
   router, other devices on it: they are reached over fips or not at all),
   and the mobile network's own addresses: every address of the phone's
@@ -304,8 +311,13 @@ In its Rust shim, behind a cargo feature first, as channels were:
       stack that dials it out of the uplink. Two stacks, as `ipstack`
       sends segments of its MTU whatever MSS was asked: TCP at 1240 bytes,
       so that a segment back is one mesh packet, and UDP at 1280, whose
-      answers go back in two fragments where they need to. 256
-      connections a buyer; each ends once its buyer is no longer carried.
+      answers go back in two fragments where they need to (a datagram too
+      big for that is dropped, which the stack would cut short). A
+      buyer's IPv6 only while the phone has a global IPv6 address: the
+      stack answers a connection before it dials it, so with none every
+      IPv6 connection would open and close at once, and a browser would
+      not fall back to IPv4. 256 connections a buyer; each ends once its
+      buyer is no longer carried.
       DNS for carried buyers on the phone's address, UDP port 53, as
       fips-exit's: the phone's resolvers asked, an answer of more than
       1232 bytes truncated, 64 queries at once and 16 a buyer, not counted.

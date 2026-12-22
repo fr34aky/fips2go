@@ -299,7 +299,7 @@ fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
     let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
     let networks = Arc::new(RwLock::new(Networks::default()));
     let carry = Arc::new(Carry::new(seats.clone(), OURS.parse().unwrap(), networks.clone(), Arc::new(|_| {})));
-    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark, networks));
+    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark, networks, Vec::new()));
     *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, dir: dir.to_path_buf() });
     (id, seats)
 }
@@ -403,7 +403,8 @@ fn carrying(
     most_flows: usize,
 ) -> (Arc<Carry>, std::sync::mpsc::Receiver<Vec<u8>>, Arc<Mutex<Vec<SocketAddr>>>) {
     let (to_buyer, from_phone) = std::sync::mpsc::channel::<Vec<u8>>();
-    let networks = Arc::new(RwLock::new(Networks::default()));
+    // An uplink with IPv6.
+    let networks = Arc::new(RwLock::new(Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)])));
     let mut carry = Carry::new(
         seats.clone(),
         OURS.parse().unwrap(),
@@ -523,8 +524,9 @@ fn a_buyers_datagrams_are_carried_where_it_may_go() {
     let answer = big.clone();
     std::thread::spawn(move || {
         let mut buf = [0u8; 2048];
-        while let Ok((_, from)) = echo.recv_from(&mut buf) {
-            let _ = echo.send_to(&answer, from);
+        while let Ok((n, from)) = echo.recv_from(&mut buf) {
+            // Two bytes more than a tunnel's packet takes, when asked.
+            let _ = if &buf[..n] == b"huge" { echo.send_to(&[7; 1254], from) } else { echo.send_to(&answer, from) };
         }
     });
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
@@ -544,6 +546,9 @@ fn a_buyers_datagrams_are_carried_where_it_may_go() {
     assert_eq!(came, 2, "in two fragments");
     assert_eq!(*lock(&dialed), [SocketAddr::from((google, 4000))]);
     assert_eq!(used(&seats, "p1"), (28 + 4, 28 + 1250), "the inner packets, both ways");
+    send(udp4((mine, 40000), (google, 4000), b"huge"));
+    assert!(arrived(&from_phone, Duration::from_secs(1)).is_none(), "too big to go back: dropped, not cut");
+    assert_eq!(used(&seats, "p1"), (2 * (28 + 4), 28 + 1250));
 
     // A place left, and none of these takes it.
     send(udp4((mine, 40000), ([10, 0, 0, 1], 4000), b"ping"));
@@ -552,7 +557,7 @@ fn a_buyers_datagrams_are_carried_where_it_may_go() {
     send(udp4(([100, 64, 0, 9], 40000), (google, 4000), b"ping"));
     assert!(arrived(&from_phone, Duration::from_secs(1)).is_none());
     assert_eq!(lock(&dialed).len(), 1, "nothing dialed: {:?}", lock(&dialed));
-    assert_eq!(used(&seats, "p1"), (28 + 4, 28 + 1250), "nor counted");
+    assert_eq!(used(&seats, "p1"), (2 * (28 + 4), 28 + 1250), "nor counted");
 
     send(udp4((mine, 40001), (google, 4000), b"ping"));
     assert!(arrived(&from_phone, Duration::from_secs(5)).is_some(), "its second flow");
@@ -618,5 +623,37 @@ fn a_buyers_query_is_answered_by_the_phones_resolvers() {
     assert_eq!(truncated[2] & 0x82, 0x82, "truncated");
     let failed = ask(&to_nowhere, "example.org");
     assert_eq!(failed[3] & 0x0f, 2, "SERVFAIL");
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// The uplink's NAT64 prefix is asked of its resolvers as RFC 7050 has it,
+/// and read from what they synthesize; none from a resolver that does not.
+#[test]
+fn the_uplinks_nat64_prefix_is_found() {
+    let resolver = |synthesizes: bool| {
+        let upstream = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        upstream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+        let at = upstream.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 512];
+            let Ok((n, from)) = upstream.recv_from(&mut buf) else { return };
+            let query = &buf[..n];
+            assert!(query.windows(9).any(|window| window == b"\x08ipv4only"), "asks for ipv4only.arpa");
+            assert_eq!(&query[n - 4..], &[0, 28, 0, 1], "of type AAAA");
+            let mut answer = query.to_vec();
+            answer[2] |= 0x80;
+            if synthesizes {
+                answer[7] = 1;
+                answer.extend_from_slice(&[0xc0, 12, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16]);
+                answer.extend_from_slice(&"2a00:1:2:3:4:5:c000:aa".parse::<Ipv6Addr>().unwrap().octets());
+            }
+            let _ = upstream.send_to(&answer, from);
+        });
+        at
+    };
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let found = runtime.block_on(dns::nat64(&[resolver(true)]));
+    assert_eq!(found, [("2a00:1:2:3:4:5::".parse::<Ipv6Addr>().unwrap(), 96)]);
+    assert!(runtime.block_on(dns::nat64(&[resolver(false)])).is_empty());
     runtime.shutdown_timeout(Duration::from_secs(2));
 }
