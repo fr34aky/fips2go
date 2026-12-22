@@ -47,7 +47,7 @@ use serde_json::{Value, json};
 mod change;
 
 /// The most this wallet holds, in sat.
-pub const CAP_SAT: u64 = 20_000;
+pub const CAP_SAT: u64 = 100_000;
 /// The longest token read, as an exit reads it.
 const MAX_TOKEN: usize = crate::shop::MAX_TOKEN;
 /// How long anything asked of a mint may take: the library sets no limit

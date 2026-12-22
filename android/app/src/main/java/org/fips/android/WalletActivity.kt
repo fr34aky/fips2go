@@ -714,7 +714,7 @@ class WalletActivity : AppCompatActivity() {
 
     companion object {
         /** The shim's cap (`wallet::CAP_SAT`), for the words before a wallet exists. */
-        const val CAP_SAT = 20_000
+        const val CAP_SAT = 100_000
         /** A mint to offer first: one the exit whose screen led here takes. */
         const val EXTRA_MINT = "mint"
         private const val KEY_TOPUP = "wallet_topup"

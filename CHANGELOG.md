@@ -74,7 +74,7 @@ on GitHub, which also say which APK to pick and what was checked.
   paid out of the payment service's own wallet, which has no words to
   restore it by, with a session under way or without. A move cut off
   loses nothing: the next one takes in what was on its way. What the
-  wallet has no room for (20,000 sat at the most) stays, and the screen
+  wallet has no room for (100,000 sat at the most) stays, and the screen
   says so ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
 - The in-app wallet's screen (in a build with the `wallet` feature) has the
