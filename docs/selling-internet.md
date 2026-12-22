@@ -291,6 +291,13 @@ release build before phase 3 is tried on phones.
 - **Package sizes for a phone.** The hours and bytes offered by default.
 - **Two phones selling on one Wi-Fi.** Both are listed and buyers choose;
   whether anything more is wanted.
+- **Multicast on the second Wi-Fi.** The exit search's multicast lock may
+  reach only the main Wi-Fi on some phones (AOSP turns filtering off on the
+  primary connection), so a buyer's search might not hear an exit on
+  `!FIPS` while it is the second Wi-Fi. The node's own mDNS on that link
+  depends on the same. To be tried on a dual-Wi-Fi phone with `!FIPS` in
+  range; mdns-sd asks by multicast only, so unicast answers (the QU bit)
+  would need another way of asking.
 
 ## Decided with the user, 2026-12-21
 
