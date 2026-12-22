@@ -704,6 +704,36 @@ fn a_buyers_connection_is_carried_out_and_ends_with_its_package() {
     runtime.shutdown_timeout(Duration::from_secs(2));
 }
 
+/// The largest segment a buyer is asked for, over IPv4 and IPv6, is one its
+/// tunnel's packet fits in one mesh packet. Where none is named, Linux sends
+/// 1220 bytes over IPv6, which are not carried.
+#[test]
+fn a_buyer_is_told_how_large_its_segments_may_be() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer], now() + 3600);
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let (carry, from_phone, _) = carrying(&seats, "127.0.0.1:9".parse().unwrap(), forward::MOST_FLOWS);
+    let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+    runtime.spawn(forward::serve(tunnels, carry));
+
+    let mine = crate::exit::inner_ipv4(&buyer.octets()).octets();
+    let four = syn4((mine, 40001), ([1, 1, 1, 1], 443));
+    let mut six = tcp_to(buyer, "2001:4860::8888".parse().unwrap(), 443);
+    six[52..56].copy_from_slice(&[0x50, 0x02, 0xff, 0xff]);
+    for (proto, header, syn) in [(4, 20, four), (41, 40, six)] {
+        to_tunnel.blocking_send(forward::wrap(proto, &syn, &buyer, &ours)).unwrap();
+        let (packet, _) = arrived(&from_phone, Duration::from_secs(10)).expect("an answer to the SYN");
+        let tcp = &packet[40 + header..];
+        assert_eq!((packet[6], tcp[13]), (proto as u8, 0x12), "a SYN-ACK");
+        // Its first option: the largest segment (kind 2, of 4 bytes).
+        assert!(tcp[12] >> 4 > 5 && tcp[20..22] == [2, 4], "it names none: {tcp:?}");
+        let mss = usize::from(u16::from_be_bytes([tcp[22], tcp[23]]));
+        assert!((1000..=crate::fragment::MESH_MTU - 40 - header - 20).contains(&mss), "{mss}");
+    }
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
 /// A buyer's datagrams, in its tunnel (IPv4, next header 4), are dialed out
 /// and answered, in two fragments where the answer needs them, and counted
 /// as the inner packets they are. Nothing is dialed for a packet to where
