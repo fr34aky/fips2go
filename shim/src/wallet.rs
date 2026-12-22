@@ -1050,6 +1050,8 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             "change_came" => purse.change_came(&s("id"), &params["change"]).await,
             "settled" => purse.settled(&s("id")).await,
             "take_back" => purse.take_back(&s("id")).await,
+            // How much more it may hold; no mint is asked.
+            "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
             "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
             "restore" => purse.restore(&s("mint")).await,
             "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,

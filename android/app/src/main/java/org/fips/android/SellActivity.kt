@@ -28,7 +28,8 @@ import kotlin.concurrent.thread
  * pauses (the battery level, roaming); the first start asks the owner to
  * confirm what selling means for them. Selling, how it stands (paused, and
  * why), and its stop. The session goes on without this screen:
- * [FipsVpnService] keeps it ([SellKeeper]).
+ * [FipsVpnService] keeps it ([SellKeeper]). Either way, what buyers paid
+ * and the selling wallet holds, and its move to the app's wallet.
  */
 class SellActivity : AppCompatActivity() {
 
@@ -38,6 +39,14 @@ class SellActivity : AppCompatActivity() {
     @Volatile private var busy = false
     /** What the body shows: the session (true), the form (false), nothing yet (null). */
     private var showing: Boolean? = null
+    /** What the selling wallet holds, in sat, as last heard; null where that is not known. */
+    private var held: Long? = null
+    /** Whether [held] is to be asked again: always while selling, else after what may change it. */
+    @Volatile private var askHeld = true
+    /** Whether a move to the app's wallet was begun here and is under way. */
+    private var moving = false
+    /** The earnings' place in the body. */
+    private var earnings: LinearLayout? = null
 
     // The form's answers, while it is shown.
     private var hour = 0
@@ -59,6 +68,7 @@ class SellActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        askHeld = true
         refresh()
     }
 
@@ -73,16 +83,21 @@ class SellActivity : AppCompatActivity() {
         handler.removeCallbacks(poll)
         thread(name = "fips-sell") {
             val status = SellStore.status()
-            val earned = if (status.optBoolean("selling")) SellStore.earned() else null
+            val selling = status.optBoolean("selling")
+            val answer = if (selling || askHeld) SellStore.earnings(this) else null
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                render(status, earned)
+                if (answer != null && !answer.optBoolean("moving")) {
+                    held = if (answer.has("held")) answer.optLong("held") else null
+                    askHeld = selling
+                }
+                render(status)
                 if (resumed) handler.postDelayed(poll, POLL_MS)
             }
         }
     }
 
-    private fun render(status: JSONObject, earned: Long?) {
+    private fun render(status: JSONObject) {
         val running = FipsVpnService.tunnelActive || runCatching { FipsNative.isRunning() }.getOrDefault(false)
         note(
             when {
@@ -94,12 +109,13 @@ class SellActivity : AppCompatActivity() {
         val selling = status.optBoolean("selling")
         if (selling) {
             showing = true
-            showSession(status, earned)
+            showSession(status)
         } else if (showing != false) {
             // The form is built once: a poll must not undo what is typed.
             showing = false
             showForm(SellStore.endedAtCap(status))
         }
+        showEarnings()
     }
 
     private fun note(text: String?) {
@@ -113,7 +129,7 @@ class SellActivity : AppCompatActivity() {
 
     // ---- Selling ---------------------------------------------------------------------
 
-    private fun showSession(status: JSONObject, earned: Long?) {
+    private fun showSession(status: JSONObject) {
         val body = body()
         body.removeAllViews()
         val paused = status.optBoolean("paused")
@@ -136,7 +152,7 @@ class SellActivity : AppCompatActivity() {
                 else getString(R.string.sell_not_announced)
             ))
         }
-        if (earned != null) body.addView(text(getString(R.string.sell_earned, earned)))
+        earningsIn(body)
         body.addView(row(button(getString(R.string.sell_stop)) { askStop(live) }))
     }
 
@@ -153,11 +169,77 @@ class SellActivity : AppCompatActivity() {
         busy = true
         thread(name = "fips-sell") {
             SellStore.stop(this)
+            askHeld = true
             runOnUiThread {
                 busy = false
                 refresh()
             }
         }
+    }
+
+    // ---- What was earned -------------------------------------------------------------
+
+    private fun earningsIn(body: LinearLayout) {
+        earnings = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { body.addView(it, wide()) }
+    }
+
+    /** What the selling wallet holds, and its move; nothing where it holds nothing and nothing is sold. */
+    private fun showEarnings() {
+        val box = earnings ?: return
+        box.removeAllViews()
+        val sat = held ?: return
+        if (sat > 0 || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
+        if (!WalletStore.built) return
+        when {
+            moving -> box.addView(text(getString(R.string.sell_moving)))
+            sat > 0 -> box.addView(row(button(getString(R.string.sell_move)) { move() }))
+        }
+    }
+
+    private fun move() {
+        if (moving) return
+        moving = true
+        showEarnings()
+        thread(name = "fips-sell-move") {
+            val state = WalletStore.state(this)
+            val answer = (state as? WalletStore.State.Ready)?.let { SellStore.move(this, it.words) }
+            runOnUiThread {
+                moving = false
+                askHeld = true
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when {
+                    answer != null -> Ui.snack(body(), moved(answer), long = true, lines = 4)
+                    state is WalletStore.State.Failed ->
+                        Ui.snack(body(), getString(R.string.sell_move_failed, state.why), long = true, lines = 4)
+                    else -> askWallet()
+                }
+                refresh()
+            }
+        }
+    }
+
+    /** What a move came to, in words. */
+    private fun moved(answer: JSONObject): String {
+        val error = answer.optString("error").ifEmpty { answer.optJSONArray("why")?.optString(0).orEmpty() }
+        val sat = answer.optLong("moved")
+        val left = answer.optLong("left")
+        val lines = mutableListOf<String>()
+        if (sat > 0) lines.add(getString(R.string.sell_moved, sat))
+        when {
+            error.isNotEmpty() -> lines.add(getString(R.string.sell_move_failed, error))
+            answer.optBoolean("full") -> lines.add(getString(R.string.sell_move_full, left))
+            sat == 0L && left > 0 -> lines.add(getString(R.string.sell_move_little))
+        }
+        return lines.joinToString("\n").ifEmpty { getString(R.string.sell_moved, 0L) }
+    }
+
+    /** There is no wallet to move it to: its screen makes one, or takes the words of one. */
+    private fun askWallet() {
+        MaterialAlertDialogBuilder(this)
+            .setMessage(R.string.sell_move_no_wallet)
+            .setPositiveButton(R.string.sell_move_open_wallet) { _, _ -> startActivity(WalletActivity.intent(this)) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     // ---- The form --------------------------------------------------------------------
@@ -168,6 +250,7 @@ class SellActivity : AppCompatActivity() {
         body.removeAllViews()
         packageFields.clear()
         if (endedAtCap) body.addView(text(getString(R.string.sell_ended_cap)))
+        earningsIn(body)
         val last = SellStore.last(this)
         if (last != null) {
             hour = last.hour

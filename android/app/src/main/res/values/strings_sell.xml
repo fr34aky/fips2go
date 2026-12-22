@@ -62,6 +62,20 @@
     <!-- What buyers paid, held by the payment service's own wallet on this
          phone (apart from the app's wallet). %1$d: satoshi. -->
     <string name="sell_earned">Earned, in this phone\'s selling wallet: %1$d sat</string>
+    <!-- Below that: moves it into the app's own wallet. -->
+    <string name="sell_move">Move to the wallet</string>
+    <!-- In its place, while it is moved. -->
+    <string name="sell_moving">Moving to the wallet…</string>
+    <!-- What a move came to. %1$d: satoshi moved. -->
+    <string name="sell_moved">Moved to the wallet: %1$d sat</string>
+    <!-- The same, where the app's wallet can hold no more. %1$d: satoshi left. -->
+    <string name="sell_move_full">The wallet is full. Still in the selling wallet: %1$d sat</string>
+    <string name="sell_move_little">Too little to move: the mint\'s fee would take it.</string>
+    <!-- The same. %1$s: the reason, in English. -->
+    <string name="sell_move_failed">Not everything was moved: %1$s</string>
+    <!-- Asked where the app has no wallet yet; its button is the next. -->
+    <string name="sell_move_no_wallet">There is no wallet to move it to yet. Set one up, or restore yours, and then move it.</string>
+    <string name="sell_move_open_wallet">Open the wallet</string>
     <!-- Asked before stopping while packages are live. %1$d: how many. -->
     <string name="sell_stop_live">Packages still live: %1$d. Stopping now costs their buyers the time they have left, and their clients count it against this phone.</string>
     <!-- The notification's text and Overview's card while selling. %1$s: the

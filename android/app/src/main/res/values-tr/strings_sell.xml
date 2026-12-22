@@ -30,6 +30,14 @@
     <string name="sell_announced">%1$s üzerinde duyuruldu</string>
     <string name="sell_not_announced">Şu an duyurulmuyor: satın alınacak bir şey yok.</string>
     <string name="sell_earned">Kazanılan, bu telefonun satış cüzdanında: %1$d sat</string>
+    <string name="sell_move">Cüzdana taşı</string>
+    <string name="sell_moving">Cüzdana taşınıyor…</string>
+    <string name="sell_moved">Cüzdana taşındı: %1$d sat</string>
+    <string name="sell_move_full">Cüzdan dolu. Hâlâ satış cüzdanında: %1$d sat</string>
+    <string name="sell_move_little">Taşımak için çok az: mint ücreti hepsini alırdı.</string>
+    <string name="sell_move_failed">Hepsi taşınmadı: %1$s</string>
+    <string name="sell_move_no_wallet">Henüz taşınacak bir cüzdan yok. Bir cüzdan oluşturun ya da sizinkini geri yükleyin, sonra taşıyın.</string>
+    <string name="sell_move_open_wallet">Cüzdanı aç</string>
     <string name="sell_stop_live">Hâlâ etkin paketler: %1$d. Şimdi durdurmak, alıcılarına kalan sürelerini kaybettirir ve istemcileri bunu bu telefonun aleyhine sayar.</string>
     <string name="sell_line">%1$s saatine kadar internet satılıyor · %2$s / %3$s</string>
     <string name="sell_line_paused">Satış duraklatıldı · %1$s / %2$s</string>

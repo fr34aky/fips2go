@@ -23,6 +23,7 @@
 mod advert;
 pub mod carrier;
 mod dns;
+mod earnings;
 mod forward;
 mod listen;
 pub mod local;
@@ -106,6 +107,12 @@ static HOT: AtomicBool = AtomicBool::new(false);
 /// stops selling: what `status` says of it, so that the app does not start
 /// it again.
 static ENDED_AT_CAP: AtomicBool = AtomicBool::new(false);
+
+/// Held while the selling wallet is opened, by a session or alone
+/// ([`earnings`]), and while what it holds is moved: its file is one
+/// wallet's at a time. Taken after [`TURN`], never before it, and not by
+/// what ends a session: a node that goes does not wait for a mint.
+static TILL: Mutex<()> = Mutex::new(());
 
 /// What the bridge needs for each packet, while selling.
 struct Gate {
@@ -363,6 +370,7 @@ fn start(params: &Value) -> Result<Value, String> {
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
+    let _till = lock(&TILL);
     let service = opened(&runtime, config, exit, &dir, &seats, mark)?;
     let upstreams = lock(&ATTACHED).as_ref().map(|attached| attached.upstreams.clone()).unwrap_or_default();
     let networks = Arc::new(RwLock::new(Networks::of_the_phone()));
@@ -670,7 +678,8 @@ fn command(line: &str) -> Result<Value, String> {
 
 /// `sell(action, params)` for the app: `start` ([`Start`]), `stop`
 /// (`{"forget"?, "dir"?}`: [`stop`]), `status`, `phone` ([`phone`]),
-/// `nat64` ([`nat64`]), or `command` (`{"line": …}`). An error is
+/// `nat64` ([`nat64`]), `earnings` ([`earnings::held`]), `collect`
+/// ([`earnings::collect`]), or `command` (`{"line": …}`). An error is
 /// `{"error": …}`.
 pub fn act(action: &str, params: &Value) -> Value {
     let done = match action {
@@ -679,6 +688,8 @@ pub fn act(action: &str, params: &Value) -> Value {
         "status" => Ok(status()),
         "nat64" => nat64(params),
         "phone" => phone(params),
+        "earnings" => earnings::held(params),
+        "collect" => earnings::collect(params),
         "command" => match params["line"].as_str() {
             Some(line) => command(line),
             None => Err("no line".into()),

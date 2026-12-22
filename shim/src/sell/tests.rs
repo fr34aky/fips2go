@@ -12,7 +12,7 @@ use crate::meshhttp::Device;
 /// gate, the session itself): one at a time.
 static ALONE: Mutex<()> = Mutex::new(());
 
-fn alone() -> MutexGuard<'static, ()> {
+pub(super) fn alone() -> MutexGuard<'static, ()> {
     lock(&ALONE)
 }
 

@@ -30,6 +30,14 @@
     <string name="sell_announced">Diumumkan di %1$s</string>
     <string name="sell_not_announced">Tidak diumumkan sekarang: tidak ada yang bisa dibeli.</string>
     <string name="sell_earned">Pendapatan, di dompet penjualan ponsel ini: %1$d sat</string>
+    <string name="sell_move">Pindahkan ke dompet</string>
+    <string name="sell_moving">Memindahkan ke dompet…</string>
+    <string name="sell_moved">Dipindahkan ke dompet: %1$d sat</string>
+    <string name="sell_move_full">Dompet penuh. Masih di dompet penjualan: %1$d sat</string>
+    <string name="sell_move_little">Terlalu sedikit untuk dipindahkan: biaya mint akan menghabiskannya.</string>
+    <string name="sell_move_failed">Tidak semuanya dipindahkan: %1$s</string>
+    <string name="sell_move_no_wallet">Belum ada dompet tujuan. Buat dompet, atau pulihkan milik Anda, lalu pindahkan.</string>
+    <string name="sell_move_open_wallet">Buka dompet</string>
     <string name="sell_stop_live">Paket yang masih aktif: %1$d. Berhenti sekarang membuat pembelinya kehilangan sisa waktu, dan klien mereka menghitungnya terhadap ponsel ini.</string>
     <string name="sell_line">Menjual internet sampai %1$s · %2$s dari %3$s</string>
     <string name="sell_line_paused">Penjualan dijeda · %1$s dari %2$s</string>

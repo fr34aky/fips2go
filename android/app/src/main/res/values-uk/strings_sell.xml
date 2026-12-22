@@ -30,6 +30,14 @@
     <string name="sell_announced">Оголошено в %1$s</string>
     <string name="sell_not_announced">Зараз не оголошено: купити нічого.</string>
     <string name="sell_earned">Зароблено, у гаманці продажу цього телефона: %1$d sat</string>
+    <string name="sell_move">Перевести в гаманець</string>
+    <string name="sell_moving">Переведення в гаманець…</string>
+    <string name="sell_moved">Переведено в гаманець: %1$d sat</string>
+    <string name="sell_move_full">Гаманець повний. Ще в гаманці продажу: %1$d sat</string>
+    <string name="sell_move_little">Замало для переведення: усе пішло б на комісію мінта.</string>
+    <string name="sell_move_failed">Переведено не все: %1$s</string>
+    <string name="sell_move_no_wallet">Поки немає гаманця, куди перевести. Створіть його або відновіть свій, а потім переведіть.</string>
+    <string name="sell_move_open_wallet">Відкрити гаманець</string>
     <string name="sell_stop_live">Ще активних пакетів: %1$d. Якщо зупинити зараз, їхні покупці втратять решту часу, а їхні клієнти зарахують це проти цього телефона.</string>
     <string name="sell_line">Продаж інтернету до %1$s · %2$s з %3$s</string>
     <string name="sell_line_paused">Продаж призупинено · %1$s з %2$s</string>

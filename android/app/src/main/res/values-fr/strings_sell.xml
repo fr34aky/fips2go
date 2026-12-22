@@ -30,6 +30,14 @@
     <string name="sell_announced">Annoncé sur %1$s</string>
     <string name="sell_not_announced">Pas annoncé pour l\'instant : rien ne peut être acheté.</string>
     <string name="sell_earned">Gagné, dans le portefeuille de vente de ce téléphone : %1$d sat</string>
+    <string name="sell_move">Déplacer vers le portefeuille</string>
+    <string name="sell_moving">Déplacement vers le portefeuille…</string>
+    <string name="sell_moved">Déplacé vers le portefeuille : %1$d sat</string>
+    <string name="sell_move_full">Le portefeuille est plein. Encore dans le portefeuille de vente : %1$d sat</string>
+    <string name="sell_move_little">Trop peu à déplacer : les frais du mint le prendraient.</string>
+    <string name="sell_move_failed">Tout n\'a pas été déplacé : %1$s</string>
+    <string name="sell_move_no_wallet">Il n\'y a pas encore de portefeuille où le déplacer. Créez-en un, ou restaurez le vôtre, puis déplacez-le.</string>
+    <string name="sell_move_open_wallet">Ouvrir le portefeuille</string>
     <string name="sell_stop_live">Forfaits encore actifs : %1$d. Arrêter maintenant fait perdre à leurs acheteurs le temps qui leur reste, et leurs clients le comptent contre ce téléphone.</string>
     <string name="sell_line">Vente d\'internet jusqu\'à %1$s · %2$s sur %3$s</string>
     <string name="sell_line_paused">Vente en pause · %1$s sur %2$s</string>

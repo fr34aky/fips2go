@@ -1,0 +1,302 @@
+use std::path::PathBuf;
+
+use super::*;
+
+/// A directory of a test's own, gone after it.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Scratch {
+        let dir = std::env::temp_dir().join(format!("fips-earnings-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("sell")).unwrap();
+        Scratch(dir)
+    }
+
+    fn sell(&self) -> PathBuf {
+        self.0.join("sell")
+    }
+
+    fn asked(&self, words: &str) -> Value {
+        json!({ "dir": self.sell(), "wallet_dir": self.0.join("wallet"), "words": words })
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A token is of the largest proofs, and of no more than the payment
+/// service can ask its mint about.
+#[test]
+fn a_part_is_of_the_largest_proofs() {
+    assert_eq!(largest(vec![]), 0);
+    assert_eq!(largest(vec![1, 4, 2]), 7, "few: all of them");
+    let mut many = vec![1; 200];
+    many.extend([64, 128]);
+    assert_eq!(largest(many), 192 + (PROOFS as u64 - 2));
+    const { assert!(PROOFS < fips_exit_payd::wallet::MAX_PROOFS) };
+}
+
+/// Every mint anything was sold for is opened, each once.
+#[test]
+fn a_mint_is_opened_once() {
+    let names = ["https://a.example", "https://b.example/x", "https://a.example/", "nonsense", "https://a.example"];
+    assert_eq!(each_once(names.map(str::to_string).into_iter()), ["https://a.example", "https://b.example/x"]);
+}
+
+/// Where nothing was ever sold there is nothing to move, and nothing is
+/// made: no wallet, and no seed of one. Without the app's wallet nothing
+/// is moved.
+#[test]
+fn nothing_sold_makes_no_wallet() {
+    let _alone = super::super::tests::alone();
+    let dir = Scratch::new("none");
+    let words = crate::wallet::new_words().unwrap();
+    assert_eq!(held(&json!({ "dir": dir.sell() })).unwrap(), json!({ "held": 0, "mints": [] }));
+    assert_eq!(collect(&dir.asked(&words)).unwrap()["moved"], 0);
+    assert_eq!(std::fs::read_dir(dir.sell()).unwrap().count(), 0, "something was made");
+    assert!(collect(&dir.asked("")).unwrap_err().contains("no wallet"));
+    assert!(held(&Value::Null).is_err());
+}
+
+/// While a move has the wallet, asking what it holds does not wait for it.
+#[test]
+fn asking_does_not_wait_for_a_move() {
+    let _alone = super::super::tests::alone();
+    let dir = Scratch::new("moving");
+    let _till = lock(&TILL);
+    assert_eq!(held(&json!({ "dir": dir.sell() })).unwrap(), json!({ "moving": true }));
+}
+
+/// A session that ends while a step of a move is under way cuts it off: an
+/// error, not a panic, and no waiting for ever.
+#[test]
+fn a_session_that_ends_cuts_a_step_off() {
+    let _alone = super::super::tests::alone();
+    let dir = Scratch::new("ends");
+    let own = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    drop(Store::open(&dir.sell().join("payd.db")).unwrap());
+    let site = Arc::new(own.block_on(alone(&dir.sell())).unwrap());
+    let till = Till { runtime: own.handle().clone(), site, _own: None };
+    let ends = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        own.shutdown_timeout(Duration::from_secs(2));
+    });
+    let step = async {
+        tokio::time::sleep(Duration::from_secs(600)).await;
+        Ok(())
+    };
+    assert!(till.run(step).unwrap_err().contains("session ended"));
+    ends.join().unwrap();
+    assert!(till.out().unwrap_err().contains("session ended"), "nor is one begun after it");
+}
+
+/// The app's wallet says how much more it may hold.
+#[test]
+fn the_wallet_says_its_room() {
+    let dir = Scratch::new("room");
+    let words = crate::wallet::new_words().unwrap();
+    let purse = Purse { dir: &dir.0.join("wallet"), words: &words };
+    assert_eq!(purse.room().unwrap(), crate::wallet::CAP_SAT);
+}
+
+/// A phone that sold at the mint of `FIPS_TEST_MINT`, for the tests below:
+/// fips-exit's `fips-exit-test-mint serve 127.0.0.1:3339`, and with a fee,
+/// `… 400`. `FIPS_TEST_MINT=http://… FIPS_TEST_MINT_BIN=…/fips-exit-test-mint
+/// cargo test --features sell -- --ignored earnings_`.
+///
+/// A wallet asks a mint 20 times at once and then once in three seconds
+/// (cdk's own limit, kept in its file): so each test has wallets of its own.
+struct Phone {
+    dir: Scratch,
+    words: String,
+    url: String,
+    bin: String,
+    _alone: std::sync::MutexGuard<'static, ()>,
+}
+
+impl Phone {
+    /// It sold something at the mint once, and holds nothing.
+    fn new(name: &str) -> Phone {
+        let _alone = super::super::tests::alone();
+        let url = std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT");
+        let bin = std::env::var("FIPS_TEST_MINT_BIN").expect("FIPS_TEST_MINT_BIN");
+        let dir = Scratch::new(name);
+        let new = fips_exit_payd::store::NewWithdrawal {
+            mint: &url,
+            kind: payouts::TOKEN,
+            sat: 1,
+            cost_most: 1,
+            to_whom: "",
+            reference: "none",
+        };
+        let store = Store::open(&dir.sell().join("payd.db")).unwrap();
+        let named = store.withdrawal_begin(&new, now()).unwrap();
+        store.withdrawal_end(&named, false, 0, now()).unwrap();
+        Phone { dir, words: crate::wallet::new_words().unwrap(), url, bin, _alone }
+    }
+
+    fn bought(&self, sat: u64) -> String {
+        let made = std::process::Command::new(&self.bin).args(["token", &self.url, &sat.to_string()]).output().unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        String::from_utf8(made.stdout).unwrap().trim().to_string()
+    }
+
+    /// Buyers paid `sales`: in the selling wallet, as a session leaves it.
+    fn sold(&self, sales: &[u64]) {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(async {
+            let wallets = Wallets::open(&self.dir.sell(), std::slice::from_ref(&self.url)).await.unwrap();
+            wallets.mints[0].reach().await.unwrap();
+            for (at, sat) in sales.iter().enumerate() {
+                wallets.mints[0].receive(&self.bought(*sat), &format!("sale-{at}")).await.unwrap();
+            }
+        });
+    }
+
+    /// As [`Phone::sold`], in as many proofs of 1 sat.
+    fn sold_in_ones(&self, sat: u64) {
+        self.sold(&[]);
+        let token = self.bought(sat);
+        // Its own: a mint signs what follows from a seed once.
+        let mut seed = [0; 64];
+        seed[..32].copy_from_slice(&self.words.as_bytes()[..32]);
+        tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let db = WalletSqliteDatabase::new(&self.dir.sell().join("wallet.db")).await.unwrap();
+            let wallet = cdk::wallet::WalletBuilder::new()
+                .mint_url(self.url.parse().unwrap())
+                .unit(CurrencyUnit::Sat)
+                .localstore(Arc::new(db))
+                .seed(seed)
+                .build()
+                .unwrap();
+            let ones = cdk::wallet::ReceiveOptions {
+                amount_split_target: cdk::amount::SplitTarget::Value(cdk::Amount::from(1)),
+                ..Default::default()
+            };
+            wallet.receive(&token, ones).await.unwrap();
+        });
+    }
+
+    fn holds(&self) -> u64 {
+        held(&json!({ "dir": self.dir.sell() })).unwrap()["held"].as_u64().unwrap()
+    }
+
+    fn purse(&self) -> PathBuf {
+        self.dir.0.join("wallet")
+    }
+
+    fn has(&self) -> u64 {
+        let answer = crate::wallet::act(&self.purse(), &self.words, "balance", &json!({}), now());
+        assert!(answer["error"].is_null(), "{answer}");
+        answer["total"].as_u64().unwrap()
+    }
+
+    /// A move cut off once its token of `sat` was made: its text.
+    fn cut_off(&self, sat: u64) -> String {
+        let _till = lock(&TILL);
+        let till = Till::open(&self.dir.sell()).unwrap().unwrap();
+        till.reach(&till.mints()[0]).unwrap();
+        hand_out(&till, &self.url, sat).unwrap().unwrap()
+    }
+
+    /// A move that goes well: nothing went wrong, no token is out after it,
+    /// and of the `before` sat there were, no more than `fees` are gone.
+    fn moved(&self, before: u64, fees: u64) -> Value {
+        let done = collect(&self.dir.asked(&self.words)).unwrap();
+        assert_eq!(done["why"], json!([]), "{done}");
+        let store = Store::open(&self.dir.sell().join("payd.db")).unwrap();
+        assert_eq!(store.tokens_out(None).unwrap().len(), 0, "still listed as out: {done}");
+        assert_eq!(done["left"], self.holds(), "{done}");
+        let there = self.has() + self.holds();
+        assert!(there <= before && before - there <= fees, "{before} sat, then {there}: {done}");
+        done
+    }
+}
+
+/// All of it, with no session under way.
+#[test]
+#[ignore]
+fn earnings_are_moved_to_the_wallet() {
+    let phone = Phone::new("all");
+    phone.sold(&[100, 250]);
+    let before = phone.holds();
+    assert!(before >= 340, "{before}");
+    let done = phone.moved(before, 12);
+    assert_eq!(done["moved"], phone.has(), "{done}");
+    assert!(done["left"].as_u64().unwrap() <= 12, "{done}");
+}
+
+/// Cut off once the token was made: the next move takes it in.
+#[test]
+#[ignore]
+fn earnings_cut_off_on_the_way_are_taken_in() {
+    let phone = Phone::new("made");
+    phone.sold(&[500]);
+    let before = phone.holds();
+    phone.cut_off(300);
+    assert!(phone.holds() >= before - 12, "what is out is still counted: {} of {before}", phone.holds());
+    let done = phone.moved(before, 16);
+    assert!(done["left"].as_u64().unwrap() <= 12, "{done}");
+}
+
+/// Cut off once the app's wallet had taken it: not twice, and no trouble.
+#[test]
+#[ignore]
+fn earnings_taken_in_before_are_not_taken_twice() {
+    let phone = Phone::new("taken");
+    phone.sold(&[500]);
+    let before = phone.holds();
+    let token = phone.cut_off(150);
+    let taken = Purse { dir: &phone.purse(), words: &phone.words }.take(&token).unwrap();
+    let done = phone.moved(before, 16);
+    assert_eq!(done["moved"].as_u64().unwrap() + taken, phone.has(), "{done}");
+}
+
+/// More proofs than one token may have go in several.
+#[test]
+#[ignore]
+fn earnings_of_many_proofs_are_moved_in_parts() {
+    let phone = Phone::new("many");
+    phone.sold_in_ones(150);
+    let before = phone.holds();
+    assert!(before > 140, "in proofs of 1 sat: {before}");
+    let done = phone.moved(before, 150);
+    assert!(done["moved"].as_u64().unwrap() > 0, "{done}");
+    assert!(done["left"].as_u64().unwrap() <= 12, "{done}");
+}
+
+/// No token has more proofs than the payment service asks its mint about,
+/// what the mint takes for them included.
+#[test]
+#[ignore]
+fn earnings_go_in_tokens_the_service_can_ask_about() {
+    let phone = Phone::new("proofs");
+    phone.sold_in_ones(400);
+    let _till = lock(&TILL);
+    let till = Till::open(&phone.dir.sell()).unwrap().unwrap();
+    till.reach(&till.mints()[0]).unwrap();
+    let part = part(&till, &phone.dir.sell(), &phone.url).unwrap();
+    let token = hand_out(&till, &phone.url, part).unwrap().unwrap();
+    let (token, _) = fips_exit_payd::wallet::parse(&token).unwrap();
+    let look = till.runtime.block_on(till.mints()[0].look(&token));
+    let proofs = look.map(|look| serde_json::from_str::<Vec<String>>(&look.inputs).unwrap().len());
+    eprintln!("a part of {part} sat: {proofs:?} proofs");
+    assert!(proofs.is_ok(), "the service cannot describe it");
+}
+
+/// No more than the wallet has room for; the rest stays.
+#[test]
+#[ignore]
+fn earnings_over_the_wallets_most_stay() {
+    let phone = Phone::new("cap");
+    let most = crate::wallet::CAP_SAT;
+    phone.sold(&[most, 700]);
+    let done = phone.moved(phone.holds(), 100);
+    assert_eq!(done["full"], true, "{done}");
+    assert!(phone.has() <= most, "{} over the most", phone.has());
+    assert!(done["left"].as_u64().unwrap() >= 500, "{done}");
+}
