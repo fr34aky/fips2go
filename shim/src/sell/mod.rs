@@ -30,6 +30,7 @@ pub mod local;
 mod pauses;
 mod ping;
 pub mod reach;
+mod share;
 
 use std::collections::HashSet;
 use std::net::{Ipv6Addr, SocketAddr};

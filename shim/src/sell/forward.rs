@@ -27,14 +27,16 @@
 //! session at its end or its cap.
 
 use std::collections::HashMap;
+use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::os::fd::{AsRawFd, RawFd};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use fips_exit_net::{PROTO_IPV4, PROTO_IPV6};
 use ipstack::{IpStack, IpStackConfig, IpStackStream, TcpConfig, TcpOptions};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpSocket, UdpSocket};
 use tokio::sync::mpsc;
 
@@ -42,6 +44,7 @@ use super::carrier::Seats;
 use super::listen::{Device, Egress};
 use super::ping::Pings;
 use super::reach::{self, Networks};
+use super::share::{self, Meter, Meters, Shares};
 use super::{REFRESH, lock, now};
 use crate::fragment::{Added, Reassembly};
 
@@ -67,15 +70,31 @@ const UDP_IDLE: Duration = Duration::from_secs(60);
 /// sends back, so that one too big for it is known (and dropped, which the
 /// stack would cut short).
 const DATAGRAM: usize = 2048;
+/// What of a connection is copied at once, each way.
+const COPY: usize = 8192;
+/// What of an upload the phone's own TCP may have that it did not send yet:
+/// more would go out for seconds after the buyer's share fell.
+const UNSENT: libc::c_int = 32 * 1024;
+/// What the phone takes in of a held buyer's connection before the buyer has
+/// it, in bytes: enough for twice what it moved lately, over its round trip
+/// or this many seconds; more would come for seconds after the share fell.
+/// What is on its way beyond that as it gets smaller is lost and sent again.
+const WINDOW_LEAST: usize = 32 * 1024;
+const WINDOW_MOST: usize = 4 * 1024 * 1024;
+const WINDOW_TIME: f64 = 0.125;
+/// And of one no longer held: as much as the kernel lets it, which does not
+/// go back to finding that itself.
+const WINDOW_OPEN: usize = 8 * 1024 * 1024;
+/// How often that is looked at again.
+const WINDOW_LOOK: Duration = Duration::from_millis(500);
+/// A rate over less than this says little.
+const WINDOW_SOON: Duration = Duration::from_millis(50);
 /// Packets waiting for a stack.
 const QUEUE: usize = 1024;
 /// Buyers whose fragments are being put together, before the ones no
 /// longer carried are let go.
 const PIECES: usize = 64;
 pub(super) const HOP_LIMIT: u8 = 64;
-/// How long the buyer's side gets to take the FIN that ends its connection.
-const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
-
 /// Where a connection to an address is dialed: to that address, but in a
 /// test.
 pub type Dial = Arc<dyn Fn(SocketAddr) -> SocketAddr + Send + Sync>;
@@ -91,6 +110,8 @@ pub struct Carry {
     pub dial: Dial,
     /// How many connections each package has open.
     flows: Mutex<HashMap<String, usize>>,
+    /// Each buyer's part of the uplink.
+    shares: Shares,
     /// The fragments' ids, for what goes back in two.
     ids: AtomicU32,
 }
@@ -110,6 +131,7 @@ impl Carry {
             most_flows: MOST_FLOWS,
             dial: Arc::new(|to| to),
             flows: Mutex::default(),
+            shares: Shares::default(),
             ids: AtomicU32::new(0),
         }
     }
@@ -141,6 +163,13 @@ impl Carry {
         if inner.len() > usize::from(fits)
             || (proto == PROTO_IPV6 && !networks.ipv6())
             || !reach::may_go(inner, &networks)
+        {
+            return None;
+        }
+        // What waits for nothing is dropped beyond the buyer's share, as by a
+        // full link, and not counted. A stream's own waits (`copy`).
+        if protocol(inner) != TCP
+            && self.shares.up(&account).is_some_and(|up| !up.datagram(inner.len()))
         {
             return None;
         }
@@ -187,7 +216,8 @@ impl Carry {
             return None;
         }
         *open += 1;
-        Some(Flow { carry: self.clone(), buyer, account })
+        let meters = self.shares.of(&account);
+        Some(Flow { carry: self.clone(), buyer, account, meters })
     }
 }
 
@@ -215,6 +245,7 @@ pub(super) struct Flow {
     pub(super) carry: Arc<Carry>,
     buyer: Ipv6Addr,
     account: String,
+    pub(super) meters: Meters,
 }
 
 impl Drop for Flow {
@@ -230,13 +261,15 @@ impl Drop for Flow {
 }
 
 impl Flow {
-    /// Done once its buyer is no longer carried.
+    /// Done once its buyer is no longer carried, or in another package,
+    /// whose share its connections are part of then.
     pub(super) async fn carried(&self) {
         let mut tick = tokio::time::interval(REFRESH);
         loop {
             tick.tick().await;
-            if self.carry.seats.carries(self.buyer, now()).is_none() {
-                return;
+            match self.carry.seats.carries(self.buyer, now()) {
+                Some((account, _)) if account == self.account => {}
+                _ => return,
             }
         }
     }
@@ -250,18 +283,31 @@ impl Flow {
             () = self.carried() => return,
         };
         if let Ok(Ok(mut server)) = dialed {
-            tokio::select! {
-                _ = tokio::io::copy_bidirectional(&mut buyer, &mut server) => {}
-                () = self.carried() => {}
+            let (from_buyer, to_buyer) = tokio::io::split(&mut buyer);
+            let at = server.as_raw_fd();
+            set(at, libc::IPPROTO_TCP, libc::TCP_NOTSENT_LOWAT, UNSENT);
+            let mut inbox = Inbox::new(at);
+            let (from_server, to_server) = server.split();
+            let both = async {
+                tokio::try_join!(
+                    copy(from_buyer, to_server, &self.meters.up, |read| read as i64),
+                    copy(from_server, to_buyer, &self.meters.down, |read| inbox.came(read, &self.meters.down))
+                )
+            };
+            let done = tokio::select! {
+                done = both => done.is_ok(),
+                () = self.carried() => false,
+            };
+            if !done && self.carry.seats.carries(self.buyer, now()).is_none() {
+                // Nothing of what it sends comes to the stack any more.
+                return crate::forward::tell_app_side(&mut buyer).await;
+            }
+            if done {
+                return;
             }
         }
-        // A FIN, so that the buyer's side knows (forward.rs,
-        // `close_app_side`): tried while something is still in flight.
-        for _ in 0..3 {
-            if tokio::time::timeout(CLOSE_TIMEOUT, buyer.shutdown()).await.is_ok() {
-                break;
-            }
-        }
+        // It has its place till it is over in the stack too.
+        crate::forward::end_app_side(&mut buyer).await;
     }
 
     /// A buyer's UDP flow, dialed out and copied both ways till it is idle.
@@ -274,7 +320,7 @@ impl Flow {
         let any: SocketAddr =
             if to.is_ipv4() { (Ipv4Addr::UNSPECIFIED, 0).into() } else { (Ipv6Addr::UNSPECIFIED, 0).into() };
         let Ok(server) = UdpSocket::bind(any).await else { return };
-        if server.connect(to).await.is_err() {
+        if server.connect(to).await.is_err() || server.writable().await.is_err() {
             return;
         }
         let (mut up, mut down) = (vec![0u8; DATAGRAM], vec![0u8; DATAGRAM]);
@@ -285,16 +331,126 @@ impl Flow {
                 read = buyer.read(&mut up) => match read {
                     // Ended by the stack, idle.
                     Ok(0) | Err(_) => return,
-                    Ok(n) => if server.send(&up[..n]).await.is_err() { return },
+                    // Within its share, as it came ([`Carry::take`]).
+                    Ok(n) => {
+                        match server.try_send(&up[..n]) {
+                            Ok(_) => self.meters.up.linked(n as i64),
+                            // More than the uplink takes: dropped, as it
+                            // would pile up here.
+                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                            Err(_) => return,
+                        }
+                    }
                 },
                 read = server.recv(&mut down) => match read {
-                    Ok(n) if n > most => continue,
-                    Ok(n) => if buyer.write_all(&down[..n]).await.is_err() { return },
+                    Ok(n) => {
+                        self.meters.down.linked(n as i64);
+                        if n > most || !self.meters.down.datagram(n) {
+                            continue;
+                        }
+                        if buyer.write_all(&down[..n]).await.is_err() {
+                            return;
+                        }
+                    }
                     Err(_) => return,
                 },
                 () = &mut carried => return,
             }
         }
+    }
+}
+
+/// Set an option of the socket `at` to `value`. Where that is not possible,
+/// it is as it was.
+fn set(at: RawFd, level: libc::c_int, option: libc::c_int, value: libc::c_int) {
+    let size = std::mem::size_of_val(&value) as libc::socklen_t;
+    // SAFETY: `value` is there for the call, of the size it says.
+    unsafe { libc::setsockopt(at, level, option, (&value as *const libc::c_int).cast(), size) };
+}
+
+/// What the phone's own TCP took in of a connection to a server, and did not
+/// give out yet.
+struct Inbox {
+    of: RawFd,
+    holds: i64,
+    /// What was read of it since then.
+    read: usize,
+    since: Instant,
+    /// Whether how much it may hold was set.
+    set: bool,
+}
+
+impl Inbox {
+    fn new(of: RawFd) -> Inbox {
+        Inbox { of, holds: 0, read: 0, since: Instant::now(), set: false }
+    }
+
+    /// Have it hold what its connection needs, while its buyer is held.
+    fn fit(&mut self, meter: &Meter) {
+        let since = self.since.elapsed();
+        let held = meter.is_held();
+        if since < WINDOW_LOOK && (self.set || !held) {
+            return;
+        }
+        let rate = self.read as f64 / since.max(WINDOW_SOON).as_secs_f64();
+        (self.read, self.since) = (0, Instant::now());
+        if !held && !self.set {
+            return;
+        }
+        let window = if held {
+            let time = round_trip(self.of).max(WINDOW_TIME);
+            ((rate * 2.0 * time) as usize).clamp(WINDOW_LEAST, WINDOW_MOST)
+        } else {
+            WINDOW_OPEN
+        };
+        self.set = held;
+        set(self.of, libc::SOL_SOCKET, libc::SO_RCVBUF, window as libc::c_int);
+    }
+
+    /// What of a stream came over the uplink since the last time, `read` of
+    /// the inbox being read now.
+    fn came(&mut self, read: usize, meter: &Meter) -> i64 {
+        self.read += read;
+        self.fit(meter);
+        let mut holds: libc::c_int = 0;
+        // SAFETY: FIONREAD writes an int.
+        if unsafe { libc::ioctl(self.of, libc::FIONREAD as _, &mut holds) } != 0 {
+            holds = 0;
+        }
+        let before = std::mem::replace(&mut self.holds, holds.into());
+        read as i64 + self.holds - before
+    }
+}
+
+/// The round trip of the TCP connection `at`, in seconds; 0 where it is not
+/// known.
+fn round_trip(at: RawFd) -> f64 {
+    // `struct tcp_info` up to `tcpi_rtt`, which is in microseconds.
+    let mut info = [0u32; 18];
+    let mut size = std::mem::size_of_val(&info) as libc::socklen_t;
+    // SAFETY: `info` is there for the call, of the size it says.
+    let got = unsafe { libc::getsockopt(at, libc::IPPROTO_TCP, libc::TCP_INFO, info.as_mut_ptr().cast(), &mut size) };
+    if got == 0 && size as usize == std::mem::size_of_val(&info) { f64::from(info[17]) / 1e6 } else { 0.0 }
+}
+
+/// Copy what `from` has to `to`, within what `meter` allows, till it ends;
+/// then `to` is told so. `came` is told what was read, and says what went
+/// over the uplink.
+async fn copy(
+    mut from: impl AsyncRead + Unpin,
+    mut to: impl AsyncWrite + Unpin,
+    meter: &Meter,
+    mut came: impl FnMut(usize) -> i64,
+) -> io::Result<()> {
+    let mut buffer = vec![0u8; COPY];
+    loop {
+        let read = from.read(&mut buffer).await?;
+        if read == 0 {
+            return to.shutdown().await;
+        }
+        meter.linked(came(read));
+        meter.stream(read).await;
+        to.write_all(&buffer[..read]).await?;
     }
 }
 
@@ -343,6 +499,7 @@ pub async fn serve(mut inbound: mpsc::Receiver<Vec<u8>>, carry: Arc<Carry>) {
     tokio::spawn(accept(stack(udp, UDP_MTU, &carry), carry.clone()));
     let mut pieces: HashMap<Ipv6Addr, Reassembly> = HashMap::new();
     let mut pings = Pings::default();
+    tokio::spawn(share::share(Arc::downgrade(&carry), |carry| &carry.shares));
     while let Some(packet) = inbound.recv().await {
         let packet = if packet.len() > 40 && packet[6] == crate::fragment::IPPROTO_FRAGMENT {
             let Ok(from) = <[u8; 16]>::try_from(&packet[8..24]) else { continue };
@@ -409,5 +566,39 @@ mod tests {
         assert_eq!(carry.take(&four), Some(&inner4[..]));
         *networks.write().unwrap() = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]);
         assert_eq!(carry.take(&six), Some(&inner6[..]));
+    }
+    /// A datagram beyond its buyer's share is dropped, and not counted; and a
+    /// buyer's connections end where it is in another package.
+    #[tokio::test]
+    async fn a_buyer_pays_for_what_goes_out_and_has_one_share() {
+        use fips_exit_payd::carrier::{Account, Carrier};
+        let (ours, buyer): (Ipv6Addr, Ipv6Addr) = ("fd14::1".parse().unwrap(), "fd99::2".parse().unwrap());
+        let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+        let members = [buyer];
+        let package = |name| Account {
+            name,
+            granted: 1 << 40,
+            used_in: 0,
+            used_out: 0,
+            members: &members,
+            until: now() + 3600,
+        };
+        Carrier::put(&*seats, package("p1")).await.unwrap();
+        let carry = Arc::new(Carry::new(seats.clone(), ours, Arc::default(), Arc::new(|_| {})));
+        let mine = crate::exit::inner_ipv4(&buyer.octets());
+        let mut inner = vec![0x45, 0, 0, 28, 0, 0, 0x40, 0, 64, UDP, 0, 0];
+        inner.extend_from_slice(&mine.octets());
+        inner.extend_from_slice(&[8, 8, 8, 8, 0x9c, 0x40, 0, 53, 0, 8, 0, 0]);
+        let packet = wrap(PROTO_IPV4, &inner, &buyer, &ours);
+        let flow = carry.flow(mine.into()).unwrap();
+        flow.meters.up.hold(Some(1.0));
+        let went = (0..2000).filter(|_| carry.take(&packet).is_some()).count();
+        assert!((1..2000).contains(&went), "{went}");
+        assert_eq!(seats.session().used, (went * inner.len()) as u64);
+
+        assert!(tokio::time::timeout(Duration::from_millis(50), flow.carried()).await.is_err());
+        Carrier::drop(&*seats, "p1").await.unwrap();
+        Carrier::put(&*seats, package("p2")).await.unwrap();
+        tokio::time::timeout(REFRESH * 2, flow.carried()).await.expect("its connections end");
     }
 }

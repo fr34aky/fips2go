@@ -36,8 +36,10 @@ const TCP_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long the app side gets to take the FIN that tells it its server is
 /// gone (see [`forward_tcp`]).
 const APP_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
-/// How many times that is tried before the connection is dropped.
+/// How many times that is tried.
 const APP_CLOSE_TRIES: u32 = 3;
+/// `ipstack` resets a connection with nothing in either way for this long.
+const STACK_TIMEOUT: Duration = Duration::from_secs(60);
 const UDP_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const UDP_MAX_DATAGRAM: usize = 65535;
 /// A DNS-over-TCP connection with nothing to read is closed after this.
@@ -119,9 +121,11 @@ impl AsyncWrite for ForwardDevice {
 
 /// The app's side of a forwarded TCP connection, dropped on another thread.
 ///
-/// `ipstack` ends a connection's session task from `Drop`, and waits for it
-/// there: `block_in_place`, then `block_on` of the task's handle. That is
-/// written for a multi-threaded runtime, and the forwarder's has one thread.
+/// `ipstack` 1.0 ended a connection's session task from `Drop`, and waited
+/// for it there: `block_in_place`, then `block_on` of the task's handle.
+/// (Since 1.1 it does not wait, and the session ends by itself; this stays
+/// till that has run on phones.) That was written for a multi-threaded
+/// runtime, and the forwarder's has one thread.
 /// While the runtime ran, the drop of a connection whose session was not
 /// over panicked ("can call blocking only when running on the
 /// multi-threaded runtime") — caught by the flow's task, with the session
@@ -412,17 +416,39 @@ async fn forward_tcp(
 /// own timeout — DuckDuckGo a full minute after a Wi-Fi to LTE switch,
 /// holding a page reload behind it. A FIN ends the connection on the app's
 /// side now and it reconnects. ipstack offers no reset, which would say
-/// "aborted" rather than "closed"; and it sends the FIN only from an open,
-/// idle connection, otherwise the timeout passes and the old silent drop
-/// remains.
+/// "aborted" rather than "closed".
 async fn close_app_side(mut client: AppTcp, error: io::Error) -> io::Error {
+    end_app_side(&mut client).await;
+    error
+}
+
+/// End `client`, an app's connection in the stack, whose other side is gone.
+/// Dropped, the stack would go on for a minute to take what the app sends,
+/// and throw it away: an upload would seem to go on. So what it sends is left
+/// unread, which holds it up, till the stack resets the connection.
+pub(crate) async fn end_app_side(client: &mut (impl AsyncRead + AsyncWrite + Unpin)) {
+    tell_app_side(client).await;
+    // As much as the stack gives at once: it keeps the rest of that, and
+    // gives it before it looks whether the connection's time is over.
+    let mut some = [0u8; 8192];
+    // Most close now, some after what they had sent before.
+    for _ in 0..APP_CLOSE_TRIES {
+        match tokio::time::timeout(STACK_TIMEOUT, client.read(&mut some)).await {
+            Ok(Ok(1..)) => tokio::time::sleep(APP_CLOSE_TIMEOUT).await,
+            _ => return,
+        }
+    }
+    tokio::time::sleep(STACK_TIMEOUT).await;
+    while let Ok(Ok(1..)) = tokio::time::timeout(APP_CLOSE_TIMEOUT, client.read(&mut some)).await {}
+}
+
+/// Send `client` the FIN.
+pub(crate) async fn tell_app_side(client: &mut (impl AsyncWrite + Unpin)) {
     use tokio::io::AsyncWriteExt;
-    // More than one try: the stack sends the FIN only when a try finds
-    // nothing in flight, and the drop that follows ends the session at once
-    // — data the app has not acknowledged by then is not sent again. (The
-    // drop used to fail, see `AppTcp`, and the session went on resending on
-    // its own.) An answer whose tail is still on its way to a slow app gets
-    // these seconds to arrive.
+    // The stack sends the FIN once the app has acknowledged what was sent
+    // before it: an answer whose tail is still on its way to a slow app gets
+    // these seconds to arrive. The drop that follows leaves the rest to the
+    // session, which sends the FIN again till it is answered.
     for _ in 0..APP_CLOSE_TRIES {
         if tokio::time::timeout(APP_CLOSE_TIMEOUT, client.shutdown())
             .await
@@ -431,7 +457,6 @@ async fn close_app_side(mut client: AppTcp, error: io::Error) -> io::Error {
             break;
         }
     }
-    error
 }
 
 /// Serve DNS over TCP on `client` (RFC 1035 §4.2.2: each message behind a
@@ -559,6 +584,7 @@ async fn forward_udp(
     let server = UdpSocket::bind(bind).await?;
     protect_fd(&server, &protect);
     server.connect(dst).await?;
+    server.writable().await?;
 
     let mut from_client = vec![0u8; UDP_MAX_DATAGRAM];
     let mut from_server = vec![0u8; UDP_MAX_DATAGRAM];
@@ -569,7 +595,12 @@ async fn forward_udp(
                 if n == 0 {
                     return Ok(()); // idle-timeout close from ipstack
                 }
-                server.send(&from_client[..n]).await?;
+                // What the network does not take now is dropped: it would
+                // pile up in the stack.
+                match server.try_send(&from_client[..n]) {
+                    Err(e) if e.kind() != io::ErrorKind::WouldBlock => return Err(e),
+                    _ => {}
+                }
             }
             r = server.recv(&mut from_server) => {
                 let n = r?;
@@ -646,6 +677,7 @@ mod tests {
     }
 
     const SYN: u8 = 0x02;
+    const RST: u8 = 0x04;
     const ACK: u8 = 0x10;
     const APP_SEQ: u32 = 1000;
 
@@ -709,9 +741,12 @@ mod tests {
 
     /// An open connection that ends while the forwarder runs — here its
     /// server resets it, and the app never answers the FIN — is over for
-    /// the stack too: the same addresses and ports can connect again. Its
-    /// drop used to panic instead, and the session stayed until the stack's
-    /// own timeout, swallowing the new SYN.
+    /// the stack too: the same addresses and ports can connect again. The
+    /// stack answers a new SYN on the old session with an ACK, and the app's
+    /// kernel, which knows of no such session, with a reset (RFC 5961); the
+    /// SYN sent again then opens a new one. Its drop used to panic instead,
+    /// and the session stayed until the stack's own timeout, swallowing the
+    /// new SYN.
     #[test]
     fn a_connection_whose_server_reset_it_can_be_made_again() {
         let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -742,15 +777,21 @@ mod tests {
         drop(server_side);
 
         // A new SYN from the same port, again and again until the server is
-        // dialed a second time: while the old session is there it takes the
-        // SYN and nothing is dialed.
+        // dialed a second time: while the old session is there nothing is
+        // dialed.
         let deadline = std::time::Instant::now()
             + APP_CLOSE_TIMEOUT * APP_CLOSE_TRIES
             + Duration::from_secs(5);
         while server.accept().is_err() {
             assert!(std::time::Instant::now() < deadline, "the second connection was not dialed");
+            while to_tun_rx.try_recv().is_ok() {}
             let _ = inbound_tx.blocking_send(segment(app, dst, APP_SEQ + 5000, 0, SYN));
-            std::thread::sleep(Duration::from_millis(100));
+            if let Ok(answer) = to_tun_rx.recv_timeout(Duration::from_millis(100))
+                && answer[33] & (SYN | ACK) == ACK
+            {
+                let known = u32::from_be_bytes(answer[28..32].try_into().unwrap());
+                let _ = inbound_tx.blocking_send(segment(app, dst, known, 0, RST));
+            }
         }
 
         running.store(false, Ordering::Relaxed);

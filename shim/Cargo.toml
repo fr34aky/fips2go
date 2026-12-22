@@ -71,7 +71,9 @@ cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], 
 #   [patch."https://github.com/fr34aky/fips"]
 #   fips-mesh = { path = "../fips" }
 fips = { git = "https://github.com/fr34aky/fips", rev = "eb6b539", package = "fips-mesh", default-features = false }
-ipstack = "1"
+# From 1.1 on it takes no more of an upload than it was asked for: before, it
+# kept in memory all that came faster than the uplink took it.
+ipstack = "1.1.1"
 jni = "0.21"
 # Public domain names over fips (www.example.org → a mesh node): the policy
 # core and the resolver adapters from fr34aky/fips-pub-domains, pinned like fips.

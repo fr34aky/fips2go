@@ -328,7 +328,7 @@ In its Rust shim, behind a cargo feature first, as channels were:
       DNS for carried buyers on the phone's address, UDP port 53, as
       fips-exit's: the phone's resolvers asked, an answer of more than
       1232 bytes truncated, 64 queries at once and 16 a buyer, not counted.
-      The fair share is left for part 4.
+      The fair share came with part 4.
    3. *The advert and Android*, in two:
       1. *The advert* (`sell/advert.rs`, done): what the session offers
          now, announced on `!FIPS` by mDNS as fips-exit's exits announce
@@ -395,12 +395,31 @@ In its Rust shim, behind a cargo feature first, as channels were:
          the app's wallet has no room for (100,000 sat at the most) stays,
          and the screen says so. While a session is under way only its own
          mints are asked; what was earned at others is moved without one.
-   4. Tried on phones, and the fair share with it. A buyer's equal share
-      of a full uplink needs to know when the uplink is full, which only
-      the phone's own connections measure: to be built and tuned on a
-      phone on mobile data. Until then the uplink is shared by
-      connection, as the phone's TCP stack shares it, so a buyer with
-      more connections gets more of a full one.
+   4. Tried on phones, and the fair share (`sell/share.rs`, done). The
+      phone's TCP stack shares a full uplink by connection, so a buyer
+      with more of them would get more. Nothing says when the uplink is
+      full or how much it carries, and on a mobile network that changes,
+      so it is found out by giving, each way by itself, twice a second
+      while two buyers or more have connections. Nobody is held at first.
+      Now and then the one that moves the most is held a little below that
+      (by 15 % of all that is moved), for 4 seconds at the most: after a
+      second, then 2, up to 20. Where the others move more then, the uplink
+      is full, and all are held to one
+      level: what it carries, less what those below the level move and a
+      little more, in equal parts. Every few seconds more is given, and
+      more again as long as all together move more. Where nobody comes up
+      to the level, nobody is held. The level is 64 KB a second at the
+      least, so that a call is left alone; an uplink too slow for that is
+      not shared equally. TCP waits for its share; UDP and pings go before
+      it, up to three quarters of it while TCP waits, and beyond that they
+      are dropped, as by a full link, and not counted. Measured with Linux's TCP on an
+      emulated link of 20 Mbit/s, a buyer with eight connections against
+      one with one, from the 5th second to the 16th: 17 and 2 Mbit/s
+      before, both ways; 10 and 9 after, down and up. It takes 4 to 6
+      seconds till they are equal, also for one that comes later. Beside a
+      buyer that wants 1 Mbit/s the other has 17 to 18. An uplink that
+      gets much slower just before it is shared is shared some 10 seconds
+      later. To be tried on mobile data.
 4. The offline Wi-Fi as the main one; channels; the release. With the
    first, the Sell screen and the pauses name the Wi-Fi sold on as
    `!FIPS` or the local Wi-Fi picked, not `!FIPS` alone (the user,

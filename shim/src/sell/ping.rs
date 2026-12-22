@@ -119,6 +119,7 @@ async fn pinged(flow: Flow, key: Key, mut requests: mpsc::Receiver<Vec<u8>>) -> 
             request = requests.recv() => match request {
                 Some(request) => {
                     socket.send(&request).await?;
+                    flow.meters.up.linked(request.len() as i64);
                     wait.asked(Instant::now());
                     continue;
                 }
@@ -133,6 +134,11 @@ async fn pinged(flow: Flow, key: Key, mut requests: mpsc::Receiver<Vec<u8>>) -> 
         }
         if let Some(packet) = answer(key, &reply[..read]) {
             wait.answered(Instant::now());
+            flow.meters.down.linked(read as i64);
+            // Beyond its share: dropped, as by a full link.
+            if !flow.meters.down.datagram(read) {
+                continue;
+            }
             flow.carry.back(packet);
         }
     }
