@@ -1,9 +1,10 @@
 # Selling internet on a local network
 
-Design, not built yet. A phone running fips2go sells internet to the fips
-peers on the Wi-Fi it is on, when that Wi-Fi has none of its own. It is a
-paid exit, like a fips-exit box, but local: it is found by mDNS only and
-serves only the peers on that Wi-Fi, for the few hours it is there.
+Design, being built (*Phases*, 3). A phone running fips2go sells internet
+to the fips peers on the Wi-Fi it is on, when that Wi-Fi has none of its
+own. It is a paid exit, like a fips-exit box, but local: it is found by
+mDNS only and serves only the peers on that Wi-Fi, for the few hours it
+is there.
 
 It depends on fips-exit's design for paying with no internet
 (fips-exit, `docs/paying-offline.md`), which says how a buyer who holds
@@ -277,7 +278,29 @@ In its Rust shim, behind a cargo feature first, as channels were:
    before, so a seller on `!FIPS` went unheard by a buyer whose main Wi-Fi
    is another one; `ExitsActivity.lanInterfaces` now names them all).
 3. **fips2go selling**, behind a feature: `!FIPS` as a second Wi-Fi,
-   packages only, everything above but the offline main Wi-Fi.
+   packages only, everything above but the offline main Wi-Fi. In parts:
+   1. *The payment service* (`shim/src/sell`, the `sell` feature, done):
+      fips-exit's, linked without BIP-353 names and with `FORGET_BUYERS`
+      on, started and stopped for a session (`FipsNative.sell`). Its
+      carrier is the phone's (`sell/carrier.rs`), which says what the
+      session has room for (fips-exit's `Carrier::room`): only packages
+      that end by the session's end and fit in its data are sold, a token
+      pays, and a pause gives back no time past the end. It answers on
+      the phone's fips address, port 5170, by a user-space stack the
+      bridge hands the buyers' packets to, and only to the peers with a
+      live UDP path on the `!FIPS` transport in its subnet (`sell/local.rs`).
+      What the session carried is kept in its directory, written ahead of
+      what it carried, so a restart of the app goes on with it and never
+      counts less; nobody is carried past its cap; and a session ends by
+      itself at its end.
+   2. *The forwarding*: a paid buyer's traffic out of the phone's uplink,
+      checked against *What buyers may reach*, counted to its package and
+      the session, with the fair share and 256 connections; DNS on the
+      phone's address for paid buyers.
+   3. *The advert and Android*: the mDNS advert on `!FIPS`, signed with the
+      node's key; the Sell screen, the session, the pauses, the locks, the
+      notification and the first-time confirmation.
+   4. Tried on phones.
 4. The offline Wi-Fi as the main one; channels; the release.
 
 Each phase is a release of its own, and none of fips2go's changes is in a

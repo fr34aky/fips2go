@@ -109,6 +109,10 @@ jobs:
           # Paying by channel (docs/channels.md): that it still builds, and
           # the tests of its report tokens.
           cargo test --locked --features channels channel::
+          # Selling internet (docs/selling-internet.md), which no release
+          # builds yet: fips-exit's payment service linked, the phone's
+          # carrier, who is served, and a buyer reaching the service.
+          cargo test --locked --features sell sell::
 
   # The slow one: cross-compile every ABI, then package them into the APK.
   android:
@@ -156,11 +160,13 @@ jobs:
       # The wallet (docs/wallet.md), which no release builds yet: that
       # it still builds for the phone, on the ABI most likely to break, with
       # its bundled SQLite compiled by the NDK.
-      - name: The wallet feature still builds for armeabi-v7a
+      - name: The wallet and selling features still build for armeabi-v7a
         run: |
           set -euo pipefail
           source ./android-env.sh
           cd shim && cargo check --locked --release --features wallet --target armv7-linux-androideabi
+          # And selling, with fips-exit's payment service in it.
+          cargo check --locked --release --features sell --target armv7-linux-androideabi
 
       - name: Verify page alignment per ABI
         run: |

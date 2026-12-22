@@ -1671,6 +1671,7 @@ dependencies = [
  "cdk-sqlite",
  "fips-exit-channel",
  "fips-exit-pay",
+ "fips-exit-payd",
  "fips-exit-proto",
  "fips-mesh",
  "futures-util",
@@ -1721,7 +1722,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=18d04fe#18d04fe453ce46a8607fed5d11718f917182d0d4"
+source = "git+https://github.com/fr34aky/fips-exit?rev=d0e5991#d0e59915157da2106f8623a45fb5ba50e990f635"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1731,7 +1732,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.13.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=18d04fe#18d04fe453ce46a8607fed5d11718f917182d0d4"
+source = "git+https://github.com/fr34aky/fips-exit?rev=d0e5991#d0e59915157da2106f8623a45fb5ba50e990f635"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1746,9 +1747,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "fips-exit-payd"
+version = "0.1.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=d0e5991#d0e59915157da2106f8623a45fb5ba50e990f635"
+dependencies = [
+ "bip39",
+ "bitcoin",
+ "bytes",
+ "cdk",
+ "cdk-sqlite",
+ "chacha20 0.10.1",
+ "fips-exit-proto",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "lightning",
+ "qrcode",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+]
+
+[[package]]
 name = "fips-exit-proto"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=18d04fe#18d04fe453ce46a8607fed5d11718f917182d0d4"
+source = "git+https://github.com/fr34aky/fips-exit?rev=d0e5991#d0e59915157da2106f8623a45fb5ba50e990f635"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",
@@ -2303,12 +2328,51 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
+name = "httpdate"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"
 dependencies = [
  "typenum",
+]
+
+[[package]]
+name = "hyper"
+version = "1.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
+dependencies = [
+ "atomic-waker",
+ "bytes",
+ "futures-core",
+ "http",
+ "http-body",
+ "httparse",
+ "httpdate",
+ "itoa",
+ "pin-project-lite",
+ "smallvec",
+ "tokio",
+]
+
+[[package]]
+name = "hyper-util"
+version = "0.1.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
+dependencies = [
+ "bytes",
+ "http",
+ "http-body",
+ "hyper",
+ "pin-project-lite",
+ "tokio",
 ]
 
 [[package]]

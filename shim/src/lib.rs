@@ -36,6 +36,8 @@ pub mod update;
 pub mod wallet;
 #[cfg(feature = "channels")]
 pub mod channel;
+#[cfg(feature = "sell")]
+pub mod sell;
 
 /// Called with the raw fd of a socket that must leave on the underlying
 /// network, not through this app's own tunnel: `VpnService.protect`, plus

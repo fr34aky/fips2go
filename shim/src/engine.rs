@@ -445,6 +445,14 @@ fn start_inner(
         running: running.clone(),
     });
 
+    // Selling, where the build has it, answers on this node's address by
+    // way of its link, and serves the peers on its hotspot.
+    #[cfg(feature = "sell")]
+    crate::sell::attach(
+        Some(mesh.clone()),
+        shim_config.hotspot.as_ref().map(|hotspot| (hotspot.addr.as_str(), hotspot.prefix_len)),
+    );
+
     // Public domain names over fips: needs the mesh link for step 3. A
     // failure to set it up (unreadable pin file) costs the feature, never
     // the connection.
@@ -597,6 +605,8 @@ fn stop_locked() {
     };
     tracing::info!("fips engine stopping");
     crate::ble::GLOBAL.detach();
+    #[cfg(feature = "sell")]
+    crate::sell::attach(None, None);
     if let Some(stop_tx) = engine.stop_tx.take() {
         let _ = stop_tx.send(());
     }
@@ -900,6 +910,11 @@ pub fn status_json() -> String {
 
 /// Generic read-only query passthrough (any snapshot-served `show_*`), from
 /// memory like [`status_json`].
+/// The running node's npub and fips address, where one runs.
+pub fn identity() -> Option<(String, String)> {
+    lock(&ENGINE).as_ref().map(|engine| (engine.npub.clone(), engine.address.clone()))
+}
+
 pub fn query_json(command: &str, params_json: &str) -> String {
     let slot = lock(&ENGINE);
     let Some(engine) = slot.as_ref() else {

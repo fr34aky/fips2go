@@ -430,8 +430,32 @@ pub extern "system" fn Java_org_fips_android_FipsNative_features(
     let json = serde_json::json!({
         "wallet": cfg!(feature = "wallet"),
         "channels": cfg!(feature = "channels"),
+        "sell": cfg!(feature = "sell"),
     });
     to_jstring(&env, &json.to_string())
+}
+
+/// `sell(action, paramsJson)` → see [`crate::sell::act`]. Only in a build
+/// with the `sell` feature. Blocking; call off the main thread.
+#[cfg(feature = "sell")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_sell(
+    mut env: JNIEnv,
+    _class: JClass,
+    action: JString,
+    params_json: JString,
+) -> jstring {
+    let action = from_jstring(&mut env, &action);
+    let Some(params) = jstring_text(&mut env, &params_json) else {
+        let unread = serde_json::json!({ "error": "what was asked could not be read" });
+        return to_jstring(&env, &unread.to_string());
+    };
+    let json = std::panic::catch_unwind(|| {
+        let params: serde_json::Value = serde_json::from_str(&params).unwrap_or_default();
+        crate::sell::act(&action, &params).to_string()
+    })
+    .unwrap_or_else(|_| serde_json::json!({ "error": "panic in sell" }).to_string());
+    to_jstring(&env, &json)
 }
 
 /// `wallet(action, paramsJson, dir, words)` → see [`crate::wallet::act`].
