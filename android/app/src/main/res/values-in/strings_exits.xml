@@ -172,6 +172,7 @@
     <string name="wallet_minted">%1$d sat dari isi saldo yang dibayar sebelumnya baru saja dicetak.</string>
     <string name="wallet_unlisted">%1$d sat berasal dari keyset yang tidak lagi dicantumkan mint-nya: tidak berguna di sana, dan disisihkan, tidak dibelanjakan.</string>
     <string name="wallet_unheard">Tidak menjawab barusan: %1$s.</string>
+    <string name="wallet_behind">Dompet ini mungkin punya lebih banyak di %1$s: “Pulihkan di mint”, di bawah, menemukannya.</string>
     <string name="wallet_top_up">Isi saldo</string>
     <string name="wallet_restore_at_mint">Pulihkan di mint</string>
 

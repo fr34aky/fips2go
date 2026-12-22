@@ -172,6 +172,7 @@
     <string name="wallet_minted">之前已支付的一笔充值中，有 %1$d sat 刚刚完成铸造。</string>
     <string name="wallet_unlisted">有 %1$d sat 属于其铸币厂已不再列出的密钥集：它们在那里已无用处，因此被单独保留，不会被花费。</string>
     <string name="wallet_unheard">暂时没有回应：%1$s。</string>
+    <string name="wallet_behind">这个钱包在 %1$s 可能还有更多资金：可用下方的“在铸币厂恢复”找回。</string>
     <string name="wallet_top_up">充值</string>
     <string name="wallet_restore_at_mint">在铸币厂恢复</string>
 

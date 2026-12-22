@@ -26,7 +26,17 @@ fips-exit's payment service runs) and what it costs.
   not pay it.
 - **Finishes what was cut off.** A request to a mint given up on after 25 s
   is, to the library, a crash: before anything is done at a mint, the
-  library's recovery finishes or undoes what was under way there.
+  library's recovery finishes or undoes what was under way there. Coins for
+  a sum the wallet does not hold are exchanged at the mint before the token
+  is begun, never inside it: the library (cdk 0.18.3) would give them back
+  after a lost answer, beside what the mint gave for them. fips-exit's
+  `payd/coins` does that, as in its payment service, and asks the mint what
+  became of an exchange that was cut off. Until the mint says, those coins
+  are in none of the balance's sums, the mint is named as not heard, and
+  they still count to what the wallet may hold; the others can be spent.
+  When the app first asks something of a mint after it starts, and when the
+  library gave something up there, it asks which of the coins are spent,
+  and strikes those off: an earlier version may have left some.
 - **Pays an exit**: on the purchase screen, *Wallet* beside each package,
   where the exit takes Cashu tokens. A token of the price, its fee to
   redeem it included, at the first mint the exit takes that has enough.
@@ -39,6 +49,11 @@ fips-exit's payment service runs) and what it costs.
   unanswered is finished there at the next balance, as anything cut off
   is; so a mint that never answers stays, and is named as not heard.
 - **Finds its money again from its words** (NUT-09/13), at a mint named.
+  Coins in a token that is out stay the token's. Where an exchange shows
+  that the words were used for more than this wallet knows of (on another
+  phone, or before), the wallet says that there may be more at that mint
+  (`wallet-behind.json`) until it was restored there. It does not do that
+  by itself: it takes long, and is not for a payment to wait for.
 - **Sets aside what a mint no longer takes**: proofs of a keyset the mint
   does not list (asked of the mint itself) are taken out of what is spent,
   into `wallet-unlisted.json`, before anything is done there. A mint lists

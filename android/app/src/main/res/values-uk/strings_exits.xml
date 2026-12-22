@@ -229,6 +229,7 @@
     <string name="wallet_minted">%1$d sat з оплаченого раніше поповнення щойно викарбувано.</string>
     <string name="wallet_unlisted">%1$d sat належать до наборів ключів, яких їхній монетний двір більше не перелічує: там вони непридатні, тож їх відкладено, а не витрачено.</string>
     <string name="wallet_unheard">Зараз не відповідає: %1$s.</string>
+    <string name="wallet_behind">Можливо, цей гаманець має ще гроші на %1$s: їх знайде «Відновити на монетному дворі» нижче.</string>
     <string name="wallet_top_up">Поповнити</string>
     <string name="wallet_restore_at_mint">Відновити на монетному дворі</string>
 

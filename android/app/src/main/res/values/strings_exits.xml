@@ -316,6 +316,7 @@
     <string name="wallet_unlisted">%1$d sat are of keysets their mint no longer lists: they are no use there, and are kept aside, not spent.</string>
     <!-- A line under "Holds", one per mint that did not answer. %1$s: the mint's address -->
     <string name="wallet_unheard">Not heard just now: %1$s.</string>
+    <string name="wallet_behind">This wallet may have more at %1$s: “Restore at a mint”, below, finds it.</string>
     <!-- Button: fill the wallet, by a Lightning invoice -->
     <string name="wallet_top_up">Top up</string>
     <!-- Button: find the wallet's money at a mint from its words -->

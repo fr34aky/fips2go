@@ -1670,6 +1670,7 @@ dependencies = [
  "cdk",
  "cdk-sqlite",
  "fips-exit-channel",
+ "fips-exit-coins",
  "fips-exit-net",
  "fips-exit-pay",
  "fips-exit-payd",
@@ -1723,7 +1724,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=bb652c6#bb652c68599da486b96f3d2de131df3f48ecef2d"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1731,9 +1732,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fips-exit-coins"
+version = "0.1.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+dependencies = [
+ "cdk",
+ "sha2 0.10.9",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "fips-exit-net"
 version = "0.18.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=bb652c6#bb652c68599da486b96f3d2de131df3f48ecef2d"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
 dependencies = [
  "libc",
 ]
@@ -1741,7 +1753,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.13.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=bb652c6#bb652c68599da486b96f3d2de131df3f48ecef2d"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1758,7 +1770,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-payd"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=bb652c6#bb652c68599da486b96f3d2de131df3f48ecef2d"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -1766,6 +1778,7 @@ dependencies = [
  "cdk",
  "cdk-sqlite",
  "chacha20 0.10.1",
+ "fips-exit-coins",
  "fips-exit-proto",
  "http-body-util",
  "hyper",
@@ -1782,7 +1795,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-proto"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=bb652c6#bb652c68599da486b96f3d2de131df3f48ecef2d"
+source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",
