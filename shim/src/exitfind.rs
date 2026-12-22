@@ -268,11 +268,14 @@ pub struct Shown {
     pub running: Option<Running>,
 }
 
-/// The package in use: its time in use and, of that, unserved, in seconds.
+/// The package in use: its time in use and, of that, unserved, and paused,
+/// in seconds. It is judged on its time not paused (fips-exit-proto,
+/// `InUse::served`), and so is its share unserved shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub struct Running {
     pub seconds: u64,
     pub unserved_seconds: u64,
+    pub paused_seconds: u64,
 }
 
 impl Shown {
@@ -292,6 +295,7 @@ impl Shown {
             running: summary.running.map(|running| Running {
                 seconds: running.seconds,
                 unserved_seconds: running.unserved_seconds,
+                paused_seconds: running.paused_seconds,
             }),
         }
     }
@@ -1772,6 +1776,17 @@ mod tests {
             }
         );
         assert!(summaries(&raws, &[], NOW, None).is_empty());
+        // The package in use, paused for a while: its time paused is said,
+        // for its share unserved to be of the rest.
+        let until = NOW + 86_400;
+        let running = [line(
+            NOW - 120,
+            &format!(" paid=1 package=p3333333333333333 until={until} unserved_seconds=5 pauses=1 paused_seconds=30"),
+        )];
+        let shown = Shown::of(&summaries(&raws, &running, NOW, None)[&exit.npub()]);
+        assert_eq!(shown.running, Some(Running { seconds: 60, unserved_seconds: 5, paused_seconds: 30 }));
+        let json = serde_json::to_value(shown).unwrap();
+        assert_eq!(json["running"]["paused_seconds"], 30);
     }
 
     /// Each package weighs what the shop kept was paid for it: one not

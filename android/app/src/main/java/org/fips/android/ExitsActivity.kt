@@ -519,7 +519,9 @@ class ExitsActivity : AppCompatActivity() {
             lines += getString(R.string.exits_history_packages, served, over)
         }
         history.optJSONObject("running")?.let { running ->
-            val seconds = running.optLong("seconds")
+            // Of its time not paused, as it is judged (fips-exit-proto,
+            // `InUse::served`): a pause is neither served nor unserved.
+            val seconds = (running.optLong("seconds") - running.optLong("paused_seconds")).coerceAtLeast(0)
             val unserved = running.optLong("unserved_seconds")
             if (seconds > 0 && unserved > 0) {
                 val percent = ((unserved * 100 + seconds - 1) / seconds).toInt().coerceIn(1, 100)

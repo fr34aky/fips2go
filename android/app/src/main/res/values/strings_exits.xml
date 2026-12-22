@@ -201,7 +201,7 @@
     <string name="exits_history_packages">Packages served as paid: %1$d of %2$d</string>
     <!-- Details balloon, a line of its own: of this phone's paid purchases at the exit in the last 90 days, how many the exit gave no report tokens for, of how many. %1$d: purchases without; %2$d: all of them -->
     <string name="exits_history_no_tokens">Purchases it gave no report tokens for: %1$d of %2$d</string>
-    <!-- Details balloon, a line of its own: of the package in use, the share of its time so far in which nothing came back while the exit said the package was live; it is judged once the package is over, more than a tenth being not served as paid. %1$d: a percentage, 1 to 100 -->
+    <!-- Details balloon, a line of its own: of the package in use, the share of its time so far (time the exit said it was paused left out) in which nothing came back while the exit said the package was live; it is judged once the package is over, more than a tenth being not served as paid. %1$d: a percentage, 1 to 100 -->
     <string name="exits_history_running">Package in use: %1$d%% of its time unserved so far</string>
     <!-- Details balloon, the reason to avoid it. %1$s: a date -->
     <string name="exits_history_unserved">It stopped carrying on %1$s while it said this phone\'s package was live</string>
