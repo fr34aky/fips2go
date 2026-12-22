@@ -336,7 +336,8 @@ fn a_mint_the_wallet_does_not_take_is_left_alone() {
     };
     let id = store.withdrawal_begin(&new, now()).unwrap();
     store.withdrawal_token(&id, "cashuBnone", "[]", 40, now()).unwrap();
-    std::fs::write(dir.sell().join("wallet.db"), b"").unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    drop(runtime.block_on(Wallets::open(&dir.sell(), &[])).unwrap());
     let words = crate::wallet::new_words().unwrap();
     let done = collect(&dir.asked(&words)).unwrap();
     assert_eq!((&done["moved"], &done["left"]), (&json!(0), &json!(40)), "{done}");
