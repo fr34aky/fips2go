@@ -37,7 +37,7 @@ use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
 use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
-use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSagaState};
+use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSaga, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, SendOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use serde_json::{Value, json};
@@ -262,7 +262,8 @@ impl Purse {
     }
 
     /// [`Purse::recover`] at `mint` alone, where the wallet knows it: how
-    /// much more it holds there then. An error where the mint is not heard.
+    /// much more it holds there then. An error where the mint is not heard,
+    /// or a token the wallet was taking in is still not known to have come.
     async fn finish(&self, mint: &str) -> Result<Value, String> {
         let mint = mint_of(mint)?;
         if !self.mints().await?.contains(&mint) {
@@ -270,7 +271,12 @@ impl Purse {
         }
         let holds = async || Ok::<_, String>(self.held().await?.get(&mint.to_string()).copied().unwrap_or(0));
         let before = holds().await?;
-        self.recover(&self.at(&mint)?).await?;
+        let heard = self.recover_heard(&self.at(&mint)?).await.map_err(|(why, _)| why)?;
+        let left = self.db.get_incomplete_sagas().await.map_err(said)?;
+        let receiving = |saga: &WalletSaga| saga.mint_url == mint && matches!(saga.state, WalletSagaState::Receive(_));
+        if !heard || left.iter().any(receiving) {
+            return Err("the mint did not say what became of a token taken in before".into());
+        }
         Ok(json!({ "sat": holds().await?.saturating_sub(before) }))
     }
 

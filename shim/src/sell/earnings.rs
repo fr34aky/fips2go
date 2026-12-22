@@ -171,35 +171,75 @@ impl Till {
         away
     }
 
-    /// The texts of the tokens handed out at `mint` that it, asked now, does
-    /// not call spent. Those it does are struck off. For one it did not
-    /// answer for, why: that is left for later, since it may have been taken.
-    /// Each is asked about by itself: the payment service's own list
-    /// ([`payouts::tokens`]) asks no more once one was not answered for.
-    fn out(&self, mint: &Arc<Mint>) -> Result<Vec<Result<String, String>>, String> {
+    /// The tokens handed out at `mint` that it, asked now, does not call
+    /// spent. Those it does are struck off. For one it did not answer for,
+    /// why: that is left for later, since it may have been taken, and so are
+    /// those after it, which are not asked about then. (The payment service's
+    /// own list, [`payouts::tokens`], would not tell the two apart.)
+    fn out(&self, mint: &Arc<Mint>) -> Result<Vec<Result<Out, String>>, String> {
         let (site, mint) = (self.site.clone(), mint.clone());
         self.run(async move {
             let _turn = mint.turn.lock().await;
             let mut out = Vec::new();
+            let mut silent = None;
             for token in site.store.tokens_out(Some(&mint.name)).map_err(|e| e.to_string())? {
                 let (Some(text), Some(ys)) = (token.token, token.ys) else { continue };
+                let token = Out { id: token.id, name: token.quote, text };
                 // Of one the service could not read, its mint cannot be asked.
-                let inputs = if ys == "[]" { Ok(Inputs::Unspent) } else { mint.inputs(&ys).await };
+                let inputs = match &silent {
+                    _ if ys == "[]" => Ok(Inputs::Unspent),
+                    Some(e) => Err(String::clone(e)),
+                    None => mint.inputs(&ys).await,
+                };
                 match inputs {
-                    Ok(Inputs::Spent) => {
-                        site.store.withdrawal_redeemed(&token.id).map_err(|e| e.to_string())?;
-                        if let Some(name) = &token.quote {
-                            mint.token_struck(name).await;
-                        }
+                    Ok(Inputs::Spent) => struck(&site, &mint, &token).await?,
+                    Ok(_) => out.push(Ok(token)),
+                    Err(e) => {
+                        silent = Some(e.clone());
+                        out.push(Err(e));
                     }
-                    Ok(_) => out.push(Ok(text)),
-                    Err(e) => out.push(Err(e)),
                 }
             }
             payouts::remember_out(&site, &mint);
             Ok(out)
         })
     }
+
+    /// Have the app's wallet take `token` of `mint`'s in, and strike it off
+    /// once that has it, and not before: while it is listed, what became of
+    /// it is asked again by the next move. What arrived, in sat.
+    fn give(&self, purse: &Purse, mint: &Arc<Mint>, token: Out) -> Result<u64, String> {
+        let sat = purse.take(&token.text)?;
+        let (site, mint) = (self.site.clone(), mint.clone());
+        let off = self.run(async move {
+            let _turn = mint.turn.lock().await;
+            struck(&site, &mint, &token).await?;
+            payouts::remember_out(&site, &mint);
+            Ok(())
+        });
+        // It has arrived all the same: the next move finds it spent.
+        if let Err(e) = off {
+            tracing::info!(error = %e, "selling: a token taken in not struck off yet");
+        }
+        Ok(sat)
+    }
+}
+
+/// A token that is out: the names the store and the wallet know it by, and
+/// its text.
+struct Out {
+    id: String,
+    name: Option<String>,
+    text: String,
+}
+
+/// `token` is redeemed, and out no more. The caller holds the mint's turn.
+async fn struck(site: &Site, mint: &Mint, token: &Out) -> Result<(), String> {
+    site.store.withdrawal_redeemed(&token.id).map_err(|e| e.to_string())?;
+    if let Some(name) = &token.name {
+        mint.token_struck(name).await;
+    }
+    Ok(())
 }
 
 /// Strike off, of the proofs the wallet in `file` holds at `mint`, those the
@@ -416,7 +456,7 @@ pub fn collect(params: &Value) -> Result<Value, String> {
     for mint in &from {
         let out = till.out(mint).unwrap_or_else(|e| vec![Err(e)]);
         for token in out {
-            match token.and_then(|token| tally.one_more().and_then(|()| purse.take(&token))) {
+            match token.and_then(|token| tally.one_more().and_then(|()| till.give(&purse, mint, token))) {
                 Ok(sat) => tally.moved += sat,
                 Err(e) => tally.why.push(format!("{}: {e}", mint.name)),
             }
@@ -426,10 +466,6 @@ pub fn collect(params: &Value) -> Result<Value, String> {
         if let Err(e) = empty(&till, &purse, dir, mint, &mut tally) {
             tally.why.push(format!("{}: {e}", mint.name));
         }
-    }
-    // Those taken are struck off, now that their mints say they are spent.
-    for mint in &from {
-        let _ = till.out(mint);
     }
     let left = till.mints().iter().try_fold(0u64, |all, mint| Ok::<_, String>(all.saturating_add(till.with_out(mint)?)));
     let Tally { moved, full, mut why, .. } = tally;
@@ -454,7 +490,7 @@ fn empty(till: &Till, purse: &Purse, dir: &Path, mint: &Arc<Mint>, tally: &mut T
         let most = part(till, dir, &mint.name)?;
         // None: too little is left to pay the mint's fee with.
         let Some(token) = hand_out(till, &mint.name, held.min(room).min(most))? else { return Ok(()) };
-        tally.moved += purse.take(&token)?;
+        tally.moved += till.give(purse, mint, token)?;
     }
 }
 
@@ -490,11 +526,12 @@ fn most(proofs: &[(u64, bool)]) -> u64 {
 /// A token of the wallet's at `mint`, worth `sat`, or a little less where
 /// the mint's fee has to come out of it. None, where the fee would take
 /// more than a third.
-fn hand_out(till: &Till, mint: &str, sat: u64) -> Result<Option<String>, String> {
+fn hand_out(till: &Till, mint: &str, sat: u64) -> Result<Option<Out>, String> {
     for less in LEFT.into_iter().take_while(|less| less.saturating_mul(3) < sat) {
         let (site, mint) = (till.site.clone(), mint.to_string());
         match till.run(async move { payouts::token(&site, Some(&mint), sat - less).await }) {
-            Ok((_, _, token)) => return Ok(Some(token)),
+            // Its name in the wallet is in the store, for the next list.
+            Ok((id, _, text)) => return Ok(Some(Out { id, name: None, text })),
             // Refused before anything was asked of the mint, or written.
             Err(e) if e.to_lowercase().contains("insufficient funds") => {}
             Err(e) => return Err(e),

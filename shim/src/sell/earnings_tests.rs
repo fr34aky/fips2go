@@ -268,7 +268,7 @@ impl Phone {
         let _till = lock(&TILL);
         let till = Till::open(&self.dir.sell()).unwrap().unwrap();
         assert_eq!(till.reach(&self.dir.sell(), till.mints().to_vec()), []);
-        hand_out(&till, &self.url, sat).unwrap().unwrap()
+        hand_out(&till, &self.url, sat).unwrap().unwrap().text
     }
 
     /// A move that goes well: nothing went wrong, no token is out after it,
@@ -346,7 +346,7 @@ fn earnings_cut_off_in_the_making_are_found() {
             own.shutdown_timeout(Duration::from_secs(1));
         });
         // Not a sum the wallet has the coins for: they are changed first.
-        assert_eq!(hand_out(&till, &phone.url, 300), Err(ENDED.to_string()));
+        assert_eq!(hand_out(&till, &phone.url, 300).err(), Some(ENDED.to_string()));
         ends.join().unwrap();
         assert_eq!(till.site.store.tokens_out(None).unwrap().len(), 0, "it was made: nothing is tested");
         assert_eq!(till.begun(&till.mints()[0]).unwrap().len(), 1);
@@ -408,21 +408,38 @@ fn earnings_beside_a_token_gone_bad_are_moved() {
     assert!(done["left"].as_u64().unwrap() <= 40 + 12, "what was moved is not counted as left: {done}");
 }
 
-/// The app's wallet did not hear that the mint had taken a token in: the
-/// next move lets it finish, and nothing is missing.
+/// A move whose token the mint took in, but did not say so in time: it is
+/// counted still, and the next move finds what became of it. Nothing is
+/// missing, and nothing is told twice.
 #[test]
 #[ignore]
-fn earnings_taken_in_unheard_are_not_lost() {
+fn slow_earnings_taken_in_unheard_are_not_lost() {
     let deaf = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let phone = Phone::at("unheard", way_to_the_mint(deaf.clone()));
-    phone.sold(&[500]);
+    phone.sold_in(512, 256);
     let before = phone.holds();
-    let token = phone.cut_off(200);
     deaf.store(true, Ordering::SeqCst);
-    Purse { dir: &phone.purse(), words: &phone.words }.take(&token).unwrap_err();
+    let cut = collect(&phone.dir.asked(&phone.words)).unwrap();
+    assert_eq!((&cut["moved"], cut["why"].as_array().unwrap().len()), (&json!(0), 1), "{cut}");
+    assert!(cut["left"].as_u64().unwrap() >= before - 12, "counted no more: {cut}");
     deaf.store(false, Ordering::SeqCst);
     let done = phone.moved(before, 24);
-    assert_eq!(done["moved"], phone.has(), "what it finished is told too: {done}");
+    assert_eq!(done["moved"], phone.has(), "what was finished is told too: {done}");
+}
+
+/// A token the payment service could not read is struck off all the same
+/// once the app's wallet has it.
+#[test]
+#[ignore]
+fn earnings_in_a_token_that_was_not_read_are_struck_off() {
+    let phone = Phone::new("unread");
+    phone.sold(&[500]);
+    let before = phone.holds();
+    let text = phone.cut_off(200);
+    let store = Store::open(&phone.dir.sell().join("payd.db")).unwrap();
+    let id = store.tokens_out(None).unwrap()[0].id.clone();
+    store.withdrawal_token(&id, &text, "[]", 200, now()).unwrap();
+    phone.moved(before, 24);
 }
 
 /// Earnings at a mint the app's wallet takes nothing of stay as they are:
@@ -523,7 +540,7 @@ fn earnings_go_in_tokens_the_service_can_ask_about() {
     let till = Till::open(&phone.dir.sell()).unwrap().unwrap();
     assert_eq!(till.reach(&phone.dir.sell(), till.mints().to_vec()), []);
     let part = part(&till, &phone.dir.sell(), &phone.url).unwrap();
-    let token = hand_out(&till, &phone.url, part).unwrap().unwrap();
+    let token = hand_out(&till, &phone.url, part).unwrap().unwrap().text;
     let (token, _) = fips_exit_payd::wallet::parse(&token).unwrap();
     let look = till.runtime.block_on(till.mints()[0].look(&token));
     let proofs = look.map(|look| serde_json::from_str::<Vec<String>>(&look.inputs).unwrap().len());
