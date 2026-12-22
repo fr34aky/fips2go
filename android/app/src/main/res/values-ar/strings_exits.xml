@@ -340,4 +340,5 @@
     <string name="wallet_restore">استعادة</string>
     <string name="wallet_restoring">جارٍ سؤال دار السكّ؛ قد يستغرق هذا بعض الوقت…</string>
     <string name="wallet_restored">عُثر على %1$d sat لدى دار السكّ؛ %2$d أُنفقت من قبل، و%3$d قيد الإنفاق.</string>
+    <string name="exits_packages_from_term">باقات من %1$d sat ‏(%2$s، %3$s)</string>
 </resources>

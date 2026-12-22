@@ -264,4 +264,5 @@
     <string name="wallet_restore">Geri yükle</string>
     <string name="wallet_restoring">Darphaneye soruluyor; bu biraz sürebilir…</string>
     <string name="wallet_restored">Darphanede %1$d sat bulundu; %2$d daha önce harcanmış, %3$d işlemde.</string>
+    <string name="exits_packages_from_term">en ucuz paket %1$d sat (%2$s, %3$s)</string>
 </resources>

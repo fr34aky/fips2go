@@ -172,4 +172,8 @@
     <string name="identity_unavailable">Kunci yang menyegel identitas perangkat ini tidak dapat digunakan barusan (%1$s). Identitas itu tidak hilang: coba lagi.</string>
     <string name="identity_replaced_title">Identitas baru</string>
     <string name="identity_replaced_text">Identitas perangkat ini tidak dapat dibaca lagi: kunci yang menyegelnya sudah hilang, seperti setelah pindah ke ponsel baru. Identitas baru telah dibuat:\n\n%1$s\n\nNode keluar, daftar izin fips-ui, dan nama yang mengenal identitas lama tidak mengenal yang ini. Jika Anda mencadangkan kunci rahasia lama, pulihkan kunci itu.</string>
+    <string name="ui_term_h">%1$d jam</string>
+    <string name="ui_term_h_min">%1$d jam %2$d mnt</string>
+    <string name="ui_term_min">%1$d mnt</string>
+    <string name="ui_term_s">%1$d dtk</string>
 </resources>

@@ -267,4 +267,5 @@
     <string name="wallet_restore">Wiederherstellen</string>
     <string name="wallet_restoring">Die Mint wird gefragt; das kann eine Weile dauern…</string>
     <string name="wallet_restored">%1$d sat bei der Mint gefunden; %2$d bereits ausgegeben, %3$d noch in Bearbeitung.</string>
+    <string name="exits_packages_from_term">Pakete ab %1$d sat (%2$s, %3$s)</string>
 </resources>

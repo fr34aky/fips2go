@@ -519,7 +519,9 @@ class ExitsActivity : AppCompatActivity() {
             lines += getString(R.string.exits_history_packages, served, over)
         }
         history.optJSONObject("running")?.let { running ->
-            val seconds = running.optLong("seconds")
+            // Of its time not paused, as it is judged (fips-exit-proto,
+            // `InUse::served`): a pause is neither served nor unserved.
+            val seconds = (running.optLong("seconds") - running.optLong("paused_seconds")).coerceAtLeast(0)
             val unserved = running.optLong("unserved_seconds")
             if (seconds > 0 && unserved > 0) {
                 val percent = ((unserved * 100 + seconds - 1) / seconds).toInt().coerceIn(1, 100)
@@ -596,9 +598,11 @@ class ExitsActivity : AppCompatActivity() {
             }
             cheapest?.let {
                 val days = it.optInt("days")
-                parts += resources.getQuantityString(
-                    R.plurals.exits_packages_from, days, it.optLong("sat"), bytes(it.optLong("bytes")), days,
-                )
+                parts += if (it.has("seconds") && !it.isNull("seconds")) {
+                    getString(R.string.exits_packages_from_term, it.optLong("sat"), bytes(it.optLong("bytes")), Ui.term(this, it))
+                } else {
+                    resources.getQuantityString(R.plurals.exits_packages_from, days, it.optLong("sat"), bytes(it.optLong("bytes")), days)
+                }
             }
         }
         return parts.joinToString(" · ")

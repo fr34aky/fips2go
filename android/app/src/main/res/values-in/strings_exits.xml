@@ -245,4 +245,5 @@
     <string name="wallet_restore">Pulihkan</string>
     <string name="wallet_restoring">Menanyai mint; ini bisa memakan waktu…</string>
     <string name="wallet_restored">Ditemukan %1$d sat di mint; %2$d sudah dibelanjakan sebelumnya, %3$d sedang diproses.</string>
+    <string name="exits_packages_from_term">paket mulai %1$d sat (%2$s, %3$s)</string>
 </resources>

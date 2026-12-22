@@ -1376,7 +1376,14 @@ pub fn shop_json(
                 false => crate::shop::Shown::Offer {
                     sat: params["sat"].as_u64().unwrap_or(0),
                     bytes: params["bytes"].as_u64().unwrap_or(0),
-                    days: params["days"].as_u64().unwrap_or(0),
+                    // A package whose term is in seconds says `seconds`.
+                    term: {
+                        let number = |key: &str| params[key].as_u64().map(|n| u32::try_from(n).unwrap_or(u32::MAX));
+                        match number("seconds") {
+                            Some(seconds) => fips_exit_proto::Term::Seconds(seconds),
+                            None => fips_exit_proto::Term::Days(number("days").unwrap_or(0)),
+                        }
+                    },
                 },
             },
             params.get("change").filter(|change| change.is_object()),

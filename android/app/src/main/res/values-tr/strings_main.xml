@@ -191,4 +191,8 @@
     <string name="identity_unavailable">Bu cihazın kimliğini mühürleyen anahtar şu anda kullanılamadı (%1$s). Kimlik kaybolmadı: yeniden deneyin.</string>
     <string name="identity_replaced_title">Yeni kimlik</string>
     <string name="identity_replaced_text">Bu cihazın kimliği artık okunamıyor: onu mühürleyen anahtar yok oldu, yeni bir telefona geçildikten sonra olduğu gibi. Yeni bir kimlik oluşturuldu:\n\n%1$s\n\nEski kimliği tanıyan çıkış düğümleri, fips-ui izin listeleri ve adlar bunu tanımaz. Eski gizli anahtarı yedeklediyseniz onu geri yükleyin.</string>
+    <string name="ui_term_h">%1$d sa</string>
+    <string name="ui_term_h_min">%1$d sa %2$d dk</string>
+    <string name="ui_term_min">%1$d dk</string>
+    <string name="ui_term_s">%1$d sn</string>
 </resources>

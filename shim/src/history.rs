@@ -32,7 +32,11 @@
 //! judged once it is over, by fips-exit-proto's `history::summary`, and
 //! not served as paid where more than a tenth of its time went unserved
 //! (docs/reputation.md in fips-exit, phase 1c). No key is needed: the exit
-//! says of the address that asks its own package.
+//! says of the address that asks its own package. Where the exit says the
+//! package is paused (the exit carries nobody till it goes on, and the
+//! package ends later by the pause), the time with nothing back is the
+//! pause's: not tried, counted apart (`pauses`, `paused_seconds`), and the
+//! package not over for it.
 
 use fips_exit_proto::history as proto;
 use std::collections::{HashMap, VecDeque};
@@ -158,6 +162,12 @@ pub struct Tally {
     /// the sampler counts them, of that time, as it counts `active_secs`.
     unserved_stall: Mutex<Option<Instant>>,
     unserved_secs: AtomicU64,
+    /// The same of the time it said the package was paused in (the exit
+    /// carries nobody till it goes on), and how many such times: counted
+    /// apart, neither served nor unserved.
+    paused_stall: Mutex<Option<Instant>>,
+    paused_secs: AtomicU64,
+    pauses: AtomicU64,
     /// The resolver's answers, counted by millisecond.
     latency: Mutex<Vec<u32>>,
     /// The node has no peer: nothing it sends reaches any exit, and what
@@ -250,12 +260,15 @@ impl Tally {
             &self.unserved,
             &self.over,
             &self.unserved_secs,
+            &self.paused_secs,
+            &self.pauses,
         ] {
             counter.store(0, Ordering::Relaxed);
         }
         lock(&self.latency).clear();
         *lock(&self.package) = None;
         *lock(&self.unserved_stall) = None;
+        *lock(&self.paused_stall) = None;
         self.start.store(now, Ordering::Relaxed);
     }
 
@@ -297,6 +310,8 @@ impl Tally {
             until: package.and_then(|(_, until)| until),
             over: n(&self.over) != 0,
             unserved_seconds: n(&self.unserved_secs),
+            pauses: n(&self.pauses),
+            paused_seconds: n(&self.paused_secs),
         })
     }
 
@@ -622,9 +637,10 @@ struct Sampler {
     stalled: Option<(Instant, u64, u64, Instant)>,
     /// Of the time under way with nothing back, the seconds counted as
     /// `active_secs` are, and how many of them went into `unserved_secs`
-    /// since the exit said that time was unserved.
+    /// or `paused_secs` since the exit said that time was unserved, or
+    /// paused.
     stall_secs: u64,
-    stall_unserved: u64,
+    stall_counted: u64,
     in_drop: bool,
     /// The session was said to end, for a long drop.
     ended: bool,
@@ -688,7 +704,7 @@ impl Sampler {
                     self.stalled,
                     self.in_drop,
                     self.stall_secs,
-                    self.stall_unserved,
+                    self.stall_counted,
                 ) = (None, false, 0, 0);
             } else if sent {
                 self.stall_secs += secs;
@@ -711,20 +727,24 @@ impl Sampler {
                 }
             }
         }
-        // The time under way said to be unserved: its seconds so far, and
-        // from now on as they come; none past the package's date, when
-        // nothing is owed any more.
-        let said = *lock(&t.unserved_stall);
+        // The time under way said to be unserved, or paused: its seconds
+        // so far, and from now on as they come, as the exit said last; none
+        // unserved past the package's date, when nothing is owed any more.
+        let (unserved, paused) = (*lock(&t.unserved_stall), *lock(&t.paused_stall));
         if let Some((since, ..)) = self.stalled
-            && said == Some(since)
             && ours()
         {
-            let until = lock(&t.package).as_ref().and_then(|(_, until)| *until);
-            if until.is_none_or(|until| wall < until) {
-                t.unserved_secs
-                    .fetch_add(self.stall_secs - self.stall_unserved, Ordering::Relaxed);
+            let more = self.stall_secs - self.stall_counted;
+            if unserved == Some(since) {
+                let until = lock(&t.package).as_ref().and_then(|(_, until)| *until);
+                if until.is_none_or(|until| wall < until) {
+                    t.unserved_secs.fetch_add(more, Ordering::Relaxed);
+                }
+                self.stall_counted = self.stall_secs;
+            } else if paused == Some(since) {
+                t.paused_secs.fetch_add(more, Ordering::Relaxed);
+                self.stall_counted = self.stall_secs;
             }
-            self.stall_unserved = self.stall_secs;
         }
         self.last = Some((now, wall, counts));
         self.window.push_back((now, from_bytes));
@@ -763,6 +783,14 @@ pub enum Package {
         id: Option<String>,
         until: Option<u64>,
     },
+    /// Paused: the exit paused, and carries nobody till it goes on, when
+    /// the package ends later by the pause. Not over, and the time with
+    /// nothing back meanwhile is the pause's, neither served nor unserved.
+    /// `id` and `until` as for a live one.
+    Paused {
+        id: Option<String>,
+        until: Option<u64>,
+    },
 }
 
 /// What the terms (a `GET /v1/terms` answer's body) say of the asker's
@@ -796,6 +824,7 @@ pub fn package_in(body: &[u8]) -> Option<Package> {
         .filter(|&until| until != 0);
     match package.get("standing")?.as_str()? {
         "live" => Some(Package::Live { ipv4, id, until }),
+        "paused" => Some(Package::Paused { id, until }),
         _ => Some(Package::NotLive),
     }
 }
@@ -830,18 +859,22 @@ pub trait Switch: Send + Sync {
 /// into the history, so that each package has its own time, and the next
 /// session is the new one's. Live, it is not over; not live, after one was
 /// named, it is, and what goes unserved from then on is not counted.
+/// Paused, it is not over either, and `paused`, the time with nothing back
+/// it was said to be paused in (the sampler's start of it), is counted
+/// apart from then on: one pause more where it is a new one.
 fn note(
     switch: &dyn Switch,
     epoch: u64,
     exit: Ipv6Addr,
     package: &Package,
     unserved: Option<(u64, Instant)>,
+    paused: Option<Instant>,
 ) {
     let record = switch.record();
     let t = &record.tally;
     let ours = || t.epoch() == epoch && switch.selected_exit().map(|(addr, _)| addr) == Some(exit);
     let another = || match package {
-        Package::Live { id: Some(id), .. } => lock(&t.package)
+        Package::Live { id: Some(id), .. } | Package::Paused { id: Some(id), .. } => lock(&t.package)
             .as_ref()
             .is_some_and(|(named, _)| named != id),
         _ => false,
@@ -849,7 +882,7 @@ fn note(
     let apply = || {
         let mut named = lock(&t.package);
         match package {
-            Package::Live { id, until, .. } => {
+            Package::Live { id, until, .. } | Package::Paused { id, until } => {
                 t.paid.store(1, Ordering::Relaxed);
                 t.over.store(0, Ordering::Relaxed);
                 if let Some(id) = id {
@@ -860,8 +893,21 @@ fn note(
                 if named.is_some() {
                     t.over.store(1, Ordering::Relaxed);
                 }
-                *lock(&t.unserved_stall) = None;
             }
+        }
+        // Each time with nothing back is what the exit says of it last:
+        // unserved, paused, or neither.
+        if !matches!(package, Package::Live { .. }) {
+            *lock(&t.unserved_stall) = None;
+        }
+        {
+            let mut stall = lock(&t.paused_stall);
+            if let Some(since) = paused
+                && *stall != Some(since)
+            {
+                t.pauses.fetch_add(1, Ordering::Relaxed);
+            }
+            *stall = paused;
         }
         if let Some((at, since)) = unserved {
             let _ = t
@@ -1047,7 +1093,7 @@ impl Asking {
                     None => lock(&unanswered).missed(unix_now(), epoch),
                     Some(package) => {
                         *lock(&unanswered) = Unanswered::default();
-                        let live = matches!(package, Package::Live { .. });
+                        let live = matches!(package, Package::Live { .. } | Package::Paused { .. });
                         if reached || live {
                             paid_answered.store(epoch + 1, Ordering::Relaxed);
                         }
@@ -1063,7 +1109,9 @@ impl Asking {
                             }
                             _ => None,
                         };
-                        note(&*switch, epoch, exit, &package, unserved);
+                        // Paused: that time is the pause's, not tried.
+                        let paused = stall.filter(|_| matches!(package, Package::Paused { .. }));
+                        note(&*switch, epoch, exit, &package, unserved, paused);
                     }
                 }
                 busy.store(false, Ordering::SeqCst);
@@ -1228,6 +1276,8 @@ mod tests {
             until: None,
             over: false,
             unserved_seconds: 0,
+            pauses: 0,
+            paused_seconds: 0,
         }
     }
 
@@ -1638,6 +1688,15 @@ mod tests {
             package_in(terms(r#"{"standing":"used-up"}"#).as_bytes()),
             Some(Package::NotLive)
         );
+        // Paused: the exit paused, and the package is not over for it.
+        let paused = terms(r#"{"id":"p0123456789abcdef","standing":"paused","until":1800086400}"#);
+        assert_eq!(
+            package_in(paused.as_bytes()),
+            Some(Package::Paused {
+                id: Some("p0123456789abcdef".into()),
+                until: Some(1_800_086_400)
+            })
+        );
         assert_eq!(package_in(terms("null").as_bytes()), Some(Package::NotLive));
         assert_eq!(package_in(br#"{"version":1}"#), Some(Package::NotLive));
         for wrong in [
@@ -1798,6 +1857,98 @@ mod tests {
         assert_eq!(t.unserved_secs.load(Ordering::Relaxed), 66, "past its date");
     }
 
+    /// A time with nothing back the exit said was paused counts toward
+    /// `paused_secs` the same way, and not toward `unserved_secs`; one said
+    /// unserved first, and then paused, is each from then on, and no second
+    /// counts twice.
+    #[test]
+    fn a_time_said_paused_counts_apart() {
+        let t = Tally::default();
+        let mut sampler = Sampler::default();
+        let base = Instant::now();
+        let send = |sampler: &mut Sampler, s: u64| {
+            t.sent(100);
+            t.sent(100);
+            sampler.tick(&t, at(base, s), WALL + s);
+        };
+        let n = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        sampler.tick(&t, at(base, 0), WALL);
+        for s in (3..=60).step_by(3) {
+            send(&mut sampler, s);
+        }
+        let since = sampler.stalled_long(at(base, 60)).unwrap();
+        *lock(&t.unserved_stall) = Some(since);
+        send(&mut sampler, 63);
+        assert_eq!((n(&t.unserved_secs), n(&t.paused_secs)), (63, 0));
+        // Said paused now: the pause's from then on.
+        *lock(&t.unserved_stall) = None;
+        *lock(&t.paused_stall) = Some(since);
+        send(&mut sampler, 66);
+        assert_eq!((n(&t.unserved_secs), n(&t.paused_secs)), (63, 3));
+        // Past the package's date: paused all the same, its end moving.
+        *lock(&t.package) = Some(("p0123456789abcdef".into(), Some(WALL + 50)));
+        send(&mut sampler, 69);
+        assert_eq!(n(&t.paused_secs), 6);
+        // Something back: it ends there; the next, said paused, from its
+        // start.
+        t.heard(1);
+        sampler.tick(&t, at(base, 72), WALL + 72);
+        for s in (75..=138).step_by(3) {
+            send(&mut sampler, s);
+        }
+        assert_eq!(n(&t.paused_secs), 6, "not said yet");
+        *lock(&t.paused_stall) = sampler.stalled_long(at(base, 138));
+        send(&mut sampler, 141);
+        assert_eq!((n(&t.unserved_secs), n(&t.paused_secs)), (63, 6 + 69));
+    }
+
+    /// Paused, a package is paid and not over, the time with nothing back
+    /// is not tried (no ping) and is the pause's: one pause for each time,
+    /// however often it is said; the session's line says them.
+    #[test]
+    fn a_pause_is_neither_over_nor_unserved() {
+        let dir = dir("paused");
+        let fake = Fake::new(&dir);
+        let switch: Arc<Fake> = fake.clone();
+        let t = &fake.record.tally;
+        let n = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        let stalls = || (*lock(&t.unserved_stall), *lock(&t.paused_stall));
+        let exit: Ipv6Addr = "fd12::1".parse().unwrap();
+        let base = Instant::now();
+        let mut asking = Asking::new();
+        asking.ping_wait = Duration::from_millis(300);
+        let paused = Package::Paused { id: Some("p0123456789abcdef".into()), until: Some(WALL + 3600) };
+        let answer = answers(Some(paused.clone()), None);
+        let ask: Arc<dyn Ask> = answer.clone();
+        t.sent(1);
+        t.heard(1);
+        asking.look(&switch, &ask, Some(base));
+        settle(&asking);
+        assert_eq!(answer.pings.load(Ordering::SeqCst), 0, "not tried");
+        assert_eq!((n(&t.paid), n(&t.over), n(&t.unserved), n(&t.pauses)), (1, 0, 0, 1));
+        assert_eq!(stalls(), (None, Some(base)));
+        // Said unserved first, then paused: the pause's from then on, and
+        // said again of the same time, still one pause.
+        let epoch = t.epoch();
+        let two = at(base, 90);
+        note(&*fake, epoch, exit, &named(true), Some((WALL + 95, two)), None);
+        assert_eq!(stalls(), (Some(two), None));
+        note(&*fake, epoch, exit, &paused, None, Some(two));
+        note(&*fake, epoch, exit, &paused, None, Some(two));
+        assert_eq!((stalls(), n(&t.pauses), n(&t.over)), ((None, Some(two)), 2, 0));
+        // Paused, with nothing back no longer: no time is the pause's.
+        note(&*fake, epoch, exit, &paused, None, None);
+        assert_eq!(stalls(), (None, None));
+        t.paused_secs.store(300, Ordering::Relaxed);
+        let line = t.session(Some((exit, "npub1exit")), WALL + 600).unwrap().line();
+        assert!(line.contains(" pauses=2 paused_seconds=300"), "{line}");
+        // Another package named, paused: the session ends there, and the
+        // next counts its own.
+        let other = Package::Paused { id: Some("p0000000000000001".into()), until: None };
+        note(&*fake, epoch, exit, &other, None, Some(at(base, 200)));
+        assert_eq!((n(&t.pauses), n(&t.paused_secs)), (1, 0), "the new session's own");
+    }
+
     /// Paid once reached; unserved only where the package is live, carried
     /// over IPv4, and the ping gets nothing back; asked once a stall, and
     /// again a minute after no answer.
@@ -1929,7 +2080,7 @@ mod tests {
         let exit: Ipv6Addr = "fd12::1".parse().unwrap();
         let epoch = t.epoch();
         let since = Instant::now();
-        note(&*fake, epoch, exit, &named(true), Some((WALL + 5, since)));
+        note(&*fake, epoch, exit, &named(true), Some((WALL + 5, since)), None);
         assert_eq!(
             (
                 t.paid.load(Ordering::Relaxed),
@@ -1941,15 +2092,15 @@ mod tests {
         );
         // Not live: over, and what goes unserved from then on is not
         // counted; live again, as after a top-up, named or not: not.
-        note(&*fake, epoch, exit, &Package::NotLive, None);
+        note(&*fake, epoch, exit, &Package::NotLive, None, None);
         assert_eq!(
             (t.over.load(Ordering::Relaxed), *lock(&t.unserved_stall)),
             (1, None)
         );
-        note(&*fake, epoch, exit, &unnamed(true), None);
+        note(&*fake, epoch, exit, &unnamed(true), None, None);
         assert_eq!(t.over.load(Ordering::Relaxed), 0, "live, though unnamed");
-        note(&*fake, epoch, exit, &Package::NotLive, None);
-        note(&*fake, epoch, exit, &named(true), None);
+        note(&*fake, epoch, exit, &Package::NotLive, None, None);
+        note(&*fake, epoch, exit, &named(true), None, None);
         assert_eq!(t.over.load(Ordering::Relaxed), 0);
         // Another package named: the session ends there, the one before's,
         // into the history, and the next is the new one's.
@@ -1960,7 +2111,7 @@ mod tests {
             id: Some("pfedcba9876543210".into()),
             until: None,
         };
-        note(&*fake, epoch, exit, &other, Some((WALL + 9, since)));
+        note(&*fake, epoch, exit, &other, Some((WALL + 9, since)), None);
         let ended = lock(&fake.record.done).last().map(|line| line.text.clone());
         let ended = ended.expect("the session before, in the history");
         for word in [
@@ -1985,7 +2136,7 @@ mod tests {
         );
         let epoch = t.epoch();
         t.reset(WALL + 10);
-        note(&*fake, epoch, exit, &named(true), Some((WALL + 20, since)));
+        note(&*fake, epoch, exit, &named(true), Some((WALL + 20, since)), None);
         assert_eq!(
             (
                 t.paid.load(Ordering::Relaxed),
@@ -2001,10 +2152,11 @@ mod tests {
             "fd12::2".parse().unwrap(),
             &named(true),
             Some((WALL + 20, since)),
+            None,
         );
         assert_eq!(t.unserved.load(Ordering::Relaxed), 0, "another exit");
         // Not live, no package named before: nothing is over.
-        note(&*fake, t.epoch(), exit, &Package::NotLive, None);
+        note(&*fake, t.epoch(), exit, &Package::NotLive, None, None);
         assert_eq!(t.over.load(Ordering::Relaxed), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }

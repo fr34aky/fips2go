@@ -221,4 +221,7 @@
     <string name="report_named_alone">Seu nome vai para os relays sozinho, a partir de %s.</string>
     <string name="report_name_own">Essa é a própria chave fips deste celular, que a saída conhece: um nome é o da sua própria chave Nostr, nunca o do nó.</string>
     <string name="report_name_not_made">Nenhum nome foi posto no relato: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, por %4$d sat</string>
+    <string name="shop_paused">Este nó de saída está em pausa: não vende nada nem dá saída a ninguém até continuar. Um pacote que ele tenha termina mais tarde, pelo tempo da pausa.</string>
+    <string name="shop_channel_paused">O nó de saída está em pausa: nada é pago adiantado até ele continuar.</string>
 </resources>

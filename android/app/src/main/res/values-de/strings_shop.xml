@@ -208,4 +208,7 @@
     <string name="report_named_alone">Dein Name geht allein ab %s an die Relays.</string>
     <string name="report_name_own">Das ist der eigene fips-Schlüssel dieses Smartphones, den der Exit-Knoten kennt: Ein Name ist der deines eigenen Nostr-Schlüssels, nie der des Knotens.</string>
     <string name="report_name_not_made">Es wurde kein Name unter die Meldung gesetzt: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, für %4$d sat</string>
+    <string name="shop_paused">Der Exit-Knoten pausiert: Bis er weitermacht, verkauft er nichts und leitet niemanden weiter. Ein Paket bei ihm endet um die Pause später.</string>
+    <string name="shop_channel_paused">Der Exit-Knoten pausiert: Bis er weitermacht, wird nichts im Voraus bezahlt.</string>
 </resources>

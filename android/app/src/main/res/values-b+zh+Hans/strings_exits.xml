@@ -245,4 +245,5 @@
     <string name="wallet_restore">恢复</string>
     <string name="wallet_restoring">正在询问铸币厂，这可能需要一些时间…</string>
     <string name="wallet_restored">在铸币厂找到 %1$d sat；之前已花费 %2$d，正在处理中 %3$d。</string>
+    <string name="exits_packages_from_term">套餐 %1$d sat 起（%2$s，%3$s）</string>
 </resources>

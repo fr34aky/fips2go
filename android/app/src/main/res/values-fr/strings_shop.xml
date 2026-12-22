@@ -207,4 +207,7 @@
     <string name="report_named_alone">Votre nom part vers les relais seul, à partir du %s.</string>
     <string name="report_name_own">C’est la propre clé fips de ce téléphone, que la sortie connaît : un nom est celui de votre propre clé Nostr, jamais celui du nœud.</string>
     <string name="report_name_not_made">Aucun nom n’a été mis au signalement : %s</string>
+    <string name="shop_order_title_term">%1$s : %2$s, %3$s, pour %4$d sat</string>
+    <string name="shop_paused">Ce nœud de sortie est en pause : il ne vend rien et ne fait sortir personne jusqu’à ce qu’il reprenne. Un forfait qu’il détient se termine plus tard, de la durée de la pause.</string>
+    <string name="shop_channel_paused">Le nœud de sortie est en pause : rien n’est payé d’avance jusqu’à ce qu’il reprenne.</string>
 </resources>

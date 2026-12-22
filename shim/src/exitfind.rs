@@ -268,11 +268,14 @@ pub struct Shown {
     pub running: Option<Running>,
 }
 
-/// The package in use: its time in use and, of that, unserved, in seconds.
+/// The package in use: its time in use and, of that, unserved, and paused,
+/// in seconds. It is judged on its time not paused (fips-exit-proto,
+/// `InUse::served`), and so is its share unserved shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub struct Running {
     pub seconds: u64,
     pub unserved_seconds: u64,
+    pub paused_seconds: u64,
 }
 
 impl Shown {
@@ -292,6 +295,7 @@ impl Shown {
             running: summary.running.map(|running| Running {
                 seconds: running.seconds,
                 unserved_seconds: running.unserved_seconds,
+                paused_seconds: running.paused_seconds,
             }),
         }
     }
@@ -433,7 +437,12 @@ pub struct Package {
     pub id: String,
     pub bytes: u64,
     pub sat: u64,
-    pub days: u32,
+    /// Its term: in days, or in seconds (a phone's packages of hours, in
+    /// a `package-seconds` tag). One of the two, the other not said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub days: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u32>,
 }
 
 /// A received event, reduced to what [`advert_of`] reads. Its signature has
@@ -472,11 +481,18 @@ pub fn advert_of(raw: &Raw, now: u64) -> Option<Advert> {
         packages: terms
             .packages
             .into_iter()
-            .map(|package| Package {
-                id: package.id,
-                bytes: package.bytes,
-                sat: package.sat,
-                days: package.days,
+            .map(|package| {
+                let (days, seconds) = match package.term {
+                    proto::Term::Days(days) => (Some(days), None),
+                    proto::Term::Seconds(seconds) => (None, Some(seconds)),
+                };
+                Package {
+                    id: package.id,
+                    bytes: package.bytes,
+                    sat: package.sat,
+                    days,
+                    seconds,
+                }
             })
             .collect(),
     });
@@ -827,18 +843,20 @@ const ONCE: [&str; 14] = [
 ];
 /// The tags a paid advert may have several of, and how many it may have.
 /// One more than that is kept, so that the reader sees there are too many
-/// and refuses the advert, as it would have with all of them.
-const MANY: [(&str, usize); 2] = [
+/// and refuses the advert, as it would have with all of them. Packages in
+/// days and in seconds share one limit: one more of each still says so.
+const MANY: [(&str, usize); 3] = [
     ("mint", proto::MAX_MINTS + 1),
     ("package", proto::MAX_PACKAGES + 1),
+    ("package-seconds", proto::MAX_PACKAGES + 1),
 ];
 /// Words kept of a tag, its name among them: `pay` names the ways of paying
-/// (one more than the reader takes, as above), `package` has four values,
-/// every other tag one.
+/// (one more than the reader takes, as above), a package (`package`, or
+/// `package-seconds`) has four values, every other tag one.
 fn words_kept(name: &str) -> usize {
     match name {
         "pay" => 1 + proto::MAX_METHODS + 1,
-        "package" => 5,
+        "package" | "package-seconds" => 5,
         _ => 2,
     }
 }
@@ -1496,13 +1514,15 @@ mod tests {
                     id: "1gb".into(),
                     bytes: 1_000_000_000,
                     sat: 1500,
-                    days: 30
+                    days: Some(30),
+                    seconds: None,
                 },
                 Package {
                     id: "5gb".into(),
                     bytes: 5_000_000_000,
                     sat: 6000,
-                    days: 90
+                    days: Some(90),
+                    seconds: None,
                 },
             ]
         );
@@ -1512,6 +1532,44 @@ mod tests {
         assert_eq!(json["terms"]["packages"][1]["sat"], 6000);
         assert_eq!(json["country"], "DE");
         assert!(serde_json::to_value(advert_of(&with("", None), NOW)).unwrap()["terms"].is_null());
+    }
+
+    /// Packages sold for hours (`package-seconds`, fips-exit after 0.18.0,
+    /// as an exit on a phone sells them): read with their term in seconds,
+    /// in the advert's order; the JSON says `seconds`, and no `days`.
+    #[test]
+    fn packages_sold_for_hours_are_read_with_their_term() {
+        let exp = (NOW + 3600).to_string();
+        let hours = raw(
+            "npub1hours",
+            NOW - 60,
+            &[
+                &["d", D_TAG],
+                &["v", "1"],
+                &["access", "paid"],
+                &["price", "2000000"],
+                &["pay", "cashu"],
+                &["port", "5170"],
+                &["mint", "https://mint.example.org"],
+                &["package-seconds", "3h", "1000000000", "150", "10800"],
+                &["package", "1gb", "1000000000", "1500", "30"],
+                &["expiration", &exp],
+            ],
+        );
+        let a = advert_of(&hours, NOW).unwrap();
+        let packages = a.terms.as_ref().unwrap().packages.clone();
+        assert_eq!(
+            packages,
+            [
+                Package { id: "3h".into(), bytes: 1_000_000_000, sat: 150, days: None, seconds: Some(10_800) },
+                Package { id: "1gb".into(), bytes: 1_000_000_000, sat: 1500, days: Some(30), seconds: None },
+            ]
+        );
+        let json = serde_json::to_value(a).unwrap();
+        assert_eq!(
+            json["terms"]["packages"][0],
+            serde_json::json!({ "id": "3h", "bytes": 1_000_000_000u64, "sat": 150, "seconds": 10_800 })
+        );
     }
 
     #[test]
@@ -1718,6 +1776,17 @@ mod tests {
             }
         );
         assert!(summaries(&raws, &[], NOW, None).is_empty());
+        // The package in use, paused for a while: its time paused is said,
+        // for its share unserved to be of the rest.
+        let until = NOW + 86_400;
+        let running = [line(
+            NOW - 120,
+            &format!(" paid=1 package=p3333333333333333 until={until} unserved_seconds=5 pauses=1 paused_seconds=30"),
+        )];
+        let shown = Shown::of(&summaries(&raws, &running, NOW, None)[&exit.npub()]);
+        assert_eq!(shown.running, Some(Running { seconds: 60, unserved_seconds: 5, paused_seconds: 30 }));
+        let json = serde_json::to_value(shown).unwrap();
+        assert_eq!(json["running"]["paused_seconds"], 30);
     }
 
     /// Each package weighs what the shop kept was paid for it: one not
@@ -1816,6 +1885,7 @@ mod tests {
             tags.push(
                 Tag::parse(["package", &format!("p{n}"), "1", "1", "1", "extra", "words"]).unwrap(),
             );
+            tags.push(Tag::parse(["package-seconds", &format!("s{n}"), "1", "1", "60", "extra"]).unwrap());
         }
         let event = EventBuilder::new(Kind::from(KIND), "ignored content")
             .tags(tags)
@@ -1836,13 +1906,13 @@ mod tests {
             (1, 1, 1, 1, 1)
         );
         assert_eq!(
-            (count("mint"), count("package")),
-            (proto::MAX_MINTS + 1, proto::MAX_PACKAGES + 1)
+            (count("mint"), count("package"), count("package-seconds")),
+            (proto::MAX_MINTS + 1, proto::MAX_PACKAGES + 1, proto::MAX_PACKAGES + 1)
         );
         assert_eq!((count("p"), count("lonely")), (0, 0));
         assert_eq!(
             raw.tags.len(),
-            5 + proto::MAX_MINTS + 1 + proto::MAX_PACKAGES + 1
+            5 + proto::MAX_MINTS + 1 + 2 * (proto::MAX_PACKAGES + 1)
         );
         let access = raw.tags.iter().find(|t| t[0] == "access").unwrap();
         assert_eq!(access[1], "open", "the first of a repeated tag");
@@ -1858,7 +1928,7 @@ mod tests {
         assert!(
             raw.tags
                 .iter()
-                .filter(|t| t[0] == "package")
+                .filter(|t| t[0] == "package" || t[0] == "package-seconds")
                 .all(|t| t.len() == 5)
         );
         // And so many ways of paying, or mints, refuse the advert, as all of

@@ -124,7 +124,16 @@ fn view_shown(view: &Value) -> Value {
         "standing": text(view, "standing", 12),
         "package": view["package"].as_str().filter(|id| crate::shop::is_package_id(id)),
         "closes": view["closes"].as_u64(),
+        "paused": paused(view),
     })
+}
+
+/// Whether the exit says it is paused (fips-exit, docs/selling-access.md,
+/// *Pauses*): it carries nobody, takes no payment that pays more, and the
+/// package ends later by the pause. A channel with no package yet says it
+/// by `paused`, one with a package by its standing too.
+fn paused(view: &Value) -> bool {
+    view["paused"] == true || view["standing"] == "paused"
 }
 
 impl Payer<'_> {
@@ -621,9 +630,11 @@ impl Payer<'_> {
         // The exit has less than was signed over; or, of a channel it
         // locked, maybe not the first signature, of nothing, without which
         // it cannot close it: sent again (the same again is no payment).
+        // Not while the exit is paused: it takes no more till it goes on.
         let behind = view["balance"]
             .as_u64()
-            .is_some_and(|theirs| theirs < record.balance);
+            .is_some_and(|theirs| theirs < record.balance)
+            && !paused(&view);
         if view["state"] == "open" && (behind || (record.by_exit && record.balance == 0)) {
             return self.paid(record);
         }
@@ -645,6 +656,10 @@ impl Payer<'_> {
             )),
             Ok(Ok(view)) => Ok(view),
             Ok(Err(answer)) if answer.body["code"] == "closed" => Err(failed(CLOSED)),
+            // Paused meanwhile: what was signed is sent again once it goes on.
+            Ok(Err(answer)) if answer.body["code"] == "exit-down" => {
+                Err(waiting(format!("{}. {kept}", refusal(&answer))))
+            }
             Ok(Err(answer)) => Err(failed(refusal(&answer))),
             Err(stop) if stop.waiting => Err(waiting(format!("{}. {kept}", stop.said))),
             Err(stop) => Err(stop),
@@ -732,6 +747,13 @@ impl Payer<'_> {
                 "the exit has closed the channel: close it here, and what is left comes home",
                 &view,
                 &record,
+            );
+        }
+        // Paused: nothing is carried, nor paid ahead, till the exit goes on;
+        // its package ends later by the pause.
+        if paused(&view) {
+            return Ok(
+                json!({ "view": view_shown(&view), "channel": shown(&record), "paid": 0, "paused": true }),
             );
         }
         let left = view["left"].as_u64().unwrap_or(0);
@@ -1629,6 +1651,10 @@ mod tests {
         lost: Cell<usize>,
         /// It gives no answer to a signature this many times.
         unsigned: Cell<usize>,
+        /// It is paused: it takes no payment that pays more, and says so.
+        paused: Cell<bool>,
+        /// The balance it took.
+        balance: Cell<u64>,
         asked: RefCell<Vec<Value>>,
     }
 
@@ -1652,7 +1678,17 @@ mod tests {
                         exit.unsigned.set(exit.unsigned.get() - 1);
                         return Err(Failed::NotKnown("no answer in time".into()));
                     }
-                    return ok(200, json!({ "channel": body["channel"], "state": "open", "balance": body["balance"] }));
+                    let balance = body["balance"].as_u64().unwrap();
+                    if exit.paused.get() && balance > exit.balance.get() {
+                        let paused = "The exit is paused: it sells nothing until it goes on.";
+                        return ok(503, json!({ "error": paused, "code": "exit-down" }));
+                    }
+                    exit.balance.set(exit.balance.get().max(balance));
+                    let mut view = json!({ "channel": body["channel"], "state": "open", "balance": body["balance"] });
+                    if exit.paused.get() {
+                        view["paused"] = json!(true);
+                    }
+                    return ok(200, view);
                 }
                 if let Some(code) = exit.refuse {
                     return ok(400, json!({ "error": "no", "code": code }));
@@ -1671,9 +1707,13 @@ mod tests {
                     "change": { "outputs": outputs, "signatures": mint.sign(&outputs) },
                 }))
             }
-            // Nothing is paid through these channels.
             ("GET", channel) if channel.starts_with("/v1/channel/") => {
-                ok(200, json!({ "channel": &channel["/v1/channel/".len()..], "state": "open", "balance": 0 }))
+                let id = &channel["/v1/channel/".len()..];
+                let mut view = json!({ "channel": id, "state": "open", "balance": exit.balance.get() });
+                if exit.paused.get() {
+                    view["paused"] = json!(true);
+                }
+                ok(200, view)
             }
             _ => panic!("asked {method} {path}"),
         }
@@ -1713,6 +1753,51 @@ mod tests {
             assert_eq!((worth(&record.funding), worth(&record.change)), (record.params.funding, record.over));
             assert!(record.over > 0);
         }
+    }
+
+    /// A paused exit (fips-exit, *Pauses*): nothing is paid ahead; a
+    /// payment it turns away for it is kept, signed, and not sent again
+    /// till it goes on; then it is.
+    #[test]
+    fn nothing_is_paid_ahead_while_the_exit_is_paused() {
+        let (at, npub) = (dir("channel-paused"), "npub1channelpaused");
+        let (mint, receiver) = (Signs::new(0), cashu::nuts::SecretKey::generate());
+        let exit = Exit { change: true, ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
+        let keyset = serde_json::to_value(&mint.keyset).unwrap();
+        let token = mint.token(&[512]);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap();
+            exit.paused.set(true);
+            // Signatures of more than nothing: payments. (The first, of
+            // nothing, of a channel the exit locked, is sent again as ever.)
+            let paying = || {
+                let asked = exit.asked.borrow();
+                asked.iter().filter(|body| body.get("fund").is_none() && body["balance"] != 0).count()
+            };
+            let step = payer.keep_step(1_000_000, None).unwrap();
+            assert_eq!(
+                (step["paused"].as_bool(), step["paid"].as_u64(), step["view"]["paused"].as_bool()),
+                (Some(true), Some(0), Some(true)),
+                "{step}"
+            );
+            assert!(step["done"].is_null(), "paying as it is used goes on: {step}");
+            assert_eq!(paying(), 0, "nothing paid");
+            // Paid as the pause began: turned away, and kept to be sent.
+            let refused = payer.pay(10).unwrap_err();
+            assert!(refused.waiting && refused.said.contains("It is signed and kept"), "{}", refused.said);
+            assert!(refused.said.contains("The exit is paused"), "{}", refused.said);
+            assert_eq!(payer.kept().unwrap().unwrap().balance, 10);
+            assert_eq!(paying(), 1);
+            payer.keep_step(1_000_000, None).unwrap();
+            assert_eq!(paying(), 1, "not sent again while paused");
+            assert_eq!(exit.balance.get(), 0);
+            // Gone on: sent at the next look, and paid ahead again.
+            exit.paused.set(false);
+            let _ = payer.keep_step(1_000_000, None);
+            let sent: Vec<u64> = exit.asked.borrow().iter().filter_map(|body| body["balance"].as_u64()).collect();
+            assert!(sent.ends_with(&[10, 14]), "{sent:?}");
+        });
     }
 
     /// Locked, and the first signature lost: the channel is open all the

@@ -89,7 +89,9 @@ usable on a device you also use for everything else.
   paid for them, those it did. A package is judged once it is over
   (spent, past its date, or another used since): not served as paid
   where, for more than a tenth of its time in use, nothing came back while
-  the exit's payment service said the package was live. The balloon says
+  the exit's payment service said the package was live; time it said the
+  package was paused (the exit paused) counts as neither, and the session
+  writes it apart (`pauses`, `paused_seconds`). The balloon says
   how many of them were served as paid, and of the package in use, what
   share of its time went unserved so far. A
   paid exit (run with [fips-exit](https://github.com/fr34aky/fips-exit))

@@ -45,8 +45,11 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
   50 MB left, or is not live, it pays up to twice that, at the exit's own
   price, and checks that what it bought is what the price says. It stops
   when the channel is used up, the exit closes it, a step is refused, or
-  the exit is away for ten minutes. It runs while the app's process does:
-  after the app is started again, it is turned on again on the screen.
+  the exit is away for ten minutes. While the exit is paused (fips-exit,
+  *Pauses*) it pays nothing ahead and goes on; a payment the exit turned
+  away for the pause is kept, signed, and sent when it goes on. It runs
+  while the app's process does: after the app is started again, it is
+  turned on again on the screen.
 - **Close**: the exit is asked to close it, and what is left comes home as
   a token, kept in what is written down of the channel, and taken into the
   wallet whenever the screen is opened, once.

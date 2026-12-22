@@ -186,4 +186,8 @@
     <string name="identity_unavailable">Ключ, которым защищён идентификатор этого устройства, сейчас не удалось использовать (%1$s). Идентификатор не потерян: попробуйте ещё раз.</string>
     <string name="identity_replaced_title">Новый идентификатор</string>
     <string name="identity_replaced_text">Идентификатор этого устройства больше нельзя прочитать: ключ, которым он был защищён, утрачен, как после переезда на новый телефон. Создан новый:\n\n%1$s\n\nВыходные узлы, списки разрешённых в fips-ui и имена, которые знают старый идентификатор, не знают этот. Если вы сохранили старый секретный ключ, восстановите его.</string>
+    <string name="ui_term_h">%1$d ч</string>
+    <string name="ui_term_h_min">%1$d ч %2$d мин</string>
+    <string name="ui_term_min">%1$d мин</string>
+    <string name="ui_term_s">%1$d с</string>
 </resources>

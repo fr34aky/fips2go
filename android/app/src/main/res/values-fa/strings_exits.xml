@@ -264,4 +264,5 @@
     <string name="wallet_restore">بازیابی</string>
     <string name="wallet_restoring">در حال پرسیدن از ضرابخانه؛ ممکن است کمی طول بکشد…</string>
     <string name="wallet_restored">‏%1$d sat در ضرابخانه پیدا شد؛ %2$d پیش‌تر خرج شده، %3$d در جریان.</string>
+    <string name="exits_packages_from_term">بسته‌ها از %1$d sat (%2$s، %3$s)</string>
 </resources>

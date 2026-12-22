@@ -584,29 +584,53 @@ pub(crate) fn tokens_shown(entry: &Value) -> Value {
     }
 }
 
+/// The packages a paid exit's terms offer, each with its term: those whose
+/// term is in days (`packages`), then those whose term is in seconds
+/// (`packages_seconds`, a phone's of hours, which an exit from before does
+/// not say). One whose term is not there as it should be is none. In that
+/// order, which the screen, the price and the purchase all go by: the
+/// first of an id is the one.
+fn offers(terms: &Value) -> Vec<(&Value, proto::Term)> {
+    let list = |key: &str| terms[key].as_array().map(Vec::as_slice).unwrap_or_default();
+    let number = |o: &Value, key: &str| o[key].as_u64().and_then(|n| u32::try_from(n).ok());
+    let days = list("packages")
+        .iter()
+        .filter_map(|o| Some((o, proto::Term::Days(number(o, "days")?))));
+    let seconds = list("packages_seconds")
+        .iter()
+        .filter_map(|o| Some((o, proto::Term::Seconds(number(o, "seconds")?))));
+    days.chain(seconds).collect()
+}
+
 /// A paid exit's terms as the app shows them; and the price of `package`
 /// in them, in sat.
 fn price_in(terms: &Value, package: &str) -> Option<u64> {
-    let offers = terms["packages"].as_array()?;
-    offers.iter().find(|o| o["id"].as_str() == Some(package))?["sat"]
-        .as_u64()
-        .filter(|sat| *sat > 0)
+    offer_in(terms, package).map(|(sat, ..)| sat)
 }
 
-/// The price in sat, the bytes and the days of `package` in `terms`, as
+/// The price in sat, the bytes and the term of `package` in `terms`, as
 /// [`Shop::terms`] shows them: the first offer of that id, with a price.
-fn offer_in(terms: &Value, package: &str) -> Option<(u64, u64, u64)> {
-    let offers = terms["packages"].as_array()?;
-    let o = offers.iter().find(|o| o["id"].as_str() == Some(package))?;
+fn offer_in(terms: &Value, package: &str) -> Option<(u64, u64, proto::Term)> {
+    let offers = offers(terms);
+    let (o, term) = offers.iter().find(|(o, _)| o["id"].as_str() == Some(package))?;
     let sat = o["sat"].as_u64().filter(|sat| *sat > 0)?;
-    Some((sat, o["bytes"].as_u64()?, o["days"].as_u64()?))
+    Some((sat, o["bytes"].as_u64()?, *term))
+}
+
+/// A package's term as the app reads it: `days`, or `seconds` for one
+/// whose term is in seconds.
+fn term_json(term: proto::Term) -> (&'static str, u32) {
+    match term {
+        proto::Term::Days(days) => ("days", days),
+        proto::Term::Seconds(seconds) => ("seconds", seconds),
+    }
 }
 
 /// What a purchase is held to ([`Shop::buy`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shown {
-    /// The package as the screen showed it: price in sat, bytes, days.
-    Offer { sat: u64, bytes: u64, days: u64 },
+    /// The package as the screen showed it: price in sat, bytes, term.
+    Offer { sat: u64, bytes: u64, term: proto::Term },
     /// A token of this app's wallet sent again: the same purchase as when
     /// it was first sent, which the exit may have taken already. The exit
     /// knows the token; what the terms say now does not change it.
@@ -693,31 +717,22 @@ impl Shop<'_> {
         let counted = counted();
         self.tokens_waited();
         let exit = &terms["exit"];
-        let packages: Vec<Value> = terms["packages"]
-            .as_array()
-            .into_iter()
-            .flatten()
+        let offered = offers(&terms);
+        let packages: Vec<Value> = offered
+            .iter()
             .take(proto::MAX_PACKAGES * 2)
             .enumerate()
-            .filter_map(|(at, o)| {
-                let (id, bytes, sat, days) = (
-                    o["id"].as_str()?,
-                    o["bytes"].as_u64()?,
-                    o["sat"].as_u64()?,
-                    o["days"].as_u64()?,
-                );
+            .filter_map(|(at, (o, term))| {
+                let (id, bytes, sat) = (o["id"].as_str()?, o["bytes"].as_u64()?, o["sat"].as_u64()?);
                 // Shown as it is, or not at all: an id that tidies to
                 // another, or repeats one before it, could have the screen
                 // show one package's price and buy another's
                 // ([`price_in`] takes the first).
-                let first = terms["packages"]
-                    .as_array()?
-                    .iter()
-                    .position(|p| p["id"].as_str() == Some(id))
-                    == Some(at);
+                let first = offered.iter().position(|(p, _)| p["id"].as_str() == Some(id)) == Some(at);
                 let shown = id == proto::tidy(id, proto::MAX_PACKAGE_ID);
+                let (unit, count) = term_json(*term);
                 (first && shown && !id.is_empty() && sat > 0)
-                    .then(|| json!({ "id": id, "bytes": bytes, "sat": sat, "days": days }))
+                    .then(|| json!({ "id": id, "bytes": bytes, "sat": sat, unit: count }))
             })
             .collect();
         let methods: Vec<&str> = terms["methods"]
@@ -761,6 +776,9 @@ impl Shop<'_> {
             // A token worth more is taken, and the rest given back: what a
             // wallet with no internet pays with.
             "change": terms["change"].as_bool() == Some(true),
+            // The exit is paused: it sells nothing, and carries nobody, till
+            // it goes on; a package it holds ends later by the pause.
+            "paused": terms["paused"].as_bool() == Some(true),
             "you": { "address": text(you, "address", 45), "package": package },
             "meter": match (&package, counted) {
                 (Some(p), Some((counted, since))) if is_package_id(p["id"].as_str().unwrap_or_default()) => {
@@ -834,7 +852,7 @@ impl Shop<'_> {
         };
         let terms = self.terms_of()?;
         let mut price = 0;
-        if let Shown::Offer { sat, bytes, days } = shown {
+        if let Shown::Offer { sat, bytes, term } = shown {
             let offer =
                 offer_in(&terms, package).ok_or_else(|| failed("the exit sells no such package"))?;
             price = offer.0;
@@ -844,10 +862,10 @@ impl Shop<'_> {
                      its terms again"
                 )));
             }
-            if offer != (sat, bytes, days) {
+            if offer != (sat, bytes, term) {
                 return Err(failed(format!(
-                    "the exit sells it as {} bytes for {} days now, not as shown: nothing is paid. Look at its \
-                     terms again",
+                    "the exit sells it as {} bytes for {} now, not as shown: nothing is paid. Look at its terms \
+                     again",
                     offer.1, offer.2
                 )));
             }
@@ -1279,6 +1297,9 @@ impl Shop<'_> {
             "offer": text(order, "offer", proto::MAX_PACKAGE_ID),
             "bytes": order["bytes"].as_u64().unwrap_or(0),
             "days": order["days"].as_u64().unwrap_or(0),
+            // A package whose term is in seconds: its days are those it
+            // reaches into, and this is its term.
+            "seconds": order["seconds"].as_u64(),
             "sat": sat,
             "expires": order["expires"].as_u64(),
             "late": order["expires"].as_u64().is_some_and(|ends| ends <= self.now),
@@ -1503,8 +1524,8 @@ pub(crate) mod tests {
     pub(crate) const PACKAGE: &str = "p0123456789abcdef";
     const ORDER: &str = "o0123456789abcdef";
     /// The packages of [`terms`], as the screen shows them.
-    const SMALL: Shown = Shown::Offer { sat: 64, bytes: 10_000_000, days: 1 };
-    const GB: Shown = Shown::Offer { sat: 1500, bytes: 1_000_000_000, days: 30 };
+    const SMALL: Shown = Shown::Offer { sat: 64, bytes: 10_000_000, term: proto::Term::Days(1) };
+    const GB: Shown = Shown::Offer { sat: 1500, bytes: 1_000_000_000, term: proto::Term::Days(30) };
 
     /// A stand-in exit: answers from a script, and says what it was asked.
     pub(crate) struct Exit {
@@ -1664,6 +1685,74 @@ pub(crate) mod tests {
         assert_eq!(refused.said, "The exit is down. (exit-down)");
     }
 
+    /// An exit selling packages of hours (`packages_seconds`, which an
+    /// exit from before does not say): shown with their term in seconds,
+    /// after those in days, and bought as shown only; the first of an id
+    /// in either list is the one.
+    #[test]
+    fn packages_of_hours_are_shown_and_bought_as_shown() {
+        let mut hours = terms();
+        hours["packages_seconds"] = json!([
+            { "id": "3h", "bytes": 1_000_000_000, "sat": 150, "seconds": 10_800 },
+            { "id": "small", "bytes": 1, "sat": 1, "seconds": 600 },
+            { "id": "odd", "bytes": 1, "sat": 1, "days": 1 },
+        ]);
+        let shown = with("hours", vec![ok(200, hours.clone())], |shop, _| shop.terms(&|| None).unwrap());
+        assert_eq!(
+            shown["packages"],
+            json!([
+                { "id": "small", "bytes": 10_000_000, "sat": 64, "days": 1 },
+                { "id": "1gb", "bytes": 1_000_000_000, "sat": 1500, "days": 30 },
+                { "id": "3h", "bytes": 1_000_000_000, "sat": 150, "seconds": 10_800 },
+            ]),
+            "a repeated id, and one with no term in seconds, are not shown"
+        );
+        let three = Shown::Offer { sat: 150, bytes: 1_000_000_000, term: proto::Term::Seconds(10_800) };
+        let mut order = invoice_order(150, "lnbc1500n1pzzzzz");
+        order["offer"] = json!("3h");
+        order["days"] = json!(1);
+        order["seconds"] = json!(10_800);
+        let bought = with("hours-bought", vec![ok(200, hours.clone()), ok(201, order)], |shop, exit| {
+            let shown = shop.buy("3h", "bolt11", None, false, three).unwrap();
+            assert_eq!(exit.asked.borrow()[1].2, Some(json!({ "package": "3h", "method": "bolt11" })));
+            shown
+        });
+        assert_eq!((bought["offer"].as_str(), bought["seconds"].as_u64()), (Some("3h"), Some(10_800)));
+        // Shown as a day, or as other hours: not bought.
+        for term in [proto::Term::Days(1), proto::Term::Seconds(3600)] {
+            let shown = Shown::Offer { sat: 150, bytes: 1_000_000_000, term };
+            let refused = with("hours-other", vec![ok(200, hours.clone())], |shop, exit| {
+                let refused = shop.buy("3h", "bolt11", None, false, shown).unwrap_err();
+                assert_eq!(exit.paths(), ["GET /v1/terms"], "nothing ordered");
+                refused
+            });
+            assert!(refused.said.contains("1000000000 bytes for 3 h now, not as shown"), "{}", refused.said);
+        }
+        // A package in days is not one in seconds of as long.
+        let as_seconds = Shown::Offer { sat: 64, bytes: 10_000_000, term: proto::Term::Seconds(86_400) };
+        let refused = with("hours-days", vec![ok(200, hours)], |shop, _| {
+            shop.buy("small", "bolt11", None, false, as_seconds).unwrap_err()
+        });
+        assert!(refused.said.contains("for 1 day now, not as shown"), "{}", refused.said);
+    }
+
+    /// A paused exit (fips-exit, *Pauses*): it says so, names no way of
+    /// paying, and a package it holds is paused, not over.
+    #[test]
+    fn a_paused_exit_is_shown_so() {
+        let mut paused = terms();
+        paused["paused"] = json!(true);
+        paused["methods"] = json!([]);
+        paused["you"]["package"] = json!({
+            "id": PACKAGE, "standing": "paused", "bytes_left": 7, "until": NOW + 3600, "members": 1,
+        });
+        let shown = with("paused", vec![ok(200, paused)], |shop, _| shop.terms(&|| None).unwrap());
+        assert_eq!((shown["paused"].as_bool(), shown["methods"].clone()), (Some(true), json!([])));
+        assert_eq!(shown["you"]["package"]["standing"], "paused");
+        let going = with("going", vec![ok(200, terms())], |shop, _| shop.terms(&|| None).unwrap());
+        assert_eq!(going["paused"], false);
+    }
+
     #[test]
     fn an_invoice_is_shown_only_for_the_price_the_terms_name() {
         let shown = with(
@@ -1772,7 +1861,7 @@ pub(crate) mod tests {
                 refused.said
             );
         }
-        let unshown = Shown::Offer { sat: 0, bytes: 10_000_000, days: 1 };
+        let unshown = Shown::Offer { sat: 0, bytes: 10_000_000, term: proto::Term::Days(1) };
         let refused = with("unshown", vec![], |shop, _| {
             shop.buy("small", "bolt11", None, false, unshown).unwrap_err()
         });
@@ -1784,7 +1873,7 @@ pub(crate) mod tests {
     /// a token sent.
     #[test]
     fn a_package_is_bought_as_shown_only() {
-        for (bytes, days) in [(1_000_000, 30), (1_000_000_000, 1), (1_000_000, 1)] {
+        for (bytes, days) in [(1_000_000u64, 30u32), (1_000_000_000, 1), (1_000_000, 1)] {
             let mut less = terms();
             less["packages"][1]["bytes"] = json!(bytes);
             less["packages"][1]["days"] = json!(days);
@@ -1801,7 +1890,10 @@ pub(crate) mod tests {
                 });
                 assert!(!refused.waiting);
                 assert!(
-                    refused.said.contains(&format!("{bytes} bytes for {days} days now, not as shown")),
+                    refused.said.contains(&format!(
+                        "{bytes} bytes for {} now, not as shown",
+                        proto::Term::Days(days)
+                    )),
                     "{method}: {}",
                     refused.said
                 );

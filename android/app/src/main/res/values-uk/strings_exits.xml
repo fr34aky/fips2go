@@ -302,4 +302,5 @@
     <string name="wallet_restore">Відновити</string>
     <string name="wallet_restoring">Запит до монетного двору; це може тривати певний час…</string>
     <string name="wallet_restored">Знайдено %1$d sat на монетному дворі; %2$d витрачено раніше, %3$d у процесі витрачання.</string>
+    <string name="exits_packages_from_term">пакети від %1$d sat (%2$s, %3$s)</string>
 </resources>

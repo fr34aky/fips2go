@@ -1,5 +1,5 @@
 {
- "about": "What fips-exit-client writes of each session it had through an exit, and what a client shows of an exit's sessions: the cases every implementation is held to. What each case expects was written out case by case, not produced by an implementation. read: a line, and the session it is, or null where it is passed over. summary: a history, the exit asked about and when, and what is said of it, or null where nothing is. The window is 90 days; avoid is the newest 3 sessions not reaching the exit, on 2 days at least (UTC); a middle value is the lower of two. paid is 1 where the exit's payment service said this node's package was live; unserved, when it said so while the tunnel had carried nothing back for a minute, and it says paid too. package is the exit's name for that package, until its date, over 1 where the exit said later that it was not live, unserved_seconds the seconds of the session's that went unserved; package says paid too. A package is over where its newest session says so, its date is not after now, or a later session names another; a paid session that names no package is a package of its own, over where a later session comes. A session said unserved counts 60 of its seconds unserved at least, its seconds at most. One that is over, and was in use (seconds more than 0), was served as paid where no more than a tenth of its seconds went unserved; one never in use is not judged. Avoid is also where, of the packages in the window that are over, those not served as paid weigh more than those served: each weighs the sat a case's sat says was paid for it, the middle of those it says where it says nothing of one, and 1 where it says of none (no sat: each weighs the same). served_as_paid is false then, true where every package that is over was served, and null otherwise; unserved is the newest unserved of a package not served; packages_served and packages_unserved count the packages that are over (0 where not given); running is the newest package not over, its seconds and unserved_seconds (null where not given).",
+ "about": "What fips-exit-client writes of each session it had through an exit, and what a client shows of an exit's sessions: the cases every implementation is held to. What each case expects was written out case by case, not produced by an implementation. read: a line, and the session it is, or null where it is passed over. summary: a history, the exit asked about and when, and what is said of it, or null where nothing is. The window is 90 days; avoid is the newest 3 sessions not reaching the exit, on 2 days at least (UTC); a middle value is the lower of two. paid is 1 where the exit's payment service said this node's package was live; unserved, when it said so while the tunnel had carried nothing back for a minute, and it says paid too. package is the exit's name for that package, until its date, over 1 where the exit said later that it was not live, unserved_seconds the seconds of the session's that went unserved; package says paid too. A package is over where its newest session says so, its date is not after now, or a later session names another; a paid session that names no package is a package of its own, over where a later session comes. A session said unserved counts 60 of its seconds unserved at least, its seconds at most. One that is over, and was in use (seconds more than 0), was served as paid where no more than a tenth of its seconds went unserved; one never in use is not judged. Avoid is also where, of the packages in the window that are over, those not served as paid weigh more than those served: each weighs the sat a case's sat says was paid for it, the middle of those it says where it says nothing of one, and 1 where it says of none (no sat: each weighs the same). served_as_paid is false then, true where every package that is over was served, and null otherwise; unserved is the newest unserved of a package not served; packages_served and packages_unserved count the packages that are over (0 where not given); running is the newest package not over, its seconds, unserved_seconds and paused_seconds (null where not given; paused_seconds 0 where not given). pauses counts the times with nothing back in which the exit said the package was paused, paused_seconds their seconds of the session's: neither served nor unserved, so that a package is judged by its seconds less its paused_seconds (one with none left is not judged, as one never in use), and a session's unserved seconds are no more than those; a session that did not reach the exit and says pauses is passed over by avoid's newest 3, as it says nothing of whether the exit can be reached; pauses and paused_seconds of a summary are the sessions' summed (0 where not given).",
  "line": {
   "text": "start=1799992800 end=1799996400 exit=fd12:3456::1 npub=npub1x0examplexitxexamplexitxexamplexitxexamplexitxexample0 reached=1 connect_ms=120 latency_ms=42 peak_bps=18000000 drops=0 seconds=3400 bytes_to=1000000 bytes_from=20000000 paid=1 package=p0123456789abcdef until=1800086400",
   "session": {
@@ -239,6 +239,32 @@
   {
    "case": "unserved_seconds is a number",
    "line": "start=10 end=20 exit=fd00::1 reached=1 unserved_seconds=-1",
+   "session": null
+  },
+  {
+   "case": "pauses and their seconds",
+   "line": "start=10 end=4000 exit=fd00::1 reached=1 drops=0 seconds=3600 package=p0123456789abcdef pauses=2 paused_seconds=900",
+   "session": {
+    "start": 10,
+    "end": 4000,
+    "reached": true,
+    "npub": null,
+    "latency_ms": null,
+    "drops": 0,
+    "paid": true,
+    "package": "p0123456789abcdef",
+    "pauses": 2,
+    "paused_seconds": 900
+   }
+  },
+  {
+   "case": "pauses is a number",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 pauses=one",
+   "session": null
+  },
+  {
+   "case": "paused_seconds is a number",
+   "line": "start=10 end=20 exit=fd00::1 reached=1 paused_seconds=-1",
    "session": null
   }
  ],
@@ -845,6 +871,168 @@
     "packages_served": 0,
     "packages_unserved": 1,
     "running": null
+   }
+  },
+  {
+   "case": "time paused is neither served nor unserved: a package is judged by the rest, of which more than a tenth went unserved",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799900000 end=1799904000 exit=fd12:3456::1 reached=1 drops=0 seconds=3600 bytes_to=10 bytes_from=100 unserved=1799901000 package=p8888888888888888 over=1 unserved_seconds=200 pauses=1 paused_seconds=1800\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 1,
+    "reached": 1,
+    "last": 1799904000,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 3600,
+    "bytes_from": 100,
+    "served_as_paid": false,
+    "unserved": 1799901000,
+    "packages_served": 0,
+    "packages_unserved": 1,
+    "running": null,
+    "pauses": 1,
+    "paused_seconds": 1800
+   }
+  },
+  {
+   "case": "time paused is neither served nor unserved: of the rest a tenth went unserved, and the package was served",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799900000 end=1799904000 exit=fd12:3456::1 reached=1 drops=0 seconds=3600 bytes_to=10 bytes_from=100 unserved=1799901000 package=p8888888888888888 over=1 unserved_seconds=180 pauses=1 paused_seconds=1800\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 1,
+    "reached": 1,
+    "last": 1799904000,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 3600,
+    "bytes_from": 100,
+    "served_as_paid": true,
+    "unserved": null,
+    "packages_served": 1,
+    "packages_unserved": 0,
+    "running": null,
+    "pauses": 1,
+    "paused_seconds": 1800
+   }
+  },
+  {
+   "case": "the pauses of every session are summed, and the package in use says its time paused",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799900000 end=1799904000 exit=fd12:3456::1 reached=1 drops=0 seconds=3600 bytes_to=10 bytes_from=100 package=p8888888888888888 over=1 pauses=2 paused_seconds=100\nstart=1799950000 end=1799953600 exit=fd12:3456::1 reached=1 drops=0 seconds=3000 bytes_to=10 bytes_from=100 package=p9999999999999999 until=1800050000 pauses=1 paused_seconds=600\n",
+   "summary": {
+    "state": "worked",
+    "sessions": 2,
+    "reached": 2,
+    "last": 1799953600,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 6600,
+    "bytes_from": 200,
+    "served_as_paid": true,
+    "unserved": null,
+    "packages_served": 1,
+    "packages_unserved": 0,
+    "running": {
+     "seconds": 3000,
+     "unserved_seconds": 0,
+     "paused_seconds": 600
+    },
+    "pauses": 3,
+    "paused_seconds": 700
+   }
+  },
+  {
+   "case": "a package used only while it was paused is not judged: it does not weigh against one not served",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799800000 end=1799800600 exit=fd12:3456::1 reached=1 drops=0 seconds=600 bytes_to=10 bytes_from=0 package=p6666666666666666 over=1 pauses=1 paused_seconds=600\nstart=1799900000 end=1799901000 exit=fd12:3456::1 reached=1 drops=0 seconds=1000 bytes_to=10 bytes_from=100 unserved=1799900100 package=p7777777777777777 over=1 unserved_seconds=500\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 2,
+    "reached": 2,
+    "last": 1799901000,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 1600,
+    "bytes_from": 100,
+    "served_as_paid": false,
+    "unserved": 1799900100,
+    "packages_served": 0,
+    "packages_unserved": 1,
+    "running": null,
+    "pauses": 1,
+    "paused_seconds": 600
+   }
+  },
+  {
+   "case": "sessions that did not reach the exit while it said it was paused do not make it one to avoid",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799800000 end=1799800060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0 paid=1 pauses=1 paused_seconds=60\nstart=1799900000 end=1799900060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0 paid=1 pauses=1 paused_seconds=60\nstart=1799950000 end=1799950060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0 paid=1 pauses=1 paused_seconds=60\n",
+   "summary": {
+    "state": "none",
+    "sessions": 3,
+    "reached": 0,
+    "last": 1799950060,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 180,
+    "bytes_from": 0,
+    "served_as_paid": null,
+    "unserved": null,
+    "packages_served": 0,
+    "packages_unserved": 0,
+    "running": {
+     "seconds": 60,
+     "unserved_seconds": 0,
+     "paused_seconds": 60
+    },
+    "pauses": 3,
+    "paused_seconds": 180
+   }
+  },
+  {
+   "case": "of the sessions not passed over as paused, the newest 3 did not reach the exit, on 2 days: avoid",
+   "exit": "fd12:3456::1",
+   "now": 1800000000,
+   "history": "start=1799700000 end=1799700060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0\nstart=1799800000 end=1799800060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0\nstart=1799850000 end=1799850060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0\nstart=1799950000 end=1799950060 exit=fd12:3456::1 reached=0 drops=0 seconds=60 bytes_to=10 bytes_from=0 paid=1 pauses=1 paused_seconds=60\n",
+   "summary": {
+    "state": "avoid",
+    "sessions": 4,
+    "reached": 0,
+    "last": 1799950060,
+    "connect_ms": null,
+    "latency_ms": null,
+    "peak_bps": null,
+    "drops": 0,
+    "seconds": 240,
+    "bytes_from": 0,
+    "served_as_paid": null,
+    "unserved": null,
+    "packages_served": 0,
+    "packages_unserved": 0,
+    "running": {
+     "seconds": 60,
+     "unserved_seconds": 0,
+     "paused_seconds": 60
+    },
+    "pauses": 1,
+    "paused_seconds": 60
    }
   }
  ]
