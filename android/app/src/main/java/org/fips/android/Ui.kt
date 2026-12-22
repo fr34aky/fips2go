@@ -189,16 +189,26 @@ object Ui {
         }
     }
 
-    /** The name of a column, for a table's first row. */
-    fun columnName(ctx: Context, name: Int) = cell(TextView(ctx), 40).apply {
+    /** By the screen's direction, not the text's: numbers have none, and addresses their own. */
+    private fun side(view: TextView, start: Boolean) {
+        view.gravity = Gravity.CENTER_VERTICAL
+        view.textAlignment = if (start) View.TEXT_ALIGNMENT_VIEW_START else View.TEXT_ALIGNMENT_VIEW_END
+    }
+
+    /** The name of a column, for a table's first row; [start] as for its [cell]s. */
+    fun columnName(ctx: Context, name: Int, start: Boolean = false) = cell(TextView(ctx), 40, start).apply {
         setText(name)
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
         setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+        side(this, start) // the appearance has a side of its own
     }
 
-    /** [view] as a cell of a table: names and numbers end at the same edge. */
-    fun <T : TextView> cell(view: T, height: Int): T = view.apply {
-        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+    /**
+     * [view] as a cell of a table: names and numbers end at the same edge, or
+     * with [start] they start at the same one.
+     */
+    fun <T : TextView> cell(view: T, height: Int, start: Boolean = false): T = view.apply {
+        side(this, start)
         minHeight = dp(this, height)
         setPadding(dp(this, 12), dp(this, 4), dp(this, 12), dp(this, 4))
     }

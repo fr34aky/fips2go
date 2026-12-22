@@ -29,6 +29,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import org.json.JSONArray
@@ -207,14 +208,11 @@ class WalletActivity : AppCompatActivity() {
     private fun mintTable(mints: JSONArray): View {
         val shares = listOf(2.6f, 1f)
         val table = Ui.table(this)
-        val names = listOf(R.string.wallet_mint, R.string.wallet_sat_hint).map { Ui.columnName(this, it) }
-        names[0].gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        val names = listOf(Ui.columnName(this, R.string.wallet_mint, start = true), Ui.columnName(this, R.string.wallet_sat_hint))
         table.addView(Ui.tableRow(this, names, shares))
         for (i in 0 until mints.length()) {
             val m = mints.optJSONObject(i) ?: continue
-            val mint = Ui.cell(text(m.optString("mint").removePrefix("https://")), 48).apply {
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            }
+            val mint = Ui.cell(text(m.optString("mint").removePrefix("https://")), 48, start = true)
             table.addView(Ui.tableRow(this, listOf(mint, Ui.cell(text(whole(m.optLong("sat"))), 48)), shares))
         }
         return table
@@ -646,7 +644,8 @@ class WalletActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(12))
             views.forEach {
-                addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                if (it.layoutParams != null) addView(it) // a row, which has its own
+                else addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             }
         })
     }
@@ -671,11 +670,17 @@ class WalletActivity : AppCompatActivity() {
             setOnClickListener { if (!busy) onClick(it) }
         }
 
-    /** Buttons side by side: the first one's name starts where the text above it does. */
-    private fun row(vararg views: View) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
+    /**
+     * Buttons side by side, those there is no room for on the next line (a
+     * [ChipGroup] does that with any views). The first one's name starts
+     * where the text above it does.
+     */
+    private fun row(vararg views: View) = ChipGroup(this).apply {
+        chipSpacingHorizontal = 0
+        chipSpacingVertical = 0
         views.forEach { addView(it) }
-        (views[0].layoutParams as LinearLayout.LayoutParams).marginStart = -views[0].paddingStart
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { marginStart = -views[0].paddingStart }
     }
 
     private fun numberField(hint: String) = EditText(this).apply {
