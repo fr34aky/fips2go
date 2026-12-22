@@ -53,7 +53,12 @@ fips-exit's payment service runs) and what it costs.
   that the words were used for more than this wallet knows of (on another
   phone, or before), the wallet says that there may be more at that mint
   (`wallet-behind.json`) until it was restored there. It does not do that
-  by itself: it takes long, and is not for a payment to wait for.
+  by itself: it takes long, and is not for a payment to wait for. The
+  search is fips-exit's (`payd/coins`), not the wallet library's, which
+  counts on too far each time in a wallet in use: what is made after that
+  is not found from the words. Builds before that used the library's, but
+  no release did: what such a build made after a restore in use is there
+  while the wallet's file is, and may not be found from the words alone.
 - **Sets aside what a mint no longer takes**: proofs of a keyset the mint
   does not list (asked of the mint itself) are taken out of what is spent,
   into `wallet-unlisted.json`, before anything is done there. A mint lists

@@ -33,7 +33,7 @@ cdk = { version = "=0.18.3", default-features = false, features = ["wallet"], op
 cdk-sqlite = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # Which of its coins a token is made of, and the exchange at the mint where
 # none fit: as fips-exit's payment service does it, and its code.
-fips-exit-coins = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", optional = true }
+fips-exit-coins = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", optional = true }
 # A wallet's seed, from the system's own source of randomness. Already in
 # the tree through the wallet library, at this version.
 getrandom = { version = "0.3", optional = true }
@@ -52,14 +52,14 @@ sha2 = { version = "0.10", optional = true }
 # Without its default feature, `find`, which is its command line's own
 # search of Nostr relays (a WebSocket client, mDNS): the app has
 # exitfind.rs and others.rs.
-fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", default-features = false, features = ["headers"] }
-fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", optional = true }
+fips-exit-pay = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", default-features = false, features = ["headers"] }
+fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", optional = true }
 # Only with `sell`: fips-exit's payment service as a library, without
 # BIP-353 names (and their DNSSEC prover), as fips-exit's CI builds it.
-fips-exit-payd = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", default-features = false, optional = true }
+fips-exit-payd = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", default-features = false, optional = true }
 # What buyers may not reach, as the exits have it (docs/selling-internet.md,
 # *What buyers may reach*).
-fips-exit-net = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", optional = true }
+fips-exit-net = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", optional = true }
 # Its Cashu types: the version the wallet library is of.
 cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public
@@ -85,7 +85,7 @@ pubdom-resolve = { git = "https://github.com/fr34aky/fips-pub-domains", rev = "8
 # purchase is given and the certificate of their keys (fips-exit's
 # docs/reputation.md, phase 3), on blind RSA (blind-rsa-signatures, on rsa
 # 0.10, patched for Marvin), the only dependencies it brings.
-fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "2dbc254", features = ["tokens"] }
+fips-exit-proto = { git = "https://github.com/fr34aky/fips-exit", rev = "aa86042", features = ["tokens"] }
 # An invoice or an address as a QR code, for the purchase screen (shop.rs):
 # no dependencies with its default features off; the app draws the modules.
 qrcode = { version = "0.14", default-features = false }
