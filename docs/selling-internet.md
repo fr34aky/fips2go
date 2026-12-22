@@ -377,7 +377,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       phone on mobile data. Until then the uplink is shared by
       connection, as the phone's TCP stack shares it, so a buyer with
       more connections gets more of a full one.
-4. The offline Wi-Fi as the main one; channels; the release.
+4. The offline Wi-Fi as the main one; channels; the release. With the
+   first, the Sell screen and the pauses name the Wi-Fi sold on as
+   `!FIPS` or the local Wi-Fi picked, not `!FIPS` alone (the user,
+   2026-12-22).
 
 Each phase is a release of its own, and none of fips2go's changes is in a
 release build before phase 3 is tried on phones.

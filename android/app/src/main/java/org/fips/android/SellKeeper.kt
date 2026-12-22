@@ -32,6 +32,9 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         ?.apply { setReferenceCounted(false) }
     // High performance, not low latency: that one holds only while the
     // screen is on and the app in front, and a phone selling lies dark.
+    // Android 14 and later take this one as low latency all the same
+    // (seen on Android 17: `dumpsys wifi`, type 4), so there it does little
+    // with the screen off; apps are offered nothing stronger.
     @Suppress("DEPRECATION")
     private val wifiLock = context.applicationContext.getSystemService(WifiManager::class.java)
         ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "fips:selling")

@@ -1,6 +1,8 @@
 package org.fips.android
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
@@ -199,12 +201,16 @@ object SellStore {
 
     /**
      * Tell the shim how the phone is, for its pauses (`docs/selling-internet.md`,
-     * *Pauses*): its networks with the internet, its battery, whether it
-     * charges, how hot it is. The Wi-Fi sold on it knows itself.
+     * *Pauses*): its networks with the internet, its battery and whether
+     * it is plugged in (as the system's battery broadcast says them), how
+     * hot it is. The Wi-Fi sold on it knows itself.
      */
     private fun tell(context: Context) {
-        val battery = context.getSystemService(BatteryManager::class.java)
-        val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 1..100 }
+        // The sticky broadcast, read: no receiver is registered.
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) (level * 100 / scale).takeIf { it in 0..100 } else null
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getSystemService(PowerManager::class.java)?.currentThermalStatus ?: 0
         } else {
@@ -212,9 +218,9 @@ object SellStore {
         }
         val phone = JSONObject()
             .put("uplink", uplink(context))
-            .put("charging", battery?.isCharging == true)
+            .put("charging", (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0)
             .put("thermal", thermal.coerceIn(0, 6))
-        if (level != null) phone.put("battery", level)
+        if (percent != null) phone.put("battery", percent)
         sell("phone", phone)
     }
 
