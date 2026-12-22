@@ -60,6 +60,8 @@ class SellActivity : AppCompatActivity() {
     private var nameField: EditText? = null
     private var batteryField: EditText? = null
     private var roamingBox: CheckBox? = null
+    /** What the form was filled with, or was last kept as: what differs from it was typed since. */
+    private var filled: SellStore.Form? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +78,7 @@ class SellActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        keepForm()
         resumed = false
         handler.removeCallbacks(poll)
     }
@@ -112,6 +115,7 @@ class SellActivity : AppCompatActivity() {
         )
         val selling = status.optBoolean("selling")
         if (selling) {
+            keepForm()
             showing = true
             showSession(status)
         } else if (showing != false) {
@@ -281,9 +285,9 @@ class SellActivity : AppCompatActivity() {
         for (i in 0 until PACKAGES_SHOWN) {
             val p = packages.getOrNull(i)
             val fields = listOf(
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_minutes)).apply { setText(p?.minutes?.toString().orEmpty()) },
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_mb)).apply { setText(p?.mb?.toString().orEmpty()) },
-                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(p?.sat?.toString().orEmpty()) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_minutes)).apply { setText(shown(p?.minutes?.toLong())) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_mb)).apply { setText(shown(p?.mb)) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(shown(p?.sat)) },
             )
             packageFields.add(fields)
             body.addView(LinearLayout(this).apply {
@@ -312,6 +316,38 @@ class SellActivity : AppCompatActivity() {
         }.also { body.addView(it, wide()) }
 
         body.addView(row(button(getString(R.string.sell_start)) { start() }))
+        filled = typed()
+    }
+
+    /** The form as it stands, right or wrong: what is no number is 0, and shown empty again. */
+    private fun typed() = SellStore.Form(
+        hour, minute,
+        textOf(gbField),
+        packageFields.map { fields -> fields.map { textOf(it) } }.filter { row -> row.any { it.isNotEmpty() } }.map {
+            SellStore.Pkg(it[0].toIntOrNull() ?: 0, it[1].toLongOrNull() ?: 0, it[2].toLongOrNull() ?: 0)
+        },
+        textOf(mintsField).split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct(),
+        textOf(nameField),
+        textOf(batteryField).toIntOrNull() ?: SellStore.DEFAULT_BATTERY,
+        roamingBox?.isChecked == true,
+    )
+
+    /** A package's number as its field shows it: one not given (0) is empty. */
+    private fun shown(n: Long?) = n?.takeIf { it != 0L }?.toString().orEmpty()
+
+    private fun textOf(field: EditText?) = field?.text?.toString()?.trim().orEmpty()
+
+    /**
+     * Keep what was typed into the form, where it is shown: it goes with the
+     * screen otherwise. Only what was changed: a form only looked at offers
+     * an end three hours from then the next time too.
+     */
+    private fun keepForm() {
+        if (showing != false) return
+        val form = typed()
+        if (form == filled) return
+        SellStore.keepLast(this, form)
+        filled = form
     }
 
     /** The mints this phone's wallet holds coins at, where it has one: offered first. */
@@ -322,7 +358,12 @@ class SellActivity : AppCompatActivity() {
             val mints = (0 until (held?.length() ?: 0)).mapNotNull { held?.optJSONObject(it)?.optString("mint")?.ifEmpty { null } }
             runOnUiThread {
                 val field = mintsField ?: return@runOnUiThread
-                if (field.text.isNullOrBlank() && mints.isNotEmpty()) field.setText(mints.joinToString("\n"))
+                if (field.text.isNullOrBlank() && mints.isNotEmpty()) {
+                    // Offered, not typed.
+                    keepForm()
+                    field.setText(mints.joinToString("\n"))
+                    filled = typed()
+                }
             }
         }
     }
@@ -359,29 +400,21 @@ class SellActivity : AppCompatActivity() {
         if (minutes < SellStore.LEAST_MINUTES || minutes > SellStore.MOST_MINUTES) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_until))
         }
-        val gbText = gbField?.text?.toString()?.trim()?.replace(',', '.').orEmpty()
+        val typed = typed()
+        val gbText = typed.gb.replace(',', '.')
         val bytes = gbText.toBigDecimalOrNull()?.movePointRight(9)?.toLong() ?: 0
         if (bytes <= 0) return Ui.snack(anchor, getString(R.string.sell_wrong_data))
-        val packages = mutableListOf<SellStore.Pkg>()
-        for (fields in packageFields) {
-            val texts = fields.map { it.text?.toString()?.trim().orEmpty() }
-            if (texts.all { it.isEmpty() }) continue
-            val p = SellStore.Pkg(
-                texts[0].toIntOrNull() ?: 0, texts[1].toLongOrNull() ?: 0, texts[2].toLongOrNull() ?: 0,
-            )
-            if (!p.valid) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
-            packages.add(p)
+        val packages = typed.packages
+        if (packages.isEmpty() || packages.any { !it.valid }) {
+            return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
         }
-        if (packages.isEmpty()) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
-        val mints = mintsField?.text?.toString()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty().distinct()
-        if (mints.isEmpty() || mints.any { !SellStore.isMint(it) }) {
+        if (typed.mints.isEmpty() || typed.mints.any { !SellStore.isMint(it) }) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
         }
-        val name = nameField?.text?.toString()?.trim().orEmpty()
-        val battery = batteryField?.text?.toString()?.trim()?.toIntOrNull()
-        if (battery == null || battery !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
-        val form = SellStore.Form(hour, minute, gbText, packages, mints, name, battery, roamingBox?.isChecked == true)
+        if (textOf(batteryField).toIntOrNull() !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
+        val form = typed.copy(gb = gbText)
         SellStore.keepLast(this, form)
+        filled = typed
         val params = SellStore.params(this, until, bytes, packages, form)
         if (SellStore.confirmed(this)) begin(params) else askConfirm(params)
     }

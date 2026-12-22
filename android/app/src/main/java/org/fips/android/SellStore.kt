@@ -81,7 +81,8 @@ object SellStore {
     const val DEFAULT_BATTERY = 30
 
     /**
-     * What the Sell screen was last given: the end's time of day, the data,
+     * What the Sell screen was last given, as it was typed (it is checked
+     * when a session is started with it): the end's time of day, the data,
      * the packages, the mints, the name, the battery level to pause below,
      * whether mobile data may be sold while roaming.
      */
