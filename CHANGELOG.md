@@ -82,14 +82,22 @@ on GitHub, which also say which APK to pick and what was checked.
   as a table, and the tokens given out folded away where there are more
   than two. It is opened from Overview, no longer from *Internet route*,
   and the wallet holds 100,000 sat at the most (20,000 before).
+- The in-app wallet (in a build with the `wallet` feature) no longer counts
+  coins as its own that a mint exchanged for a token when the mint's
+  answer was lost: the balance was too high then, and a token with such a
+  coin in it was refused whole ([docs/wallet.md](docs/wallet.md)). Coins in
+  a token that is out stay the token's when the wallet is restored, and
+  where its words were used for more than it knows of, it says that it is
+  to be restored at that mint.
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
   it is, and a payment turned away for the pause is kept and sent when it
   goes on. Time the exit said a package was paused counts neither as served
   nor as unserved in its reputation here, and each session writes its
   pauses apart, as fips-exit's client does.
-- fips-exit's crates pinned at its bb652c6, whose payment service can make
-  its wallet's seed on Android, where links are refused.
+- fips-exit's crates pinned at its 2dbc254, whose payment service can make
+  its wallet's seed on Android, where links are refused, and which picks and
+  exchanges the coins of the in-app wallet too.
 
 ### Changed
 

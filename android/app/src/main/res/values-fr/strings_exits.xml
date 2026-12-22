@@ -210,6 +210,7 @@
     <string name="wallet_minted">%1$d sat d’une recharge payée auparavant viennent d’être émis.</string>
     <string name="wallet_unlisted">%1$d sat appartiennent à des jeux de clés que leur mint ne liste plus : ils n’y servent plus à rien, et sont mis de côté, pas dépensés.</string>
     <string name="wallet_unheard">Pas de réponse à l’instant : %1$s.</string>
+    <string name="wallet_behind">Ce portefeuille a peut-être davantage chez %1$s : « Restaurer auprès d’un mint », plus bas, le retrouve.</string>
     <string name="wallet_top_up">Recharger</string>
     <string name="wallet_restore_at_mint">Restaurer auprès d’un mint</string>
 

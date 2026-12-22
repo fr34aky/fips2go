@@ -191,6 +191,7 @@
     <string name="wallet_minted">Daha önce ödenmiş bir bakiye yüklemesinin %1$d sat tutarı az önce basıldı.</string>
     <string name="wallet_unlisted">%1$d sat, darphanesinin artık listelemediği anahtar kümelerine ait: orada işe yaramazlar ve harcanmadan bir kenarda tutulurlar.</string>
     <string name="wallet_unheard">Şu anda yanıt alınamadı: %1$s.</string>
+    <string name="wallet_behind">Bu cüzdanın %1$s adresinde daha fazlası olabilir: aşağıdaki “Darphanede geri yükle” bunu bulur.</string>
     <string name="wallet_top_up">Bakiye yükle</string>
     <string name="wallet_restore_at_mint">Darphanede geri yükle</string>
 

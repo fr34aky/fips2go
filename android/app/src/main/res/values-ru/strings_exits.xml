@@ -229,6 +229,7 @@
     <string name="wallet_minted">Только что выпущено %1$d sat по ранее оплаченному пополнению.</string>
     <string name="wallet_unlisted">%1$d sat относятся к наборам ключей, которые их монетный двор больше не публикует: там они бесполезны и хранятся отдельно, а не тратятся.</string>
     <string name="wallet_unheard">Сейчас не отвечает: %1$s.</string>
+    <string name="wallet_behind">Возможно, у этого кошелька есть ещё деньги на %1$s: их найдёт «Восстановить на монетном дворе» ниже.</string>
     <string name="wallet_top_up">Пополнить</string>
     <string name="wallet_restore_at_mint">Восстановить на монетном дворе</string>
 

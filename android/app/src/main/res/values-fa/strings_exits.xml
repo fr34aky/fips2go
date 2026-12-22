@@ -191,6 +191,7 @@
     <string name="wallet_minted">‏%1$d sat از شارژی که پیش‌تر پرداخت شده بود همین حالا ضرب شد.</string>
     <string name="wallet_unlisted">‏%1$d sat از مجموعه‌کلیدهایی است که ضرابخانه‌شان دیگر آن‌ها را فهرست نمی‌کند: آنجا به کاری نمی‌آیند، و کنار گذاشته شده‌اند، نه خرج.</string>
     <string name="wallet_unheard">از %1$s همین حالا پاسخی نیامد.</string>
+    <string name="wallet_behind">شاید این کیف پول در %1$s بیشتر داشته باشد: «بازیابی در یک ضرابخانه» در پایین آن را پیدا می‌کند.</string>
     <string name="wallet_top_up">شارژ</string>
     <string name="wallet_restore_at_mint">بازیابی در یک ضرابخانه</string>
 

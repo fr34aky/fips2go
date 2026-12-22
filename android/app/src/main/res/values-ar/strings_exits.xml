@@ -267,6 +267,7 @@
     <string name="wallet_minted">‏%1$d sat من شحن دُفع سابقًا سُكّت الآن.</string>
     <string name="wallet_unlisted">‏%1$d sat تنتمي إلى مجموعات مفاتيح لم تعد دار السكّ الخاصة بها تدرجها: لا فائدة منها هناك، وهي محفوظة جانبًا، لم تُنفق.</string>
     <string name="wallet_unheard">لم تردّ الآن: %1$s.</string>
+    <string name="wallet_behind">قد يكون لهذه المحفظة المزيد لدى %1$s: يعثر عليه زر «استعادة من دار سكّ» أدناه.</string>
     <string name="wallet_top_up">شحن</string>
     <string name="wallet_restore_at_mint">استعادة من دار سكّ</string>
 

@@ -194,6 +194,7 @@
     <string name="wallet_minted">%1$d sat einer früher bezahlten Aufladung wurden gerade geprägt.</string>
     <string name="wallet_unlisted">%1$d sat gehören zu Schlüsselsätzen, die ihre Mint nicht mehr aufführt: Dort sind sie nutzlos und werden beiseitegelegt, nicht ausgegeben.</string>
     <string name="wallet_unheard">Gerade keine Antwort: %1$s.</string>
+    <string name="wallet_behind">Bei %1$s hat diese Wallet vielleicht noch mehr: „Bei einer Mint wiederherstellen“ weiter unten findet es.</string>
     <string name="wallet_top_up">Aufladen</string>
     <string name="wallet_restore_at_mint">Bei einer Mint wiederherstellen</string>
 

@@ -377,8 +377,11 @@ In its Rust shim, behind a cargo feature first, as channels were:
          service hands out, each written down before it is made: a move cut
          off anywhere loses nothing, and the next one takes in what was on
          its way, or asks the mint first what became of a token it was
-         making. Proofs the mint calls spent are struck off before a token
-         is made: one of them in it, and it is refused whole. Mints are
+         making. Proofs the mint calls spent are struck off by the payment
+         service before anything is moved (a mint that does not say which
+         are is left for later), and what is exchanged for a token is never
+         counted beside what came for it: one spent proof in a token, and it
+         is refused whole. Mints are
          those the app's wallet takes money of (over https), each written
          one way. A session does not start while a move is under way. What
          the app's wallet has no room for (100,000 sat at the most) stays,

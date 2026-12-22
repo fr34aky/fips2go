@@ -210,6 +210,7 @@
     <string name="wallet_minted">Se acaban de emitir %1$d sat de una recarga pagada antes.</string>
     <string name="wallet_unlisted">%1$d sat son de conjuntos de claves que su mint ya no publica: allí no sirven, y se guardan aparte, sin gastarse.</string>
     <string name="wallet_unheard">Sin respuesta por ahora: %1$s.</string>
+    <string name="wallet_behind">Esta billetera puede tener más en %1$s: «Restaurar en un mint», más abajo, lo encuentra.</string>
     <string name="wallet_top_up">Recargar</string>
     <string name="wallet_restore_at_mint">Restaurar en un mint</string>
 

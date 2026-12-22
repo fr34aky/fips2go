@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
 use super::*;
@@ -28,61 +29,15 @@ impl Drop for Scratch {
     }
 }
 
-/// A token is made of what the largest proofs come to, or where there are
-/// of a keyset the mint signs with no more, the smallest of those.
+/// A token is made of what the largest proofs come to.
 #[test]
 fn a_part_is_of_few_proofs() {
-    let now = |amounts: &[u64]| amounts.iter().map(|amount| (*amount, true)).collect::<Vec<_>>();
-    assert_eq!(most(&[]), 0);
-    assert_eq!(most(&now(&[1, 4, 2])), 7, "few: all of them");
+    assert_eq!(most(vec![]), 0);
+    assert_eq!(most(vec![1, 4, 2]), 7, "few: all of them");
     let mut many = vec![1; 200];
     many.extend([64, 128]);
-    assert_eq!(most(&now(&many)), 192 + (PROOFS as u64 - 2));
-    let old = [(8, false), (2, false), (1024, true)];
-    assert_eq!(most(&old), 10, "those first");
+    assert_eq!(most(many), 192 + (PROOFS as u64 - 2));
     const { assert!(PROOFS < fips_exit_payd::wallet::MAX_PROOFS) };
-}
-
-/// However the library picks the proofs of a token of that much, or of less
-/// (the app's wallet has less room), they are no more than the payment
-/// service can ask its mint about: where they make up the sum exactly, and
-/// so are handed out as they are.
-#[test]
-fn the_library_picks_no_more_proofs_than_the_service_can_ask_about() {
-    use cdk::nuts::{Proof, SecretKey};
-    use cdk::secret::Secret;
-    let (old, new) = (Id::from_bytes(&[0; 8]).unwrap(), Id::from_bytes(&[0, 1, 1, 1, 1, 1, 1, 1]).unwrap());
-    let powers: Vec<u64> = (0..32).map(|power| 1 << power).collect();
-    let fees = [old, new].map(|id| (id, (0, powers.clone()).into())).into();
-    let c = SecretKey::generate().public_key();
-    let mut dice = 7u64;
-    let mut roll = |sides: u64| {
-        dice = dice.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
-        (dice >> 33) % sides
-    };
-    let mut most_seen = 0;
-    for round in 0..300 {
-        let olds = [0, 160, 30, 100][round % 4];
-        let proofs: Vec<Proof> = (0..160)
-            .map(|n| {
-                let keyset = if n < olds { old } else { new };
-                // Mostly small ones, as many small sales leave.
-                let power = roll(9).min(roll(9));
-                Proof::new(cdk::Amount::from(1 << power), keyset, Secret::generate(), c)
-            })
-            .collect();
-        let held: Vec<_> = proofs.iter().map(|proof| (proof.amount.to_u64(), proof.keyset_id == new)).collect();
-        let most = most(&held);
-        for sat in [most, most - roll(most / 2 + 1), 1 + roll(most)] {
-            let picked = cdk::wallet::Wallet::select_proofs(sat.into(), proofs.clone(), &vec![new], &fees, false).unwrap();
-            let worth: u64 = picked.iter().map(|proof| proof.amount.to_u64()).sum();
-            if worth == sat {
-                most_seen = most_seen.max(picked.len());
-                assert!(picked.len() <= fips_exit_payd::wallet::MAX_PROOFS, "{} for {sat} of {most}", picked.len());
-            }
-        }
-    }
-    assert!(most_seen > 8, "nothing was tested: {most_seen}");
 }
 
 /// Every mint anything was sold for is opened, each once.
@@ -267,7 +222,7 @@ impl Phone {
     fn cut_off(&self, sat: u64) -> String {
         let _till = lock(&TILL);
         let till = Till::open(&self.dir.sell()).unwrap().unwrap();
-        assert_eq!(till.reach(&self.dir.sell(), till.mints().to_vec()), []);
+        assert_eq!(till.reach(till.mints().to_vec()), []);
         hand_out(&till, &self.url, sat).unwrap().unwrap().text
     }
 
@@ -337,7 +292,7 @@ fn earnings_cut_off_in_the_making_are_found() {
     {
         let _till = lock(&TILL);
         let mut till = Till::open(&phone.dir.sell()).unwrap().unwrap();
-        assert_eq!(till.reach(&phone.dir.sell(), till.mints().to_vec()), []);
+        assert_eq!(till.reach(till.mints().to_vec()), []);
         deaf.store(true, Ordering::SeqCst);
         // What it runs on ends, as a session's does, or the app.
         let own = till._own.take().unwrap();
@@ -349,7 +304,9 @@ fn earnings_cut_off_in_the_making_are_found() {
         assert_eq!(hand_out(&till, &phone.url, 300).err(), Some(ENDED.to_string()));
         ends.join().unwrap();
         assert_eq!(till.site.store.tokens_out(None).unwrap().len(), 0, "it was made: nothing is tested");
-        assert_eq!(till.begun(&till.mints()[0]).unwrap().len(), 1);
+        assert_eq!(till.begun(&till.mints()[0]).unwrap().len(), 0, "they are changed before it is begun");
+        let mint = till.mints()[0].clone();
+        assert!(tokio::runtime::Runtime::new().unwrap().block_on(mint.held_back()).unwrap() > 0, "nothing was cut off");
     }
     deaf.store(false, Ordering::SeqCst);
     assert!(phone.holds() >= 300, "what was cut off is not counted: {} of {before}", phone.holds());
@@ -538,7 +495,7 @@ fn earnings_go_in_tokens_the_service_can_ask_about() {
     phone.sold_in(400, 1);
     let _till = lock(&TILL);
     let till = Till::open(&phone.dir.sell()).unwrap().unwrap();
-    assert_eq!(till.reach(&phone.dir.sell(), till.mints().to_vec()), []);
+    assert_eq!(till.reach(till.mints().to_vec()), []);
     let part = part(&till, &phone.dir.sell(), &phone.url).unwrap();
     let token = hand_out(&till, &phone.url, part).unwrap().unwrap().text;
     let (token, _) = fips_exit_payd::wallet::parse(&token).unwrap();

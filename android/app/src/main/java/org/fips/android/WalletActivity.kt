@@ -149,6 +149,8 @@ class WalletActivity : AppCompatActivity() {
         b.optLong("unlisted").takeIf { it > 0 }?.let { notes += getString(R.string.wallet_unlisted, it) }
         val unheard = b.optJSONArray("unheard")
         for (i in 0 until (unheard?.length() ?: 0)) notes += getString(R.string.wallet_unheard, unheard!!.optString(i))
+        val behind = b.optJSONArray("behind")
+        for (i in 0 until (behind?.length() ?: 0)) notes += getString(R.string.wallet_behind, behind!!.optString(i))
         val mints = b.optJSONArray("mints") ?: JSONArray()
         if (mints.length() == 0) notes += getString(R.string.wallet_no_mint_yet) else body.addView(mintTable(mints), below())
         if (notes.isNotEmpty()) body.addView(small(notes.joinToString("\n")), below())
