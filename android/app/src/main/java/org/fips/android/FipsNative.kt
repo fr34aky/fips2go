@@ -142,8 +142,8 @@ object FipsNative {
      * `start` `{dir, until, bytes, price_msat_per_gb, packages, mints,
      * name?}` (the node running; `packages` as fips-exit's `PACKAGES`);
      * `stop`; `status` (`{selling: false}`, or `{selling, until, bytes,
-     * used, packages, connections, peers, paused}`); `command` `{line}`
-     * (the payment service's: `pause`, `resume`, `packages`, …;
+     * used, packages, connections, peers, paused, announced}`); `command`
+     * `{line}` (the payment service's: `pause`, `resume`, `packages`, …;
      * `{answer}`). Returns the action's JSON, or `{"error": "..."}`.
      * Exported only by a build with the shim's `sell` feature, which no
      * release has: ask [features] first. Blocking.

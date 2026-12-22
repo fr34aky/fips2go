@@ -322,9 +322,19 @@ In its Rust shim, behind a cargo feature first, as channels were:
       fips-exit's: the phone's resolvers asked, an answer of more than
       1232 bytes truncated, 64 queries at once and 16 a buyer, not counted.
       The fair share is left for part 4.
-   3. *The advert and Android*: the mDNS advert on `!FIPS`, signed with the
-      node's key; the Sell screen, the session, the pauses, the locks, the
-      notification and the first-time confirmation.
+   3. *The advert and Android*, in two:
+      1. *The advert* (`sell/advert.rs`, done): what the session offers
+         now, announced on `!FIPS` by mDNS as fips-exit's exits announce
+         themselves (`_fips-exit._udp`, its advert in the TXT record, in
+         pieces), signed with the node's key, on that Wi-Fi's interface
+         alone. Its packages are those that fit what is left of the
+         session, paid by token, and it expires at the session's end. It
+         is taken away while nothing can be bought (paused, no mint
+         reached, no package fitting) and when the session ends, and
+         follows the hotspot's address when the node is started again.
+      2. *Android*: the Sell screen, the session, the pauses, the locks,
+         the notification and the first-time confirmation; and the
+         carrier's NAT64 prefix as Android has it, passed down.
    4. Tried on phones, and the fair share with it. A buyer's equal share
       of a full uplink needs to know when the uplink is full, which only
       the phone's own connections measure: to be built and tuned on a
