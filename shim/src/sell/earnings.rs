@@ -17,22 +17,23 @@ use std::net::Ipv6Addr;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
-use cdk::nuts::{CheckStateRequest, CurrencyUnit, State as ProofState};
+use cdk::nuts::{CheckStateRequest, CurrencyUnit, Id, State as ProofState};
 use cdk::types::ProofInfo;
 use cdk::wallet::MintConnector;
 use cdk_sqlite::WalletSqliteDatabase;
 use fips_exit_payd::orders::Desk;
 use fips_exit_payd::store::{Store, Withdrawal};
-use fips_exit_payd::wallet::{MINT_TIME, Mint, TokenState, Wallets};
+use fips_exit_payd::wallet::{Inputs, MINT_TIME, Mint, TokenState, Wallets};
 use fips_exit_payd::{Config, Exit, Site, payouts, sync};
 use serde_json::{Value, json};
 
 use super::carrier::{Seats, Session};
-use super::{SELLING, TILL, lock, lock_within, now};
+use super::{ENDING, SELLING, TILL, TILL_WAIT, lock, lock_within, now};
 
 /// Proofs in one token, at the most. The payment service describes a token
 /// of 64 (its `MAX_PROOFS`) and no more: a larger one it would list as out
@@ -49,6 +50,8 @@ const LEFT: [u64; 12] = [0, 1, 2, 3, 4, 6, 8, 12, 16, 32, 64, 128];
 
 /// Why a step was not finished, where the session it ran in ended.
 const ENDED: &str = "the session ended meanwhile";
+/// Why the wallet is not opened just now.
+const STILL_ENDING: &str = "the session is just ending: try again in a moment";
 
 /// The selling wallet, opened: a session's, or alone.
 struct Till {
@@ -62,9 +65,16 @@ impl Till {
     /// The session's, where one is under way; or that in `dir`, alone.
     /// None, where nothing was ever sold. The caller holds [`TILL`].
     fn open(dir: &Path) -> Result<Option<Till>, String> {
-        if let Some(selling) = lock(&SELLING).as_ref() {
-            let (runtime, site) = (selling.runtime.handle().clone(), selling.service.site.clone());
-            return Ok(Some(Till { runtime, site, _own: None }));
+        {
+            let selling = lock(&SELLING);
+            if let Some(selling) = selling.as_ref() {
+                let (runtime, site) = (selling.runtime.handle().clone(), selling.service.site.clone());
+                return Ok(Some(Till { runtime, site, _own: None }));
+            }
+            // Its service may be at work on the wallet still.
+            if ENDING.load(Ordering::SeqCst) {
+                return Err(STILL_ENDING.into());
+            }
         }
         // Not made here: opening it would make a wallet, and its seed.
         if !dir.join("wallet.db").exists() || !dir.join("payd.db").exists() {
@@ -161,12 +171,34 @@ impl Till {
         away
     }
 
-    /// The tokens handed out and not known to be spent: each its mint and
-    /// its text. Those the mint says are spent are struck off.
-    fn out(&self) -> Result<Vec<(String, String)>, String> {
-        let site = self.site.clone();
-        let tokens = self.run(async move { payouts::tokens(&site).await })?;
-        Ok(tokens.into_iter().map(|(mint, _, text, _)| (mint, text)).collect())
+    /// The texts of the tokens handed out at `mint` that it, asked now, does
+    /// not call spent. Those it does are struck off. For one it did not
+    /// answer for, why: that is left for later, since it may have been taken.
+    /// Each is asked about by itself: the payment service's own list
+    /// ([`payouts::tokens`]) asks no more once one was not answered for.
+    fn out(&self, mint: &Arc<Mint>) -> Result<Vec<Result<String, String>>, String> {
+        let (site, mint) = (self.site.clone(), mint.clone());
+        self.run(async move {
+            let _turn = mint.turn.lock().await;
+            let mut out = Vec::new();
+            for token in site.store.tokens_out(Some(&mint.name)).map_err(|e| e.to_string())? {
+                let (Some(text), Some(ys)) = (token.token, token.ys) else { continue };
+                // Of one the service could not read, its mint cannot be asked.
+                let inputs = if ys == "[]" { Ok(Inputs::Unspent) } else { mint.inputs(&ys).await };
+                match inputs {
+                    Ok(Inputs::Spent) => {
+                        site.store.withdrawal_redeemed(&token.id).map_err(|e| e.to_string())?;
+                        if let Some(name) = &token.quote {
+                            mint.token_struck(name).await;
+                        }
+                    }
+                    Ok(_) => out.push(Ok(text)),
+                    Err(e) => out.push(Err(e)),
+                }
+            }
+            payouts::remember_out(&site, &mint);
+            Ok(out)
+        })
     }
 }
 
@@ -241,11 +273,17 @@ fn each_once(names: impl Iterator<Item = String>) -> Vec<String> {
 /// What the selling wallet in `dir` holds, with what is out of it on its
 /// way to the app's (`{"held": sat, "mints": […]}`): at the session's mints
 /// while one is under way, or else at all. No mint is asked. While a move
-/// or a start has the wallet, `{"moving": true}`: this does not wait.
+/// or a start has the wallet, or a session is just ending, `{"moving":
+/// true}`: this does not wait.
 pub fn held(params: &Value) -> Result<Value, String> {
     let dir = params["dir"].as_str().ok_or("no directory")?;
     let Some(_till) = lock_within(&TILL, Duration::ZERO) else { return Ok(json!({ "moving": true })) };
-    let Some(till) = Till::open(Path::new(dir))? else { return Ok(json!({ "held": 0, "mints": [] })) };
+    let till = match Till::open(Path::new(dir)) {
+        Ok(Some(till)) => till,
+        Ok(None) => return Ok(json!({ "held": 0, "mints": [] })),
+        Err(e) if e == STILL_ENDING => return Ok(json!({ "moving": true })),
+        Err(e) => return Err(e),
+    };
     let mut mints = Vec::new();
     let mut all = 0u64;
     for mint in till.mints() {
@@ -322,7 +360,17 @@ pub fn collect(params: &Value) -> Result<Value, String> {
         words: field("words").ok_or("there is no wallet to move it to")?,
     };
     let _till = lock(&TILL);
-    let Some(till) = Till::open(dir)? else {
+    // A session that ends takes two seconds and a little to.
+    let asked = Instant::now();
+    let till = loop {
+        match Till::open(dir) {
+            Err(e) if e == STILL_ENDING && asked.elapsed() < TILL_WAIT * 2 => {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            opened => break opened?,
+        }
+    };
+    let Some(till) = till else {
         return Ok(json!({ "moved": 0, "left": 0, "full": false, "why": [] }));
     };
     let mut why = Vec::new();
@@ -343,20 +391,34 @@ pub fn collect(params: &Value) -> Result<Value, String> {
     from.retain(|mint| away.iter().all(|(name, _)| *name != mint.name));
     why.extend(away.into_iter().map(|(name, e)| format!("{name}: {e}")));
     let mut tally = Tally { moved: 0, full: false, why, begun: Instant::now(), parts: 0 };
-    if !from.is_empty() {
-        match till.out() {
-            Ok(out) => from.retain(|mint| {
-                let out = out.iter().filter(|(name, _)| *name == mint.name);
-                let taken = out.map(|(_, token)| token).try_for_each(|token| {
-                    tally.one_more()?;
-                    tally.moved += purse.take(token)?;
-                    Ok::<_, String>(())
-                });
-                taken.map_err(|e| tally.why.push(format!("{}: {e}", mint.name))).is_ok()
-            }),
+    // What the app's wallet was cut off taking in, it finishes first: a
+    // token taken a second time would leave it unable to.
+    from.retain(|mint| match till.site.store.tokens_out(Some(&mint.name)) {
+        Ok(out) if out.is_empty() => true,
+        Ok(out) => match purse.ask("finish", json!({ "mint": mint.name })) {
+            Ok(finished) => {
+                let out = out.iter().fold(0u64, |all, token| all.saturating_add(token.sat));
+                tally.moved += finished["sat"].as_u64().unwrap_or(0).min(out);
+                true
+            }
             Err(e) => {
-                tally.why.push(e);
-                from.clear();
+                tally.why.push(format!("{}: {e}", mint.name));
+                false
+            }
+        },
+        Err(e) => {
+            tally.why.push(format!("{}: {e}", mint.name));
+            false
+        }
+    });
+    // One token that is not taken in is not in the way of the others, nor of
+    // what is held.
+    for mint in &from {
+        let out = till.out(mint).unwrap_or_else(|e| vec![Err(e)]);
+        for token in out {
+            match token.and_then(|token| tally.one_more().and_then(|()| purse.take(&token))) {
+                Ok(sat) => tally.moved += sat,
+                Err(e) => tally.why.push(format!("{}: {e}", mint.name)),
             }
         }
     }
@@ -366,9 +428,12 @@ pub fn collect(params: &Value) -> Result<Value, String> {
         }
     }
     // Those taken are struck off, now that their mints say they are spent.
-    let _ = till.out();
+    for mint in &from {
+        let _ = till.out(mint);
+    }
     let left = till.mints().iter().try_fold(0u64, |all, mint| Ok::<_, String>(all.saturating_add(till.with_out(mint)?)));
-    let Tally { moved, full, why, .. } = tally;
+    let Tally { moved, full, mut why, .. } = tally;
+    let left = left.map_err(|e| why.push(e));
     tracing::info!(moved, ?left, full, "selling: earnings moved to the app's wallet");
     Ok(json!({ "moved": moved, "left": left.ok(), "full": full, "why": why }))
 }
@@ -393,22 +458,33 @@ fn empty(till: &Till, purse: &Purse, dir: &Path, mint: &Arc<Mint>, tally: &mut T
     }
 }
 
-/// The most one token of the wallet in `dir` at `mint` is made for: what its
-/// [`PROOFS`] largest proofs come to.
+/// The most one token of the wallet in `dir` at `mint` is made for
+/// ([`most`]).
 fn part(till: &Till, dir: &Path, mint: &str) -> Result<u64, String> {
     let url = MintUrl::from_str(mint).map_err(|e| format!("{mint}: {e}"))?;
     let file = dir.join("wallet.db");
     till.run(async move {
         let db = WalletSqliteDatabase::new(&file).await.map_err(|e| e.to_string())?;
+        let keysets = db.get_mint_keysets(url.clone()).await.map_err(|e| e.to_string())?.unwrap_or_default();
+        let signs = |id: Id| keysets.iter().any(|keyset| keyset.id == id && keyset.active);
         let proofs = unspent(&db, url).await?;
-        Ok(largest(proofs.iter().map(|proof| proof.proof.amount.to_u64()).collect()))
+        Ok(most(&proofs.iter().map(|proof| (proof.proof.amount.to_u64(), signs(proof.proof.keyset_id))).collect::<Vec<_>>()))
     })
 }
 
-/// The [`PROOFS`] largest of `amounts`, together.
-fn largest(mut amounts: Vec<u64>) -> u64 {
-    amounts.sort_unstable_by(|a, b| b.cmp(a));
-    amounts.iter().take(PROOFS).sum()
+/// Of `proofs` (what each is worth, and whether its keyset is one the mint
+/// signs with still), how much one token is made for, so that it has no
+/// more than about [`PROOFS`] of them. The library picks them: of keysets
+/// the mint signs with, the largest that make up the sum; but those of a
+/// keyset it signs with no more first, and of them rather the small ones.
+/// So where there are such, what the smallest come to: no more of them make
+/// up as much.
+fn most(proofs: &[(u64, bool)]) -> u64 {
+    let of = |active: bool| proofs.iter().filter(|proof| proof.1 == active).map(|proof| proof.0).collect::<Vec<_>>();
+    let (mut old, mut now) = (of(false), of(true));
+    old.sort_unstable();
+    now.sort_unstable_by(|a, b| b.cmp(a));
+    if old.is_empty() { now } else { old }.iter().take(PROOFS).sum()
 }
 
 /// A token of the wallet's at `mint`, worth `sat`, or a little less where

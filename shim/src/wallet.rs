@@ -261,6 +261,19 @@ impl Purse {
         .map_err(said)
     }
 
+    /// [`Purse::recover`] at `mint` alone, where the wallet knows it: how
+    /// much more it holds there then. An error where the mint is not heard.
+    async fn finish(&self, mint: &str) -> Result<Value, String> {
+        let mint = mint_of(mint)?;
+        if !self.mints().await?.contains(&mint) {
+            return Ok(json!({ "sat": 0 }));
+        }
+        let holds = async || Ok::<_, String>(self.held().await?.get(&mint.to_string()).copied().unwrap_or(0));
+        let before = holds().await?;
+        self.recover(&self.at(&mint)?).await?;
+        Ok(json!({ "sat": holds().await?.saturating_sub(before) }))
+    }
+
     /// Finish, or undo, what was cut off at `wallet`'s mint: a request given
     /// up on after [`MINT_TIME`] is, to the library, a crash, and this is its
     /// way back from one. Before anything else is done there.
@@ -1059,6 +1072,8 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             "take_back" => purse.take_back(&s("id")).await,
             // How much more it may hold; no mint is asked.
             "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
+            // What was cut off at one mint, and what that brought in.
+            "finish" => purse.finish(&s("mint")).await,
             "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
             "restore" => purse.restore(&s("mint")).await,
             "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,

@@ -230,7 +230,8 @@ class SellActivity : AppCompatActivity() {
         val left = answer.optLong("left")
         val lines = mutableListOf<String>()
         if (sat > 0) lines.add(getString(R.string.sell_moved, sat))
-        if (answer.optBoolean("full")) lines.add(getString(R.string.sell_move_full, left))
+        // Not known, where the session ended meanwhile: the reason is told.
+        if (answer.optBoolean("full") && !answer.isNull("left")) lines.add(getString(R.string.sell_move_full, left))
         if (error.isNotEmpty()) lines.add(getString(R.string.sell_move_failed, error))
         if (lines.isEmpty() && left > 0) lines.add(getString(R.string.sell_move_little))
         return lines.joinToString("\n").ifEmpty { getString(R.string.sell_moved, 0L) }

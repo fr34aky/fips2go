@@ -150,6 +150,9 @@ struct Selling {
 }
 
 static SELLING: Mutex<Option<Selling>> = Mutex::new(None);
+/// Set with what [`SELLING`] held taken from it, until what that ran on is
+/// gone: its wallet is not opened by another meanwhile ([`earnings`]).
+static ENDING: AtomicBool = AtomicBool::new(false);
 static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// One start or stop at a time, whole: a session starts only once the one
 /// before has let go of its directory.
@@ -602,6 +605,15 @@ fn stop(forget: bool, dir: Option<&str>) -> Value {
     json!({})
 }
 
+/// While [`end`] is at it: [`ENDING`] is set no more once this is gone.
+struct Ending;
+
+impl Drop for Ending {
+    fn drop(&mut self) {
+        ENDING.store(false, Ordering::SeqCst);
+    }
+}
+
 /// End the session under way, where it is `only` (or any): its end. With
 /// `forget`, what it carried is taken away rather than written down: the
 /// ended session's, or else that of the directory given.
@@ -610,10 +622,14 @@ fn end(only: Option<u64>, forget: Option<Option<PathBuf>>) {
     let taken = {
         let mut selling = lock(&SELLING);
         match selling.as_ref() {
-            Some(under_way) if only.is_none_or(|id| id == under_way.id) => selling.take(),
+            Some(under_way) if only.is_none_or(|id| id == under_way.id) => {
+                ENDING.store(true, Ordering::SeqCst);
+                selling.take()
+            }
             _ => None,
         }
     };
+    let _ending = Ending;
     if let Some(Selling { runtime, service, seats, announcer, dir, .. }) = taken {
         // The advert and the bridge first: nothing more for a stack that is
         // going.
