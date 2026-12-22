@@ -205,4 +205,7 @@
     <string name="report_named_alone">Nama Anda dikirim ke relay sendiri, mulai %s.</string>
     <string name="report_name_own">Itu kunci fips milik ponsel ini sendiri, yang diketahui node keluar: nama adalah milik kunci Nostr Anda sendiri, tidak pernah milik node.</string>
     <string name="report_name_not_made">Tidak ada nama yang dibubuhkan pada laporan: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, seharga %4$d sat</string>
+    <string name="shop_paused">Node keluar ini sedang dijeda: tidak menjual apa pun dan tidak meneruskan siapa pun sampai dilanjutkan. Paket yang ada padanya berakhir lebih lambat sepanjang jeda itu.</string>
+    <string name="shop_channel_paused">Node keluar sedang dijeda: tidak ada yang dibayar di muka sampai dilanjutkan.</string>
 </resources>

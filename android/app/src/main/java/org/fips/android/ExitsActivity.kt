@@ -596,9 +596,11 @@ class ExitsActivity : AppCompatActivity() {
             }
             cheapest?.let {
                 val days = it.optInt("days")
-                parts += resources.getQuantityString(
-                    R.plurals.exits_packages_from, days, it.optLong("sat"), bytes(it.optLong("bytes")), days,
-                )
+                parts += if (it.has("seconds") && !it.isNull("seconds")) {
+                    getString(R.string.exits_packages_from_term, it.optLong("sat"), bytes(it.optLong("bytes")), Ui.term(this, it))
+                } else {
+                    resources.getQuantityString(R.plurals.exits_packages_from, days, it.optLong("sat"), bytes(it.optLong("bytes")), days)
+                }
             }
         }
         return parts.joinToString(" · ")

@@ -189,4 +189,8 @@
     <string name="identity_unavailable">La clé qui scelle l’identité de cet appareil n’a pas pu être utilisée à l’instant (%1$s). L’identité n’est pas perdue : réessayez.</string>
     <string name="identity_replaced_title">Nouvelle identité</string>
     <string name="identity_replaced_text">L’identité de cet appareil ne peut plus être lue : la clé qui la scellait a disparu, comme après un passage à un nouveau téléphone. Une nouvelle a été créée :\n\n%1$s\n\nLes nœuds de sortie, les listes d’autorisation de fips-ui et les noms qui connaissent l’ancienne ne connaissent pas celle-ci. Si vous avez sauvegardé l’ancienne clé secrète, restaurez-la.</string>
+    <string name="ui_term_h">%1$d h</string>
+    <string name="ui_term_h_min">%1$d h %2$d min</string>
+    <string name="ui_term_min">%1$d min</string>
+    <string name="ui_term_s">%1$d s</string>
 </resources>

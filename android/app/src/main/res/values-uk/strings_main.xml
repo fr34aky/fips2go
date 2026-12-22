@@ -186,4 +186,8 @@
     <string name="identity_unavailable">Саме зараз не вдалося використати ключ, яким запечатано ідентичність цього пристрою (%1$s). Ідентичність не втрачено: спробуйте ще раз.</string>
     <string name="identity_replaced_title">Нова ідентичність</string>
     <string name="identity_replaced_text">Ідентичність цього пристрою більше не можна прочитати: ключ, яким її було запечатано, зник, як після переїзду на новий телефон. Створено нову:\n\n%1$s\n\nВихідні вузли, списки дозволених у fips-ui та імена, які знають стару ідентичність, не знають цієї. Якщо ви зберегли копію старого секретного ключа, відновіть його.</string>
+    <string name="ui_term_h">%1$d год</string>
+    <string name="ui_term_h_min">%1$d год %2$d хв</string>
+    <string name="ui_term_min">%1$d хв</string>
+    <string name="ui_term_s">%1$d с</string>
 </resources>

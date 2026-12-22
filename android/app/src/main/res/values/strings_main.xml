@@ -249,4 +249,9 @@
     <!-- %1$s: the new identity's public key (npub1…). fips-ui: the name of a
          program; keep it -->
     <string name="identity_replaced_text">This device\'s identity could not be read any more: the key that sealed it is gone, as after a move to a new phone. A new one was made:\n\n%1$s\n\nExit nodes, fips-ui allow-lists and names that know the old one do not know this one. If you backed up the old secret key, restore it.</string>
+    <!-- A package's term in hours and minutes, as an exit that serves for hours (a phone) sells it. %1$d: hours (or minutes, or seconds); %2$d: minutes -->
+    <string name="ui_term_h">%1$d h</string>
+    <string name="ui_term_h_min">%1$d h %2$d min</string>
+    <string name="ui_term_min">%1$d min</string>
+    <string name="ui_term_s">%1$d s</string>
 </resources>

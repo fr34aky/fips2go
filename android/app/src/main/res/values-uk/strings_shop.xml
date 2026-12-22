@@ -211,4 +211,7 @@
     <string name="report_named_alone">Ваше ім’я піде на ретранслятори окремо, починаючи з %s.</string>
     <string name="report_name_own">Це власний fips-ключ цього телефона, який знає вихідний вузол: ім’я — це ваш власний ключ Nostr, ніколи не ключ вузла.</string>
     <string name="report_name_not_made">Ім’я до скарги не додано: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, за %4$d sat</string>
+    <string name="shop_paused">Цей вихідний вузол на паузі: доки він не продовжить, він нічого не продає й нікого не пропускає. Пакет у нього закінчиться пізніше на час паузи.</string>
+    <string name="shop_channel_paused">Вихідний вузол на паузі: доки він не продовжить, нічого не сплачується наперед.</string>
 </resources>

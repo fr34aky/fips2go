@@ -244,7 +244,13 @@ class ShopActivity : AppCompatActivity() {
         if (packages == null || packages.length() == 0 || ways.isEmpty()) {
             list.addView(TextView(this).apply {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
-                text = getString(if (ways.isEmpty()) R.string.shop_sells_nothing_now else R.string.shop_sells_nothing)
+                text = getString(
+                    when {
+                        t.optBoolean("paused") -> R.string.shop_paused
+                        ways.isEmpty() -> R.string.shop_sells_nothing_now
+                        else -> R.string.shop_sells_nothing
+                    },
+                )
             })
             if (channels) list.addView(channelRow())
             return
@@ -256,7 +262,7 @@ class ShopActivity : AppCompatActivity() {
         for (i in 0 until packages.length()) {
             val p = packages.optJSONObject(i) ?: continue
             val id = p.optString("id")
-            val offer = Shown(p.optLong("sat"), p.optLong("bytes"), p.optLong("days"))
+            val offer = Shown(p.optLong("sat"), p.optLong("bytes"), p.optLong("days"), p.optLong("seconds").takeIf { p.has("seconds") })
             list.addView(packageCard(id, offer, perGb) { choosePay(id, offer, ways, fromWallet, hasKey) })
         }
         if (channels) list.addView(channelRow())
@@ -278,7 +284,7 @@ class ShopActivity : AppCompatActivity() {
 
     private fun packageCard(id: String, offer: Shown, perGb: Long, onClick: () -> Unit): View {
         val size = bytes(offer.bytes)
-        val days = offer.days.toInt()
+        val term = offer.term(this)
         val card = MaterialCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = dp(10) }
@@ -288,7 +294,7 @@ class ShopActivity : AppCompatActivity() {
             strokeWidth = 0
             isClickable = true
             isFocusable = true
-            contentDescription = getString(R.string.shop_pay_sheet_title, size, resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
+            contentDescription = getString(R.string.shop_pay_sheet_title, size, term, whole(offer.sat))
             setOnClickListener { onClick() }
         }
         val row = LinearLayout(this).apply {
@@ -316,7 +322,7 @@ class ShopActivity : AppCompatActivity() {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             text = size
         })
-        val sub = mutableListOf(resources.getQuantityString(R.plurals.shop_days, days, days))
+        val sub = mutableListOf(term)
         if (offer.bytes > 0) {
             val each = Math.round(offer.sat * 1e9 / offer.bytes)
             if (each < perGb) sub += getString(R.string.shop_price_short, whole(each))
@@ -345,7 +351,6 @@ class ShopActivity : AppCompatActivity() {
     /** How to pay for [id], as [offer], in a sheet from the bottom: a row each way the exit takes. */
     private fun choosePay(id: String, offer: Shown, ways: List<String>, fromWallet: Boolean, hasKey: Boolean) {
         if (busy) return
-        val days = offer.days.toInt()
         val sheet = BottomSheetDialog(this)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -354,7 +359,7 @@ class ShopActivity : AppCompatActivity() {
         box.addView(TextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
             setPaddingRelative(dp(16), dp(8), dp(16), dp(4))
-            text = getString(R.string.shop_pay_sheet_title, bytes(offer.bytes), resources.getQuantityString(R.plurals.shop_days, days, days), whole(offer.sat))
+            text = getString(R.string.shop_pay_sheet_title, bytes(offer.bytes), offer.term(this@ShopActivity), whole(offer.sat))
         })
         box.addView(TextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
@@ -490,6 +495,7 @@ class ShopActivity : AppCompatActivity() {
             lines += getString(R.string.shop_channel_paid, ch.optLong("balance"), ch.optLong("capacity"))
             a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += getString(R.string.shop_channel_not_heard, it) }
         }
+        if (view?.optBoolean("paused") == true) lines += getString(R.string.shop_channel_paused)
         if (a.optBoolean("keeping")) lines += getString(R.string.shop_channel_keeping)
         box.addView(line(lines.joinToString("\n")))
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -696,8 +702,11 @@ class ShopActivity : AppCompatActivity() {
      * A package as its row showed it. The shim buys it only as shown
      * (`shop.rs`, `Shown`), whatever the exit's terms say by then.
      */
-    private class Shown(val sat: Long, val bytes: Long, val days: Long) {
-        fun into(params: JSONObject): JSONObject = params.put("sat", sat).put("bytes", bytes).put("days", days)
+    private class Shown(val sat: Long, val bytes: Long, val days: Long, val seconds: Long?) {
+        /** Its term as the shim shows it: in seconds where it is sold for hours, else in days. */
+        private fun termIn(o: JSONObject): JSONObject = if (seconds != null) o.put("seconds", seconds) else o.put("days", days)
+        fun into(params: JSONObject): JSONObject = termIn(params.put("sat", sat).put("bytes", bytes))
+        fun term(ctx: android.content.Context): String = Ui.term(ctx, termIn(JSONObject()))
     }
 
     /** Buy [pkg], as [shown]: asks whether to add to the kept package, where one is. */
@@ -1079,9 +1088,11 @@ class ShopActivity : AppCompatActivity() {
         val onchain = o.optString("method") == "onchain"
         val sat = o.optLong("sat")
         val days = o.optInt("days")
-        findViewById<TextView>(R.id.shop_pay_title).text = resources.getQuantityString(
-            R.plurals.shop_order_title, days, o.optString("offer"), bytes(o.optLong("bytes")), days, sat,
-        )
+        findViewById<TextView>(R.id.shop_pay_title).text = if (o.has("seconds") && !o.isNull("seconds")) {
+            getString(R.string.shop_order_title_term, o.optString("offer"), bytes(o.optLong("bytes")), Ui.term(this, o), sat)
+        } else {
+            resources.getQuantityString(R.plurals.shop_order_title, days, o.optString("offer"), bytes(o.optLong("bytes")), days, sat)
+        }
         val qr = findViewById<ImageView>(R.id.shop_qr)
         val request = findViewById<TextView>(R.id.shop_request)
         val open = findViewById<MaterialButton>(R.id.shop_open_wallet)

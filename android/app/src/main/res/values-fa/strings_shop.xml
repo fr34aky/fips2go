@@ -215,4 +215,7 @@
     <string name="report_named_alone">نام شما به‌تنهایی از %s به بعد به رله‌ها فرستاده می‌شود.</string>
     <string name="report_name_own">این کلید fips خودِ این گوشی است که خروجی آن را می‌شناسد: نام، از آنِ کلید Nostr خود شماست، هرگز از آنِ گره.</string>
     <string name="report_name_not_made">نامی پای گزارش گذاشته نشد: %s</string>
+    <string name="shop_order_title_term">‏%1$s: %2$s، %3$s، به قیمت %4$d sat</string>
+    <string name="shop_paused">این گره خروجی موقتاً متوقف است: تا ادامه ندهد چیزی نمی‌فروشد و کسی را عبور نمی‌دهد. بسته‌ای که نزد اوست به اندازهٔ مدت توقف دیرتر تمام می‌شود.</string>
+    <string name="shop_channel_paused">گره خروجی موقتاً متوقف است: تا ادامه ندهد چیزی پیشاپیش پرداخت نمی‌شود.</string>
 </resources>

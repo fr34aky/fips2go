@@ -217,4 +217,7 @@
     <string name="report_named_alone">يُرسَل اسمك إلى المرحّلات وحده ابتداءً من %s.</string>
     <string name="report_name_own">هذا مفتاح fips الخاص بهذا الهاتف نفسه، الذي تعرفه عقدة الخروج: الاسم هو اسم مفتاح Nostr الخاص بك، لا اسم العقدة أبدًا.</string>
     <string name="report_name_not_made">لم يوضع اسم على البلاغ: %s</string>
+    <string name="shop_order_title_term">‏%1$s: %2$s، لمدة %3$s، مقابل %4$d sat</string>
+    <string name="shop_paused">عقدة الخروج هذه متوقفة مؤقتًا: لا تبيع شيئًا ولا تمرّر أحدًا حتى تستأنف. وتنتهي الباقة التي لديها متأخرة بقدر مدة التوقف.</string>
+    <string name="shop_channel_paused">عقدة الخروج متوقفة مؤقتًا: لا يُدفع شيء مقدمًا حتى تستأنف.</string>
 </resources>

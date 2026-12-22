@@ -212,4 +212,7 @@
     <string name="report_named_alone">Ваше имя уйдёт на реле отдельно, начиная с %s.</string>
     <string name="report_name_own">Это собственный fips-ключ этого телефона, который знает выходной узел: имя — это ваш собственный ключ Nostr, никогда не ключ узла.</string>
     <string name="report_name_not_made">Имя к жалобе не добавлено: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, за %4$d sat</string>
+    <string name="shop_paused">Этот выходной узел на паузе: пока он не продолжит, он ничего не продаёт и никого не пропускает. Пакет у него закончится позже на время паузы.</string>
+    <string name="shop_channel_paused">Выходной узел на паузе: пока он не продолжит, ничего не оплачивается вперёд.</string>
 </resources>

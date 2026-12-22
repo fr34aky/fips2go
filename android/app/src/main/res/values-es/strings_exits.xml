@@ -283,4 +283,5 @@
     <string name="wallet_restore">Restaurar</string>
     <string name="wallet_restoring">Consultando el mint; puede tardar un rato…</string>
     <string name="wallet_restored">Se encontraron %1$d sat en el mint; %2$d gastados antes, %3$d en curso.</string>
+    <string name="exits_packages_from_term">paquetes desde %1$d sat (%2$s, %3$s)</string>
 </resources>

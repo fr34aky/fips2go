@@ -139,4 +139,26 @@ object Ui {
         }
         return ctx.resources.getQuantityString(R.plurals.ui_bytes, n.toInt(), n)
     }
+
+    /**
+     * A package's term as the shim shows it (`shop.rs`, `terms`; `exitfind.rs`):
+     * `seconds` where it is sold for hours (an exit on a phone), else `days`;
+     * written as fips-exit writes a term (`Term`'s Display): 3 h, 1 h 30 min,
+     * 45 min, 90 s.
+     */
+    fun term(ctx: Context, p: org.json.JSONObject): String {
+        if (!p.has("seconds") || p.isNull("seconds")) {
+            val days = p.optInt("days")
+            return ctx.resources.getQuantityString(R.plurals.shop_days, days, days)
+        }
+        val seconds = p.optLong("seconds")
+        val (h, m, s) = Triple(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+        return when {
+            h == 0L && m == 0L -> ctx.getString(R.string.ui_term_s, s)
+            s != 0L -> ctx.getString(R.string.ui_term_s, seconds)
+            h > 0 && m > 0 -> ctx.getString(R.string.ui_term_h_min, h, m)
+            h > 0 -> ctx.getString(R.string.ui_term_h, h)
+            else -> ctx.getString(R.string.ui_term_min, m)
+        }
+    }
 }

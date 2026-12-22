@@ -210,4 +210,7 @@
     <string name="report_named_alone">Adınız tek başına %s itibarıyla rölelere gider.</string>
     <string name="report_name_own">Bu, çıkışın bildiği, bu telefonun kendi fips anahtarı: ad, düğümün değil, kendi Nostr anahtarınızındır.</string>
     <string name="report_name_not_made">Bildirime ad eklenmedi: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, %4$d sat</string>
+    <string name="shop_paused">Bu çıkış düğümü duraklatıldı: devam edene kadar hiçbir şey satmıyor ve kimseyi taşımıyor. Ondaki bir paket, duraklama süresi kadar geç biter.</string>
+    <string name="shop_channel_paused">Çıkış düğümü duraklatıldı: devam edene kadar önceden hiçbir şey ödenmiyor.</string>
 </resources>

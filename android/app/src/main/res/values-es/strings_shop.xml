@@ -210,4 +210,7 @@
     <string name="report_named_alone">Tu nombre sale hacia los relés por sí solo, a partir del %s.</string>
     <string name="report_name_own">Esa es la propia clave fips de este teléfono, que el nodo de salida conoce: un nombre es el de tu propia clave de Nostr, nunca el del nodo.</string>
     <string name="report_name_not_made">No se puso ningún nombre al reporte: %s</string>
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, por %4$d sat</string>
+    <string name="shop_paused">Este nodo de salida está en pausa: no vende nada ni da salida a nadie hasta que continúe. Un paquete que tenga termina más tarde, tanto como dure la pausa.</string>
+    <string name="shop_channel_paused">El nodo de salida está en pausa: no se paga nada por adelantado hasta que continúe.</string>
 </resources>

@@ -29,7 +29,17 @@ on GitHub, which also say which APK to pick and what was checked.
   the exit locks it (`fund`), with a token the wallet makes of coins it
   holds, and gives the change, which comes home with what is left of the
   channel ([docs/channels.md](docs/channels.md), *With no internet*).
-- fips-exit's crates pinned at its 4123ccf.
+- Packages sold for hours (fips-exit after 0.18.0, `packages_seconds`; an
+  exit on a phone sells them): shown with their term, *3 h*, *1 h 30 min*,
+  on the shop's cards, its order and the found exit's line, and bought only
+  as shown, as packages in days are.
+- A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
+  nothing to buy; paying a channel as it is used pays nothing ahead while
+  it is, and a payment turned away for the pause is kept and sent when it
+  goes on. Time the exit said a package was paused counts neither as served
+  nor as unserved in its reputation here, and each session writes its
+  pauses apart, as fips-exit's client does.
+- fips-exit's crates pinned at its 18d04fe.
 
 ### Changed
 

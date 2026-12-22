@@ -448,4 +448,6 @@
     <string name="wallet_restoring">Asking the mint; this can take a while…</string>
     <!-- %1$d: the amount found, in sat; %2$d: the amount spent before, in sat; %3$d: the amount still being spent, in sat -->
     <string name="wallet_restored">Found %1$d sat at the mint; %2$d spent before, %3$d under way.</string>
+    <!-- The cheapest package of a found exit, whose term is in hours: %1$d sat; %2$s its size; %3$s its term (3 h, 1 h 30 min) -->
+    <string name="exits_packages_from_term">packages from %1$d sat (%2$s, %3$s)</string>
 </resources>

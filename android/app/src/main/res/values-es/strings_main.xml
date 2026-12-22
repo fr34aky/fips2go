@@ -189,4 +189,8 @@
     <string name="identity_unavailable">La clave que protege la identidad de este dispositivo no se pudo usar ahora mismo (%1$s). La identidad no se ha perdido: vuelve a intentarlo.</string>
     <string name="identity_replaced_title">Nueva identidad</string>
     <string name="identity_replaced_text">La identidad de este dispositivo ya no se puede leer: la clave que la protegía ya no existe, como tras pasar a un teléfono nuevo. Se creó una nueva:\n\n%1$s\n\nLos nodos de salida, las listas de permitidos de fips-ui y los nombres que conocen la anterior no conocen esta. Si respaldaste la clave secreta anterior, restáurala.</string>
+    <string name="ui_term_h">%1$d h</string>
+    <string name="ui_term_h_min">%1$d h %2$d min</string>
+    <string name="ui_term_min">%1$d min</string>
+    <string name="ui_term_s">%1$d s</string>
 </resources>

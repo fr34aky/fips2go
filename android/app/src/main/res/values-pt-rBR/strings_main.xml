@@ -177,4 +177,8 @@
     <string name="identity_unavailable">A chave que protege a identidade deste dispositivo não pôde ser usada agora (%1$s). A identidade não está perdida: tente de novo.</string>
     <string name="identity_replaced_title">Nova identidade</string>
     <string name="identity_replaced_text">A identidade deste dispositivo não pode mais ser lida: a chave que a protegia se foi, como depois de passar para um celular novo. Uma nova foi criada:\n\n%1$s\n\nNós de saída, listas de permissão do fips-ui e nomes que conhecem a antiga não conhecem esta. Se você fez backup da chave secreta antiga, restaure-a.</string>
+    <string name="ui_term_h">%1$d h</string>
+    <string name="ui_term_h_min">%1$d h %2$d min</string>
+    <string name="ui_term_min">%1$d min</string>
+    <string name="ui_term_s">%1$d s</string>
 </resources>

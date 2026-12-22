@@ -349,4 +349,10 @@
     <string name="report_named_alone">Your name goes to the relays on its own, from %s on.</string>
     <string name="report_name_own">That is this phone\'s own fips key, which the exit knows: a name is your own Nostr key\'s, never the node\'s.</string>
     <string name="report_name_not_made">No name was put to the report: %s</string>
+    <!-- An order of a package whose term is in hours. %1$s: its name; %2$s: its size; %3$s: its term (3 h); %4$d: the price in sat -->
+    <string name="shop_order_title_term">%1$s: %2$s, %3$s, for %4$d sat</string>
+    <!-- The exit is paused (its operator, or the phone it runs on, paused it): nothing to buy now -->
+    <string name="shop_paused">This exit is paused: it sells nothing, and carries nobody, until it goes on. A package it holds ends later by the pause.</string>
+    <!-- A payment channel of an exit that is paused: paying as it is used waits -->
+    <string name="shop_channel_paused">The exit is paused: nothing is paid ahead until it goes on.</string>
 </resources>
