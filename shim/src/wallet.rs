@@ -1494,8 +1494,8 @@ mod tests {
         assert_eq!(balance["at_these"], 520);
 
         // The cap counts what may be paid too: with 520 held, an open
-        // invoice of 19,000 leaves room for 480 more, not 19,480.
-        act("top_up", json!({ "mint": mint, "sat": 19_000 }));
+        // invoice of all but 1,000 leaves room for 480 more.
+        act("top_up", json!({ "mint": mint, "sat": CAP_SAT - 1_000 }));
         let over = super::act(
             dir.path(),
             &words,
