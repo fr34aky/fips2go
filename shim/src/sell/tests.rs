@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::net::IpAddr;
 use std::time::Instant;
 
 use smoltcp::iface::{Config as IfaceConfig, Interface, SocketSet};
@@ -793,6 +794,88 @@ fn a_buyers_datagrams_are_carried_where_it_may_go() {
     send(udp4((mine, 40002), (google, 4000), b"ping"));
     assert!(arrived(&from_phone, Duration::from_secs(1)).is_none(), "a flow more than it may have");
     assert_eq!(lock(&dialed).len(), 2);
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// An echo request with `id` and `payload`, in a packet from `from` to
+/// `to`; its checksum none, which the kernel writes.
+fn echo_request(from: IpAddr, to: IpAddr, id: u16, payload: &[u8]) -> Vec<u8> {
+    let kind = if from.is_ipv4() { 8 } else { 128 };
+    let icmp = [&[kind, 0, 0, 0][..], &id.to_be_bytes(), &[0, 1], payload].concat();
+    match (from, to) {
+        (IpAddr::V4(from), IpAddr::V4(to)) => {
+            let mut packet = udp4((from.octets(), 0), (to.octets(), 0), &icmp[8..]);
+            packet[9] = 1;
+            packet[20..].copy_from_slice(&icmp);
+            packet
+        }
+        (IpAddr::V6(from), IpAddr::V6(to)) => ipv6(from, to, 58, &icmp),
+        _ => unreachable!(),
+    }
+}
+
+/// A buyer's pings, small and as big as a tunnel's packet, over IPv4 and
+/// IPv6, are answered from where they went, with the buyer's identifier and
+/// right checksums, and counted; each identifier takes one of its places.
+#[test]
+fn a_buyers_pings_are_answered() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let mine = IpAddr::from(crate::exit::inner_ipv4(&buyer.octets()));
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    // Android lets every app; Linux, the groups in that range.
+    let allowed = runtime.block_on(async { super::ping::socket(true).map(|_| ()) });
+    allowed.expect("a ping socket: is this user's group in net.ipv4.ping_group_range?");
+    for (from, to, at, proto, header) in [
+        (mine, "8.8.8.8", "127.0.0.1:0", 4, 20),
+        (IpAddr::from(buyer), "2001:4860::8888", "[::1]:0", 41, 40),
+    ] {
+        let to: IpAddr = to.parse().unwrap();
+        let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+        hold(&seats, "p1", &[buyer], now() + 3600);
+        let (carry, from_phone, dialed) = carrying(&seats, at.parse().unwrap(), 2);
+        let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+        runtime.spawn(forward::serve(tunnels, carry.clone()));
+        let mut counted = 0;
+        for (id, total, pieces) in [(7, 64, 1), (7, 1278, 2), (8, 84, 1)] {
+            let payload: Vec<u8> = (0..total - header as u32 - 8).map(|i| i as u8).collect();
+            let request = echo_request(from, to, id, &payload);
+            assert_eq!(request.len(), total as usize);
+            for piece in crate::fragment::split(forward::wrap(proto, &request, &buyer, &ours), 1) {
+                to_tunnel.blocking_send(piece).unwrap();
+            }
+            let (back, came) = arrived(&from_phone, Duration::from_secs(5)).expect("a reply");
+            assert_eq!((back[6], &back[24..40], came), (proto as u8, &buyer.octets()[..], pieces));
+            let inner = &back[40..];
+            let (sender, receiver, pseudo) = match proto {
+                4 => {
+                    assert_eq!(super::ping::checksum(&[&inner[..20]]), 0, "the header's checksum");
+                    (IpAddr::from(<[u8; 4]>::try_from(&inner[12..16]).unwrap()), &inner[16..20], vec![])
+                }
+                _ => {
+                    let pseudo = [&inner[8..40], &[0, 0], &inner[4..6], &[0, 0, 0, 58]].concat();
+                    (IpAddr::from(<[u8; 16]>::try_from(&inner[8..24]).unwrap()), &inner[24..40], pseudo)
+                }
+            };
+            assert_eq!((sender, receiver.len()), (to, if proto == 4 { 4 } else { 16 }));
+            let icmp = &inner[header..];
+            assert_eq!(super::ping::checksum(&[&pseudo, icmp]), 0, "the reply's checksum");
+            assert_eq!(icmp[..2], [if proto == 4 { 0 } else { 129 }, 0], "an echo reply");
+            assert_eq!((&icmp[4..6], &icmp[6..8]), (&u16::to_be_bytes(id)[..], &[0, 1][..]));
+            assert_eq!(icmp[8..], payload[..]);
+            counted += u64::from(total);
+            assert_eq!(used(&seats, "p1"), (counted, counted), "both ways");
+        }
+        assert_eq!((carry.open(), lock(&dialed).len()), (2, 2), "a place each");
+        to_tunnel.blocking_send(forward::wrap(proto, &echo_request(from, to, 9, b""), &buyer, &ours)).unwrap();
+        assert!(arrived(&from_phone, Duration::from_secs(1)).is_none(), "more than it may have at once");
+        // No longer carried: its places are given back.
+        seats.count("p1", 1 << 40, 0);
+        let ended = Instant::now();
+        while carry.open() != 0 {
+            assert!(ended.elapsed() < Duration::from_secs(8), "its places given back");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
     runtime.shutdown_timeout(Duration::from_secs(2));
 }
 

@@ -41,10 +41,10 @@ on GitHub, which also say which APK to pick and what was checked.
   packages that end by the session's end and fit in its data, is paid by
   token, forgets its buyers a week after their packages end, and stops at
   the session's end. The buyers who paid are carried out of the phone's
-  uplink, to the public internet alone and not to TCP port 25, counted
-  to their packages, with 256 connections each and segments of a size
-  their tunnel carries, over IPv4 and IPv6, and have their names
-  resolved on the phone's address. What it offers is announced on
+  uplink, their pings too, to the public internet alone and not to TCP
+  port 25, counted to their packages, with 256 connections each and
+  segments of a size their tunnel carries, over IPv4 and IPv6, and have
+  their names resolved on the phone's address. What it offers is announced on
   `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed
   with the node's key, and taken away while nothing can be bought (paused,
   no mint reached, no package fitting). A Sell internet screen, from a card

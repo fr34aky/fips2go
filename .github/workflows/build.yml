@@ -111,7 +111,11 @@ jobs:
           cargo test --locked --features channels channel::
           # Selling internet (docs/selling-internet.md), which no release
           # builds yet: fips-exit's payment service linked, the phone's
-          # carrier, who is served, and a buyer reaching the service.
+          # carrier, who is served, and a buyer reaching the service. Its
+          # buyers' pings need ping sockets, which Android lets every app
+          # open and this runner only the groups named here.
+          sysctl net.ipv4.ping_group_range
+          sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
           cargo test --locked --features sell sell::
 
   # The slow one: cross-compile every ABI, then package them into the APK.
