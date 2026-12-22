@@ -42,7 +42,8 @@ on GitHub, which also say which APK to pick and what was checked.
   token, forgets its buyers a week after their packages end, and stops at
   the session's end. The buyers who paid are carried out of the phone's
   uplink, to the public internet alone and not to TCP port 25, counted
-  to their packages, with 256 connections each, and have their names
+  to their packages, with 256 connections each and segments of a size
+  their tunnel carries, over IPv4 and IPv6, and have their names
   resolved on the phone's address. What it offers is announced on
   `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed
   with the node's key, and taken away while nothing can be bought (paused,

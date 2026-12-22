@@ -15,9 +15,9 @@
 //! Two stacks, as `ipstack` sends segments of its MTU whatever MSS the
 //! other side asked for: TCP at 1240 bytes, so that a segment wrapped for
 //! its buyer is one mesh packet (the buyers' clients clamp their own MSS so
-//! that theirs fit too: fips2go, fips-exit's client); UDP at 1280, a
-//! tunnel's, whose datagrams go back in two fragments where they need to,
-//! as an exit's do.
+//! that theirs fit too: fips2go, fips-exit's client; what they clamp is
+//! what the stack names, [`TCP_MSS`]); UDP at 1280, a tunnel's, whose
+//! datagrams go back in two fragments where they need to, as an exit's do.
 //!
 //! A buyer has [`MOST_FLOWS`] connections open at once (*Limits*). Each ends
 //! once its buyer is no longer carried: its package used up or over, the
@@ -30,7 +30,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use fips_exit_net::{PROTO_IPV4, PROTO_IPV6};
-use ipstack::{IpStack, IpStackConfig, IpStackStream};
+use ipstack::{IpStack, IpStackConfig, IpStackStream, TcpConfig, TcpOptions};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpSocket, UdpSocket};
 use tokio::sync::mpsc;
@@ -46,6 +46,12 @@ use crate::fragment::{Added, Reassembly};
 pub const MOST_FLOWS: usize = 256;
 /// The TCP stack's packets: wrapped, one mesh packet.
 const TCP_MTU: u16 = 1240;
+/// The largest segment a buyer is to send, named as its connection is
+/// accepted: one that fits [`TCP_MTU`] under IPv6's 40-byte header (and
+/// IPv4's 20). Where none is named, Linux sends 536 bytes over IPv4 but 1220
+/// over IPv6, a packet of 1280 that [`Carry::take`] drops: a TLS handshake
+/// ended there.
+const TCP_MSS: u16 = TCP_MTU - 40 - 20;
 /// The UDP stack's: a tunnel's.
 const UDP_MTU: u16 = 1280;
 const TCP: u8 = 6;
@@ -295,6 +301,9 @@ fn stack(inbound: mpsc::Receiver<Vec<u8>>, mtu: u16, carry: &Arc<Carry>) -> IpSt
     config.mtu_unchecked(mtu);
     config.packet_information(false);
     config.udp_timeout(UDP_IDLE);
+    let mut tcp = TcpConfig::default();
+    tcp.options = Some(vec![TcpOptions::MaximumSegmentSize(TCP_MSS)]);
+    config.with_tcp_config(tcp);
     IpStack::new(config, Device::new(inbound, egress))
 }
 

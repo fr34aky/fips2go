@@ -309,7 +309,9 @@ In its Rust shim, behind a cargo feature first, as channels were:
       fips-exit counts it (the inner packet), and ended in a user-space
       stack that dials it out of the uplink. Two stacks, as `ipstack`
       sends segments of its MTU whatever MSS was asked: TCP at 1240 bytes,
-      so that a segment back is one mesh packet, and UDP at 1280, whose
+      so that a segment back is one mesh packet, with the largest segment
+      it takes named to the buyer (1180 bytes; where none is, Linux sends
+      1220 over IPv6, which do not fit), and UDP at 1280, whose
       answers go back in two fragments where they need to (a datagram too
       big for that is dropped, which the stack would cut short). A
       buyer's IPv6 only while the phone has a global IPv6 address: the
