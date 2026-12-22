@@ -29,15 +29,24 @@ const NAME_BYTES: usize = 63;
 /// How long after an announcement that failed it is tried again, where
 /// what is to be announced did not change.
 const AGAIN: Duration = Duration::from_secs(60);
+/// How long a withdrawn announcement's daemon lives on: past the repeat of
+/// its goodbye, which mdns-sd sends 120 ms after the first.
+const GOODBYE_AGAIN: Duration = Duration::from_millis(500);
 
 /// What the session offers at `now`, as an advert: none while nothing is.
+/// Its mints are those reached within a week, as fips-exit's advert names
+/// them (its `terms` command, `Mint::known`): one never reached (its
+/// address wrong, say) takes nothing, and is named nowhere.
 pub fn of(site: &Site, until: u64, now: u64) -> Option<Advert> {
     let methods = site.methods().iter().filter_map(|word| Method::from_word(word)).collect();
+    let mints = site.desk.as_ref().map_or_else(Vec::new, |desk| {
+        desk.wallets.mints.iter().filter(|mint| mint.known()).map(|mint| mint.name.clone()).collect()
+    });
     let offer = Offer {
         name: &site.config.name,
         price_msat_per_gb: site.config.price_msat_per_gb,
         methods,
-        mints: site.config.mints.clone(),
+        mints,
         packages: site.offered(now),
     };
     advert(offer, until, now)
@@ -53,10 +62,10 @@ struct Offer<'a> {
 }
 
 /// The advert of `offer`, valid until `until`, as written at `now`: none
-/// where nothing can be paid with, no package is offered, or no client
-/// would list it.
+/// where nothing can be paid with or at, no package is offered, or no
+/// client would list it.
 fn advert(offer: Offer, until: u64, now: u64) -> Option<Advert> {
-    if offer.methods.is_empty() || offer.packages.is_empty() {
+    if offer.methods.is_empty() || offer.mints.is_empty() || offer.packages.is_empty() {
         return None;
     }
     let terms = Terms {
@@ -156,7 +165,9 @@ impl Announcer {
     /// Announce `wanted`'s advert at its address, signed by `keys` (asked
     /// for only then) and dated `now`; with nothing wanted, withdraw it.
     /// Nothing, where that is announced already, or once closed; tried
-    /// again after [`AGAIN`], where it failed.
+    /// again at the next call where there was no key (the node is being
+    /// started again, after selling was lent its link), and after
+    /// [`AGAIN`] where it failed otherwise.
     pub fn set(&mut self, wanted: Option<(IpAddr, Advert)>, keys: impl FnOnce() -> Option<Keys>, now: u64) {
         let again = self.failed.is_some_and(|at| at.elapsed() >= AGAIN);
         if self.closed || (wanted == self.wanted && !again) {
@@ -165,9 +176,12 @@ impl Announcer {
         self.withdraw();
         self.wanted = wanted.clone();
         let Some((at, advert)) = wanted else { return };
-        let announced = keys()
-            .ok_or_else(|| "no node to sign it".to_string())
-            .and_then(|keys| event(&advert, &keys, now).ok_or_else(|| "not signed".to_string()))
+        let Some(keys) = keys() else {
+            self.wanted = None;
+            return;
+        };
+        let announced = event(&advert, &keys, now)
+            .ok_or_else(|| "not signed".to_string())
             .and_then(|event| {
                 let npub = event.pubkey.to_bech32().unwrap_or_default();
                 announce(at, &service_name(&advert.name, &npub), &npub, &txt(&event)).map_err(|e| e.to_string())
@@ -190,9 +204,20 @@ impl Announcer {
         self.wanted = None;
         self.failed = None;
         if let Some((daemon, fullname)) = self.daemon.take() {
-            // In the order sent: the goodbye, then the end. Neither waited for.
-            let _ = daemon.unregister(&fullname);
-            let _ = daemon.shutdown();
+            // The goodbye now, and its repeat 120 ms later (mdns-sd's), which
+            // stopping the daemon at once would never send: its records stay
+            // 75 minutes in a cache that misses the goodbye. Not waited for.
+            let goodbye = daemon.unregister(&fullname);
+            let stopping = std::thread::Builder::new().name("fips-sell-bye".into()).spawn(move || {
+                if let Ok(goodbye) = goodbye {
+                    let _ = goodbye.recv_timeout(Duration::from_secs(1));
+                }
+                std::thread::sleep(GOODBYE_AGAIN);
+                let _ = daemon.shutdown();
+            });
+            if let Err(e) = stopping {
+                tracing::warn!(error = %e, "selling: the announcement's goodbye said once");
+            }
             tracing::info!("selling: announcement withdrawn");
         }
     }
@@ -299,6 +324,7 @@ mod tests {
         assert!(advert(offer("A phone"), NOW + 3600, NOW).is_some());
         assert_eq!(advert(Offer { methods: Vec::new(), ..offer("A phone") }, NOW + 3600, NOW), None);
         assert_eq!(advert(Offer { packages: Vec::new(), ..offer("A phone") }, NOW + 3600, NOW), None);
+        assert_eq!(advert(Offer { mints: Vec::new(), ..offer("A phone") }, NOW + 3600, NOW), None, "no mint reached");
         assert_eq!(advert(offer("A phone"), NOW, NOW), None, "over");
         let long = "x".repeat(60);
         assert_eq!(advert(offer(&long), NOW + 3600, NOW).unwrap().name.len(), proto::MAX_NAME);
@@ -313,6 +339,29 @@ mod tests {
         assert_eq!(service_name("", npub), "fips exit npub1lycg5qvjtrp");
         let cut = service_name(&"é".repeat(40), npub);
         assert!(cut.len() <= NAME_BYTES && cut.chars().all(|c| c == 'é'), "{cut}");
+    }
+
+    /// Announced, on loopback alone; withdrawn, and the same offer announced
+    /// again after it (a pause, and going on); closed, for good.
+    #[test]
+    fn an_advert_is_announced_and_withdrawn() {
+        let at: IpAddr = "127.0.0.1".parse().unwrap();
+        let wanted = Some((at, advert(offer("A phone"), NOW + 3600, NOW).unwrap()));
+        let keys = Keys::generate();
+        let mut announcer = Announcer::default();
+        announcer.set(wanted.clone(), || Some(keys.clone()), NOW);
+        assert!(announcer.announced());
+        announcer.set(wanted.clone(), || panic!("signed again, for the same"), NOW);
+        announcer.withdraw();
+        assert!(!announcer.announced());
+        announcer.set(wanted.clone(), || Some(keys.clone()), NOW);
+        assert!(announcer.announced(), "the same offer, after a withdrawal");
+        announcer.set(None, || panic!("the key, for nothing"), NOW);
+        assert!(!announcer.announced(), "nothing on offer");
+        announcer.set(wanted.clone(), || Some(keys.clone()), NOW);
+        announcer.close();
+        announcer.set(wanted, || Some(keys.clone()), NOW);
+        assert!(!announcer.announced(), "closed");
     }
 
     /// Announced on a real network and heard there, by hand:
@@ -354,9 +403,9 @@ mod tests {
     }
 
     /// With nothing to announce, nothing is, and the node's key is not
-    /// asked for; what is wanted after a withdrawal is tried again, though
-    /// it is what was (a pause, and the same offer after it); once closed,
-    /// nothing is.
+    /// asked for; without a key (the node starting again) it is asked for
+    /// again at the next call, and after a withdrawal (a pause, and the
+    /// same offer after it); once closed, nothing is.
     #[test]
     fn an_advert_is_announced_again_after_a_withdrawal_and_never_once_closed() {
         let mut announcer = Announcer::default();
@@ -371,13 +420,13 @@ mod tests {
         };
         announcer.set(wanted.clone(), no_key, NOW);
         announcer.set(wanted.clone(), no_key, NOW);
-        assert_eq!(asked.get(), 1, "tried once, till it is due again");
+        assert_eq!(asked.get(), 2, "tried again at once: the node is starting");
         announcer.withdraw();
         announcer.set(wanted.clone(), no_key, NOW);
-        assert_eq!(asked.get(), 2, "the same, after a withdrawal");
+        assert_eq!(asked.get(), 3, "the same, after a withdrawal");
         announcer.close();
         announcer.set(wanted, no_key, NOW);
-        assert_eq!(asked.get(), 2, "closed");
+        assert_eq!(asked.get(), 3, "closed");
         assert!(!announcer.announced());
     }
 }

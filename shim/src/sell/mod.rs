@@ -393,8 +393,14 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
         }
         *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
         let session = seats.session();
-        let wanted = at.zip(advert::of(&service.site, session.until, now()));
-        lock(&announcer).set(wanted, crate::engine::keys, now());
+        {
+            // What is offered read under the lock that a pause's withdrawal
+            // takes: an offer read before the pause is announced before it
+            // is withdrawn, never after.
+            let mut announcer = lock(&announcer);
+            let wanted = at.zip(advert::of(&service.site, session.until, now()));
+            announcer.set(wanted, crate::engine::keys, now());
+        }
         if session.used.saturating_add(KEPT_AHEAD / 2) >= mark {
             mark = session.used.saturating_add(KEPT_AHEAD);
             keep(&dir, session, mark);
