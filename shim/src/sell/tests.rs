@@ -248,7 +248,8 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     let dir = std::env::temp_dir().join(format!("fips-sell-end-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let until = now() + 6;
+    // Time for what comes before the end, on a slow machine too: about 5 s.
+    let until = now() + 9;
     let (id, seats) = under_way(&dir, until, KEPT_AHEAD);
     let within = |what: &str, done: &dyn Fn() -> bool| {
         let start = Instant::now();
@@ -266,6 +267,7 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     assert_eq!(act("status", &Value::Null)["selling"], true, "another session's end");
     within("ended at its end", &|| act("status", &Value::Null) == json!({ "selling": false }));
     assert!(now() >= until);
-    assert_eq!(kept_for(&dir, until), Some(KEPT_AHEAD / 2), "what it carried, as it ended");
+    // Written once the session is taken off, which status already says.
+    within("what it carried, as it ended", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2));
     let _ = std::fs::remove_dir_all(&dir);
 }
