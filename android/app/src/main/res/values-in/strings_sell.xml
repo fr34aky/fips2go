@@ -30,6 +30,7 @@
     <string name="sell_announced">Diumumkan di %1$s</string>
     <string name="sell_not_announced">Tidak diumumkan sekarang: tidak ada yang bisa dibeli.</string>
     <string name="sell_earned">Pendapatan, di dompet penjualan ponsel ini: %1$d sat</string>
+    <string name="sell_earned_unread">Pendapatan tidak dapat dibaca saat ini: %1$s</string>
     <string name="sell_move">Pindahkan ke dompet</string>
     <string name="sell_moving">Memindahkan ke dompet…</string>
     <string name="sell_moved">Dipindahkan ke dompet: %1$d sat</string>

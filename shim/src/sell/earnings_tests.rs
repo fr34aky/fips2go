@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 use super::*;
 
@@ -121,8 +121,11 @@ struct Phone {
 impl Phone {
     /// It sold something at the mint once, and holds nothing.
     fn new(name: &str) -> Phone {
+        Phone::at(name, std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT"))
+    }
+
+    fn at(name: &str, url: String) -> Phone {
         let _alone = super::super::tests::alone();
-        let url = std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT");
         let bin = std::env::var("FIPS_TEST_MINT_BIN").expect("FIPS_TEST_MINT_BIN");
         let dir = Scratch::new(name);
         let new = fips_exit_payd::store::NewWithdrawal {
@@ -157,8 +160,8 @@ impl Phone {
         });
     }
 
-    /// As [`Phone::sold`], in as many proofs of 1 sat.
-    fn sold_in_ones(&self, sat: u64) {
+    /// As [`Phone::sold`], in proofs of `each` sat.
+    fn sold_in(&self, sat: u64, each: u64) {
         self.sold(&[]);
         let token = self.bought(sat);
         // Its own: a mint signs what follows from a seed once.
@@ -174,7 +177,7 @@ impl Phone {
                 .build()
                 .unwrap();
             let ones = cdk::wallet::ReceiveOptions {
-                amount_split_target: cdk::amount::SplitTarget::Value(cdk::Amount::from(1)),
+                amount_split_target: cdk::amount::SplitTarget::Value(cdk::Amount::from(each)),
                 ..Default::default()
             };
             wallet.receive(&token, ones).await.unwrap();
@@ -199,7 +202,7 @@ impl Phone {
     fn cut_off(&self, sat: u64) -> String {
         let _till = lock(&TILL);
         let till = Till::open(&self.dir.sell()).unwrap().unwrap();
-        till.reach(&till.mints()[0]).unwrap();
+        assert_eq!(till.reach(&self.dir.sell(), till.mints().to_vec()), []);
         hand_out(&till, &self.url, sat).unwrap().unwrap()
     }
 
@@ -215,6 +218,139 @@ impl Phone {
         assert!(there <= before && before - there <= fees, "{before} sat, then {there}: {done}");
         done
     }
+}
+
+/// The way to the mint of `FIPS_TEST_MINT`, at an address of its own: while
+/// `deaf`, what the mint answers to a swap does not arrive.
+fn way_to_the_mint(deaf: Arc<std::sync::atomic::AtomicBool>) -> String {
+    use std::io::{Read, Write};
+    use std::net::{Shutdown, TcpListener, TcpStream};
+    let mint = std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT").replace("http://", "");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for from in listener.incoming().flatten() {
+            let (mint, deaf) = (mint.clone(), deaf.clone());
+            std::thread::spawn(move || {
+                let to = TcpStream::connect(mint).unwrap();
+                let lost = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let pump = |mut from: TcpStream, mut to: TcpStream, asks: bool| {
+                    let (lost, deaf) = (lost.clone(), deaf.clone());
+                    std::thread::spawn(move || {
+                        let mut bytes = [0; 16 * 1024];
+                        while let Ok(n @ 1..) = from.read(&mut bytes) {
+                            if asks && bytes.starts_with(b"POST /v1/swap") && deaf.load(Ordering::SeqCst) {
+                                lost.store(true, Ordering::SeqCst);
+                            }
+                            if (asks || !lost.load(Ordering::SeqCst)) && to.write_all(&bytes[..n]).is_err() {
+                                break;
+                            }
+                        }
+                        if asks || !lost.load(Ordering::SeqCst) {
+                            let _ = to.shutdown(Shutdown::Write);
+                        }
+                    })
+                };
+                pump(from.try_clone().unwrap(), to.try_clone().unwrap(), true);
+                pump(to, from, false);
+            });
+        }
+    });
+    url
+}
+
+/// Cut off while the mint was making the token, whose answer never came:
+/// it is counted still, and the next move finds what became of it and
+/// moves it, with no session to do so.
+#[test]
+#[ignore]
+fn earnings_cut_off_in_the_making_are_found() {
+    let deaf = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let phone = Phone::at("making", way_to_the_mint(deaf.clone()));
+    phone.sold_in(530, 256);
+    let before = phone.holds();
+    {
+        let _till = lock(&TILL);
+        let mut till = Till::open(&phone.dir.sell()).unwrap().unwrap();
+        assert_eq!(till.reach(&phone.dir.sell(), till.mints().to_vec()), []);
+        deaf.store(true, Ordering::SeqCst);
+        // What it runs on ends, as a session's does, or the app.
+        let own = till._own.take().unwrap();
+        let ends = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(1500));
+            own.shutdown_timeout(Duration::from_secs(1));
+        });
+        // Not a sum the wallet has the coins for: they are changed first.
+        assert_eq!(hand_out(&till, &phone.url, 300), Err(ENDED.to_string()));
+        ends.join().unwrap();
+        assert_eq!(till.site.store.tokens_out(None).unwrap().len(), 0, "it was made: nothing is tested");
+        assert_eq!(till.begun(&till.mints()[0]).unwrap().len(), 1);
+    }
+    deaf.store(false, Ordering::SeqCst);
+    assert!(phone.holds() >= 300, "what was cut off is not counted: {} of {before}", phone.holds());
+    let done = phone.moved(before, 24);
+    assert!(done["left"].as_u64().unwrap() <= 12, "{done}");
+}
+
+/// Of what a move did before something went wrong, it tells: here one mint
+/// is not there, and the other is.
+#[test]
+#[ignore]
+fn earnings_moved_are_told_whatever_else_went_wrong() {
+    let phone = Phone::new("told");
+    phone.sold(&[200]);
+    let gone = "http://127.0.0.1:9";
+    // Sold at another mint once, which is gone, with a token out there.
+    let new = fips_exit_payd::store::NewWithdrawal {
+        mint: gone,
+        kind: payouts::TOKEN,
+        sat: 40,
+        cost_most: 40,
+        to_whom: "",
+        reference: "none",
+    };
+    let store = Store::open(&phone.dir.sell().join("payd.db")).unwrap();
+    let id = store.withdrawal_begin(&new, now()).unwrap();
+    store.withdrawal_token(&id, "cashuBnone", "[]", 40, now()).unwrap();
+    let done = collect(&phone.dir.asked(&phone.words)).unwrap();
+    assert!(done["moved"].as_u64().unwrap() >= 180, "{done}");
+    assert_eq!(done["moved"], phone.has(), "{done}");
+    assert!(done["why"][0].as_str().unwrap().starts_with(gone), "{done}");
+    assert!(done["left"].as_u64().unwrap() >= 40, "what is left there is counted: {done}");
+}
+
+/// Earnings at a mint the app's wallet takes nothing of stay as they are:
+/// no token is made of them.
+#[test]
+fn a_mint_the_wallet_does_not_take_is_left_alone() {
+    let _alone = super::super::tests::alone();
+    let dir = Scratch::new("http");
+    let store = Store::open(&dir.sell().join("payd.db")).unwrap();
+    let new = fips_exit_payd::store::NewWithdrawal {
+        mint: "http://mint.example.onion",
+        kind: payouts::TOKEN,
+        sat: 40,
+        cost_most: 40,
+        to_whom: "",
+        reference: "none",
+    };
+    let id = store.withdrawal_begin(&new, now()).unwrap();
+    store.withdrawal_token(&id, "cashuBnone", "[]", 40, now()).unwrap();
+    std::fs::write(dir.sell().join("wallet.db"), b"").unwrap();
+    let words = crate::wallet::new_words().unwrap();
+    let done = collect(&dir.asked(&words)).unwrap();
+    assert_eq!((&done["moved"], &done["left"]), (&json!(0), &json!(40)), "{done}");
+    assert!(done["why"][0].as_str().unwrap().contains("https://"), "{done}");
+}
+
+/// A move ends in time, and says that there is more.
+#[test]
+fn a_move_says_that_its_time_is_over() {
+    let mut tally = Tally { moved: 0, full: false, why: vec![], begun: Instant::now(), parts: 0 };
+    for _ in 0..PARTS {
+        tally.one_more().unwrap();
+    }
+    assert!(tally.one_more().unwrap_err().contains("more"));
 }
 
 /// All of it, with no session under way.
@@ -261,7 +397,7 @@ fn earnings_taken_in_before_are_not_taken_twice() {
 #[ignore]
 fn earnings_of_many_proofs_are_moved_in_parts() {
     let phone = Phone::new("many");
-    phone.sold_in_ones(150);
+    phone.sold_in(150, 1);
     let before = phone.holds();
     assert!(before > 140, "in proofs of 1 sat: {before}");
     let done = phone.moved(before, 150);
@@ -275,10 +411,10 @@ fn earnings_of_many_proofs_are_moved_in_parts() {
 #[ignore]
 fn earnings_go_in_tokens_the_service_can_ask_about() {
     let phone = Phone::new("proofs");
-    phone.sold_in_ones(400);
+    phone.sold_in(400, 1);
     let _till = lock(&TILL);
     let till = Till::open(&phone.dir.sell()).unwrap().unwrap();
-    till.reach(&till.mints()[0]).unwrap();
+    assert_eq!(till.reach(&phone.dir.sell(), till.mints().to_vec()), []);
     let part = part(&till, &phone.dir.sell(), &phone.url).unwrap();
     let token = hand_out(&till, &phone.url, part).unwrap().unwrap();
     let (token, _) = fips_exit_payd::wallet::parse(&token).unwrap();

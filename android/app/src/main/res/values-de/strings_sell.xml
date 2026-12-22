@@ -30,6 +30,7 @@
     <string name="sell_announced">Angekündigt in %1$s</string>
     <string name="sell_not_announced">Gerade nicht angekündigt: Es kann nichts gekauft werden.</string>
     <string name="sell_earned">Verdient, in der Verkaufs-Wallet dieses Telefons: %1$d sat</string>
+    <string name="sell_earned_unread">Was verdient wurde, lässt sich gerade nicht lesen: %1$s</string>
     <string name="sell_move">In die Wallet verschieben</string>
     <string name="sell_moving">Wird in die Wallet verschoben…</string>
     <string name="sell_moved">In die Wallet verschoben: %1$d sat</string>

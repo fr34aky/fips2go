@@ -30,6 +30,7 @@
     <string name="sell_announced">Объявлено в %1$s</string>
     <string name="sell_not_announced">Сейчас не объявлено: купить нечего.</string>
     <string name="sell_earned">Заработано, в кошельке продаж этого телефона: %1$d sat</string>
+    <string name="sell_earned_unread">Заработанное сейчас не удаётся прочитать: %1$s</string>
     <string name="sell_move">Перевести в кошелёк</string>
     <string name="sell_moving">Перевод в кошелёк…</string>
     <string name="sell_moved">Переведено в кошелёк: %1$d sat</string>

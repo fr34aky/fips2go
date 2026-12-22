@@ -30,6 +30,7 @@
     <string name="sell_announced">در %1$s اعلام شده</string>
     <string name="sell_not_announced">اکنون اعلام نشده: چیزی برای خرید نیست.</string>
     <string name="sell_earned">درآمد، در کیف پول فروش این گوشی: %1$d sat</string>
+    <string name="sell_earned_unread">درآمد اکنون خوانده نمی‌شود: %1$s</string>
     <string name="sell_move">انتقال به کیف پول</string>
     <string name="sell_moving">در حال انتقال به کیف پول…</string>
     <string name="sell_moved">به کیف پول منتقل شد: %1$d sat</string>

@@ -35,6 +35,10 @@ object SellStore {
     private const val KEY_CONFIRMED = "confirmed"
     /** Why the shim refused a start because no node runs. */
     private const val NO_NODE = "the node is not running"
+    /** Why the shim refused a start while a [move] is under way. */
+    private const val MOVING = "what was earned is being moved to the wallet: try again in a moment"
+    /** A mint on this phone itself (a test's, over USB), which alone may be asked over plain HTTP. */
+    private val HERE = Regex("http://(127\\.0\\.0\\.1|localhost|\\[::1])([:/].*)?")
 
     /** The shortest session and the longest, as the shim bounds them. */
     const val LEAST_MINUTES = 15
@@ -118,6 +122,9 @@ object SellStore {
             .put("roaming", form.roaming)
         prefs(context).edit().putString(KEY_LAST, o.toString()).apply()
     }
+
+    /** Whether [address] can be a mint buyers pay at: one whose money the app's wallet takes too. */
+    fun isMint(address: String) = address.startsWith("https://") || HERE.matches(address)
 
     fun confirmed(context: Context) = prefs(context).getBoolean(KEY_CONFIRMED, false)
 
@@ -353,7 +360,8 @@ object SellStore {
             val error = answer.optString("error")
             when {
                 error.isEmpty() -> Log.i(TAG, "the session kept goes on")
-                error == NO_NODE -> {}
+                // For now: the session is kept, and tried again.
+                error == NO_NODE || error == MOVING -> {}
                 else -> {
                     // Not to be tried every few seconds for ever: what was
                     // kept cannot start again.

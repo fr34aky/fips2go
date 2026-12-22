@@ -371,14 +371,19 @@ In its Rust shim, behind a cargo feature first, as channels were:
          seed nobody was shown, so it is lost with the app's data until it
          is moved. *Move to the wallet*, on the Sell screen, moves it into
          the app's wallet (`docs/wallet.md`), as *Wallet* above says,
-         whether a session is under way or not (`shim/src/sell/earnings.rs`).
-         By hand, not by itself: a move costs what the mint takes for it.
-         It goes as tokens the payment service hands out, each written
-         down before it is made: a move cut off anywhere loses nothing,
-         and the next one takes in what was on its way. What the app's
-         wallet has no room for (20,000 sat at the most) stays, and the
-         screen says so. While a session is under way only its own mints
-         are asked; what was earned at others is moved without one.
+         whether a session is under way or not
+         (`shim/src/sell/earnings.rs`). By hand, not by itself: a move
+         costs what the mint takes for it. It goes as tokens the payment
+         service hands out, each written down before it is made: a move cut
+         off anywhere loses nothing, and the next one takes in what was on
+         its way, or asks the mint first what became of a token it was
+         making. Proofs the mint calls spent are struck off before a token
+         is made: one of them in it, and it is refused whole. Mints are
+         those the app's wallet takes money of (over https), each written
+         one way. A session does not start while a move is under way. What
+         the app's wallet has no room for (20,000 sat at the most) stays,
+         and the screen says so. While a session is under way only its own
+         mints are asked; what was earned at others is moved without one.
    4. Tried on phones, and the fair share with it. A buyer's equal share
       of a full uplink needs to know when the uplink is full, which only
       the phone's own connections measure: to be built and tuned on a

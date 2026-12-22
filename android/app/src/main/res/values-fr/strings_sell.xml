@@ -30,6 +30,7 @@
     <string name="sell_announced">Annoncé sur %1$s</string>
     <string name="sell_not_announced">Pas annoncé pour l\'instant : rien ne peut être acheté.</string>
     <string name="sell_earned">Gagné, dans le portefeuille de vente de ce téléphone : %1$d sat</string>
+    <string name="sell_earned_unread">Ce qui a été gagné est illisible pour l\'instant : %1$s</string>
     <string name="sell_move">Déplacer vers le portefeuille</string>
     <string name="sell_moving">Déplacement vers le portefeuille…</string>
     <string name="sell_moved">Déplacé vers le portefeuille : %1$d sat</string>

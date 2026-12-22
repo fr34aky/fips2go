@@ -30,6 +30,7 @@
     <string name="sell_announced">%1$s üzerinde duyuruldu</string>
     <string name="sell_not_announced">Şu an duyurulmuyor: satın alınacak bir şey yok.</string>
     <string name="sell_earned">Kazanılan, bu telefonun satış cüzdanında: %1$d sat</string>
+    <string name="sell_earned_unread">Kazanılan şu anda okunamıyor: %1$s</string>
     <string name="sell_move">Cüzdana taşı</string>
     <string name="sell_moving">Cüzdana taşınıyor…</string>
     <string name="sell_moved">Cüzdana taşındı: %1$d sat</string>

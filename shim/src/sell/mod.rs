@@ -34,7 +34,7 @@ use std::collections::HashSet;
 use std::net::{Ipv6Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock, TryLockError};
 use std::time::Duration;
 
 use fips_exit_payd::{Config, Exit, Limits, Service};
@@ -110,9 +110,14 @@ static ENDED_AT_CAP: AtomicBool = AtomicBool::new(false);
 
 /// Held while the selling wallet is opened, by a session or alone
 /// ([`earnings`]), and while what it holds is moved: its file is one
-/// wallet's at a time. Taken after [`TURN`], never before it, and not by
-/// what ends a session: a node that goes does not wait for a mint.
+/// wallet's at a time. Taken after [`TURN`], never before it. What ends a
+/// session does not take it, and what starts one waits [`TILL_WAIT`] for it
+/// and no longer: a node that goes does not wait for a mint.
 static TILL: Mutex<()> = Mutex::new(());
+const TILL_WAIT: Duration = if cfg!(test) { Duration::from_millis(200) } else { Duration::from_secs(2) };
+/// Why a session does not start then. The app compares it (`SellStore`), and
+/// tries again.
+const MOVING: &str = "what was earned is being moved to the wallet: try again in a moment";
 
 /// What the bridge needs for each packet, while selling.
 struct Gate {
@@ -152,6 +157,19 @@ static TURN: Mutex<()> = Mutex::new(());
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// [`lock`], waited for so long at the most.
+fn lock_within<T>(mutex: &Mutex<T>, most: Duration) -> Option<MutexGuard<'_, T>> {
+    let begun = std::time::Instant::now();
+    loop {
+        match mutex.try_lock() {
+            Ok(guard) => return Some(guard),
+            Err(TryLockError::Poisoned(poisoned)) => return Some(poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) if begun.elapsed() >= most => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
 }
 
 fn now() -> u64 {
@@ -312,13 +330,23 @@ fn io_error(e: serde_json::Error) -> std::io::Error {
 }
 
 /// The payment service's config: fips-exit's settings, as its daemon reads
-/// them, so that they are checked as there.
+/// them, so that they are checked as there. A mint is one the app's wallet
+/// takes money of, where what is earned goes ([`earnings`]), and is written
+/// as that writes it: what is sold and handed out there is kept by its
+/// name, which is the same in every session then.
 fn config(start: &Start) -> Result<Config, String> {
+    let mut mints: Vec<String> = Vec::new();
+    for mint in &start.mints {
+        let mint = crate::wallet::written(mint).map_err(|e| format!("MINTS: {mint}: {e}"))?;
+        if !mints.contains(&mint) {
+            mints.push(mint);
+        }
+    }
     let settings: std::collections::HashMap<String, String> = [
         ("ACCESS", "paid".to_string()),
         ("PRICE_MSAT_PER_GB", start.price_msat_per_gb.to_string()),
         ("PACKAGES", start.packages.clone()),
-        ("MINTS", start.mints.join(" ")),
+        ("MINTS", mints.join(" ")),
         ("PAY_PORT", PAY_PORT.to_string()),
         ("FORGET_BUYERS", "on".to_string()),
         ("ADVERT_NAME", start.name.clone()),
@@ -343,6 +371,7 @@ fn start(params: &Value) -> Result<Value, String> {
     if lock(&SELLING).is_some() {
         return Err("selling already".into());
     }
+    let _till = lock_within(&TILL, TILL_WAIT).ok_or(MOVING)?;
     let now = now();
     // The same session again, after the app was stopped in it, goes on
     // while it has time left; a new one is bounded.
@@ -370,7 +399,6 @@ fn start(params: &Value) -> Result<Value, String> {
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
-    let _till = lock(&TILL);
     let service = opened(&runtime, config, exit, &dir, &seats, mark)?;
     let upstreams = lock(&ATTACHED).as_ref().map(|attached| attached.upstreams.clone()).unwrap_or_default();
     let networks = Arc::new(RwLock::new(Networks::of_the_phone()));

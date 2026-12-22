@@ -41,7 +41,9 @@ class SellActivity : AppCompatActivity() {
     private var showing: Boolean? = null
     /** What the selling wallet holds, in sat, as last heard; null where that is not known. */
     private var held: Long? = null
-    /** Whether [held] is to be asked again: always while selling, else after what may change it. */
+    /** Why [held] could not be read just now; null where it could. */
+    private var unread: String? = null
+    /** Whether [held] is to be asked again: always while selling, else after what may change it, until it is told. */
     @Volatile private var askHeld = true
     /** Whether a move to the app's wallet was begun here and is under way. */
     private var moving = false
@@ -88,8 +90,10 @@ class SellActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (answer != null && !answer.optBoolean("moving")) {
-                    held = if (answer.has("held")) answer.optLong("held") else null
-                    askHeld = selling
+                    // Not read, what was last told stays, and it is asked again.
+                    unread = answer.optString("error").ifEmpty { null }
+                    if (answer.has("held")) held = answer.optLong("held")
+                    askHeld = selling || unread != null
                 }
                 render(status)
                 if (resumed) handler.postDelayed(poll, POLL_MS)
@@ -187,6 +191,7 @@ class SellActivity : AppCompatActivity() {
     private fun showEarnings() {
         val box = earnings ?: return
         box.removeAllViews()
+        unread?.let { box.addView(text(getString(R.string.sell_earned_unread, it))) }
         val sat = held ?: return
         if (sat > 0 || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
         if (!WalletStore.built) return
@@ -225,11 +230,9 @@ class SellActivity : AppCompatActivity() {
         val left = answer.optLong("left")
         val lines = mutableListOf<String>()
         if (sat > 0) lines.add(getString(R.string.sell_moved, sat))
-        when {
-            error.isNotEmpty() -> lines.add(getString(R.string.sell_move_failed, error))
-            answer.optBoolean("full") -> lines.add(getString(R.string.sell_move_full, left))
-            sat == 0L && left > 0 -> lines.add(getString(R.string.sell_move_little))
-        }
+        if (answer.optBoolean("full")) lines.add(getString(R.string.sell_move_full, left))
+        if (error.isNotEmpty()) lines.add(getString(R.string.sell_move_failed, error))
+        if (lines.isEmpty() && left > 0) lines.add(getString(R.string.sell_move_little))
         return lines.joinToString("\n").ifEmpty { getString(R.string.sell_moved, 0L) }
     }
 
@@ -370,7 +373,7 @@ class SellActivity : AppCompatActivity() {
         }
         if (packages.isEmpty()) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
         val mints = mintsField?.text?.toString()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty().distinct()
-        if (mints.isEmpty() || mints.any { !it.startsWith("https://") && !it.startsWith("http://") }) {
+        if (mints.isEmpty() || mints.any { !SellStore.isMint(it) }) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
         }
         val name = nameField?.text?.toString()?.trim().orEmpty()

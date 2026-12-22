@@ -157,6 +157,34 @@ fn a_session_is_configured_as_fips_exit_reads_it() {
     assert!(said.contains("MINTS"), "{said}");
 }
 
+/// A mint is written one way, however it was typed, and is one whose money
+/// the app's wallet takes: over plain HTTP, only on the phone itself.
+#[test]
+fn a_mint_is_named_one_way_and_is_one_the_wallet_takes() {
+    let named = |mints: &[&str]| config(&start("1gb-3h:1GB:150:3h", mints)).map(|config| config.mints);
+    let one = named(&["https://mint.example.org"]).unwrap();
+    assert_eq!(named(&["https://mint.example.org/"]).unwrap(), one);
+    assert_eq!(named(&["https://mint.example.org/", "https://mint.example.org"]).unwrap(), one, "once");
+    assert_eq!(named(&["http://127.0.0.1:3338"]).unwrap(), ["http://127.0.0.1:3338"]);
+    let said = named(&["http://mint.example.onion"]).unwrap_err();
+    assert!(said.contains("https://"), "{said}");
+}
+
+/// While what was earned is moved, a session does not start, and says why
+/// soon: what stops the node waits for a start.
+#[test]
+fn a_start_does_not_wait_for_a_move() {
+    let _alone = alone();
+    let till = lock(&TILL);
+    let begun = std::time::Instant::now();
+    let asked = json!({ "dir": "", "until": now() + 3600, "bytes": 1, "price_msat_per_gb": 1,
+                        "packages": "a:1GB:1:1h", "mints": [] });
+    assert_eq!(act("start", &asked)["error"], MOVING);
+    assert!(begun.elapsed() < Duration::from_secs(2));
+    drop(till);
+    assert_eq!(act("start", &asked)["error"], "the node is not running");
+}
+
 /// What a session carried is written down and read again for the same
 /// session, and for no other.
 #[test]

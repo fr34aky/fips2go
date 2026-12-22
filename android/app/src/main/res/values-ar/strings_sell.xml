@@ -30,6 +30,7 @@
     <string name="sell_announced">مُعلَن على %1$s</string>
     <string name="sell_not_announced">غير مُعلَن الآن: لا يمكن شراء شيء.</string>
     <string name="sell_earned">المكسب، في محفظة البيع على هذا الهاتف: %1$d sat</string>
+    <string name="sell_earned_unread">تتعذر قراءة المكسب الآن: %1$s</string>
     <string name="sell_move">النقل إلى المحفظة</string>
     <string name="sell_moving">جارٍ النقل إلى المحفظة…</string>
     <string name="sell_moved">نُقل إلى المحفظة: %1$d sat</string>

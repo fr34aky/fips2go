@@ -30,6 +30,7 @@
     <string name="sell_announced">Anunciado en %1$s</string>
     <string name="sell_not_announced">Sin anunciar ahora: no se puede comprar nada.</string>
     <string name="sell_earned">Ganado, en el monedero de ventas de este teléfono: %1$d sat</string>
+    <string name="sell_earned_unread">Lo ganado no se puede leer ahora: %1$s</string>
     <string name="sell_move">Mover al monedero</string>
     <string name="sell_moving">Moviendo al monedero…</string>
     <string name="sell_moved">Movido al monedero: %1$d sat</string>

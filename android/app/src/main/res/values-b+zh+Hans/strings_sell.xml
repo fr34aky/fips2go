@@ -30,6 +30,7 @@
     <string name="sell_announced">已在 %1$s 上公布</string>
     <string name="sell_not_announced">现在未公布：没有可买的东西。</string>
     <string name="sell_earned">已赚取，存于这部手机的出售钱包中：%1$d sat</string>
+    <string name="sell_earned_unread">暂时无法读取已赚取的金额：%1$s</string>
     <string name="sell_move">转到钱包</string>
     <string name="sell_moving">正在转到钱包…</string>
     <string name="sell_moved">已转到钱包：%1$d sat</string>

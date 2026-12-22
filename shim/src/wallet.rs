@@ -127,6 +127,13 @@ fn mint_of(mint: &str) -> Result<MintUrl, String> {
     Ok(url)
 }
 
+/// `mint` as this wallet writes it, one way for all that name one mint: an
+/// error where the wallet takes none of its money (over plain HTTP).
+#[cfg(feature = "sell")]
+pub fn written(mint: &str) -> Result<String, String> {
+    mint_of(mint).map(|url| url.to_string())
+}
+
 /// Proofs of `mint` set aside: their keyset was not listed there.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 struct Aside {
