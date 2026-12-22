@@ -127,6 +127,12 @@ class OverviewFragment : Fragment() {
                 setOnClickListener { startActivity(SellActivity.intent(requireContext())) }
             }
         }
+        if (WalletStore.built) {
+            view.findViewById<View>(R.id.wallet_card).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { startActivity(WalletActivity.intent(requireContext())) }
+            }
+        }
         view.findViewById<View>(R.id.mesh_names_card).setOnClickListener {
             startActivity(Intent(requireContext(), HostsActivity::class.java))
         }

@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Mesh-Apps gehen wie jede andere App online</string>
     <string name="exits_remove_named">%1$s entfernen</string>
     <string name="exits_buy_selected">Beim gewählten Exit-Knoten kaufen</string>
-    <string name="exits_wallet">Wallet dieser App</string>
+    <string name="overview_wallet">Ecash, um Exit-Knoten zu bezahlen</string>
     <string name="exits_apply_hint">Verbunden – die Änderung gilt, wenn du diesen Bildschirm verlässt, ohne dass das Mesh getrennt wird.</string>
 
     <string name="exits_add_by_npub">Exit-Knoten per npub hinzufügen</string>

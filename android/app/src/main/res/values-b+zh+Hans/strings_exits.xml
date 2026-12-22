@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">网状网络应用像其他应用一样上网</string>
     <string name="exits_remove_named">移除 %1$s</string>
     <string name="exits_buy_selected">在所选出口节点购买接入</string>
-    <string name="exits_wallet">本应用的钱包</string>
+    <string name="overview_wallet">用于向出口节点付款的 ecash</string>
     <string name="exits_apply_hint">已连接：离开此界面时更改生效，不会中断网状网络。</string>
 
     <string name="exits_add_by_npub">通过 npub 添加出口节点</string>

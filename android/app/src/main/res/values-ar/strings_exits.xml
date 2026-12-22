@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">تتصل تطبيقات الشبكة المتشابكة بالإنترنت كأي تطبيق آخر</string>
     <string name="exits_remove_named">إزالة %1$s</string>
     <string name="exits_buy_selected">شراء وصول من عقدة الخروج المختارة</string>
-    <string name="exits_wallet">محفظة هذا التطبيق</string>
+    <string name="overview_wallet">‏ecash للدفع لعقد الخروج</string>
     <string name="exits_apply_hint">متصل — يُطبَّق التغيير عند مغادرة هذه الشاشة، دون قطع الشبكة المتشابكة.</string>
 
     <string name="exits_add_by_npub">إضافة عقدة خروج بمفتاح npub</string>

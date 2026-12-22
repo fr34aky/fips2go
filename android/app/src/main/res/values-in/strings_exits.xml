@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Aplikasi mesh online seperti aplikasi lain</string>
     <string name="exits_remove_named">Hapus %1$s</string>
     <string name="exits_buy_selected">Beli akses di node keluar yang dipilih</string>
-    <string name="exits_wallet">Dompet aplikasi ini</string>
+    <string name="overview_wallet">Ecash untuk membayar node keluar</string>
     <string name="exits_apply_hint">Terhubung — perubahan berlaku saat Anda meninggalkan layar ini, tanpa memutus mesh.</string>
 
     <string name="exits_add_by_npub">Tambahkan node keluar dengan npub</string>

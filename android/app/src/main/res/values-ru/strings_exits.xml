@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Mesh-приложения выходят в интернет, как любые другие</string>
     <string name="exits_remove_named">Удалить %1$s</string>
     <string name="exits_buy_selected">Купить доступ на выбранном выходном узле</string>
-    <string name="exits_wallet">Кошелёк приложения</string>
+    <string name="overview_wallet">Ecash для оплаты выходных узлов</string>
     <string name="exits_apply_hint">Подключено — изменение применится, когда вы покинете этот экран, без отключения от mesh-сети.</string>
 
     <string name="exits_add_by_npub">Добавить выходной узел по npub</string>

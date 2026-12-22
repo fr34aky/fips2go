@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Меш-застосунки виходять в інтернет, як будь-який інший застосунок</string>
     <string name="exits_remove_named">Вилучити %1$s</string>
     <string name="exits_buy_selected">Купити доступ на вибраному вихідному вузлі</string>
-    <string name="exits_wallet">Гаманець цього застосунку</string>
+    <string name="overview_wallet">Ecash для оплати вихідних вузлів</string>
     <string name="exits_apply_hint">Під’єднано — зміна застосується, коли ви залишите цей екран, без розриву меш-мережі.</string>
 
     <string name="exits_add_by_npub">Додати вихідний вузол за npub</string>

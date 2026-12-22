@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Os apps da mesh acessam a internet como qualquer outro app</string>
     <string name="exits_remove_named">Remover %1$s</string>
     <string name="exits_buy_selected">Comprar acesso na saída selecionada</string>
-    <string name="exits_wallet">Carteira deste app</string>
+    <string name="overview_wallet">Ecash para pagar as saídas</string>
     <string name="exits_apply_hint">Conectado — a alteração vale quando você sair desta tela, sem derrubar a mesh.</string>
 
     <string name="exits_add_by_npub">Adicionar uma saída pelo npub</string>

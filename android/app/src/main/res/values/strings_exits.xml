@@ -28,8 +28,8 @@
     <string name="exits_remove_named">Remove %1$s</string>
     <!-- Button: opens the purchase screen of the exit node that is selected -->
     <string name="exits_buy_selected">Buy access at the selected exit</string>
-    <!-- Button: opens this app's own wallet -->
-    <string name="exits_wallet">This app\'s wallet</string>
+    <!-- Under "Wallet" on Overview's card, which opens this app's own wallet: what it is for -->
+    <string name="overview_wallet">Ecash to pay exit nodes with</string>
     <!-- Shown while the VPN is connected and the choice of route was changed -->
     <string name="exits_apply_hint">Connected — the change applies when you leave this screen, without dropping the mesh.</string>
 

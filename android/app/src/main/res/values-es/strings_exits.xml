@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Las apps de malla se conectan como cualquier otra app</string>
     <string name="exits_remove_named">Quitar %1$s</string>
     <string name="exits_buy_selected">Comprar acceso en la salida seleccionada</string>
-    <string name="exits_wallet">Billetera de esta app</string>
+    <string name="overview_wallet">Ecash para pagar nodos de salida</string>
     <string name="exits_apply_hint">Conectado: el cambio se aplica cuando sales de esta pantalla, sin cortar la malla.</string>
 
     <string name="exits_add_by_npub">Añadir un nodo de salida por npub</string>

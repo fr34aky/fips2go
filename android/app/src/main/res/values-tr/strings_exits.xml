@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Mesh uygulamaları da diğer uygulamalar gibi internete çıkar</string>
     <string name="exits_remove_named">%1$s adlı çıkışı kaldır</string>
     <string name="exits_buy_selected">Seçili çıkışta erişim satın al</string>
-    <string name="exits_wallet">Bu uygulamanın cüzdanı</string>
+    <string name="overview_wallet">Çıkışlara ödeme yapmak için ecash</string>
     <string name="exits_apply_hint">Bağlı — değişiklik, bu ekrandan çıktığınızda mesh bağlantısı kesilmeden uygulanır.</string>
 
     <string name="exits_add_by_npub">npub ile çıkış ekle</string>

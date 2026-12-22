@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Les applis du maillage accèdent à Internet comme les autres</string>
     <string name="exits_remove_named">Retirer %1$s</string>
     <string name="exits_buy_selected">Acheter un accès à la sortie sélectionnée</string>
-    <string name="exits_wallet">Portefeuille de l’appli</string>
+    <string name="overview_wallet">De l’ecash pour payer les sorties</string>
     <string name="exits_apply_hint">Connecté — le changement s’applique quand vous quittez cet écran, sans couper le maillage.</string>
 
     <string name="exits_add_by_npub">Ajouter une sortie par son npub</string>

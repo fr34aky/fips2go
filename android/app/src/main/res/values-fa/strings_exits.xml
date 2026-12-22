@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">برنامه‌های مش مانند هر برنامه دیگری به اینترنت وصل می‌شوند</string>
     <string name="exits_remove_named">حذف %1$s</string>
     <string name="exits_buy_selected">خرید دسترسی در خروجی انتخاب‌شده</string>
-    <string name="exits_wallet">کیف پول این برنامه</string>
+    <string name="overview_wallet">‏ecash برای پرداخت به خروجی‌ها</string>
     <string name="exits_apply_hint">متصل — تغییر وقتی از این صفحه خارج شوید اعمال می‌شود، بدون اینکه اتصال مش قطع شود.</string>
 
     <string name="exits_add_by_npub">افزودن خروجی با npub</string>
