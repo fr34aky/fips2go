@@ -223,6 +223,12 @@ impl Pump {
                                 let Some(pkt) = divert.claim(pkt) else {
                                     continue; // an in-process flow's reply
                                 };
+                                // The payment service's, while selling:
+                                // ahead of the exit's and the firewall's.
+                                #[cfg(feature = "sell")]
+                                let Some(pkt) = crate::sell::claim(pkt) else {
+                                    continue;
+                                };
                                 // IPv4-in-IPv6 is the exit's to decide, ahead
                                 // of the mesh firewall and whatever its
                                 // settings: only replies to flows an app

@@ -133,8 +133,22 @@ object FipsNative {
         action: String, npub: String, port: Int, paramsJson: String, dir: String, timeoutMs: Int,
     ): String
 
-    /** What this build has: `{"wallet": bool}`. In every build. */
+    /** What this build has: `{"wallet": bool, "channels": bool, "sell": bool}`. In every build. */
     external fun features(): String
+
+    /**
+     * Selling internet on a local network (`shim/src/sell`,
+     * `docs/selling-internet.md`): [action] with [paramsJson]. Actions:
+     * `start` `{dir, until, bytes, price_msat_per_gb, packages, mints,
+     * name?}` (the node running; `packages` as fips-exit's `PACKAGES`);
+     * `stop`; `status` (`{selling: false}`, or `{selling, until, bytes,
+     * used, packages, peers, paused}`); `command` `{line}` (the payment
+     * service's: `pause`, `resume`, `packages`, …; `{answer}`). Returns the
+     * action's JSON, or `{"error": "..."}`. Exported only by a build with the
+     * shim's `sell` feature, which no release has: ask [features] first.
+     * Blocking.
+     */
+    external fun sell(action: String, paramsJson: String): String
 
     /**
      * The in-app wallet (`shim/src/wallet.rs`, `docs/wallet.md`; through

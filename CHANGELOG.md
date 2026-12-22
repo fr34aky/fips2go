@@ -33,6 +33,15 @@ on GitHub, which also say which APK to pick and what was checked.
   exit on a phone sells them): shown with their term, *3 h*, *1 h 30 min*,
   on the shop's cards, its order and the found exit's line, and bought only
   as shown, as packages in days are.
+- Selling internet on a local network, its first part (in a build with the
+  `sell` feature; no release has it, and nothing in the app starts it
+  yet): fips-exit's payment service runs in the phone for a session,
+  until a time and within so many bytes, on its fips address, port 5170,
+  to the peers on the FIPS Hotspot's `!FIPS` alone. It sells only
+  packages that end by the session's end and fit in its data, is paid by
+  token, and forgets its buyers a week after their packages end. Nothing
+  is carried yet ([docs/selling-internet.md](docs/selling-internet.md),
+  *Phases*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
   it is, and a payment turned away for the pause is kept and sent when it
