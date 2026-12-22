@@ -114,6 +114,11 @@ impl Seats {
         held.carries(now).then(|| (name.clone(), table.v4.get(&v4_of(address)) == Some(&address)))
     }
 
+    /// Who has the inner IPv4 address `v4`: where a reply goes.
+    pub fn holder(&self, v4: Ipv4Addr) -> Option<Ipv6Addr> {
+        self.table().v4.get(&v4).copied()
+    }
+
     /// `inward` bytes carried towards the internet and `outward` towards
     /// the buyer, for `account`: counted to it and to the session. Nothing,
     /// where it is not held.
@@ -302,6 +307,7 @@ mod tests {
         let one = a("fd01::1");
         put(&seats, "p1", [1_000_000, 0, 0], &[one], NOW + 3600).unwrap();
         assert!(seats.carries(one, NOW).is_some());
+        assert_eq!(seats.holder(v4_of(one)), Some(one), "where its replies go");
         seats.count("p1", 5, 5);
         assert_eq!(seats.carries(one, NOW), None, "the cap carried");
         assert_eq!(seats.room(), Some(Room { until: NOW + 7200, bytes: 0 }));

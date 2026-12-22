@@ -175,11 +175,19 @@ The same as from a fips-exit box, from the same code:
   link-local, multicast, documentation and benchmark ranges, the NAT64
   prefixes …), taken from its `fips-exit-net` crate, which fips-exit's
   script, its exit daemon and the Docker exit already hold equal by tests.
-  Not a fourth copy.
+  Not a fourth copy. That list has the well-known NAT64 prefixes; a
+  carrier's own, through which an IPv6-only mobile network reaches its
+  private IPv4 hosts, is found as the phone's resolvers synthesize it for
+  `ipv4only.arpa` (RFC 7050), asked again as the networks change, and
+  refused the same way. Where the phone's resolvers are not the
+  carrier's, the prefix Android has for the network
+  (`LinkProperties.getNat64Prefix`) is to be passed down with the
+  Android part.
 - **Not the networks the phone is on.** The selling Wi-Fi's subnet (its
   router, other devices on it: they are reached over fips or not at all),
-  and the mobile network's own addresses, as Android reports them for each
-  network, followed as they change.
+  and the mobile network's own addresses: every address of the phone's
+  interfaces with its prefix, read again every 2 seconds, so followed as
+  they change.
 - **Not the phone.** The buyers' traffic ends in the app's own stack and
   is dialled out from there; a destination that is one of the phone's own
   addresses is refused, so nothing listening on the phone is reached but the DNS below.
@@ -293,14 +301,36 @@ In its Rust shim, behind a cargo feature first, as channels were:
       what it carried, so a restart of the app goes on with it and never
       counts less; nobody is carried past its cap; and a session ends by
       itself at its end.
-   2. *The forwarding*: a paid buyer's traffic out of the phone's uplink,
-      checked against *What buyers may reach*, counted to its package and
-      the session, with the fair share and 256 connections; DNS on the
-      phone's address for paid buyers.
+   2. *The forwarding* (`sell/forward.rs`, `sell/reach.rs`, `sell/dns.rs`,
+      done). The bridge takes a carried buyer's tunnel packets (next header
+      4 or 41, or their fragments, put together); each is checked against
+      *What buyers may reach* (the buyer's own, to the public internet as
+      fips-exit-net lists it, not to a network the phone is on, not TCP
+      25, TCP or UDP alone), counted to its package and the session as
+      fips-exit counts it (the inner packet), and ended in a user-space
+      stack that dials it out of the uplink. Two stacks, as `ipstack`
+      sends segments of its MTU whatever MSS was asked: TCP at 1240 bytes,
+      so that a segment back is one mesh packet, and UDP at 1280, whose
+      answers go back in two fragments where they need to (a datagram too
+      big for that is dropped, which the stack would cut short). A
+      buyer's IPv6 only while the phone has a global IPv6 address: the
+      stack answers a connection before it dials it, so with none every
+      IPv6 connection would open and close at once, and a browser would
+      not fall back to IPv4. 256 connections a buyer; each ends once its
+      buyer is no longer carried.
+      DNS for carried buyers on the phone's address, UDP port 53, as
+      fips-exit's: the phone's resolvers asked, an answer of more than
+      1232 bytes truncated, 64 queries at once and 16 a buyer, not counted.
+      The fair share is left for part 4.
    3. *The advert and Android*: the mDNS advert on `!FIPS`, signed with the
       node's key; the Sell screen, the session, the pauses, the locks, the
       notification and the first-time confirmation.
-   4. Tried on phones.
+   4. Tried on phones, and the fair share with it. A buyer's equal share
+      of a full uplink needs to know when the uplink is full, which only
+      the phone's own connections measure: to be built and tuned on a
+      phone on mobile data. Until then the uplink is shared by
+      connection, as the phone's TCP stack shares it, so a buyer with
+      more connections gets more of a full one.
 4. The offline Wi-Fi as the main one; channels; the release.
 
 Each phase is a release of its own, and none of fips2go's changes is in a

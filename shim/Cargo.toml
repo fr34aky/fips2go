@@ -24,7 +24,7 @@ wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:getrandom", "dep:bip39", "dep:sha2"]
 channels = ["wallet", "fips-exit-pay/channels", "dep:fips-exit-channel", "dep:cashu"]
 # Selling internet on a local network (docs/selling-internet.md): fips-exit's
 # payment service, linked, with the wallet it is paid into.
-sell = ["wallet", "dep:fips-exit-payd"]
+sell = ["wallet", "dep:fips-exit-payd", "dep:fips-exit-net"]
 
 [dependencies]
 # Only with `wallet`: the Cashu wallet fips-exit's payment service runs
@@ -54,6 +54,9 @@ fips-exit-channel = { git = "https://github.com/fr34aky/fips-exit", rev = "d0e59
 # Only with `sell`: fips-exit's payment service as a library, without
 # BIP-353 names (and their DNSSEC prover), as fips-exit's CI builds it.
 fips-exit-payd = { git = "https://github.com/fr34aky/fips-exit", rev = "d0e5991", default-features = false, optional = true }
+# What buyers may not reach, as the exits have it (docs/selling-internet.md,
+# *What buyers may reach*).
+fips-exit-net = { git = "https://github.com/fr34aky/fips-exit", rev = "d0e5991", optional = true }
 # Its Cashu types: the version the wallet library is of.
 cashu = { version = "=0.18.3", default-features = false, features = ["wallet"], optional = true }
 # fips plus what the app needs and upstream does not have yet (the public

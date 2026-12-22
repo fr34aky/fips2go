@@ -1670,6 +1670,7 @@ dependencies = [
  "cdk",
  "cdk-sqlite",
  "fips-exit-channel",
+ "fips-exit-net",
  "fips-exit-pay",
  "fips-exit-payd",
  "fips-exit-proto",
@@ -1727,6 +1728,14 @@ dependencies = [
  "bitcoin",
  "cashu",
  "serde_json",
+]
+
+[[package]]
+name = "fips-exit-net"
+version = "0.18.0"
+source = "git+https://github.com/fr34aky/fips-exit?rev=d0e5991#d0e59915157da2106f8623a45fb5ba50e990f635"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
