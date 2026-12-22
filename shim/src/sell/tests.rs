@@ -299,8 +299,16 @@ fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
     let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
     let networks = Arc::new(RwLock::new(Networks::default()));
     let carry = Arc::new(Carry::new(seats.clone(), OURS.parse().unwrap(), networks.clone(), Arc::new(|_| {})));
-    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark, networks, Vec::new()));
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, dir: dir.to_path_buf() });
+    let announcer = Arc::new(Mutex::new(Announcer::default()));
+    let around = Around {
+        id,
+        seats: seats.clone(),
+        service: service.clone(),
+        announcer: announcer.clone(),
+        dir: dir.to_path_buf(),
+    };
+    runtime.spawn(look_around(around, mark, networks, Vec::new()));
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, announcer, dir: dir.to_path_buf() });
     (id, seats)
 }
 
@@ -323,6 +331,10 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
             std::thread::sleep(Duration::from_millis(50));
         }
     };
+    // Nothing to announce: no Wi-Fi sold on, and nothing to pay with.
+    assert_eq!(act("status", &Value::Null)["announced"], false);
+    let site = lock(&SELLING).as_ref().map(|selling| selling.service.site.clone()).unwrap();
+    assert_eq!(advert::of(&site, until, now()), None, "no mint reached");
     seats.count("p1", KEPT_AHEAD / 4, 0);
     std::thread::sleep(REFRESH + Duration::from_millis(500));
     assert_eq!(kept_for(&dir, until), None, "not half of it yet: nothing written");

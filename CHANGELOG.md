@@ -43,7 +43,10 @@ on GitHub, which also say which APK to pick and what was checked.
   the session's end. The buyers who paid are carried out of the phone's
   uplink, to the public internet alone and not to TCP port 25, counted
   to their packages, with 256 connections each, and have their names
-  resolved on the phone's address ([docs/selling-internet.md](docs/selling-internet.md),
+  resolved on the phone's address. What it offers is announced on
+  `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed
+  with the node's key, and taken away while nothing can be bought (paused,
+  no mint reached, no package fitting) ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while

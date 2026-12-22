@@ -917,6 +917,14 @@ pub fn identity() -> Option<(String, String)> {
     lock(&ENGINE).as_ref().map(|engine| (engine.npub.clone(), engine.address.clone()))
 }
 
+/// The running node's keys, for what selling signs as the node (its
+/// advert), where one runs: read from its config each time, not kept.
+#[cfg(feature = "sell")]
+pub fn keys() -> Option<nostr_sdk::Keys> {
+    let config = lock(&ENGINE).as_ref().map(|engine| engine.config_json.clone())?;
+    nostr_sdk::Keys::parse(ShimConfig::from_json(&config).ok()?.nsec.trim()).ok()
+}
+
 pub fn query_json(command: &str, params_json: &str) -> String {
     let slot = lock(&ENGINE);
     let Some(engine) = slot.as_ref() else {
@@ -1773,6 +1781,12 @@ mod tests {
             .unwrap_or_else(|e| panic!("start (round {round}): {e}"));
             assert_eq!(info.npub, identity.npub);
             assert!(is_running());
+            #[cfg(feature = "sell")]
+            {
+                use nostr_sdk::ToBech32;
+                let keys = keys().expect("the node's keys");
+                assert_eq!(keys.public_key().to_bech32().unwrap(), identity.npub, "the node's own");
+            }
             assert!(
                 protected.load(Ordering::Relaxed),
                 "protect hook saw the UDP socket"
@@ -1836,6 +1850,8 @@ mod tests {
 
             stop();
             assert!(!is_running());
+            #[cfg(feature = "sell")]
+            assert!(keys().is_none(), "no node, no keys");
             stop(); // idempotent
             unsafe { libc::close(write_fd) };
             unsafe { libc::close(read_fd) };

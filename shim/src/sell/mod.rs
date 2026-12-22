@@ -10,7 +10,8 @@
 //! for: only packages that end by the session's end and fit in its data are
 //! sold. The buyers who paid are carried out of the phone's uplink
 //! ([`forward`]), to where buyers may go ([`reach`]), and have names
-//! resolved on the phone's address ([`dns`]).
+//! resolved on the phone's address ([`dns`]). The phone announces what it
+//! offers on that Wi-Fi by mDNS, as fips-exit's exits do ([`advert`]).
 //!
 //! Selling lives beside the node, not in it: the node is started again
 //! when a hotspot comes or goes, and the engine lends selling its mesh link
@@ -19,6 +20,7 @@
 //! `session.json` there, so selling goes on after the app was stopped. A
 //! session ends by itself at its end.
 
+mod advert;
 pub mod carrier;
 mod dns;
 mod forward;
@@ -37,6 +39,7 @@ use fips_exit_payd::{Config, Exit, Limits, Service};
 use serde_json::{Value, json};
 
 use crate::meshhttp::MeshLink;
+use advert::Announcer;
 use carrier::{Seats, Session};
 use dns::DNS_PORT;
 use forward::Carry;
@@ -96,6 +99,7 @@ struct Selling {
     service: Arc<Service>,
     seats: Arc<Seats>,
     carry: Arc<Carry>,
+    announcer: Arc<Mutex<Announcer>>,
     dir: PathBuf,
 }
 
@@ -322,12 +326,14 @@ fn start(params: &Value) -> Result<Value, String> {
     runtime.spawn(forward::serve(tunnels, carry.clone()));
     let (to_dns, queries) = tokio::sync::mpsc::channel(256);
     runtime.spawn(dns::serve(queries, upstreams.clone(), ours, to_mesh));
-    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark, networks, upstreams));
+    let announcer = Arc::new(Mutex::new(Announcer::default()));
+    let around = Around { id, seats: seats.clone(), service: service.clone(), announcer: announcer.clone(), dir: dir.clone() };
+    runtime.spawn(look_around(around, mark, networks, upstreams));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
         Some(Gate { ours, allowed: HashSet::new(), seats: seats.clone(), to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, dir });
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, announcer, dir });
     Ok(json!({}))
 }
 
@@ -335,20 +341,24 @@ fn start(params: &Value) -> Result<Value, String> {
 /// interfaces did not change.
 const NAT64_AGAIN: Duration = Duration::from_secs(300);
 
+/// What the look around a session looks after.
+struct Around {
+    /// The session's.
+    id: u64,
+    seats: Arc<Seats>,
+    service: Arc<Service>,
+    announcer: Arc<Mutex<Announcer>>,
+    dir: PathBuf,
+}
+
 /// While selling: who is on the Wi-Fi sold on, and the networks the phone
 /// is on, every [`REFRESH`], with the uplink's NAT64 prefixes as its
 /// resolvers (`upstreams`) give them, asked again as the interfaces change
-/// and every [`NAT64_AGAIN`]; what the session carried, written down ahead
-/// of it from `mark` on ([`KEPT_AHEAD`]); and at its end, the session `id`
-/// stopped.
-async fn look_around(
-    id: u64,
-    seats: Arc<Seats>,
-    dir: PathBuf,
-    mut mark: u64,
-    networks: Arc<RwLock<Networks>>,
-    upstreams: Vec<SocketAddr>,
-) {
+/// and every [`NAT64_AGAIN`]; what is offered, announced on that Wi-Fi;
+/// what the session carried, written down ahead of it from `mark` on
+/// ([`KEPT_AHEAD`]); and at its end, the session stopped.
+async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Networks>>, upstreams: Vec<SocketAddr>) {
+    let Around { id, seats, service, announcer, dir } = around;
     let mut asked: Option<(Networks, std::time::Instant)> = None;
     loop {
         if now() >= seats.session().until {
@@ -359,6 +369,7 @@ async fn look_around(
             return;
         }
         let lan = lock(&ATTACHED).as_ref().and_then(|attached| attached.lan.clone());
+        let at = lan.as_ref().map(|lan| lan.addr);
         let allowed = match lan {
             Some(lan) => {
                 let peers = serde_json::from_str(&crate::engine::query_json("show_peers", "")).unwrap_or_default();
@@ -382,6 +393,8 @@ async fn look_around(
         }
         *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
         let session = seats.session();
+        let wanted = at.zip(advert::of(&service.site, session.until, now()));
+        lock(&announcer).set(wanted, crate::engine::keys, now());
         if session.used.saturating_add(KEPT_AHEAD / 2) >= mark {
             mark = session.used.saturating_add(KEPT_AHEAD);
             keep(&dir, session, mark);
@@ -407,8 +420,10 @@ fn end(only: Option<u64>) {
             _ => None,
         }
     };
-    if let Some(Selling { runtime, service, seats, dir, .. }) = taken {
-        // The bridge first: nothing more for a stack that is going.
+    if let Some(Selling { runtime, service, seats, announcer, dir, .. }) = taken {
+        // The advert and the bridge first: nothing more for a stack that is
+        // going.
+        lock(&announcer).close();
         ON.store(false, Ordering::SeqCst);
         *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
         let session = seats.session();
@@ -420,8 +435,8 @@ fn end(only: Option<u64>) {
 }
 
 /// The session as it stands: `{"selling": false}`, or its end, its cap
-/// and what it carried, the packages held, the peers on the Wi-Fi, and
-/// whether it is paused.
+/// and what it carried, the packages held, the buyers' connections, the
+/// peers on the Wi-Fi, whether it is paused, and whether it is announced.
 fn status() -> Value {
     let selling = lock(&SELLING);
     let Some(selling) = selling.as_ref() else { return json!({ "selling": false }) };
@@ -436,19 +451,24 @@ fn status() -> Value {
         "connections": selling.carry.open(),
         "peers": peers,
         "paused": selling.service.site.store.paused().ok().flatten().is_some(),
+        "announced": lock(&selling.announcer).announced(),
     })
 }
 
 /// One of the payment service's commands (`pause`, `resume`, `packages`,
-/// `wallet`, …), answered as its operator's socket answers it.
+/// `wallet`, …), answered as its operator's socket answers it. A pause
+/// takes the advert away at once, not at the next look around.
 fn command(line: &str) -> Result<Value, String> {
     // Not held while it is answered: a command can wait on a mint.
-    let (runtime, service) = {
+    let (runtime, service, announcer) = {
         let selling = lock(&SELLING);
         let selling = selling.as_ref().ok_or("not selling")?;
-        (selling.runtime.handle().clone(), selling.service.clone())
+        (selling.runtime.handle().clone(), selling.service.clone(), selling.announcer.clone())
     };
     let answer = runtime.block_on(service.command(line));
+    if line.split_whitespace().next() == Some("pause") && answer.starts_with("ok") {
+        lock(&announcer).withdraw();
+    }
     Ok(json!({ "answer": answer }))
 }
 
