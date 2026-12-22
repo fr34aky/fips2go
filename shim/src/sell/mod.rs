@@ -451,14 +451,16 @@ fn end(only: Option<u64>, forget: Option<Option<PathBuf>>) {
         lock(&announcer).close();
         ON.store(false, Ordering::SeqCst);
         *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        drop(service);
+        // The look around, which writes what is carried down ahead, stopped
+        // first: what is written now is not written over.
+        runtime.shutdown_timeout(Duration::from_secs(2));
         let session = seats.session();
         if forget.is_some() {
             forget_kept(&dir);
         } else {
             keep(&dir, session, session.used);
         }
-        drop(service);
-        runtime.shutdown_timeout(Duration::from_secs(2));
         tracing::info!("selling stopped");
     } else if let Some(Some(dir)) = forget {
         forget_kept(&dir);

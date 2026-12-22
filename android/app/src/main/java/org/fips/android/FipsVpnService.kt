@@ -183,6 +183,9 @@ class FipsVpnService : VpnService() {
     /** A shutdown's thread is still stopping the engine; see [shutdown]. */
     private val stopping = AtomicBoolean(false)
 
+    /** onDestroy ran: what a shutdown left posted does nothing. Main thread only. */
+    private var destroyed = false
+
     /** A connect arrived during that; [finishShutdown] serves it. */
     private val connectQueued = AtomicBoolean(false)
 
@@ -1338,8 +1341,13 @@ class FipsVpnService : VpnService() {
         }
     }
 
-    /** The rest of [shutdown], on the main thread: the networks, then the engine and the tunnel. */
+    /**
+     * The rest of [shutdown], on the main thread: the networks, then the
+     * engine and the tunnel. Nothing, where the service was destroyed in
+     * the meantime: onDestroy took all of it down.
+     */
     private fun tearDown() {
+        if (destroyed) return
         stopHotspot()
         stopBle()
         unregisterNetworkMonitoring()
@@ -1362,6 +1370,8 @@ class FipsVpnService : VpnService() {
      * same service instance, with nothing of the old session left to race it.
      */
     private fun finishShutdown() {
+        // Destroyed meanwhile: no connect is served on a service that is gone.
+        if (destroyed) return
         stopping.set(false)
         tearingDown = false
         if (connectQueued.getAndSet(false)) {
@@ -1378,6 +1388,7 @@ class FipsVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         markTunnel(false)
         HostsSync.onDisconnected()
         sellKeeper.stop()
