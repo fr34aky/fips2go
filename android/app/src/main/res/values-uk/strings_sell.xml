@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">Цей телефон не в %1$s: ніхто не зможе купити, доки він не приєднається до FIPS Hotspot.</string>
     <string name="sell_until_label">Продавати до</string>
     <string name="sell_data_label">Мобільний трафік, який сеанс може використати, не більше (ГБ)</string>
-    <string name="sell_packages_label">Пакети: хвилини, МБ і ціна в sat</string>
+    <string name="sell_packages_label">Пакети</string>
     <string name="sell_package_minutes">Хвилини</string>
     <string name="sell_package_mb">МБ</string>
     <string name="sell_package_sat">sat</string>

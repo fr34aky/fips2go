@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -15,6 +16,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import java.util.Calendar
@@ -285,6 +287,15 @@ class SellActivity : AppCompatActivity() {
 
         body.addView(header(getString(R.string.sell_packages_label)))
         val packages = last?.packages?.takeIf { it.isNotEmpty() } ?: SellStore.DEFAULT_PACKAGES
+        val table = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_table)
+            clipToOutline = true
+            dividerDrawable = getDrawable(R.drawable.table_line)
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            addView(tableRow(listOf(R.string.sell_package_minutes, R.string.sell_package_mb, R.string.sell_package_sat).map { columnName(it) }))
+        }
+        body.addView(table, wide().apply { topMargin = dp(4) })
         for (i in 0 until PACKAGES_SHOWN) {
             val p = packages.getOrNull(i)
             val fields = listOf(
@@ -293,10 +304,8 @@ class SellActivity : AppCompatActivity() {
                 field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(shown(p?.sat)) },
             )
             packageFields.add(fields)
-            body.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                fields.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
-            })
+            fields.forEach { cell(it, 48).setBackgroundResource(R.drawable.bg_table_cell) }
+            table.addView(tableRow(fields))
         }
 
         body.addView(header(getString(R.string.sell_mints_label)))
@@ -464,6 +473,28 @@ class SellActivity : AppCompatActivity() {
         text = s
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
         setPadding(0, dp(20), 0, dp(4))
+    }
+
+    /** The name of a column of the packages, at the table's top. */
+    private fun columnName(name: Int) = cell(TextView(this), 40).apply {
+        setText(name)
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
+        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+    }
+
+    /** [view] as a cell of the table: names and numbers end at the same edge. */
+    private fun <T : TextView> cell(view: T, height: Int): T = view.apply {
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        minHeight = dp(height)
+        setPadding(dp(12), dp(4), dp(12), dp(4))
+    }
+
+    /** [cells] side by side, each as wide as the others, with lines between. */
+    private fun tableRow(cells: List<View>) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        dividerDrawable = getDrawable(R.drawable.table_line)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        cells.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
     }
 
     private fun button(label: String, onClick: (View) -> Unit) =

@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">هذا الهاتف ليس على %1$s: لا يمكن لأحد الشراء حتى ينضم إلى FIPS Hotspot.</string>
     <string name="sell_until_label">البيع حتى</string>
     <string name="sell_data_label">بيانات الجوال التي يجوز للجلسة استخدامها، بحد أقصى (غيغابايت)</string>
-    <string name="sell_packages_label">الباقات: الدقائق والميغابايت والسعر بالساتوشي sat</string>
+    <string name="sell_packages_label">الباقات</string>
     <string name="sell_package_minutes">دقائق</string>
     <string name="sell_package_mb">ميغابايت</string>
     <string name="sell_package_sat">sat</string>

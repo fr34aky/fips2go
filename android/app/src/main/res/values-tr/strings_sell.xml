@@ -7,7 +7,7 @@
     <string name="sell_no_hotspot">Bu telefon %1$s üzerinde değil: FIPS Hotspot\'a katılana kadar kimse satın alamaz.</string>
     <string name="sell_until_label">Şu saate kadar sat</string>
     <string name="sell_data_label">Oturumun en fazla kullanabileceği mobil veri (GB)</string>
-    <string name="sell_packages_label">Paketler: dakika, MB ve sat cinsinden fiyat</string>
+    <string name="sell_packages_label">Paketler</string>
     <string name="sell_package_minutes">Dakika</string>
     <string name="sell_package_mb">MB</string>
     <string name="sell_package_sat">sat</string>
