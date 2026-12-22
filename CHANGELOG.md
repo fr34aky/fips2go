@@ -63,7 +63,8 @@ on GitHub, which also say which APK to pick and what was checked.
   goes on. Time the exit said a package was paused counts neither as served
   nor as unserved in its reputation here, and each session writes its
   pauses apart, as fips-exit's client does.
-- fips-exit's crates pinned at its 18d04fe.
+- fips-exit's crates pinned at its bb652c6, whose payment service can make
+  its wallet's seed on Android, where links are refused.
 
 ### Changed
 
