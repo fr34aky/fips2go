@@ -200,7 +200,7 @@ object SellStore {
     }
 
     /** How many packages the session holds now. */
-    fun live(status: JSONObject): Int = status.optJSONArray("packages")?.length() ?: 0
+    fun live(status: JSONObject): Int = status.optInt("packages")
 
     /** The session kept, if one is: what it was started with. */
     fun session(context: Context): JSONObject? =
