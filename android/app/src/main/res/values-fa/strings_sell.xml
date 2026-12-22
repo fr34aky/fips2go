@@ -33,5 +33,16 @@
     <string name="sell_stop_live">بسته‌های هنوز فعال: %1$d. توقف اکنون زمان باقی‌مانده را از خریدارانشان می‌گیرد و برنامه‌هایشان آن را به ضرر این گوشی حساب می‌کنند.</string>
     <string name="sell_line">فروش اینترنت تا %1$s · %2$s از %3$s</string>
     <string name="sell_line_paused">فروش متوقف شده · %1$s از %2$s</string>
+    <string name="sell_line_paused_why">فروش متوقف شده: %1$s · %2$s از %3$s</string>
+    <string name="sell_paused_for">متوقف: %1$s</string>
+    <string name="sell_why_wifi">گوشی از %1$s خارج شد</string>
+    <string name="sell_why_uplink">اینترنت نیست</string>
+    <string name="sell_why_roaming">فقط داده همراه در رومینگ</string>
+    <string name="sell_why_battery">باتری زیر %1$d%%</string>
+    <string name="sell_why_heat">گوشی بیش از حد داغ است</string>
+    <string name="sell_ended_cap">جلسه قبلی تمام شد: داده‌اش مصرف شد.</string>
+    <string name="sell_battery_label">توقف زیر این سطح باتری، به درصد، مگر هنگام شارژ</string>
+    <string name="sell_roaming">فروش داده همراه در رومینگ هم</string>
+    <string name="sell_wrong_battery">سطح باتری عددی از 0 تا 100 است (0: هرگز به این دلیل متوقف نشود).</string>
     <string name="overview_sell_off">فروشی در کار نیست</string>
 </resources>

@@ -181,8 +181,7 @@ The same as from a fips-exit box, from the same code:
   `ipv4only.arpa` (RFC 7050), asked again as the networks change, and
   refused the same way. Where the phone's resolvers are not the
   carrier's, the prefix Android has for the network
-  (`LinkProperties.getNat64Prefix`) is to be passed down with the
-  Android part.
+  (`LinkProperties.getNat64Prefix`) is passed down and refused too.
 - **Not the networks the phone is on.** The selling Wi-Fi's subnet (its
   router, other devices on it: they are reached over fips or not at all),
   and the mobile network's own addresses: every address of the phone's
@@ -350,10 +349,23 @@ In its Rust shim, behind a cargo feature first, as channels were:
          same end, and goes on where it was; a disconnect pauses it, so
          that its buyers' packages are held. The notification and
          Overview's card say how selling stands.
-      3. *The pauses*: the Wi-Fi left, the uplink lost or roaming, low
-         battery, heat, and the data cap, which ends the session; the
-         wake lock and the Wi-Fi lock while a buyer is active; and the
-         carrier's NAT64 prefix as Android has it, passed down.
+      3. *The pauses* (`sell/pauses.rs`, done): every few seconds the
+         app tells the shim how the phone is (its networks with the
+         internet, and whether only roaming ones; the battery and whether
+         it charges; Android's thermal status), and the session's look
+         around knows whether the phone is on `!FIPS`. Selling pauses once
+         a reason has held for 10 seconds, so that the node rebinding
+         pauses nothing, says why on the Sell screen and in the
+         notification, and resumes as soon as none holds; heat holds from
+         severe until the phone is below moderate. The battery level (30%
+         to start with) and whether mobile data may be sold while roaming
+         are on the form. A pause the app makes (the node going) is left
+         to the app. The cap used up ends the session, which is not
+         started again, and the form says so; a session started by hand
+         is always new. While buyers' connections
+         are carried, a wake lock and a Wi-Fi lock (high performance) are
+         held; the uplink's NAT64 prefix as Android has it is passed down
+         and refused with those the resolvers give.
       4. *The earnings*: what buyers paid is held by the payment
          service's own wallet in the app's storage (`files/sell`), apart
          from the app's wallet, and lost with the app's data until then;
@@ -365,7 +377,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       phone on mobile data. Until then the uplink is shared by
       connection, as the phone's TCP stack shares it, so a buyer with
       more connections gets more of a full one.
-4. The offline Wi-Fi as the main one; channels; the release.
+4. The offline Wi-Fi as the main one; channels; the release. With the
+   first, the Sell screen and the pauses name the Wi-Fi sold on as
+   `!FIPS` or the local Wi-Fi picked, not `!FIPS` alone (the user,
+   2026-12-22).
 
 Each phase is a release of its own, and none of fips2go's changes is in a
 release build before phase 3 is tried on phones.

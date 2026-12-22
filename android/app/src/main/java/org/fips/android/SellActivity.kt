@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.View
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,10 +24,11 @@ import kotlin.concurrent.thread
  * Selling internet on a local network (`docs/selling-internet.md`): only in
  * a build with the shim's `sell` feature ([SellStore.built]), from
  * Overview's card. Not selling, a form for the session: until when, how
- * much mobile data, the packages, the mints, the name buyers see; the
- * first start asks the owner to confirm what selling means for them.
- * Selling, how it stands, and its stop. The session goes on without this
- * screen: [FipsVpnService] keeps it ([SellKeeper]).
+ * much mobile data, the packages, the mints, the name buyers see, when it
+ * pauses (the battery level, roaming); the first start asks the owner to
+ * confirm what selling means for them. Selling, how it stands (paused, and
+ * why), and its stop. The session goes on without this screen:
+ * [FipsVpnService] keeps it ([SellKeeper]).
  */
 class SellActivity : AppCompatActivity() {
 
@@ -45,6 +47,8 @@ class SellActivity : AppCompatActivity() {
     private val packageFields = mutableListOf<List<EditText>>()
     private var mintsField: EditText? = null
     private var nameField: EditText? = null
+    private var batteryField: EditText? = null
+    private var roamingBox: CheckBox? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,7 +98,7 @@ class SellActivity : AppCompatActivity() {
         } else if (showing != false) {
             // The form is built once: a poll must not undo what is typed.
             showing = false
-            showForm()
+            showForm(SellStore.endedAtCap(status))
         }
     }
 
@@ -117,6 +121,7 @@ class SellActivity : AppCompatActivity() {
             if (paused) getString(R.string.sell_state_paused)
             else getString(R.string.sell_state_selling, SellStore.time(this, status.optLong("until")))
         ))
+        if (paused) SellStore.why(this, status)?.let { body.addView(text(getString(R.string.sell_paused_for, it))) }
         body.addView(text(getString(
             R.string.sell_data_used,
             Ui.bytes(this, status.optLong("used")), Ui.bytes(this, status.optLong("bytes")),
@@ -157,10 +162,12 @@ class SellActivity : AppCompatActivity() {
 
     // ---- The form --------------------------------------------------------------------
 
-    private fun showForm() {
+    /** The form, with a word that the last session ended as it carried its data ([endedAtCap]). */
+    private fun showForm(endedAtCap: Boolean) {
         val body = body()
         body.removeAllViews()
         packageFields.clear()
+        if (endedAtCap) body.addView(text(getString(R.string.sell_ended_cap)))
         val last = SellStore.last(this)
         if (last != null) {
             hour = last.hour
@@ -207,6 +214,15 @@ class SellActivity : AppCompatActivity() {
         body.addView(header(getString(R.string.sell_name_label)))
         nameField = field(InputType.TYPE_CLASS_TEXT).apply { setText(last?.name.orEmpty()) }
             .also { body.addView(it, wide()) }
+
+        body.addView(header(getString(R.string.sell_battery_label)))
+        batteryField = field(InputType.TYPE_CLASS_NUMBER)
+            .apply { setText((last?.battery ?: SellStore.DEFAULT_BATTERY).toString()) }
+            .also { body.addView(it, wide()) }
+        roamingBox = CheckBox(this).apply {
+            text = getString(R.string.sell_roaming)
+            isChecked = last?.roaming == true
+        }.also { body.addView(it, wide()) }
 
         body.addView(row(button(getString(R.string.sell_start)) { start() }))
     }
@@ -275,8 +291,11 @@ class SellActivity : AppCompatActivity() {
             return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
         }
         val name = nameField?.text?.toString()?.trim().orEmpty()
-        SellStore.keepLast(this, SellStore.Form(hour, minute, gbText, packages, mints, name))
-        val params = SellStore.params(this, until, bytes, packages, mints, name)
+        val battery = batteryField?.text?.toString()?.trim()?.toIntOrNull()
+        if (battery == null || battery !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
+        val form = SellStore.Form(hour, minute, gbText, packages, mints, name, battery, roamingBox?.isChecked == true)
+        SellStore.keepLast(this, form)
+        val params = SellStore.params(this, until, bytes, packages, form)
         if (SellStore.confirmed(this)) begin(params) else askConfirm(params)
     }
 
@@ -345,8 +364,7 @@ class SellActivity : AppCompatActivity() {
     companion object {
         private const val POLL_MS = 2000L
         private const val PACKAGES_SHOWN = 3
-        /** The Wi-Fi sold on, as the app writes its name (not translated). */
-        private const val HOTSPOT = "!\u2060FIPS"
+        private const val HOTSPOT = SellStore.HOTSPOT
 
         fun intent(context: Context) = Intent(context, SellActivity::class.java)
     }

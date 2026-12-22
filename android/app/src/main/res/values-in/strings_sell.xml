@@ -33,5 +33,16 @@
     <string name="sell_stop_live">Paket yang masih aktif: %1$d. Berhenti sekarang membuat pembelinya kehilangan sisa waktu, dan klien mereka menghitungnya terhadap ponsel ini.</string>
     <string name="sell_line">Menjual internet sampai %1$s · %2$s dari %3$s</string>
     <string name="sell_line_paused">Penjualan dijeda · %1$s dari %2$s</string>
+    <string name="sell_line_paused_why">Penjualan dijeda: %1$s · %2$s dari %3$s</string>
+    <string name="sell_paused_for">Dijeda: %1$s</string>
+    <string name="sell_why_wifi">ponsel meninggalkan %1$s</string>
+    <string name="sell_why_uplink">tidak ada internet</string>
+    <string name="sell_why_roaming">hanya data seluler saat roaming</string>
+    <string name="sell_why_battery">baterai di bawah %1$d%%</string>
+    <string name="sell_why_heat">ponsel terlalu panas</string>
+    <string name="sell_ended_cap">Sesi terakhir berakhir: datanya sudah habis.</string>
+    <string name="sell_battery_label">Jeda di bawah tingkat baterai ini, dalam persen, kecuali saat mengisi daya</string>
+    <string name="sell_roaming">Jual juga data seluler saat roaming</string>
+    <string name="sell_wrong_battery">Tingkat baterai adalah angka dari 0 sampai 100 (0: jangan pernah jeda karenanya).</string>
     <string name="overview_sell_off">Tidak menjual</string>
 </resources>

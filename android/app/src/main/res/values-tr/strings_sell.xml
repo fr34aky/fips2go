@@ -33,5 +33,16 @@
     <string name="sell_stop_live">Hâlâ etkin paketler: %1$d. Şimdi durdurmak, alıcılarına kalan sürelerini kaybettirir ve istemcileri bunu bu telefonun aleyhine sayar.</string>
     <string name="sell_line">%1$s saatine kadar internet satılıyor · %2$s / %3$s</string>
     <string name="sell_line_paused">Satış duraklatıldı · %1$s / %2$s</string>
+    <string name="sell_line_paused_why">Satış duraklatıldı: %1$s · %2$s / %3$s</string>
+    <string name="sell_paused_for">Duraklatıldı: %1$s</string>
+    <string name="sell_why_wifi">telefon %1$s ağından ayrıldı</string>
+    <string name="sell_why_uplink">internet yok</string>
+    <string name="sell_why_roaming">yalnızca dolaşımda mobil veri</string>
+    <string name="sell_why_battery">pil %%%1$d altında</string>
+    <string name="sell_why_heat">telefon çok sıcak</string>
+    <string name="sell_ended_cap">Son oturum sona erdi: verisi tükendi.</string>
+    <string name="sell_battery_label">Şarj olmuyorsa bu pil seviyesinin altında duraklat (yüzde olarak)</string>
+    <string name="sell_roaming">Dolaşımdayken de mobil veri sat</string>
+    <string name="sell_wrong_battery">Pil seviyesi 0 ile 100 arasında bir sayıdır (0: bunun için hiç duraklatma).</string>
     <string name="overview_sell_off">Satış yok</string>
 </resources>

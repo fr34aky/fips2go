@@ -1,6 +1,14 @@
 package org.fips.android
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+import android.telephony.TelephonyManager
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,8 +73,14 @@ object SellStore {
     /** What is offered before the owner changes it: three sizes. */
     val DEFAULT_PACKAGES = listOf(Pkg(30, 100, 100), Pkg(60, 250, 250), Pkg(180, 1000, 1000))
     const val DEFAULT_GB = "2"
+    /** The battery level selling pauses below, unless charging, until the owner sets another. */
+    const val DEFAULT_BATTERY = 30
 
-    /** What the Sell screen was last given: the end's time of day, the data, the packages, the mints, the name. */
+    /**
+     * What the Sell screen was last given: the end's time of day, the data,
+     * the packages, the mints, the name, the battery level to pause below,
+     * whether mobile data may be sold while roaming.
+     */
     data class Form(
         val hour: Int,
         val minute: Int,
@@ -74,6 +88,8 @@ object SellStore {
         val packages: List<Pkg>,
         val mints: List<String>,
         val name: String,
+        val battery: Int = DEFAULT_BATTERY,
+        val roaming: Boolean = false,
     )
 
     fun last(context: Context): Form? = prefs(context).getString(KEY_LAST, null)?.let { text ->
@@ -86,6 +102,8 @@ object SellStore {
                 (0 until packages.length()).map { Pkg.of(packages.getJSONObject(it)) },
                 (0 until mints.length()).map { mints.getString(it) },
                 o.optString("name"),
+                o.optInt("battery", DEFAULT_BATTERY),
+                o.optBoolean("roaming"),
             )
         }.getOrNull()
     }
@@ -96,6 +114,8 @@ object SellStore {
             .put("packages", JSONArray(form.packages.map { it.json() }))
             .put("mints", JSONArray(form.mints))
             .put("name", form.name)
+            .put("battery", form.battery)
+            .put("roaming", form.roaming)
         prefs(context).edit().putString(KEY_LAST, o.toString()).apply()
     }
 
@@ -111,16 +131,22 @@ object SellStore {
     fun pricePerGb(packages: List<Pkg>): Long =
         packages.maxOf { (it.sat * 1_000_000 + it.mb - 1) / it.mb }
 
-    /** What `sell("start")` is given for a session that ends at [until] (unix seconds). */
-    fun params(context: Context, until: Long, bytes: Long, packages: List<Pkg>, mints: List<String>, name: String): JSONObject =
+    /**
+     * What `sell("start")` is given for a session that ends at [until]
+     * (unix seconds), as [form] has it, with [bytes] and [packages] read
+     * from it.
+     */
+    fun params(context: Context, until: Long, bytes: Long, packages: List<Pkg>, form: Form): JSONObject =
         JSONObject()
             .put("dir", dir(context).absolutePath)
             .put("until", until)
             .put("bytes", bytes)
             .put("price_msat_per_gb", pricePerGb(packages))
             .put("packages", packages.joinToString(" ") { it.written() })
-            .put("mints", JSONArray(mints))
-            .put("name", name)
+            .put("mints", JSONArray(form.mints))
+            .put("name", form.name)
+            .put("pause_battery", form.battery)
+            .put("roaming", form.roaming)
 
     private fun sell(action: String, params: JSONObject = JSONObject()): JSONObject =
         try {
@@ -130,16 +156,20 @@ object SellStore {
         }
 
     /**
-     * Start a session with [params] and keep it: the shim's answer. A pause
-     * a session before it was left in ([halt], and not gone on from) ends:
-     * its packages go on in this one, as far as it lasts. Blocking.
+     * Start a session with [params] by hand, and keep it: the shim's
+     * answer. It is a new session, whatever was written down of one with
+     * the same end (one that carried its data, say); kept, it goes on as
+     * the same one. A pause a session before it was left in ([halt], and
+     * not gone on from) ends where no reason to pause holds (the shim's
+     * look around): its packages go on in this one, as far as it lasts.
+     * Blocking.
      */
     @Synchronized
     fun start(context: Context, params: JSONObject): JSONObject {
-        val answer = sell("start", params)
+        tell(context)
+        val answer = sell("start", JSONObject(params.toString()).put("new", true))
         if (!answer.has("error")) {
             prefs(context).edit().putString(KEY_SESSION, params.toString()).apply()
-            if (status().optBoolean("paused")) sell("command", JSONObject().put("line", "resume"))
         }
         return answer
     }
@@ -170,16 +200,96 @@ object SellStore {
     fun status(): JSONObject = if (built) sell("status") else JSONObject().put("selling", false)
 
     /**
+     * Tell the shim how the phone is, for its pauses (`docs/selling-internet.md`,
+     * *Pauses*): its networks with the internet, its battery and whether
+     * it is plugged in (as the system's battery broadcast says them), how
+     * hot it is. The Wi-Fi sold on it knows itself.
+     */
+    private fun tell(context: Context) {
+        // The sticky broadcast, read: no receiver is registered.
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) (level * 100 / scale).takeIf { it in 0..100 } else null
+        val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.getSystemService(PowerManager::class.java)?.currentThermalStatus ?: 0
+        } else {
+            0
+        }
+        val phone = JSONObject()
+            .put("uplink", uplink(context))
+            .put("charging", (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0)
+            .put("thermal", thermal.coerceIn(0, 6))
+        if (percent != null) phone.put("battery", percent)
+        sell("phone", phone)
+    }
+
+    /**
+     * The phone's networks with the internet (validated, not a VPN): `yes`
+     * where one is not roaming, `roaming` where only mobile networks
+     * roaming are, `none` where none is. Before Android 9, which names no
+     * network roaming, a mobile network is taken to roam where the phone's
+     * mobile service does.
+     */
+    private fun uplink(context: Context): String {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return "yes"
+        val serviceRoams by lazy {
+            context.getSystemService(TelephonyManager::class.java)?.isNetworkRoaming == true
+        }
+        var roaming = false
+        @Suppress("DEPRECATION") // the one way to see every network, not only the default
+        for (network in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(network) ?: continue
+            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
+                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            ) continue
+            val roams = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+            } else {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && serviceRoams
+            }
+            if (!roams) return "yes"
+            roaming = true
+        }
+        return if (roaming) "roaming" else "none"
+    }
+
+    /** The uplink's NAT64 prefixes as Android has them (`64:ff9b::/96`), for the shim to refuse too. */
+    fun nat64(prefixes: List<String>) {
+        if (built) sell("nat64", JSONObject().put("prefixes", JSONArray(prefixes)))
+    }
+
+    /** Why selling is paused, in words (`low battery, too hot`): null where the shim names no reason. */
+    fun why(context: Context, status: JSONObject): String? {
+        val reasons = status.optJSONArray("paused_for") ?: return null
+        val battery = session(context)?.optInt("pause_battery", DEFAULT_BATTERY) ?: DEFAULT_BATTERY
+        val words = (0 until reasons.length()).mapNotNull {
+            when (reasons.optString(it)) {
+                "wifi" -> context.getString(R.string.sell_why_wifi, HOTSPOT)
+                "uplink" -> context.getString(R.string.sell_why_uplink)
+                "roaming" -> context.getString(R.string.sell_why_roaming)
+                "battery" -> context.getString(R.string.sell_why_battery, battery)
+                "heat" -> context.getString(R.string.sell_why_heat)
+                else -> null
+            }
+        }
+        return words.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    }
+
+    /**
      * How selling stands, in a line (the notification's, Overview's):
-     * until when, or paused, and the data used of the session's.
+     * until when, or paused and why, and the data used of the session's.
      */
     fun line(context: Context, status: JSONObject): String {
         val used = Ui.bytes(context, status.optLong("used"))
         val cap = Ui.bytes(context, status.optLong("bytes"))
-        return if (status.optBoolean("paused")) {
-            context.getString(R.string.sell_line_paused, used, cap)
-        } else {
-            context.getString(R.string.sell_line, time(context, status.optLong("until")), used, cap)
+        val why = why(context, status)
+        return when {
+            !status.optBoolean("paused") ->
+                context.getString(R.string.sell_line, time(context, status.optLong("until")), used, cap)
+            why != null -> context.getString(R.string.sell_line_paused_why, why, used, cap)
+            else -> context.getString(R.string.sell_line_paused, used, cap)
         }
     }
 
@@ -199,6 +309,12 @@ object SellStore {
             .sumOf { it.split(' ').getOrNull(3)?.toLongOrNull() ?: 0 }
     }
 
+    /** Whether the last session ended because it carried its data: until one starts, or selling is stopped. */
+    fun endedAtCap(status: JSONObject): Boolean = status.optString("ended") == "cap"
+
+    /** The Wi-Fi sold on, as the app writes its name (not translated). */
+    const val HOTSPOT = "!\u2060FIPS"
+
     /** How many packages the session holds now. */
     fun live(status: JSONObject): Int = status.optInt("packages")
 
@@ -207,15 +323,18 @@ object SellStore {
         prefs(context).getString(KEY_SESSION, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
     /**
-     * While the node runs: the session kept goes on, started again where
-     * the app or the node was stopped in it, and goes on from the pause
-     * [halt] left it in; one that is over is let go. The status, where a
-     * session is under way. Blocking; one at a time with [start], [stop]
-     * and [halt], so that a session stopped by hand is never started again.
+     * While the node runs: the shim is told how the phone is, for its
+     * pauses; the session kept goes on, started again where the app or the
+     * node was stopped in it, and goes on from the pause [halt] left it in
+     * where no reason to pause holds; one that is over, or that carried its
+     * data, is let go. The status, where a session is under way. Blocking;
+     * one at a time with [start], [stop] and [halt], so that a session
+     * stopped by hand is never started again.
      */
     @Synchronized
     fun keep(context: Context): JSONObject? {
         if (!built) return null
+        tell(context)
         val kept = session(context)
         var status = status()
         val now = System.currentTimeMillis() / 1000
@@ -225,10 +344,7 @@ object SellStore {
             val answer = sell("start", kept)
             val error = answer.optString("error")
             when {
-                error.isEmpty() -> {
-                    Log.i(TAG, "the session kept goes on")
-                    sell("command", JSONObject().put("line", "resume"))
-                }
+                error.isEmpty() -> Log.i(TAG, "the session kept goes on")
                 error == NO_NODE -> {}
                 else -> {
                     // Not to be tried every few seconds for ever: what was

@@ -135,6 +135,9 @@ fn start(packages: &str, mints: &[&str]) -> Start {
         packages: packages.into(),
         mints: mints.iter().map(|mint| mint.to_string()).collect(),
         name: "A phone".into(),
+        pause_battery: None,
+        roaming: false,
+        new: false,
     }
 }
 
@@ -192,6 +195,13 @@ fn a_session_is_refused_before_anything_starts() {
     let over = now() - 1;
     keep(&dir, Session { until: over, cap: 1, used: 0 }, 0);
     assert_eq!(act("start", &asked(over))["error"], bounds, "not past its end");
+    let later = now() + 3600;
+    keep(&dir, Session { until: later, cap: 1, used: 1 }, 1);
+    assert_eq!(act("start", &asked(later))["error"], "the session's data is used up", "one that carried its cap");
+    let mut by_hand = asked(later);
+    by_hand["new"] = json!(true);
+    // Past what was written down: what stops it next is the node.
+    assert_eq!(act("start", &by_hand)["error"], "the node is not running", "a new one, by hand");
     let _ = std::fs::remove_dir_all(&dir);
     assert!(act("start", &json!({ "dir": 1 }))["error"].as_str().unwrap().starts_with("what was asked"));
     assert_eq!(act("status", &Value::Null), json!({ "selling": false }));
@@ -306,6 +316,7 @@ fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
         service: service.clone(),
         announcer: announcer.clone(),
         dir: dir.to_path_buf(),
+        rules: Rules { battery: pauses::BATTERY, roaming: false },
     };
     runtime.spawn(look_around(around, mark, networks, Vec::new()));
     *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, announcer, dir: dir.to_path_buf() });
@@ -324,13 +335,6 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     // Time for what comes before the end, on a slow machine too: about 5 s.
     let until = now() + 9;
     let (id, seats) = under_way(&dir, until, KEPT_AHEAD);
-    let within = |what: &str, done: &dyn Fn() -> bool| {
-        let start = Instant::now();
-        while !done() {
-            assert!(start.elapsed() < Duration::from_secs(10), "{what}: not in 10 seconds");
-            std::thread::sleep(Duration::from_millis(50));
-        }
-    };
     // Nothing to announce: no Wi-Fi sold on, and nothing to pay with.
     assert_eq!(act("status", &Value::Null)["announced"], false);
     let site = lock(&SELLING).as_ref().map(|selling| selling.service.site.clone()).unwrap();
@@ -373,6 +377,110 @@ fn a_start_that_fails_carried_nothing() {
     drop(service);
     runtime.shutdown_timeout(Duration::from_secs(2));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Wait until `done`, for 10 seconds at the most.
+fn within(what: &str, done: &dyn Fn() -> bool) {
+    let start = Instant::now();
+    while !done() {
+        assert!(start.elapsed() < Duration::from_secs(10), "{what}: not in 10 seconds");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// A session that carried its cap ends, says so while none is under way,
+/// and is written down as it ended: started again, it is refused.
+#[test]
+fn a_session_ends_at_its_cap() {
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-cap-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let until = now() + 3600;
+    let (_, seats) = under_way(&dir, until, KEPT_AHEAD);
+    assert_eq!(act("status", &Value::Null)["selling"], true);
+    assert_eq!(act("status", &Value::Null)["wifi"], false, "no node: on no Wi-Fi sold on");
+    seats.count("p1", 1 << 40, 0);
+    within("the session ended", &|| act("status", &Value::Null) == json!({ "selling": false, "ended": "cap" }));
+    within("what it carried, as it ended", &|| kept_for(&dir, until) == Some(1 << 40));
+    assert_eq!(act("stop", &Value::Null), json!({}));
+    assert_eq!(act("status", &Value::Null), json!({ "selling": false }), "said until a stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A session pauses by itself once a reason held for a while, says why,
+/// and resumes once none holds; heat holds until the phone cools, the
+/// session started again included; a pause of the app's (the node going),
+/// it leaves to the app.
+#[test]
+fn a_session_pauses_and_resumes_as_the_phone_is() {
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-pauses-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let well = || json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 0 });
+    let said = |phone: Value| assert_eq!(act("phone", &phone), json!({}));
+    said(well());
+    *lock(&LAN) = Some(Lan { transport: HOTSPOT.into(), addr: "10.42.0.2".parse().unwrap(), prefix_len: 24 });
+    under_way(&dir, now() + 3600, KEPT_AHEAD);
+    let status = || act("status", &Value::Null);
+    let paused_for = |why: Value| move || status()["paused"] == true && status()["paused_for"] == why;
+    let going = || status()["paused"] == false && status()["paused_for"] == json!([]);
+    assert!(going(), "{}", status());
+    assert_eq!(status()["wifi"], true);
+
+    said(json!({ "uplink": "yes", "battery": 10, "charging": false, "thermal": 0 }));
+    within("paused for the battery", &paused_for(json!(["battery"])));
+    said(json!({ "uplink": "roaming", "battery": 10, "charging": true, "thermal": 0 }));
+    within("charging, and roaming", &paused_for(json!(["roaming"])));
+    said(well());
+    within("resumed", &going);
+
+    *lock(&LAN) = None;
+    within("paused, the Wi-Fi left", &paused_for(json!(["wifi"])));
+    *lock(&LAN) = Some(Lan { transport: HOTSPOT.into(), addr: "10.42.0.2".parse().unwrap(), prefix_len: 24 });
+    within("resumed, on the Wi-Fi again", &going);
+
+    assert!(act("command", &json!({ "line": "pause" }))["answer"].as_str().unwrap().starts_with("ok"));
+    std::thread::sleep(2 * REFRESH);
+    assert_eq!(status()["paused"], true, "the app's pause, left to it");
+    assert_eq!(status()["paused_for"], json!([]));
+    assert!(act("command", &json!({ "line": "resume" }))["answer"].as_str().unwrap().starts_with("ok"));
+    assert!(going());
+
+    said(json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 3 }));
+    within("paused, hot", &paused_for(json!(["heat"])));
+    assert_eq!(act("stop", &Value::Null), json!({}));
+    said(json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 2 }));
+    under_way(&dir, now() + 3600, KEPT_AHEAD);
+    within("started again, still warm: still paused", &paused_for(json!(["heat"])));
+    said(well());
+    within("cooled", &going);
+
+    assert!(act("phone", &json!({ "uplink": "maybe" }))["error"].is_string());
+    assert_eq!(act("stop", &Value::Null), json!({}));
+    *lock(&PHONE) = None;
+    *lock(&LAN) = None;
+    HOT.store(false, Ordering::SeqCst);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Android's NAT64 prefixes for the uplink are taken in place of those it
+/// gave before, and held with those the resolvers found, once each.
+#[test]
+fn android_nat64_prefixes_are_held_too() {
+    let _alone = alone();
+    let well_known: Ipv6Addr = "64:ff9b::".parse().unwrap();
+    let carrier: Ipv6Addr = "2001:db8:64::".parse().unwrap();
+    assert_eq!(act("nat64", &json!({ "prefixes": ["2001:db8:64::/96", "64:ff9b::/96"] })), json!({}));
+    assert_eq!(with_given(vec![(well_known, 96)]), [(well_known, 96), (carrier, 96)]);
+    for wrong in ["2001:db8::", "10.0.0.0/8", "2001:db8::/128"] {
+        assert!(act("nat64", &json!({ "prefixes": [wrong] }))["error"].is_string(), "{wrong}");
+    }
+    assert_eq!(with_given(Vec::new()).len(), 2, "a refused list changes nothing");
+    assert!(act("nat64", &Value::Null)["error"].is_string());
+    assert_eq!(act("nat64", &json!({ "prefixes": [] })), json!({}));
+    assert_eq!(with_given(Vec::new()), [], "an uplink with none");
 }
 
 /// A session stopped for a while (the node going) is written down to go
