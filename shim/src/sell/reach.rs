@@ -7,8 +7,8 @@
 //! It goes out only to the public internet: not to what fips-exit-net
 //! lists as not public (the exits' own list), not to a network the phone is
 //! on nor one of its addresses ([`Networks`]), not to TCP port 25, and only
-//! as TCP or UDP, which are what the phone's stacks carry. Nor as a
-//! fragment, which they do not put together.
+//! as TCP, UDP or a ping (an echo request, [`super::ping`]), which are what
+//! the phone carries. Nor as a fragment, which it does not put together.
 //!
 //! Through a NAT64 prefix, a mobile network that translates reaches any
 //! IPv4 address (RFC 6052). The exits' list holds the well-known ones (in
@@ -21,6 +21,8 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use fips_exit_net::{PROTO_IPV4, blocked_v4, blocked_v6};
+
+use super::ping::{self, ICMP, ICMPV6};
 
 const TCP: u8 = 6;
 const UDP: u8 = 17;
@@ -137,8 +139,8 @@ pub fn its_own(proto: i32, buyer: Ipv6Addr, v4: bool, inner: &[u8]) -> bool {
     }
 }
 
-/// Where `inner` (a buyer's own packet) goes, and to which port, where it
-/// is TCP or UDP and no fragment.
+/// Where `inner` (a buyer's own packet) goes, and to which port (none, 0,
+/// for a ping), where it is TCP, UDP or a ping, and no fragment.
 fn destination(inner: &[u8]) -> Option<(IpAddr, u8, u16)> {
     let (to, protocol, header) = match inner[0] >> 4 {
         4 => {
@@ -151,6 +153,9 @@ fn destination(inner: &[u8]) -> Option<(IpAddr, u8, u16)> {
         }
         _ => (IpAddr::V6(Ipv6Addr::from(<[u8; 16]>::try_from(&inner[24..40]).ok()?)), inner[6], 40),
     };
+    if protocol == if inner[0] >> 4 == 4 { ICMP } else { ICMPV6 } {
+        return ping::is_request(protocol, inner.get(header..)?).then_some((to, protocol, 0));
+    }
     if protocol != TCP && protocol != UDP {
         return None;
     }
@@ -260,8 +265,9 @@ mod tests {
         assert!(!its_own(PROTO_IPV4, buyer, true, &packet), "IPv6 under 4");
     }
 
-    /// A buyer's packet goes to the public internet alone, by TCP or UDP,
-    /// to any port but TCP 25, and not to the networks the phone is on.
+    /// A buyer's packet goes to the public internet alone, by TCP, UDP
+    /// (to any port but TCP 25) or a ping, and not to the networks the phone
+    /// is on.
     #[test]
     fn a_buyer_reaches_the_public_internet_alone() {
         let buyer: Ipv6Addr = BUYER.parse().unwrap();
@@ -280,7 +286,18 @@ mod tests {
         }
         assert!(!goes(&v4(mine, [203, 0, 114, 1], TCP, 443)), "a network the phone is on");
         assert!(goes(&v4(mine, [203, 0, 115, 1], TCP, 443)));
-        assert!(!goes(&v4(mine, [9, 9, 9, 9], 1, 0)), "ICMP: not carried");
+        // Of ICMP, a ping: here its type and code are the source port's.
+        let icmp = |mut packet: Vec<u8>, header: usize, kind: u8, code: u8| {
+            packet[header..header + 2].copy_from_slice(&[kind, code]);
+            packet
+        };
+        assert!(goes(&icmp(v4(mine, [9, 9, 9, 9], 1, 0), 20, 8, 0)));
+        assert!(!goes(&icmp(v4(mine, [10, 0, 0, 1], 1, 0), 20, 8, 0)));
+        assert!(!goes(&icmp(v4(mine, [203, 0, 114, 1], 1, 0), 20, 8, 0)), "a network the phone is on");
+        for (kind, code) in [(0, 0), (3, 1), (5, 0), (8, 1), (13, 0), (128, 0)] {
+            assert!(!goes(&icmp(v4(mine, [9, 9, 9, 9], 1, 0), 20, kind, code)), "ICMP {kind}/{code}");
+        }
+        assert!(!goes(&icmp(v4(mine, [9, 9, 9, 9], 58, 0), 20, 128, 0)), "ICMPv6 over IPv4");
         let mut fragment = v4(mine, [9, 9, 9, 9], UDP, 53);
         fragment[6] = 0x20; // more fragments
         assert!(!goes(&fragment));
@@ -295,7 +312,12 @@ mod tests {
         for nat64 in ["64:ff9b::a00:1", "64:ff9b::909:909", "64:ff9b:1::c0a8:101"] {
             assert!(!goes(&v6(buyer, nat64, TCP, 443)), "{nat64}: any IPv4 address, through the uplink's NAT64");
         }
-        assert!(!goes(&v6(buyer, "2001:4860::8888", 58, 0)), "ICMPv6: not carried");
+        assert!(goes(&icmp(v6(buyer, "2001:4860::8888", 58, 0), 40, 128, 0)));
+        assert!(!goes(&icmp(v6(buyer, "fe80::1", 58, 0), 40, 128, 0)));
+        for (kind, code) in [(129, 0), (1, 0), (133, 0), (135, 0), (128, 1), (8, 0)] {
+            assert!(!goes(&icmp(v6(buyer, "2001:4860::8888", 58, 0), 40, kind, code)), "ICMPv6 {kind}/{code}");
+        }
+        assert!(!goes(&icmp(v6(buyer, "2001:4860::8888", 1, 0), 40, 8, 0)), "ICMP over IPv6");
     }
 
     /// The phone's interfaces are read with their prefixes: here, loopback.

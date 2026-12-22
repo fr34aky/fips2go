@@ -195,6 +195,9 @@ The same as from a fips-exit box, from the same code:
 - **Not TCP port 25**, for every buyer: server-to-server mail, which
   nobody sends from a phone and every spammer sends from an exit. The same
   default as the other exits.
+- **Pings** (echo requests), to the same places, as buyers' clients check
+  an exit with them. No other ICMP: no error comes back, so there is no
+  traceroute through a phone.
 - **DNS.** Paid buyers' clients ask their exit's fips address, UDP port
   53, as with any exit (fips-exit, `docs/running-an-exit.md`). The phone
   answers there for paid buyers only, resolving over its uplink. This is
@@ -305,7 +308,7 @@ In its Rust shim, behind a cargo feature first, as channels were:
       4 or 41, or their fragments, put together); each is checked against
       *What buyers may reach* (the buyer's own, to the public internet as
       fips-exit-net lists it, not to a network the phone is on, not TCP
-      25, TCP or UDP alone), counted to its package and the session as
+      25; TCP, UDP or a ping), counted to its package and the session as
       fips-exit counts it (the inner packet), and ended in a user-space
       stack that dials it out of the uplink. Two stacks, as `ipstack`
       sends segments of its MTU whatever MSS was asked: TCP at 1240 bytes,
@@ -318,7 +321,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       stack answers a connection before it dials it, so with none every
       IPv6 connection would open and close at once, and a browser would
       not fall back to IPv4. 256 connections a buyer; each ends once its
-      buyer is no longer carried.
+      buyer is no longer carried. Pings (`sell/ping.rs`) go out by ping
+      sockets, which Android lets every app open, one for each address and
+      identifier, which is one of the 256 till there was no reply for 10
+      seconds.
       DNS for carried buyers on the phone's address, UDP port 53, as
       fips-exit's: the phone's resolvers asked, an answer of more than
       1232 bytes truncated, 64 queries at once and 16 a buyer, not counted.

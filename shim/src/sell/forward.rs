@@ -19,7 +19,10 @@
 //! what the stack names, [`TCP_MSS`]); UDP at 1280, a tunnel's, whose
 //! datagrams go back in two fragments where they need to, as an exit's do.
 //!
-//! A buyer has [`MOST_FLOWS`] connections open at once (*Limits*). Each ends
+//! Its pings go out beside the stacks ([`super::ping`]).
+//!
+//! A buyer has [`MOST_FLOWS`] connections open at once (*Limits*), its pings
+//! to an address among them. Each ends
 //! once its buyer is no longer carried: its package used up or over, the
 //! session at its end or its cap.
 
@@ -37,6 +40,7 @@ use tokio::sync::mpsc;
 
 use super::carrier::Seats;
 use super::listen::{Device, Egress};
+use super::ping::Pings;
 use super::reach::{self, Networks};
 use super::{REFRESH, lock, now};
 use crate::fragment::{Added, Reassembly};
@@ -53,8 +57,9 @@ const TCP_MTU: u16 = 1240;
 /// ended there.
 const TCP_MSS: u16 = TCP_MTU - 40 - 20;
 /// The UDP stack's: a tunnel's.
-const UDP_MTU: u16 = 1280;
+pub(super) const UDP_MTU: u16 = 1280;
 const TCP: u8 = 6;
+const UDP: u8 = 17;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// A UDP flow with nothing in either way is closed after this.
 const UDP_IDLE: Duration = Duration::from_secs(60);
@@ -67,7 +72,7 @@ const QUEUE: usize = 1024;
 /// Buyers whose fragments are being put together, before the ones no
 /// longer carried are let go.
 const PIECES: usize = 64;
-const HOP_LIMIT: u8 = 64;
+pub(super) const HOP_LIMIT: u8 = 64;
 /// How long the buyer's side gets to take the FIN that ends its connection.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
 
@@ -145,7 +150,7 @@ impl Carry {
 
     /// A packet a stack wrote, to its buyer: where the buyer is carried,
     /// counted, wrapped and sent into the mesh.
-    fn back(&self, inner: Vec<u8>) {
+    pub(super) fn back(&self, inner: Vec<u8>) {
         let (proto, buyer) = match inner.first().map(|byte| byte >> 4) {
             Some(4) if inner.len() >= 20 => {
                 let to = Ipv4Addr::new(inner[16], inner[17], inner[18], inner[19]);
@@ -169,7 +174,7 @@ impl Carry {
 
     /// A place for a connection from `from` (a buyer's inner address): its
     /// buyer's, where it is carried and has a place left.
-    fn flow(self: &Arc<Self>, from: IpAddr) -> Option<Flow> {
+    pub(super) fn flow(self: &Arc<Self>, from: IpAddr) -> Option<Flow> {
         let buyer = match from {
             IpAddr::V4(v4) => self.seats.holder(v4)?,
             IpAddr::V6(v6) => v6,
@@ -206,8 +211,8 @@ pub(super) fn wrap(proto: i32, inner: &[u8], ours: &Ipv6Addr, buyer: &Ipv6Addr) 
 }
 
 /// One connection's place, given back as it ends.
-struct Flow {
-    carry: Arc<Carry>,
+pub(super) struct Flow {
+    pub(super) carry: Arc<Carry>,
     buyer: Ipv6Addr,
     account: String,
 }
@@ -226,7 +231,7 @@ impl Drop for Flow {
 
 impl Flow {
     /// Done once its buyer is no longer carried.
-    async fn carried(&self) {
+    pub(super) async fn carried(&self) {
         let mut tick = tokio::time::interval(REFRESH);
         loop {
             tick.tick().await;
@@ -337,6 +342,7 @@ pub async fn serve(mut inbound: mpsc::Receiver<Vec<u8>>, carry: Arc<Carry>) {
     tokio::spawn(accept(stack(tcp, TCP_MTU, &carry), carry.clone()));
     tokio::spawn(accept(stack(udp, UDP_MTU, &carry), carry.clone()));
     let mut pieces: HashMap<Ipv6Addr, Reassembly> = HashMap::new();
+    let mut pings = Pings::default();
     while let Some(packet) = inbound.recv().await {
         let packet = if packet.len() > 40 && packet[6] == crate::fragment::IPPROTO_FRAGMENT {
             let Ok(from) = <[u8; 16]>::try_from(&packet[8..24]) else { continue };
@@ -352,7 +358,14 @@ pub async fn serve(mut inbound: mpsc::Receiver<Vec<u8>>, carry: Arc<Carry>) {
             packet
         };
         let Some(inner) = carry.take(&packet) else { continue };
-        let to = if protocol(inner) == TCP { &to_tcp } else { &to_udp };
+        let to = match protocol(inner) {
+            TCP => &to_tcp,
+            UDP => &to_udp,
+            _ => {
+                pings.send(inner, &carry);
+                continue;
+            }
+        };
         let _ = to.try_send(inner.to_vec());
     }
 }
@@ -397,6 +410,4 @@ mod tests {
         *networks.write().unwrap() = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]);
         assert_eq!(carry.take(&six), Some(&inner6[..]));
     }
-
-    const UDP: u8 = 17;
 }

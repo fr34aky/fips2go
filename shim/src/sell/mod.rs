@@ -28,6 +28,7 @@ mod forward;
 mod listen;
 pub mod local;
 mod pauses;
+mod ping;
 pub mod reach;
 
 use std::collections::HashSet;
