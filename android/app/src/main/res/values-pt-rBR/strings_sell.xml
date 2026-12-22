@@ -29,6 +29,7 @@
     <string name="sell_counts">Pacotes ativos: %1$d · conexões: %2$d · pares em %4$s: %3$d</string>
     <string name="sell_announced">Anunciado em %1$s</string>
     <string name="sell_not_announced">Não anunciado agora: nada pode ser comprado.</string>
+    <string name="sell_earned">Ganho, na carteira de vendas deste telefone: %1$d sat</string>
     <string name="sell_stop_live">Pacotes ainda ativos: %1$d. Parar agora tira dos compradores o tempo que resta, e os clientes deles contam isso contra este telefone.</string>
     <string name="sell_line">Vendendo internet até %1$s · %2$s de %3$s</string>
     <string name="sell_line_paused">Venda pausada · %1$s de %2$s</string>

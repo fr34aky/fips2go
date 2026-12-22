@@ -29,6 +29,7 @@
     <string name="sell_counts">有效套餐：%1$d · 连接：%2$d · %4$s 上的节点：%3$d</string>
     <string name="sell_announced">已在 %1$s 上公布</string>
     <string name="sell_not_announced">现在未公布：没有可买的东西。</string>
+    <string name="sell_earned">已赚取，存于这部手机的出售钱包中：%1$d sat</string>
     <string name="sell_stop_live">仍有效的套餐：%1$d。现在停止会让买家失去剩余时间，他们的客户端会把这记在这部手机头上。</string>
     <string name="sell_line">出售网络至 %1$s · %2$s / %3$s</string>
     <string name="sell_line_paused">出售已暂停 · %1$s / %2$s</string>

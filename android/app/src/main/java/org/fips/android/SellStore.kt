@@ -144,11 +144,15 @@ object SellStore {
         return answer
     }
 
-    /** Stop the session by hand: it is over, and not started again. Blocking. */
+    /**
+     * Stop the session by hand: it is over, not started again, and what it
+     * carried is forgotten, so that one started with the same end is new.
+     * Blocking.
+     */
     @Synchronized
     fun stop(context: Context) {
         prefs(context).edit().remove(KEY_SESSION).apply()
-        sell("stop")
+        sell("stop", JSONObject().put("forget", true).put("dir", dir(context).absolutePath))
     }
 
     /**
@@ -182,6 +186,18 @@ object SellStore {
     /** A unix time as the phone shows a time of day. */
     fun time(context: Context, unix: Long): String =
         android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(unix * 1000))
+
+    /**
+     * What the selling wallet holds, in sat, as the payment service's
+     * `wallet` command says it (a line `mint <name> <state> <holds> …` for
+     * each mint): null where it cannot say. Only while selling. Blocking.
+     */
+    fun earned(): Long? {
+        val answer = sell("command", JSONObject().put("line", "wallet")).optString("answer")
+        if (!answer.lines().any { it.startsWith("ok") }) return null
+        return answer.lines().filter { it.startsWith("mint ") }
+            .sumOf { it.split(' ').getOrNull(3)?.toLongOrNull() ?: 0 }
+    }
 
     /** How many packages the session holds now. */
     fun live(status: JSONObject): Int = status.optJSONArray("packages")?.length() ?: 0

@@ -69,15 +69,16 @@ class SellActivity : AppCompatActivity() {
         handler.removeCallbacks(poll)
         thread(name = "fips-sell") {
             val status = SellStore.status()
+            val earned = if (status.optBoolean("selling")) SellStore.earned() else null
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                render(status)
+                render(status, earned)
                 if (resumed) handler.postDelayed(poll, POLL_MS)
             }
         }
     }
 
-    private fun render(status: JSONObject) {
+    private fun render(status: JSONObject, earned: Long?) {
         val running = FipsVpnService.tunnelActive || runCatching { FipsNative.isRunning() }.getOrDefault(false)
         note(
             when {
@@ -89,7 +90,7 @@ class SellActivity : AppCompatActivity() {
         val selling = status.optBoolean("selling")
         if (selling) {
             showing = true
-            showSession(status)
+            showSession(status, earned)
         } else if (showing != false) {
             // The form is built once: a poll must not undo what is typed.
             showing = false
@@ -108,7 +109,7 @@ class SellActivity : AppCompatActivity() {
 
     // ---- Selling ---------------------------------------------------------------------
 
-    private fun showSession(status: JSONObject) {
+    private fun showSession(status: JSONObject, earned: Long?) {
         val body = body()
         body.removeAllViews()
         val paused = status.optBoolean("paused")
@@ -130,6 +131,7 @@ class SellActivity : AppCompatActivity() {
                 else getString(R.string.sell_not_announced)
             ))
         }
+        if (earned != null) body.addView(text(getString(R.string.sell_earned, earned)))
         body.addView(row(button(getString(R.string.sell_stop)) { askStop(live) }))
     }
 

@@ -340,8 +340,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
          buyers see), the first-time confirmation, and while selling how
          it stands (until when or paused, the data used, the packages
          live, the buyers' connections, the peers on `!FIPS`, whether it
-         is announced) and its stop, which says first how many packages
-         are live. Each answer is offered again the next time. Beyond a
+         is announced, what the selling wallet holds) and its stop, which
+         says first how many packages are live; a session stopped by hand
+         is over, and one started with the same end is new. Each answer is
+         offered again the next time. Beyond a
          package, a GB costs what the dearest package costs per GB. The
          foreground service keeps the session going while the node runs:
          one the app or the node was stopped in is started again with the
@@ -352,6 +354,11 @@ In its Rust shim, behind a cargo feature first, as channels were:
          battery, heat, and the data cap, which ends the session; the
          wake lock and the Wi-Fi lock while a buyer is active; and the
          carrier's NAT64 prefix as Android has it, passed down.
+      4. *The earnings*: what buyers paid is held by the payment
+         service's own wallet in the app's storage (`files/sell`), apart
+         from the app's wallet, and lost with the app's data until then;
+         it is to be moved into the app's wallet (`docs/wallet.md`), as
+         *Wallet* below says, whether a session is under way or not.
    4. Tried on phones, and the fair share with it. A buyer's equal share
       of a full uplink needs to know when the uplink is full, which only
       the phone's own connections measure: to be built and tuned on a

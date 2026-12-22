@@ -29,6 +29,7 @@
     <string name="sell_counts">Активних пакетів: %1$d · з\'єднань: %2$d · вузлів у %4$s: %3$d</string>
     <string name="sell_announced">Оголошено в %1$s</string>
     <string name="sell_not_announced">Зараз не оголошено: купити нічого.</string>
+    <string name="sell_earned">Зароблено, у гаманці продажу цього телефона: %1$d sat</string>
     <string name="sell_stop_live">Ще активних пакетів: %1$d. Якщо зупинити зараз, їхні покупці втратять решту часу, а їхні клієнти зарахують це проти цього телефона.</string>
     <string name="sell_line">Продаж інтернету до %1$s · %2$s з %3$s</string>
     <string name="sell_line_paused">Продаж призупинено · %1$s з %2$s</string>

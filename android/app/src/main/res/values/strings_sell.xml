@@ -59,6 +59,9 @@
     <!-- The phone announces what it sells on the hotspot's Wi-Fi. %1$s: "!FIPS". -->
     <string name="sell_announced">Announced on %1$s</string>
     <string name="sell_not_announced">Not announced now: nothing can be bought.</string>
+    <!-- What buyers paid, held by the payment service's own wallet on this
+         phone (apart from the app's wallet). %1$d: satoshi. -->
+    <string name="sell_earned">Earned, in this phone\'s selling wallet: %1$d sat</string>
     <!-- Asked before stopping while packages are live. %1$d: how many. -->
     <string name="sell_stop_live">Packages still live: %1$d. Stopping now costs their buyers the time they have left, and their clients count it against this phone.</string>
     <!-- The notification's text and Overview's card while selling. %1$s: the

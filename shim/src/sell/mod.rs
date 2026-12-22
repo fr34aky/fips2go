@@ -305,7 +305,6 @@ fn start(params: &Value) -> Result<Value, String> {
     let session = Session { until: start.until, cap: start.bytes, used: before.unwrap_or(0) };
     let seats = Arc::new(Seats::new(session));
     let mark = session.used.saturating_add(KEPT_AHEAD);
-    keep(&dir, session, mark);
     let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -313,9 +312,7 @@ fn start(params: &Value) -> Result<Value, String> {
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
-    let service = runtime
-        .block_on(Service::start(config, exit, &dir, seats.clone(), Limits::default()))
-        .map(Arc::new)?;
+    let service = opened(&runtime, config, exit, &dir, &seats, mark)?;
     let upstreams = lock(&ATTACHED).as_ref().map(|attached| attached.upstreams.clone()).unwrap_or_default();
     let networks = Arc::new(RwLock::new(Networks::of_the_phone()));
     let to_mesh: Arc<dyn Fn(Vec<u8>) + Send + Sync> = Arc::new(to_the_mesh);
@@ -335,6 +332,23 @@ fn start(params: &Value) -> Result<Value, String> {
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
     *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, announcer, dir });
     Ok(json!({}))
+}
+
+/// The payment service for the session `seats` hold, started in `dir`;
+/// only then is what the session carries written down ahead of it, from
+/// `mark` on ([`KEPT_AHEAD`]), before anything is carried: a start that
+/// fails carried nothing, and leaves what was written down as it was.
+fn opened(
+    runtime: &tokio::runtime::Runtime,
+    config: Config,
+    exit: Exit,
+    dir: &Path,
+    seats: &Arc<Seats>,
+    mark: u64,
+) -> Result<Arc<Service>, String> {
+    let service = runtime.block_on(Service::start(config, exit, dir, seats.clone(), Limits::default()))?;
+    keep(dir, seats.session(), mark);
+    Ok(Arc::new(service))
 }
 
 /// How often the uplink's NAT64 prefixes are asked for again, where its
@@ -364,7 +378,7 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
         if now() >= seats.session().until {
             // Not on this runtime, which stopping shuts down.
             let _ = std::thread::Builder::new().name("fips-sell-end".into()).spawn(move || {
-                end(Some(id));
+                end(Some(id), None);
             });
             return;
         }
@@ -410,14 +424,19 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
 }
 
 /// End the session: the service stops, and what it carried is written
-/// down. Nothing, where none is under way.
-fn stop() -> Value {
-    end(None);
+/// down. Nothing, where none is under way. `forget` (stopped by hand: the
+/// session is over): what it carried is taken away instead, so that one
+/// started with the same end is a new session, not this one going on;
+/// that of the session in `dir`, where none is under way.
+fn stop(forget: bool, dir: Option<&str>) -> Value {
+    end(None, forget.then_some(dir.map(PathBuf::from)));
     json!({})
 }
 
-/// End the session under way, where it is `only` (or any): its end.
-fn end(only: Option<u64>) {
+/// End the session under way, where it is `only` (or any): its end. With
+/// `forget`, what it carried is taken away rather than written down: the
+/// ended session's, or else that of the directory given.
+fn end(only: Option<u64>, forget: Option<Option<PathBuf>>) {
     let _turn = lock(&TURN);
     let taken = {
         let mut selling = lock(&SELLING);
@@ -433,10 +452,25 @@ fn end(only: Option<u64>) {
         ON.store(false, Ordering::SeqCst);
         *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
         let session = seats.session();
-        keep(&dir, session, session.used);
+        if forget.is_some() {
+            forget_kept(&dir);
+        } else {
+            keep(&dir, session, session.used);
+        }
         drop(service);
         runtime.shutdown_timeout(Duration::from_secs(2));
         tracing::info!("selling stopped");
+    } else if let Some(Some(dir)) = forget {
+        forget_kept(&dir);
+    }
+}
+
+/// What the session in `dir` carried, taken away.
+fn forget_kept(dir: &Path) {
+    match std::fs::remove_file(kept_path(dir)) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => tracing::warn!(error = %e, "selling: what the session carried could not be taken away"),
     }
 }
 
@@ -478,12 +512,13 @@ fn command(line: &str) -> Result<Value, String> {
     Ok(json!({ "answer": answer }))
 }
 
-/// `sell(action, params)` for the app: `start` ([`Start`]), `stop`,
-/// `status`, or `command` (`{"line": …}`). An error is `{"error": …}`.
+/// `sell(action, params)` for the app: `start` ([`Start`]), `stop`
+/// (`{"forget"?, "dir"?}`: [`stop`]), `status`, or `command` (`{"line":
+/// …}`). An error is `{"error": …}`.
 pub fn act(action: &str, params: &Value) -> Value {
     let done = match action {
         "start" => start(params),
-        "stop" => Ok(stop()),
+        "stop" => Ok(stop(params["forget"].as_bool() == Some(true), params["dir"].as_str())),
         "status" => Ok(status()),
         "command" => match params["line"].as_str() {
             Some(line) => command(line),

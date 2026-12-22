@@ -29,6 +29,7 @@
     <string name="sell_counts">بسته‌های فعال: %1$d · اتصال‌ها: %2$d · همتایان در %4$s: %3$d</string>
     <string name="sell_announced">در %1$s اعلام شده</string>
     <string name="sell_not_announced">اکنون اعلام نشده: چیزی برای خرید نیست.</string>
+    <string name="sell_earned">درآمد، در کیف پول فروش این گوشی: %1$d sat</string>
     <string name="sell_stop_live">بسته‌های هنوز فعال: %1$d. توقف اکنون زمان باقی‌مانده را از خریدارانشان می‌گیرد و برنامه‌هایشان آن را به ضرر این گوشی حساب می‌کنند.</string>
     <string name="sell_line">فروش اینترنت تا %1$s · %2$s از %3$s</string>
     <string name="sell_line_paused">فروش متوقف شده · %1$s از %2$s</string>

@@ -340,12 +340,63 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     assert_eq!(kept_for(&dir, until), None, "not half of it yet: nothing written");
     seats.count("p1", KEPT_AHEAD / 4, 0);
     within("written ahead", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2 + KEPT_AHEAD));
-    end(Some(id + 1000));
+    end(Some(id + 1000), None);
     assert_eq!(act("status", &Value::Null)["selling"], true, "another session's end");
     within("ended at its end", &|| act("status", &Value::Null) == json!({ "selling": false }));
     assert!(now() >= until);
     // Written once the session is taken off, which status already says.
     within("what it carried, as it ended", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What a session carries is written down ahead of it once its service
+/// is started, and not where that fails: a start that failed carried
+/// nothing, and one after it with the same end does not begin with more.
+#[test]
+fn a_start_that_fails_carried_nothing() {
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-failed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("seed")).unwrap(); // no seed can be read
+    let until = now() + 3600;
+    // A mint, so that the service opens a wallet, which reads the seed.
+    let settings = "ACCESS=paid\nPRICE_MSAT_PER_GB=2000000\nPACKAGES=1gb-3h:1GB:150:3h\nPAY_PORT=5170\nMINTS=http://127.0.0.1:9\n";
+    let config = || Config::from_settings(&fips_exit_payd::config::settings(settings)).unwrap().unwrap();
+    let exit = || Exit { npub: NPUB.into(), address: OURS.parse().unwrap(), name: String::new(), about: String::new(), country: None };
+    let seats = Arc::new(Seats::new(Session { until, cap: 1 << 40, used: 0 }));
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    assert!(opened(&runtime, config(), exit(), &dir, &seats, KEPT_AHEAD).is_err());
+    assert_eq!(kept_for(&dir, until), None, "nothing written down");
+    std::fs::remove_dir(dir.join("seed")).unwrap();
+    let service = opened(&runtime, config(), exit(), &dir, &seats, KEPT_AHEAD).unwrap();
+    assert_eq!(kept_for(&dir, until), Some(KEPT_AHEAD), "ahead of it, once started");
+    drop(service);
+    runtime.shutdown_timeout(Duration::from_secs(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A session stopped for a while (the node going) is written down to go
+/// on; one stopped by hand is over, and what it carried taken away, so
+/// that one started with the same end is new; and that of a session not
+/// under way, by its directory.
+#[test]
+fn a_session_stopped_by_hand_is_forgotten() {
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-forget-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let until = now() + 3600;
+    let (_, seats) = under_way(&dir, until, KEPT_AHEAD);
+    seats.count("p1", 1000, 0);
+    assert_eq!(act("stop", &Value::Null), json!({}));
+    assert_eq!(kept_for(&dir, until), Some(1000), "to go on");
+    let (_, seats) = under_way(&dir, until, KEPT_AHEAD);
+    seats.count("p1", 1000, 0);
+    assert_eq!(act("stop", &json!({ "forget": true })), json!({}));
+    assert_eq!(kept_for(&dir, until), None, "over");
+    keep(&dir, Session { until, cap: 1, used: 5 }, 5);
+    assert_eq!(act("stop", &json!({ "forget": true, "dir": dir.to_str().unwrap() })), json!({}));
+    assert_eq!(kept_for(&dir, until), None, "not under way, by its directory");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

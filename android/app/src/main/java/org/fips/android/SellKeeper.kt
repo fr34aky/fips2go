@@ -18,6 +18,8 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
     private val handler = Handler(Looper.getMainLooper())
     private val asking = Executors.newSingleThreadExecutor { Thread(it, "fips-sell-keep") }
     @Volatile private var running = false
+    /** Halted since it last started: nothing more to halt. */
+    @Volatile private var halted = false
 
     private val tick = object : Runnable {
         override fun run() {
@@ -33,6 +35,7 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
     fun start() {
         if (!SellStore.built || running) return
         running = true
+        halted = false
         handler.post(tick)
     }
 
@@ -45,12 +48,14 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
 
     /**
      * The node is going: the session is halted ([SellStore.halt]), after
-     * whatever question is under way, never before it. Blocking, for a
-     * while at the most.
+     * whatever question is under way, never before it; once, until it
+     * starts again. Blocking, for [waitS] seconds at the most: past that it
+     * is halted all the same, but not waited for.
      */
-    fun halt() {
-        if (!SellStore.built) return
-        runCatching { asking.submit { SellStore.halt(context) }.get(HALT_WAIT_S, TimeUnit.SECONDS) }
+    fun halt(waitS: Long = HALT_WAIT_S) {
+        if (!SellStore.built || halted) return
+        halted = true
+        runCatching { asking.submit { SellStore.halt(context) }.get(waitS, TimeUnit.SECONDS) }
     }
 
     /** For good: the service is going. */

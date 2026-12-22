@@ -89,6 +89,8 @@ class FipsVpnService : VpnService() {
         // rebind any more (see onUnderlyingNetwork), but those ride the same
         // burst.
         private const val REBIND_SETTLE_MS = 1500L
+        /** How long onDestroy waits for selling to halt, on the main thread. */
+        private const val DESTROY_HALT_WAIT_S = 2L
         // FIPS Hotspot: an open AP other fips nodes run (e.g. an offline mesh
         // island). Auto-joined while the toggle is armed — via suggestion
         // and/or local-only specifier, see startHotspot().
@@ -1323,6 +1325,21 @@ class FipsVpnService : VpnService() {
         tearingDown = true
         HostsSync.onDisconnected()
         sellKeeper.stop()
+        if (SellStore.built && SellStore.session(this) != null) {
+            // Selling first, while the hotspot it is announced on is still
+            // up: its pause takes the advert away with a goodbye there.
+            // Nothing is rebuilt meanwhile: tunnelActive is off.
+            thread(name = "fips-disconnect") {
+                sellKeeper.halt()
+                mainHandler.post { tearDown() }
+            }
+        } else {
+            tearDown()
+        }
+    }
+
+    /** The rest of [shutdown], on the main thread: the networks, then the engine and the tunnel. */
+    private fun tearDown() {
         stopHotspot()
         stopBle()
         unregisterNetworkMonitoring()
@@ -1333,8 +1350,6 @@ class FipsVpnService : VpnService() {
         val fd = tunFd
         tunFd = null
         thread(name = "fips-disconnect") {
-            // Selling first, while the node can still say goodbye for it.
-            sellKeeper.halt()
             FipsNative.stop()
             fd?.close()
             mainHandler.post { finishShutdown() }
@@ -1366,11 +1381,14 @@ class FipsVpnService : VpnService() {
         markTunnel(false)
         HostsSync.onDisconnected()
         sellKeeper.stop()
+        // Before the hotspot goes, as in shutdown(); halted already where a
+        // disconnect came first, and on the main thread, so not waited for
+        // long.
+        sellKeeper.halt(DESTROY_HALT_WAIT_S)
         stopHotspot()
         stopBle()
         unregisterNetworkMonitoring()
         releaseMulticastLock()
-        sellKeeper.halt()
         sellKeeper.close()
         FipsNative.stop()
         tunFd?.close()
