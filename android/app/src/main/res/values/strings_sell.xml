@@ -69,6 +69,23 @@
     <string name="sell_line">Selling internet until %1$s · %2$s of %3$s</string>
     <!-- The same while paused. %1$s: data used; %2$s: the cap. -->
     <string name="sell_line_paused">Selling paused · %1$s of %2$s</string>
+    <!-- The same, paused for a reason. %1$s: why (the sell_why_* below, by commas); %2$s: data used; %3$s: the cap. -->
+    <string name="sell_line_paused_why">Selling paused: %1$s · %2$s of %3$s</string>
+    <!-- Under the heading while paused. %1$s: why (the sell_why_* below, by commas). -->
+    <string name="sell_paused_for">Paused: %1$s</string>
+    <!-- Reasons selling pauses by itself, written to follow "Paused:". %1$s: "!FIPS", the Wi-Fi sold on. -->
+    <string name="sell_why_wifi">the phone left %1$s</string>
+    <string name="sell_why_uplink">no internet</string>
+    <string name="sell_why_roaming">only mobile data while roaming</string>
+    <!-- %1$d: the level the owner set, in percent. -->
+    <string name="sell_why_battery">battery below %1$d%%</string>
+    <string name="sell_why_heat">the phone is too hot</string>
+    <!-- On the form, after a session ended because it carried all the mobile data it was given. -->
+    <string name="sell_ended_cap">The last session ended: its data was used up.</string>
+    <!-- The form: when selling pauses by itself. -->
+    <string name="sell_battery_label">Pause below this battery level, in percent, unless charging</string>
+    <string name="sell_roaming">Also sell mobile data while roaming</string>
+    <string name="sell_wrong_battery">The battery level is a number from 0 to 100 (0: never pause for it).</string>
     <!-- Overview's card while nothing is sold. -->
     <string name="overview_sell_off">Not selling</string>
 </resources>

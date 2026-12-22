@@ -33,5 +33,16 @@
     <string name="sell_stop_live">仍有效的套餐：%1$d。现在停止会让买家失去剩余时间，他们的客户端会把这记在这部手机头上。</string>
     <string name="sell_line">出售网络至 %1$s · %2$s / %3$s</string>
     <string name="sell_line_paused">出售已暂停 · %1$s / %2$s</string>
+    <string name="sell_line_paused_why">出售已暂停：%1$s · %2$s / %3$s</string>
+    <string name="sell_paused_for">已暂停：%1$s</string>
+    <string name="sell_why_wifi">手机已离开 %1$s</string>
+    <string name="sell_why_uplink">没有互联网</string>
+    <string name="sell_why_roaming">只有漫游中的移动数据</string>
+    <string name="sell_why_battery">电量低于 %1$d%%</string>
+    <string name="sell_why_heat">手机过热</string>
+    <string name="sell_ended_cap">上一个会话已结束：其数据已用完。</string>
+    <string name="sell_battery_label">电量低于此值时暂停（百分比），充电时除外</string>
+    <string name="sell_roaming">漫游时也出售移动数据</string>
+    <string name="sell_wrong_battery">电量值是 0 到 100 之间的数字（0：从不因此暂停）。</string>
     <string name="overview_sell_off">未在出售</string>
 </resources>

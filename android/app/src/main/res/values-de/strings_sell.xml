@@ -33,5 +33,16 @@
     <string name="sell_stop_live">Noch aktive Pakete: %1$d. Wenn du jetzt beendest, verlieren ihre Käufer die verbleibende Zeit, und ihre Clients rechnen es diesem Telefon an.</string>
     <string name="sell_line">Internet-Verkauf bis %1$s · %2$s von %3$s</string>
     <string name="sell_line_paused">Verkauf pausiert · %1$s von %2$s</string>
+    <string name="sell_line_paused_why">Verkauf pausiert: %1$s · %2$s von %3$s</string>
+    <string name="sell_paused_for">Pausiert: %1$s</string>
+    <string name="sell_why_wifi">das Telefon hat %1$s verlassen</string>
+    <string name="sell_why_uplink">kein Internet</string>
+    <string name="sell_why_roaming">nur mobile Daten im Roaming</string>
+    <string name="sell_why_battery">Akku unter %1$d%%</string>
+    <string name="sell_why_heat">das Telefon ist zu heiß</string>
+    <string name="sell_ended_cap">Die letzte Sitzung ist beendet: ihre Daten sind aufgebraucht.</string>
+    <string name="sell_battery_label">Pausieren unter diesem Akkustand, in Prozent, außer beim Laden</string>
+    <string name="sell_roaming">Mobile Daten auch im Roaming verkaufen</string>
+    <string name="sell_wrong_battery">Der Akkustand ist eine Zahl von 0 bis 100 (0: nie deswegen pausieren).</string>
     <string name="overview_sell_off">Kein Verkauf</string>
 </resources>

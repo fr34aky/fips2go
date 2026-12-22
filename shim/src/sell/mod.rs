@@ -26,6 +26,7 @@ mod dns;
 mod forward;
 mod listen;
 pub mod local;
+mod pauses;
 pub mod reach;
 
 use std::collections::HashSet;
@@ -44,6 +45,7 @@ use carrier::{Seats, Session};
 use dns::DNS_PORT;
 use forward::Carry;
 use local::Lan;
+use pauses::{Pacer, Phone, Rules, Step, Why};
 use reach::Networks;
 
 /// Where the payment service answers, as fips-exit's does.
@@ -66,12 +68,35 @@ const MOST_SESSION: u64 = 86_400;
 /// What the engine lends selling while it runs.
 struct Attached {
     mesh: Arc<MeshLink>,
-    lan: Option<Lan>,
     /// The resolvers the phone asks, over its uplink.
     upstreams: Vec<SocketAddr>,
 }
 
 static ATTACHED: Mutex<Option<Attached>> = Mutex::new(None);
+
+/// The Wi-Fi sold on, while the engine runs on one.
+static LAN: Mutex<Option<Lan>> = Mutex::new(None);
+
+/// The uplink's NAT64 prefixes as Android has them
+/// (`LinkProperties.getNat64Prefix`), given by the app: refused as those
+/// the phone's resolvers give are, where these are not the carrier's.
+static GIVEN_NAT64: Mutex<Prefixes> = Mutex::new(Vec::new());
+
+/// How the phone is, as the app last said (`sell("phone", …)`): none
+/// until it says.
+static PHONE: Mutex<Option<Phone>> = Mutex::new(None);
+
+/// Whether the app paused the session (the node going), and resumes it
+/// itself: no pause of its own is resumed by the look around.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// Why the session is paused, as its look around last found.
+static PAUSED_FOR: Mutex<Vec<Why>> = Mutex::new(Vec::new());
+
+/// Whether the last session ended at its cap, until one starts or the app
+/// stops selling: what `status` says of it, so that the app does not start
+/// it again.
+static ENDED_AT_CAP: AtomicBool = AtomicBool::new(false);
 
 /// What the bridge needs for each packet, while selling.
 struct Gate {
@@ -123,7 +148,8 @@ pub fn attach(mesh: Option<Arc<MeshLink>>, hotspot: Option<(&str, u8)>, upstream
     let lan = hotspot.and_then(|(addr, prefix_len)| {
         Some(Lan { transport: HOTSPOT.to_string(), addr: addr.parse().ok()?, prefix_len })
     });
-    *lock(&ATTACHED) = mesh.map(|mesh| Attached { mesh, lan, upstreams });
+    *lock(&LAN) = lan.filter(|_| mesh.is_some());
+    *lock(&ATTACHED) = mesh.map(|mesh| Attached { mesh, upstreams });
 }
 
 /// The bridge's hook, for each packet from the mesh to this phone, while
@@ -214,6 +240,13 @@ struct Start {
     mints: Vec<String>,
     #[serde(default)]
     name: String,
+    /// The battery level it pauses below, unless charging ([`pauses::BATTERY`]
+    /// where none is given; 0 never).
+    #[serde(default)]
+    pause_battery: Option<u8>,
+    /// Whether it may sell mobile data while roaming.
+    #[serde(default)]
+    roaming: bool,
 }
 
 /// The session's carried bytes, as `session.json` keeps them.
@@ -296,6 +329,10 @@ fn start(params: &Value) -> Result<Value, String> {
     if (before.is_none() && start.until < now + LEAST_SESSION) || start.until > now + MOST_SESSION {
         return Err("a session ends in 15 minutes at the least, and within a day".into());
     }
+    // One that carried its cap is over, not to go on.
+    if before.is_some_and(|used| used >= start.bytes) {
+        return Err("the session's data is used up".into());
+    }
     let (npub, address) = crate::engine::identity().ok_or("the node is not running")?;
     let ours: Ipv6Addr = address.parse().map_err(|_| "the node's address")?;
     let config = config(&start)?;
@@ -324,11 +361,17 @@ fn start(params: &Value) -> Result<Value, String> {
     let (to_dns, queries) = tokio::sync::mpsc::channel(256);
     runtime.spawn(dns::serve(queries, upstreams.clone(), ours, to_mesh));
     let announcer = Arc::new(Mutex::new(Announcer::default()));
-    let around = Around { id, seats: seats.clone(), service: service.clone(), announcer: announcer.clone(), dir: dir.clone() };
+    let rules = Rules { battery: start.pause_battery.unwrap_or(pauses::BATTERY), roaming: start.roaming };
+    // A pause the app left goes on as the phone is, from the first look.
+    HELD.store(false, Ordering::SeqCst);
+    lock(&PAUSED_FOR).clear();
+    let around =
+        Around { id, seats: seats.clone(), service: service.clone(), announcer: announcer.clone(), dir: dir.clone(), rules };
     runtime.spawn(look_around(around, mark, networks, upstreams));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
         Some(Gate { ours, allowed: HashSet::new(), seats: seats.clone(), to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
+    ENDED_AT_CAP.store(false, Ordering::SeqCst);
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
     *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, announcer, dir });
     Ok(json!({}))
@@ -363,26 +406,37 @@ struct Around {
     service: Arc<Service>,
     announcer: Arc<Mutex<Announcer>>,
     dir: PathBuf,
+    rules: Rules,
 }
 
 /// While selling: who is on the Wi-Fi sold on, and the networks the phone
 /// is on, every [`REFRESH`], with the uplink's NAT64 prefixes as its
 /// resolvers (`upstreams`) give them, asked again as the interfaces change
-/// and every [`NAT64_AGAIN`]; what is offered, announced on that Wi-Fi;
-/// what the session carried, written down ahead of it from `mark` on
-/// ([`KEPT_AHEAD`]); and at its end, the session stopped.
+/// and every [`NAT64_AGAIN`], and as Android has them ([`GIVEN_NAT64`]);
+/// the session paused while a reason to pause holds, as the phone is and the
+/// owner decided ([`pauses`]), and resumed once none does; what is
+/// offered, announced on that Wi-Fi; what the session carried, written
+/// down ahead of it from `mark` on ([`KEPT_AHEAD`]); and at its end, or
+/// once it carried its cap, the session stopped.
 async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Networks>>, upstreams: Vec<SocketAddr>) {
-    let Around { id, seats, service, announcer, dir } = around;
-    let mut asked: Option<(Networks, std::time::Instant)> = None;
+    let Around { id, seats, service, announcer, dir, rules } = around;
+    let mut pacer = Pacer::default();
+    // The interfaces last asked about, what the resolvers found, and when.
+    let mut asked: Option<(Networks, Prefixes, std::time::Instant)> = None;
     loop {
-        if now() >= seats.session().until {
+        let session = seats.session();
+        if now() >= session.until || session.used >= session.cap {
+            if session.used >= session.cap {
+                tracing::info!(used = session.used, cap = session.cap, "selling: the session carried its cap");
+                ENDED_AT_CAP.store(true, Ordering::SeqCst);
+            }
             // Not on this runtime, which stopping shuts down.
             let _ = std::thread::Builder::new().name("fips-sell-end".into()).spawn(move || {
                 end(Some(id), None);
             });
             return;
         }
-        let lan = lock(&ATTACHED).as_ref().and_then(|attached| attached.lan.clone());
+        let lan = lock(&LAN).clone();
         let at = lan.as_ref().map(|lan| lan.addr);
         let allowed = match lan {
             Some(lan) => {
@@ -394,18 +448,18 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
         if let Some(gate) = GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()).as_mut() {
             gate.allowed = allowed;
         }
-        let mut on = Networks::of_the_phone();
-        match &asked {
-            Some((then, when)) if then.same_interfaces(&on) && when.elapsed() < NAT64_AGAIN => {
-                on = then.clone();
-            }
+        let on = Networks::of_the_phone();
+        let found = match &asked {
+            Some((then, found, when)) if then.same_interfaces(&on) && when.elapsed() < NAT64_AGAIN => found.clone(),
             _ => {
-                let nat64 = if on.ipv6() { dns::nat64(&upstreams).await } else { Vec::new() };
-                on = on.with_nat64(nat64);
-                asked = Some((on.clone(), std::time::Instant::now()));
+                let found = if on.ipv6() { dns::nat64(&upstreams).await } else { Vec::new() };
+                asked = Some((on.clone(), found.clone(), std::time::Instant::now()));
+                found
             }
-        }
+        };
+        let on = on.with_nat64(with_given(found));
         *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
+        pace(&mut pacer, &service, &announcer, at.is_some(), rules).await;
         let session = seats.session();
         {
             // What is offered read under the lock that a pause's withdrawal
@@ -423,6 +477,68 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
     }
 }
 
+/// Pause the session or resume it, as `pacer` finds it is to be, on the
+/// Wi-Fi sold on or not (`wifi`), as the phone is, with the owner's
+/// `rules`. Nothing, until the app said how the phone is.
+async fn pace(pacer: &mut Pacer, service: &Service, announcer: &Mutex<Announcer>, wifi: bool, rules: Rules) {
+    let Some(phone) = lock(&PHONE).clone() else { return };
+    let paused = service.site.store.paused().ok().flatten().is_some();
+    let why = pauses::why(&phone, wifi, rules, pacer.paused_for());
+    match pacer.next(&why, paused, HELD.load(Ordering::SeqCst), std::time::Instant::now()) {
+        Step::Pause => {
+            let answer = service.command("pause").await;
+            if answer.starts_with("ok") {
+                lock(announcer).withdraw();
+                tracing::info!(?why, "selling paused");
+            } else {
+                tracing::warn!(answer, "selling: no pause");
+            }
+        }
+        Step::Resume => {
+            let answer = service.command("resume").await;
+            tracing::info!(answer, "selling resumed");
+        }
+        Step::Stay => {}
+    }
+    *lock(&PAUSED_FOR) = pacer.paused_for().to_vec();
+}
+
+/// How the phone is (a [`Phone`]), in place of what the app said before.
+fn phone(params: &Value) -> Result<Value, String> {
+    let phone: Phone = serde_json::from_value(params.clone()).map_err(|e| format!("what was said: {e}"))?;
+    *lock(&PHONE) = Some(phone);
+    Ok(json!({}))
+}
+
+/// NAT64 prefixes: each a network and its length.
+type Prefixes = Vec<(Ipv6Addr, u8)>;
+
+/// The NAT64 prefixes `found` by the resolvers, with those Android gave.
+fn with_given(mut found: Prefixes) -> Prefixes {
+    for prefix in lock(&GIVEN_NAT64).iter() {
+        if !found.contains(prefix) {
+            found.push(*prefix);
+        }
+    }
+    found
+}
+
+/// Android's NAT64 prefixes for the uplink (`{"prefixes": ["64:ff9b::/96",
+/// …]}`), in place of those it gave before; none, for an uplink with none.
+fn nat64(params: &Value) -> Result<Value, String> {
+    let prefixes = params["prefixes"].as_array().ok_or("no prefixes")?;
+    let mut given = Vec::with_capacity(prefixes.len());
+    for prefix in prefixes {
+        let text = prefix.as_str().ok_or("a prefix is text")?;
+        let (net, len) = text.split_once('/').ok_or_else(|| format!("not a prefix: {text:.60}"))?;
+        let net: Ipv6Addr = net.parse().map_err(|_| format!("not a prefix: {text:.60}"))?;
+        let len: u8 = len.parse().ok().filter(|len| *len <= 96).ok_or_else(|| format!("not a NAT64 prefix: {text:.60}"))?;
+        given.push((net, len));
+    }
+    *lock(&GIVEN_NAT64) = given;
+    Ok(json!({}))
+}
+
 /// End the session: the service stops, and what it carried is written
 /// down. Nothing, where none is under way. `forget` (stopped by hand: the
 /// session is over): what it carried is taken away instead, so that one
@@ -430,6 +546,7 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
 /// that of the session in `dir`, where none is under way.
 fn stop(forget: bool, dir: Option<&str>) -> Value {
     end(None, forget.then_some(dir.map(PathBuf::from)));
+    ENDED_AT_CAP.store(false, Ordering::SeqCst);
     json!({})
 }
 
@@ -476,12 +593,21 @@ fn forget_kept(dir: &Path) {
     }
 }
 
-/// The session as it stands: `{"selling": false}`, or its end, its cap
+/// The session as it stands: `{"selling": false}` (with `"ended": "cap"`
+/// where the last one ended at its cap), or its end, its cap
 /// and what it carried, the packages held, the buyers' connections, the
-/// peers on the Wi-Fi, whether it is paused, and whether it is announced.
+/// peers on the Wi-Fi, whether the phone is on the Wi-Fi sold on (`wifi`),
+/// whether it is paused and why (`paused_for`: [`Why`]), and whether it is
+/// announced.
 fn status() -> Value {
     let selling = lock(&SELLING);
-    let Some(selling) = selling.as_ref() else { return json!({ "selling": false }) };
+    let Some(selling) = selling.as_ref() else {
+        return if ENDED_AT_CAP.load(Ordering::SeqCst) {
+            json!({ "selling": false, "ended": "cap" })
+        } else {
+            json!({ "selling": false })
+        };
+    };
     let session = selling.seats.session();
     let peers = GATE.read().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map_or(0, |gate| gate.allowed.len());
     json!({
@@ -492,7 +618,9 @@ fn status() -> Value {
         "packages": selling.seats.held(),
         "connections": selling.carry.open(),
         "peers": peers,
+        "wifi": lock(&LAN).is_some(),
         "paused": selling.service.site.store.paused().ok().flatten().is_some(),
+        "paused_for": *lock(&PAUSED_FOR),
         "announced": lock(&selling.announcer).announced(),
     })
 }
@@ -507,21 +635,33 @@ fn command(line: &str) -> Result<Value, String> {
         let selling = selling.as_ref().ok_or("not selling")?;
         (selling.runtime.handle().clone(), selling.service.clone(), selling.announcer.clone())
     };
+    let word = line.split_whitespace().next();
+    // Held from before it is asked: the look around resumes no pause of
+    // the app's, not even one it is making.
+    if word == Some("pause") {
+        HELD.store(true, Ordering::SeqCst);
+    }
     let answer = runtime.block_on(service.command(line));
-    if line.split_whitespace().next() == Some("pause") && answer.starts_with("ok") {
-        lock(&announcer).withdraw();
+    match word {
+        Some("pause") if answer.starts_with("ok") => lock(&announcer).withdraw(),
+        Some("pause") => HELD.store(false, Ordering::SeqCst),
+        Some("resume") if answer.starts_with("ok") => HELD.store(false, Ordering::SeqCst),
+        _ => {}
     }
     Ok(json!({ "answer": answer }))
 }
 
 /// `sell(action, params)` for the app: `start` ([`Start`]), `stop`
-/// (`{"forget"?, "dir"?}`: [`stop`]), `status`, or `command` (`{"line":
-/// …}`). An error is `{"error": …}`.
+/// (`{"forget"?, "dir"?}`: [`stop`]), `status`, `phone` ([`phone`]),
+/// `nat64` ([`nat64`]), or `command` (`{"line": …}`). An error is
+/// `{"error": …}`.
 pub fn act(action: &str, params: &Value) -> Value {
     let done = match action {
         "start" => start(params),
         "stop" => Ok(stop(params["forget"].as_bool() == Some(true), params["dir"].as_str())),
         "status" => Ok(status()),
+        "nat64" => nat64(params),
+        "phone" => phone(params),
         "command" => match params["line"].as_str() {
             Some(line) => command(line),
             None => Err("no line".into()),

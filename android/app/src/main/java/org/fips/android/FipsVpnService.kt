@@ -157,6 +157,8 @@ class FipsVpnService : VpnService() {
     private var connectivity: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var currentUnderlying: Network? = null
+    /** The uplink's NAT64 prefix as selling was last given it ("" for none). */
+    private var nat64Given: String? = null
     private val rebinding = AtomicBoolean(false)
     /** Set by every rebind request; cleared by the worker as it serves them. */
     private val rebindRequested = AtomicBoolean(false)
@@ -1140,7 +1142,23 @@ class FipsVpnService : VpnService() {
         val candidates = candidateNetworks()
         pushNamesOnline(candidates)
         val network = preferredUnderlying(candidates) ?: return
+        giveNat64(network)
         onUnderlyingNetwork(network)
+    }
+
+    /**
+     * Selling, where the build has it, refuses the uplink's NAT64 prefix
+     * (a carrier's private IPv4 hosts behind it) as Android has it too,
+     * not only as the phone's resolvers synthesize it: given again as it
+     * changes.
+     */
+    private fun giveNat64(network: Network) {
+        if (!SellStore.built || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val prefix = connectivity?.getLinkProperties(network)?.nat64Prefix?.toString().orEmpty()
+        if (prefix == nat64Given) return
+        nat64Given = prefix
+        Log.i(TAG, "selling: the uplink's NAT64 prefix ${prefix.ifEmpty { "none" }}")
+        SellStore.nat64(listOfNotNull(prefix.ifEmpty { null }))
     }
 
     private fun onUnderlyingNetwork(network: Network) {

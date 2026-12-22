@@ -33,5 +33,16 @@
     <string name="sell_stop_live">Pacotes ainda ativos: %1$d. Parar agora tira dos compradores o tempo que resta, e os clientes deles contam isso contra este telefone.</string>
     <string name="sell_line">Vendendo internet até %1$s · %2$s de %3$s</string>
     <string name="sell_line_paused">Venda pausada · %1$s de %2$s</string>
+    <string name="sell_line_paused_why">Venda pausada: %1$s · %2$s de %3$s</string>
+    <string name="sell_paused_for">Pausada: %1$s</string>
+    <string name="sell_why_wifi">o telefone saiu de %1$s</string>
+    <string name="sell_why_uplink">sem internet</string>
+    <string name="sell_why_roaming">só dados móveis em roaming</string>
+    <string name="sell_why_battery">bateria abaixo de %1$d%%</string>
+    <string name="sell_why_heat">o telefone está quente demais</string>
+    <string name="sell_ended_cap">A última sessão terminou: seus dados se esgotaram.</string>
+    <string name="sell_battery_label">Pausar abaixo deste nível de bateria, em porcentagem, exceto carregando</string>
+    <string name="sell_roaming">Vender também dados móveis em roaming</string>
+    <string name="sell_wrong_battery">O nível de bateria é um número de 0 a 100 (0: nunca pausar por isso).</string>
     <string name="overview_sell_off">Sem vender</string>
 </resources>

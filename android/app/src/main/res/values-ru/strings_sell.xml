@@ -33,5 +33,16 @@
     <string name="sell_stop_live">Ещё активных пакетов: %1$d. Если остановить сейчас, их покупатели потеряют оставшееся время, а их клиенты засчитают это против этого телефона.</string>
     <string name="sell_line">Продажа интернета до %1$s · %2$s из %3$s</string>
     <string name="sell_line_paused">Продажа приостановлена · %1$s из %2$s</string>
+    <string name="sell_line_paused_why">Продажа приостановлена: %1$s · %2$s из %3$s</string>
+    <string name="sell_paused_for">Приостановлено: %1$s</string>
+    <string name="sell_why_wifi">телефон покинул %1$s</string>
+    <string name="sell_why_uplink">нет интернета</string>
+    <string name="sell_why_roaming">только мобильные данные в роуминге</string>
+    <string name="sell_why_battery">заряд ниже %1$d%%</string>
+    <string name="sell_why_heat">телефон слишком горячий</string>
+    <string name="sell_ended_cap">Последний сеанс завершён: его данные израсходованы.</string>
+    <string name="sell_battery_label">Приостанавливать при заряде ниже этого уровня, в процентах, если не заряжается</string>
+    <string name="sell_roaming">Продавать мобильные данные и в роуминге</string>
+    <string name="sell_wrong_battery">Уровень заряда — число от 0 до 100 (0: никогда не приостанавливать из-за него).</string>
     <string name="overview_sell_off">Не продаётся</string>
 </resources>

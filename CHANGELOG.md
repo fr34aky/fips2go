@@ -57,6 +57,16 @@ on GitHub, which also say which APK to pick and what was checked.
   notification says how selling stands; a start that fails counts nothing
   as carried ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
+- Selling pauses by itself (in a build with `sell`), says why on the Sell
+  screen and in the notification, and goes on once no reason holds: the
+  phone off `!FIPS`; no internet, or only mobile data while roaming,
+  unless the owner allows it; the battery below the owner's level (30% to
+  start with) and not charging; the phone severely hot, until it cools. A
+  reason pauses once it has held for 10 seconds. A session that carried
+  its mobile data ends, and the form says so. While buyers are carried
+  the phone holds a wake lock and a Wi-Fi lock, and the carrier's NAT64
+  prefix as Android has it is refused with those the phone's resolvers
+  give ([docs/selling-internet.md](docs/selling-internet.md), *Pauses*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
   it is, and a payment turned away for the pause is kept and sent when it
