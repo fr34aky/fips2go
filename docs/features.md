@@ -57,9 +57,9 @@ usable on a device you also use for everything else.
   themselves on Nostr, and the app can search for them (Internet route →
   *Find exit nodes*), on mesh relays even with no internet of its own
   (Settings → Advanced → *Mesh relays for finding exits*; by default the one exits
-  publish to), and on the Wi-Fi it is on: an exit run with fips-exit's
-  `ADVERT_MDNS=on` announces itself there, and the search lists it as
-  *Announced on this network*. An exit run by an organization that wants
+  publish to), and on every Wi-Fi it is on, the FIPS Hotspot's `!FIPS`
+  included: an exit run with fips-exit's `ADVERT_MDNS=on` announces itself
+  there, and the search lists it as *Announced on this network*. An exit run by an organization that wants
   to be known shows *Run by* its name and npub, where the exit names the
   organization and the organization's own signed list names the exit
   (fips-exit's *Run by*; the exit container's `ADVERT_OPERATOR`); the app keeps the newest list it has seen of
