@@ -63,6 +63,8 @@ object SellStore {
     /** A package: its term, its data and its price. */
     data class Pkg(val minutes: Int, val mb: Long, val sat: Long) {
         val valid get() = minutes in LEAST_PACKAGE_MINUTES..MOST_MINUTES && mb in 1..MOST_MB && sat in 1..MOST_SAT
+        /** A row of the form with nothing in it: no package. */
+        val empty get() = minutes == 0 && mb == 0L && sat == 0L
         /** As fips-exit's `PACKAGES` writes one: `id:size:sat:term`. */
         fun written() = "${mb}mb-${minutes}m:${mb}MB:$sat:${minutes}m"
         fun json(): JSONObject = JSONObject().put("minutes", minutes).put("mb", mb).put("sat", sat)
@@ -83,9 +85,9 @@ object SellStore {
     /**
      * What the Sell screen was last given, as it was typed (it is checked
      * when a session is started with it): the end's time of day (null: none
-     * was chosen), the data, the packages, the mints, the name, the battery
-     * level to pause below (null: left empty), whether mobile data may be
-     * sold while roaming.
+     * was chosen), the data, the packages (every row, an empty one too), the
+     * mints, the name, the battery level to pause below (null: left empty),
+     * whether mobile data may be sold while roaming.
      */
     data class Form(
         val hour: Int?,

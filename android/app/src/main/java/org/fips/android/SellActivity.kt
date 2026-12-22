@@ -286,7 +286,7 @@ class SellActivity : AppCompatActivity() {
             .also { body.addView(it, wide()) }
 
         body.addView(header(getString(R.string.sell_packages_label)))
-        val packages = last?.packages?.takeIf { it.isNotEmpty() } ?: SellStore.DEFAULT_PACKAGES
+        val packages = last?.packages ?: SellStore.DEFAULT_PACKAGES
         val table = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_table)
@@ -335,7 +335,7 @@ class SellActivity : AppCompatActivity() {
     private fun typed() = SellStore.Form(
         hour.takeIf { chosen }, minute.takeIf { chosen },
         textOf(gbField),
-        packageFields.map { fields -> fields.map { textOf(it) } }.filter { row -> row.any { it.isNotEmpty() } }.map {
+        packageFields.map { fields -> fields.map { textOf(it) } }.map {
             SellStore.Pkg(it[0].toIntOrNull() ?: 0, it[1].toLongOrNull() ?: 0, it[2].toLongOrNull() ?: 0)
         },
         textOf(mintsField).split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct(),
@@ -417,7 +417,7 @@ class SellActivity : AppCompatActivity() {
         val gbText = typed.gb.replace(',', '.')
         val bytes = gbText.toBigDecimalOrNull()?.movePointRight(9)?.toLong() ?: 0
         if (bytes <= 0) return Ui.snack(anchor, getString(R.string.sell_wrong_data))
-        val packages = typed.packages
+        val packages = typed.packages.filter { !it.empty }
         if (packages.isEmpty() || packages.any { !it.valid }) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
         }
