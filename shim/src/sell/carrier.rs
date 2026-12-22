@@ -100,10 +100,12 @@ impl Seats {
     }
 
     /// The account `address` is carried in at `now`, where it is: a member
-    /// of one with bytes left whose end has not come, and the session not
-    /// over. With whether it has its inner IPv4 address.
+    /// of one with bytes left whose end has not come, and the session
+    /// neither over nor at its cap. With whether it has its inner IPv4
+    /// address.
     pub fn carries(&self, address: Ipv6Addr, now: u64) -> Option<(String, bool)> {
-        if now >= self.session().until {
+        let session = self.session();
+        if now >= session.until || session.used >= session.cap {
             return None;
         }
         let table = self.table();
@@ -290,6 +292,19 @@ mod tests {
         futures_lite(seats.drop("p1")).unwrap();
         futures_lite(seats.drop("p1")).unwrap();
         assert_eq!((seats.held(), seats.carries(two, NOW)), (0, None));
+    }
+
+    /// Nobody is carried once the session carried its cap, whatever its
+    /// packages have left.
+    #[test]
+    fn nobody_is_carried_past_the_session_cap() {
+        let seats = Seats::new(Session { until: NOW + 7200, cap: 1000, used: 990 });
+        let one = a("fd01::1");
+        put(&seats, "p1", [1_000_000, 0, 0], &[one], NOW + 3600).unwrap();
+        assert!(seats.carries(one, NOW).is_some());
+        seats.count("p1", 5, 5);
+        assert_eq!(seats.carries(one, NOW), None, "the cap carried");
+        assert_eq!(seats.room(), Some(Room { until: NOW + 7200, bytes: 0 }));
     }
 
     /// An address is in one account at a time; the first to have an inner

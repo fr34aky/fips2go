@@ -15,7 +15,8 @@
 //! when a hotspot comes or goes, and the engine lends selling its mesh link
 //! while it runs ([`attach`]). What the service keeps is in its directory
 //! (the packages, its wallet), and what the session carried in
-//! `session.json` there, so selling goes on after the app was stopped.
+//! `session.json` there, so selling goes on after the app was stopped. A
+//! session ends by itself at its end.
 
 pub mod carrier;
 mod listen;
@@ -42,8 +43,11 @@ pub const PAY_PORT: u16 = 5170;
 const HOTSPOT: &str = "hotspot";
 /// How often who is on the Wi-Fi is looked at again.
 const REFRESH: Duration = Duration::from_secs(2);
-/// How often what the session carried is written down.
-const KEEP_EVERY: Duration = Duration::from_secs(30);
+/// What the session is written down to have carried, ahead of what it
+/// has: written again only once it carried half of that, so that a phone
+/// that dies between two writes comes back counting more than it carried,
+/// never less, by little, and writes once for every so many bytes.
+const KEPT_AHEAD: u64 = 32 << 20;
 /// The shortest session: a package of 10 minutes, and the sale's margin.
 const LEAST_SESSION: u64 = 15 * 60;
 /// The longest: a day.
@@ -71,6 +75,8 @@ static GATE: RwLock<Option<Gate>> = RwLock::new(None);
 
 /// A session under way.
 struct Selling {
+    /// Which this is: what ends itself at its end ends no other.
+    id: u64,
     runtime: tokio::runtime::Runtime,
     service: Arc<Service>,
     seats: Arc<Seats>,
@@ -78,6 +84,7 @@ struct Selling {
 }
 
 static SELLING: Mutex<Option<Selling>> = Mutex::new(None);
+static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// One start or stop at a time, whole: a session starts only once the one
 /// before has let go of its directory.
 static TURN: Mutex<()> = Mutex::new(());
@@ -168,18 +175,20 @@ fn kept_path(dir: &Path) -> PathBuf {
     dir.join("session.json")
 }
 
-/// What a session that ends at `until` carried before, where the app was
-/// stopped in it: nothing for another session.
-fn carried_before(dir: &Path, until: u64) -> u64 {
+/// What the session that ends at `until` was written down to have
+/// carried, where the app was stopped in it: none for another session.
+fn kept_for(dir: &Path, until: u64) -> Option<u64> {
     std::fs::read(kept_path(dir))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Kept>(&bytes).ok())
         .filter(|kept| kept.until == until)
-        .map_or(0, |kept| kept.used)
+        .map(|kept| kept.used)
 }
 
-fn keep(dir: &Path, session: Session) {
-    let kept = Kept { until: session.until, cap: session.cap, used: session.used };
+/// Write down that `session` carried `used`: what it did, as it stops, or
+/// more, ahead of it ([`KEPT_AHEAD`]).
+fn keep(dir: &Path, session: Session, used: u64) {
+    let kept = Kept { until: session.until, cap: session.cap, used };
     let path = kept_path(dir);
     let fresh = path.with_extension("json.new");
     let written = serde_json::to_vec(&kept)
@@ -228,7 +237,10 @@ fn start(params: &Value) -> Result<Value, String> {
         return Err("selling already".into());
     }
     let now = now();
-    if start.until < now + LEAST_SESSION || start.until > now + MOST_SESSION {
+    // The same session again, after the app was stopped in it, goes on
+    // while it has time left; a new one is bounded.
+    let before = kept_for(Path::new(&start.dir), start.until).filter(|_| start.until > now);
+    if (before.is_none() && start.until < now + LEAST_SESSION) || start.until > now + MOST_SESSION {
         return Err("a session ends in 15 minutes at the least, and within a day".into());
     }
     let (npub, address) = crate::engine::identity().ok_or("the node is not running")?;
@@ -237,8 +249,11 @@ fn start(params: &Value) -> Result<Value, String> {
     let dir = PathBuf::from(&start.dir);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let exit = Exit { npub, address: ours, name: config.name.clone(), about: String::new(), country: None };
-    let session = Session { until: start.until, cap: start.bytes, used: carried_before(&dir, start.until) };
+    let session = Session { until: start.until, cap: start.bytes, used: before.unwrap_or(0) };
     let seats = Arc::new(Seats::new(session));
+    let mark = session.used.saturating_add(KEPT_AHEAD);
+    keep(&dir, session, mark);
+    let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .thread_name("fips-sell")
@@ -250,20 +265,27 @@ fn start(params: &Value) -> Result<Value, String> {
         .map(Arc::new)?;
     let (to_stack, inbound) = tokio::sync::mpsc::channel(1024);
     runtime.spawn(listen::serve(inbound, Box::new(to_the_mesh), service.clone(), ours));
-    runtime.spawn(look_around(seats.clone(), dir.clone()));
+    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
         Some(Gate { ours, allowed: HashSet::new(), to_stack });
     ON.store(true, Ordering::SeqCst);
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
-    *lock(&SELLING) = Some(Selling { runtime, service, seats, dir });
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, dir });
     Ok(json!({}))
 }
 
-/// While selling: who is on the Wi-Fi sold on, every [`REFRESH`]; and what
-/// the session carried, written down every [`KEEP_EVERY`].
-async fn look_around(seats: Arc<Seats>, dir: PathBuf) {
-    let mut kept = std::time::Instant::now();
+/// While selling: who is on the Wi-Fi sold on, every [`REFRESH`]; what
+/// the session carried, written down ahead of it from `mark` on
+/// ([`KEPT_AHEAD`]); and at its end, the session `id` stopped.
+async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64) {
     loop {
+        if now() >= seats.session().until {
+            // Not on this runtime, which stopping shuts down.
+            let _ = std::thread::Builder::new().name("fips-sell-end".into()).spawn(move || {
+                end(Some(id));
+            });
+            return;
+        }
         let lan = lock(&ATTACHED).as_ref().and_then(|attached| attached.lan.clone());
         let allowed = match lan {
             Some(lan) => {
@@ -275,9 +297,10 @@ async fn look_around(seats: Arc<Seats>, dir: PathBuf) {
         if let Some(gate) = GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()).as_mut() {
             gate.allowed = allowed;
         }
-        if kept.elapsed() >= KEEP_EVERY {
-            keep(&dir, seats.session());
-            kept = std::time::Instant::now();
+        let session = seats.session();
+        if session.used.saturating_add(KEPT_AHEAD / 2) >= mark {
+            mark = session.used.saturating_add(KEPT_AHEAD);
+            keep(&dir, session, mark);
         }
         tokio::time::sleep(REFRESH).await;
     }
@@ -286,18 +309,30 @@ async fn look_around(seats: Arc<Seats>, dir: PathBuf) {
 /// End the session: the service stops, and what it carried is written
 /// down. Nothing, where none is under way.
 fn stop() -> Value {
+    end(None);
+    json!({})
+}
+
+/// End the session under way, where it is `only` (or any): its end.
+fn end(only: Option<u64>) {
     let _turn = lock(&TURN);
-    let taken = lock(&SELLING).take();
-    if let Some(Selling { runtime, service, seats, dir }) = taken {
+    let taken = {
+        let mut selling = lock(&SELLING);
+        match selling.as_ref() {
+            Some(under_way) if only.is_none_or(|id| id == under_way.id) => selling.take(),
+            _ => None,
+        }
+    };
+    if let Some(Selling { runtime, service, seats, dir, .. }) = taken {
         // The bridge first: nothing more for a stack that is going.
         ON.store(false, Ordering::SeqCst);
         *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
-        keep(&dir, seats.session());
+        let session = seats.session();
+        keep(&dir, session, session.used);
         drop(service);
         runtime.shutdown_timeout(Duration::from_secs(2));
         tracing::info!("selling stopped");
     }
-    json!({})
 }
 
 /// The session as it stands: `{"selling": false}`, or its end, its cap
@@ -322,9 +357,13 @@ fn status() -> Value {
 /// One of the payment service's commands (`pause`, `resume`, `packages`,
 /// `wallet`, …), answered as its operator's socket answers it.
 fn command(line: &str) -> Result<Value, String> {
-    let selling = lock(&SELLING);
-    let selling = selling.as_ref().ok_or("not selling")?;
-    let answer = selling.runtime.block_on(selling.service.command(line));
+    // Not held while it is answered: a command can wait on a mint.
+    let (runtime, service) = {
+        let selling = lock(&SELLING);
+        let selling = selling.as_ref().ok_or("not selling")?;
+        (selling.runtime.handle().clone(), selling.service.clone())
+    };
+    let answer = runtime.block_on(service.command(line));
     Ok(json!({ "answer": answer }))
 }
 

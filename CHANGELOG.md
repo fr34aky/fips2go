@@ -39,8 +39,8 @@ on GitHub, which also say which APK to pick and what was checked.
   until a time and within so many bytes, on its fips address, port 5170,
   to the peers on the FIPS Hotspot's `!FIPS` alone. It sells only
   packages that end by the session's end and fit in its data, is paid by
-  token, and forgets its buyers a week after their packages end. Nothing
-  is carried yet ([docs/selling-internet.md](docs/selling-internet.md),
+  token, forgets its buyers a week after their packages end, and stops at
+  the session's end. Nothing is carried yet ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while

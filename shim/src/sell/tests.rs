@@ -8,6 +8,14 @@ use smoltcp::wire::{HardwareAddress, IpAddress, IpCidr};
 use super::*;
 use crate::meshhttp::Device;
 
+/// Held by the tests that touch what a session under way is (the bridge's
+/// gate, the session itself): one at a time.
+static ALONE: Mutex<()> = Mutex::new(());
+
+fn alone() -> MutexGuard<'static, ()> {
+    lock(&ALONE)
+}
+
 const OURS: &str = "fd14::1";
 const BUYER: &str = "fd99::2";
 const NPUB: &str = "npub1example";
@@ -31,6 +39,7 @@ fn tcp_to(from: Ipv6Addr, to: Ipv6Addr, port: u16) -> Vec<u8> {
 /// packet, and every packet while nothing is sold, is given back.
 #[test]
 fn the_bridge_gives_the_payment_service_its_packets() {
+    let _alone = alone();
     let (ours, buyer, stranger) = (OURS.parse().unwrap(), BUYER.parse().unwrap(), "fd77::7".parse().unwrap());
     let to_service = tcp_to(buyer, ours, PAY_PORT);
     assert!(claim(to_service.clone()).is_some(), "nothing sold");
@@ -88,21 +97,39 @@ fn a_session_is_configured_as_fips_exit_reads_it() {
 fn what_a_session_carried_is_kept_for_it() {
     let dir = std::env::temp_dir().join(format!("fips-sell-kept-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    assert_eq!(carried_before(&dir, 1_000), 0, "nothing kept");
-    keep(&dir, Session { until: 1_000, cap: 5_000, used: 1_234 });
-    assert_eq!(carried_before(&dir, 1_000), 1_234);
-    assert_eq!(carried_before(&dir, 2_000), 0, "another session");
+    assert_eq!(kept_for(&dir, 1_000), None, "nothing kept");
+    keep(&dir, Session { until: 1_000, cap: 5_000, used: 1_000 }, 1_234);
+    assert_eq!(kept_for(&dir, 1_000), Some(1_234));
+    assert_eq!(kept_for(&dir, 2_000), None, "another session");
     std::fs::write(kept_path(&dir), b"not json").unwrap();
-    assert_eq!(carried_before(&dir, 1_000), 0);
+    assert_eq!(kept_for(&dir, 1_000), None);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A session's bounds are refused before anything starts.
+/// A new session's bounds are refused before anything starts; the same
+/// session again, after the app was stopped in it, goes on in its last
+/// minutes, and not past its end.
 #[test]
 fn a_session_is_refused_before_anything_starts() {
-    let early = json!({ "dir": "/nowhere", "until": now() + 60, "bytes": 1, "price_msat_per_gb": 1,
-                        "packages": "a:1GB:1:1h", "mints": [] });
-    assert_eq!(act("start", &early)["error"], "a session ends in 15 minutes at the least, and within a day");
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-bounds-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let asked = |until: u64| {
+        json!({ "dir": dir.to_str().unwrap(), "until": until, "bytes": 1, "price_msat_per_gb": 1,
+                "packages": "a:1GB:1:1h", "mints": [] })
+    };
+    let bounds = "a session ends in 15 minutes at the least, and within a day";
+    let soon = now() + 300;
+    assert_eq!(act("start", &asked(soon))["error"], bounds);
+    assert_eq!(act("start", &asked(now() + 2 * 86_400))["error"], bounds);
+    keep(&dir, Session { until: soon, cap: 1, used: 0 }, 0);
+    // Past the bounds; what stops it next is the node, or the mint.
+    assert_ne!(act("start", &asked(soon))["error"], bounds, "the same session goes on");
+    let over = now() - 1;
+    keep(&dir, Session { until: over, cap: 1, used: 0 }, 0);
+    assert_eq!(act("start", &asked(over))["error"], bounds, "not past its end");
+    let _ = std::fs::remove_dir_all(&dir);
     assert!(act("start", &json!({ "dir": 1 }))["error"].as_str().unwrap().starts_with("what was asked"));
     assert_eq!(act("status", &Value::Null), json!({ "selling": false }));
     assert_eq!(act("command", &json!({ "line": "pause" }))["error"], "not selling");
@@ -184,5 +211,61 @@ fn a_buyer_reaches_the_payment_service_over_the_mesh() {
     assert_eq!(body["packages_seconds"][0]["id"], "1gb-3h");
     drop(service);
     runtime.shutdown_timeout(Duration::from_secs(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A session under way, as `start` makes one but for the node: a service
+/// that sells nothing (no mint), its carrier holding a package, and the
+/// look around it, from `mark`.
+fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
+    let settings = "ACCESS=paid\nPRICE_MSAT_PER_GB=2000000\nPACKAGES=1gb-3h:1GB:150:3h\nPAY_PORT=5170\n";
+    let config = Config::from_settings(&fips_exit_payd::config::settings(settings)).unwrap().unwrap();
+    let exit = Exit { npub: NPUB.into(), address: OURS.parse().unwrap(), name: String::new(), about: String::new(), country: None };
+    let seats = Arc::new(Seats::new(Session { until, cap: 1 << 40, used: 0 }));
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let service = Arc::new(runtime.block_on(Service::start(config, exit, dir, seats.clone(), Limits::default())).unwrap());
+    let account = fips_exit_payd::carrier::Account {
+        name: "p1",
+        granted: 1 << 40,
+        used_in: 0,
+        used_out: 0,
+        members: &[],
+        until,
+    };
+    runtime.block_on(fips_exit_payd::carrier::Carrier::put(&*seats, account)).unwrap();
+    let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
+    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark));
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), dir: dir.to_path_buf() });
+    (id, seats)
+}
+
+/// What a session carries is written down ahead of it, once it carried
+/// half of what it is ahead; another session's end ends nothing; and a
+/// session ends by itself at its end, with what it carried written down.
+#[test]
+fn a_session_keeps_ahead_and_ends_at_its_end() {
+    let _alone = alone();
+    let dir = std::env::temp_dir().join(format!("fips-sell-end-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let until = now() + 6;
+    let (id, seats) = under_way(&dir, until, KEPT_AHEAD);
+    let within = |what: &str, done: &dyn Fn() -> bool| {
+        let start = Instant::now();
+        while !done() {
+            assert!(start.elapsed() < Duration::from_secs(10), "{what}: not in 10 seconds");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    seats.count("p1", KEPT_AHEAD / 4, 0);
+    std::thread::sleep(REFRESH + Duration::from_millis(500));
+    assert_eq!(kept_for(&dir, until), None, "not half of it yet: nothing written");
+    seats.count("p1", KEPT_AHEAD / 4, 0);
+    within("written ahead", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2 + KEPT_AHEAD));
+    end(Some(id + 1000));
+    assert_eq!(act("status", &Value::Null)["selling"], true, "another session's end");
+    within("ended at its end", &|| act("status", &Value::Null) == json!({ "selling": false }));
+    assert!(now() >= until);
+    assert_eq!(kept_for(&dir, until), Some(KEPT_AHEAD / 2), "what it carried, as it ended");
     let _ = std::fs::remove_dir_all(&dir);
 }

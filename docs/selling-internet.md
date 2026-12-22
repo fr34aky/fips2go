@@ -289,8 +289,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       the phone's fips address, port 5170, by a user-space stack the
       bridge hands the buyers' packets to, and only to the peers with a
       live UDP path on the `!FIPS` transport in its subnet (`sell/local.rs`).
-      What the session carried is kept in its directory, so a restart of
-      the app goes on with it.
+      What the session carried is kept in its directory, written ahead of
+      what it carried, so a restart of the app goes on with it and never
+      counts less; nobody is carried past its cap; and a session ends by
+      itself at its end.
    2. *The forwarding*: a paid buyer's traffic out of the phone's uplink,
       checked against *What buyers may reach*, counted to its package and
       the session, with the fair share and 256 connections; DNS on the
