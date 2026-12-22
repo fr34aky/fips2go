@@ -135,7 +135,7 @@ class ExitsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.exit_find).isEnabled = false
         status.text = getString(R.string.exits_searching)
         status.visibility = View.VISIBLE
-        val lan = lanInterface()
+        val lan = lanInterfaces()
         // Where the operators' lists are kept, and the user's own exits,
         // whose operators' lists stay kept (shim/src/runby.rs).
         val keepDir = File(filesDir, "exits").path
@@ -149,7 +149,7 @@ class ExitsActivity : AppCompatActivity() {
             // for the search alone, and only where there is a network to ask
             // (the VPN's own lock is held only while fips's LAN discovery is
             // on).
-            val lock = if (lan == null) null else try {
+            val lock = if (lan.isEmpty()) null else try {
                 applicationContext.getSystemService(WifiManager::class.java)
                     ?.createMulticastLock("fips-exit-find")
                     ?.apply { setReferenceCounted(false); acquire() }
@@ -157,7 +157,7 @@ class ExitsActivity : AppCompatActivity() {
                 null
             }
             val json = try {
-                FipsNative.findExits(SEARCH_MS, country, lan ?: "", keepDir, shopDir, ownExits)
+                FipsNative.findExits(SEARCH_MS, country, JSONArray(lan).toString(), keepDir, shopDir, ownExits)
             } catch (e: Throwable) {
                 JSONObject().put("error", e.toString()).toString()
             } finally {
@@ -629,17 +629,16 @@ class ExitsActivity : AppCompatActivity() {
     }
 
     /**
-     * The interface of the Wi-Fi (or Ethernet) the phone is on, which the
-     * search listens on for exits announced there; null on mobile data
-     * alone, where it asks nobody around it.
+     * The interfaces of every Wi-Fi (or Ethernet) the phone is on, which the
+     * search listens on for exits announced there: its own Wi-Fi, the FIPS
+     * Hotspot's `!FIPS` beside it (FipsVpnService's WifiNetworkSpecifier, a
+     * second, local-only connection), a Wi-Fi with no internet. A seller on
+     * `!FIPS` is heard though the phone's main Wi-Fi is another one. None on
+     * mobile data alone, where it asks nobody around it.
      */
-    private fun lanInterface(): String? {
-        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return null
-        // The phone's own Wi-Fi before a local-only one: the FIPS Hotspot's
-        // second connection (FipsVpnService's WifiNetworkSpecifier) is Wi-Fi
-        // too, without the INTERNET capability, and the order of allNetworks
-        // is not defined. That one is asked only when it is all there is.
-        var localOnly: String? = null
+    private fun lanInterfaces(): List<String> {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return emptyList()
+        val names = mutableListOf<String>()
         @Suppress("DEPRECATION")
         for (network in connectivity.allNetworks) {
             val caps = connectivity.getNetworkCapabilities(network) ?: continue
@@ -648,11 +647,10 @@ class ExitsActivity : AppCompatActivity() {
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             ) {
                 val name = connectivity.getLinkProperties(network)?.interfaceName ?: continue
-                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return name
-                if (localOnly == null) localOnly = name
+                if (name !in names) names += name
             }
         }
-        return localOnly
+        return names
     }
 
     private fun ownNpub(): String = try {

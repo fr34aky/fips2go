@@ -177,8 +177,9 @@ object FipsNative {
     /**
      * Look for exits that advertise themselves on Nostr (`exitfind.rs`): the
      * mesh relays from Settings and, while online, the public relays; and
-     * for those announced on the network of [lanInterface] (the Wi-Fi's, or
-     * Ethernet's, the phone is on; `""` for none). [country] (`""` for any)
+     * for those announced on the networks of [lanInterfacesJson] (a JSON
+     * array of the interfaces of every Wi-Fi, or Ethernet, the phone is on,
+     * `!FIPS` included; `[]` for none). [country] (`""` for any)
      * lists only exits that say they are there: two capital letters, ISO
      * 3166-1. [keepDir] is where the organizations' lists of their exits are
      * kept between searches (`shim/src/runby.rs`), [shopDir] where the shop
@@ -199,11 +200,11 @@ object FipsNative {
      * here, newer than any a relay gave. `access` is `open`,
      * `allow-list` or `paid`; `country` is a code or null; `terms` is null but
      * for a paid exit, `{price_msat_per_gb, methods, port, packages: [{id,
-     * bytes, sat, days}]}`. All of it is the operator's word; `name` and
+     * bytes, sat, days | seconds}]}`. All of it is the operator's word; `name` and
      * `about` are already reduced to one printable line each. Blocking (up to
      * about [timeoutMs]) — call off the main thread.
      */
-    external fun findExits(timeoutMs: Int, country: String, lanInterface: String, keepDir: String, shopDir: String, ownExitsJson: String): String
+    external fun findExits(timeoutMs: Int, country: String, lanInterfacesJson: String, keepDir: String, shopDir: String, ownExitsJson: String): String
 
     /**
      * What others can see of the exits a search listed (`shim/src/others.rs`),

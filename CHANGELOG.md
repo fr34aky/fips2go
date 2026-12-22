@@ -45,6 +45,10 @@ on GitHub, which also say which APK to pick and what was checked.
 
 - RELEASING.md names the signing keystore where it is,
   `~/.android-keys/`.
+- *Find exit nodes* listens for exits announced on every Wi-Fi the phone
+  is on, not only its main one: an exit on the FIPS Hotspot's `!FIPS` is
+  found while the phone is on another Wi-Fi too. Two exits of the same
+  name, each on a network of its own, are both listed.
 
 ## [0.21.0] - 2026-12-14
 

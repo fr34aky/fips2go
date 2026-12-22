@@ -273,9 +273,9 @@ In its Rust shim, behind a cargo feature first, as channels were:
    buyers' clients and their reputation counting pauses apart.
 2. **fips2go as a buyer** with no internet: paying with change
    (`paying-offline.md`, its phase 2); the exit search browsing every
-   Wi-Fi the phone is on, the `!FIPS` one included (it listens on one now,
-   `ExitsActivity.lanInterface`, so a seller on `!FIPS` goes unheard by a
-   buyer whose main Wi-Fi is another one).
+   Wi-Fi the phone is on, the `!FIPS` one included (it listened on one
+   before, so a seller on `!FIPS` went unheard by a buyer whose main Wi-Fi
+   is another one; `ExitsActivity.lanInterfaces` now names them all).
 3. **fips2go selling**, behind a feature: `!FIPS` as a second Wi-Fi,
    packages only, everything above but the offline main Wi-Fi.
 4. The offline Wi-Fi as the main one; channels; the release.
@@ -291,6 +291,13 @@ release build before phase 3 is tried on phones.
 - **Package sizes for a phone.** The hours and bytes offered by default.
 - **Two phones selling on one Wi-Fi.** Both are listed and buyers choose;
   whether anything more is wanted.
+- **Multicast on the second Wi-Fi.** The exit search's multicast lock may
+  reach only the main Wi-Fi on some phones (AOSP turns filtering off on the
+  primary connection), so a buyer's search might not hear an exit on
+  `!FIPS` while it is the second Wi-Fi. The node's own mDNS on that link
+  depends on the same. To be tried on a dual-Wi-Fi phone with `!FIPS` in
+  range; mdns-sd asks by multicast only, so unicast answers (the QU bit)
+  would need another way of asking.
 
 ## Decided with the user, 2026-12-21
 

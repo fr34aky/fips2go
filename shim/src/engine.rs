@@ -1052,20 +1052,41 @@ pub fn update_mirror_json(mirror: &str, sha256: &str, size: u64, dest: &str, sta
     }
 }
 
+/// The most interfaces a search listens on: a phone holds a main Wi-Fi, a
+/// second one, Ethernet; more is not one.
+const MOST_LAN_INTERFACES: usize = 8;
+
+/// The interfaces the app names for a search (a JSON array of their names),
+/// as names a Linux interface can have (1 to 15 bytes, no `/`, no space),
+/// each once, and at most [`MOST_LAN_INTERFACES`]: none where it is not
+/// such an array.
+fn lan_interfaces(json: &str) -> Vec<String> {
+    let named: Vec<String> = serde_json::from_str(json).unwrap_or_default();
+    let mut interfaces: Vec<String> = Vec::new();
+    for name in named {
+        let fits = (1..=15).contains(&name.len()) && !name.chars().any(|c| c == '/' || c.is_whitespace() || c.is_control());
+        if fits && !interfaces.contains(&name) && interfaces.len() < MOST_LAN_INTERFACES {
+            interfaces.push(name);
+        }
+    }
+    interfaces
+}
+
 /// Look for exit adverts on the relays, and on the local network (see
 /// [`crate::exitfind`]). Blocking, up to about `timeout` — call off the UI
 /// thread, holding a Wi-Fi multicast lock for the search; the `ENGINE` lock
 /// is not held while searching. `country` (`""` for any) lists only exits
-/// that say they are there; `lan_interface` is the interface of the Wi-Fi
-/// (or Ethernet) the phone is on, listened to for exits announced there
-/// (`""`: none, as on mobile data alone). Answers `{"exits": [{npub, name, about, access,
+/// that say they are there; `lan_interfaces_json` the interfaces of every
+/// Wi-Fi (or Ethernet) the phone is on, a JSON array, listened to for exits
+/// announced there (`[]`: none, as on mobile data alone; see
+/// [`lan_interfaces`]). Answers `{"exits": [{npub, name, about, access,
 /// country, terms, created_at, expires, announced_here, operator}],
 /// "mesh_relays": n, "public_relays": n, "announced_here": n, "country": <the
 /// one asked for, or null>, "relays_reached": n}` or
 /// `{"error": "..."}`; `access` is `open`,
 /// `allow-list` or `paid`, `country` an ISO 3166-1 code or null,
 /// `terms` (a paid exit's, else null) `{price_msat_per_gb, methods, port,
-/// packages: [{id, bytes, sat, days}]}`, and `operator` (else null) the
+/// packages: [{id, bytes, sat, days | seconds}]}`, and `operator` (else null) the
 /// organization that runs the exit where its advert names it and its newest
 /// list names the exit too, `{npub, name, about, list_at, current}`:
 /// `current` false where that list is the one kept here, newer than any a
@@ -1077,7 +1098,7 @@ pub fn update_mirror_json(mirror: &str, sha256: &str, size: u64, dest: &str, sta
 pub fn find_exits_json(
     timeout: Duration,
     country: &str,
-    lan_interface: &str,
+    lan_interfaces_json: &str,
     keep_dir: &str,
     shop_dir: &str,
     own_exits_json: &str,
@@ -1111,7 +1132,7 @@ pub fn find_exits_json(
         online,
         &own_npub,
         Some(country.trim()).filter(|code| !code.is_empty()),
-        Some(lan_interface.trim()).filter(|name| !name.is_empty()),
+        &lan_interfaces(lan_interfaces_json),
         keep_dir,
         own_exits.as_deref(),
         config.exit_history_path.as_deref().map(std::path::Path::new),
@@ -1581,6 +1602,22 @@ pub fn mesh_http_json(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every Wi-Fi the app names is listened on, each once; a name no
+    /// interface can have, or anything but a list of names, is none.
+    #[test]
+    fn a_search_listens_on_the_interfaces_named() {
+        assert_eq!(lan_interfaces(r#"["wlan0","wlan1","eth0","wlan0"]"#), ["wlan0", "wlan1", "eth0"]);
+        assert_eq!(
+            lan_interfaces(r#"["", "wlan 0", "a/b", "sixteen-letters!", "tab\t", "p2p-wlan0-0"]"#),
+            ["p2p-wlan0-0"]
+        );
+        let many: Vec<String> = (0..20).map(|n| format!("wlan{n}")).collect();
+        assert_eq!(lan_interfaces(&serde_json::to_string(&many).unwrap()), many[..MOST_LAN_INTERFACES]);
+        for none in ["", "[]", "wlan0", "{}", "[1, 2]", "null"] {
+            assert!(lan_interfaces(none).is_empty(), "{none}");
+        }
+    }
 
     #[test]
     fn only_an_exit_change_keeps_the_node() {

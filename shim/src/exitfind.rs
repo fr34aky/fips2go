@@ -26,9 +26,10 @@
 //!   What is announced counts only as a relay's event does, and such an exit
 //!   is marked `announced_here`, which is all that is known: anyone on the
 //!   network can announce a copy of any exit's current advert. Listened to
-//!   on the one interface the app names, the Wi-Fi's (or Ethernet's) it is
-//!   on, and not at all on mobile data alone: asking there says on that
-//!   network that something looks for exits.
+//!   on the interfaces the app names, those of every Wi-Fi (or Ethernet) it
+//!   is on: its main Wi-Fi, the FIPS Hotspot's `!FIPS` beside it, a Wi-Fi
+//!   with no internet; and not at all on mobile data alone: asking there
+//!   says on that network that something looks for exits.
 //!
 //! Only ever on request (the Internet route screen's button): asking a
 //! public relay for exit adverts tells it that this address is looking for
@@ -87,7 +88,7 @@ pub const MDNS_SERVICE: &str = "_fips-exit._udp.local.";
 pub const LAN_WAIT: Duration = Duration::from_secs(3);
 /// The most pieces, and bytes, of one announced advert that are read (a
 /// piece is at most 255 bytes, a TXT string's), and the most announcements
-/// kept: as fips-exit-pay reads them.
+/// read: as fips-exit-pay reads them.
 const MAX_PIECES: usize = 64;
 const MAX_ANNOUNCED: usize = 8 * 1024;
 const MAX_ANNOUNCEMENTS: usize = 500;
@@ -112,12 +113,30 @@ pub fn announced(get: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
     (!text.is_empty()).then_some(text)
 }
 
-/// What is announced on this network within `wait`: each announcement's
-/// event, read and checked as a relay's is ([`raw_of`]). Listened to on
-/// `interface` alone (the Wi-Fi's or Ethernet's the app names), so neither
-/// into the VPN's own TUN nor on mobile data: if that cannot be set, nothing
-/// is listened to.
-fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
+/// What is announced on these networks within `wait`: each announcement's
+/// event, read and checked as a relay's is ([`raw_of`]), and each once, of
+/// all of them together ([`merged`]). Listened to on `interfaces` alone (the
+/// Wi-Fi's and Ethernet's the app names), so neither into the VPN's own TUN
+/// nor on mobile data. One mDNS daemon for each network: a daemon keeps one
+/// record of a name, and two networks can each have an exit of the same
+/// name, which no one network's mDNS sets apart.
+fn lan_raws(wait: Duration, interfaces: Vec<String>) -> Vec<Raw> {
+    let listening: Vec<_> = interfaces
+        .into_iter()
+        .filter_map(|interface| {
+            std::thread::Builder::new()
+                .name("fips-exit-lan".into())
+                .spawn(move || heard_on(wait, interface))
+                .ok()
+        })
+        .collect();
+    merged(listening.into_iter().map(|thread| thread.join().unwrap_or_default()))
+}
+
+/// What is announced on `interface` within `wait`, each announcement once
+/// ([`heard`]): if mDNS cannot be held to that interface, nothing is
+/// listened to.
+fn heard_on(wait: Duration, interface: String) -> Vec<(EventId, Raw)> {
     let daemon = match mdns_sd::ServiceDaemon::new() {
         Ok(daemon) => daemon,
         Err(e) => {
@@ -137,24 +156,14 @@ fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
         return Vec::new();
     };
     let deadline = std::time::Instant::now() + wait;
-    let mut raws = Vec::new();
-    // Each announcement once (it is resolved again per address and on
-    // updates), and no work past the cap.
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut heard_here = Vec::new();
+    let mut seen = HashSet::new();
     while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
         match browsing.recv_timeout(left) {
             Ok(mdns_sd::ServiceEvent::ServiceResolved(service)) => {
-                if raws.len() >= MAX_ANNOUNCEMENTS || !seen.insert(service.fullname.clone()) {
-                    continue;
-                }
                 let txt = service.get_properties();
                 let get = |key: &str| txt.get_property_val(key).flatten().map(<[u8]>::to_vec);
-                let raw = announced(&get)
-                    .and_then(|json| Event::from_json(json).ok())
-                    .and_then(|event| raw_of(&event));
-                if let Some(raw) = raw {
-                    raws.push(Raw { lan: true, ..raw });
-                }
+                heard_here.extend(heard(&mut seen, &get));
             }
             Ok(_) => {}
             // Over, or the daemon gone.
@@ -162,6 +171,38 @@ fn lan_raws(wait: Duration, interface: String) -> Vec<Raw> {
         }
     }
     let _ = daemon.shutdown();
+    heard_here
+}
+
+/// An announcement resolved (`get` is its TXT record's value of a key): the
+/// advert it carries, marked as announced here, with its event's id, where
+/// it is one, signed by its author, and new. Each once by that id (it is
+/// resolved again per address and on updates); none past
+/// [`MAX_ANNOUNCEMENTS`] of those read, which only adverts signed count
+/// toward: what anyone announces unsigned uses up nothing.
+fn heard(seen: &mut HashSet<EventId>, get: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<(EventId, Raw)> {
+    if seen.len() >= MAX_ANNOUNCEMENTS {
+        return None;
+    }
+    let event = Event::from_json(announced(get)?).ok()?;
+    if seen.contains(&event.id) {
+        return None;
+    }
+    let raw = raw_of(&event)?;
+    seen.insert(event.id);
+    Some((event.id, Raw { lan: true, ..raw }))
+}
+
+/// What each network had announced, as one: each announcement once, though
+/// heard on two networks, and at most [`MAX_ANNOUNCEMENTS`].
+fn merged(networks: impl Iterator<Item = Vec<(EventId, Raw)>>) -> Vec<Raw> {
+    let mut seen = HashSet::new();
+    let mut raws = Vec::new();
+    for (id, raw) in networks.flatten() {
+        if raws.len() < MAX_ANNOUNCEMENTS && seen.insert(id) {
+            raws.push(raw);
+        }
+    }
     raws
 }
 
@@ -665,9 +706,9 @@ pub struct Found {
     pub relays_answered: Vec<String>,
 }
 
-/// Ask the relays for exit adverts, and listen on `lan_interface` (the
-/// Wi-Fi's or Ethernet's the app names; none on mobile data) for those
-/// announced there.
+/// Ask the relays for exit adverts, and listen on `lan_interfaces` (every
+/// Wi-Fi's and Ethernet's the app names; none on mobile data alone) for
+/// those announced there.
 /// Blocking, up to about `timeout`. `mesh_relays` are `ws://<npub>.fips…`
 /// URLs; `public_relays` are asked only when `online`. With a `country`,
 /// only exits that say they are there are listed; it is not sent to any
@@ -685,7 +726,7 @@ pub fn find(
     online: bool,
     own_npub: &str,
     country: Option<&str>,
-    lan_interface: Option<&str>,
+    lan_interfaces: &[String],
     keep_dir: Option<&Path>,
     own_exits: Option<&[String]>,
     history: Option<&Path>,
@@ -712,17 +753,16 @@ pub fn find(
     let public: &[String] = if online { public_relays } else { &[] };
     urls.extend(public.iter().cloned());
     // The local network, listened to meanwhile: with no relay to ask too.
-    let heard = match lan_interface {
-        Some(interface) => {
-            let interface = interface.to_string();
-            Some(
-                std::thread::Builder::new()
-                    .name("fips-exit-lan".into())
-                    .spawn(move || lan_raws(LAN_WAIT, interface))
-                    .map_err(|e| format!("thread: {e}"))?,
-            )
-        }
-        None => None,
+    let heard = if lan_interfaces.is_empty() {
+        None
+    } else {
+        let interfaces = lan_interfaces.to_vec();
+        Some(
+            std::thread::Builder::new()
+                .name("fips-exit-lan".into())
+                .spawn(move || lan_raws(LAN_WAIT, interfaces))
+                .map_err(|e| format!("thread: {e}"))?,
+        )
     };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1214,6 +1254,85 @@ mod tests {
         assert!(announced(&object(MAX_ANNOUNCED)).is_some());
         assert_eq!(announced(&object(MAX_ANNOUNCED + 1)), None);
         const { assert!(MAX_ANNOUNCED < MAX_PIECES * 255) };
+    }
+
+    /// The TXT record fips-exit writes for `event` (`e0`, `e1`, … of 255
+    /// bytes each).
+    fn txt_of(event: &Event) -> HashMap<String, Vec<u8>> {
+        let json = event.as_json();
+        let mut txt: HashMap<String, Vec<u8>> =
+            json.as_bytes().chunks(255).enumerate().map(|(i, piece)| (format!("e{i}"), piece.to_vec())).collect();
+        txt.insert("v".into(), b"1".to_vec());
+        txt
+    }
+
+    /// Heard: each announcement once, however often it is resolved; two
+    /// exits each, though their names be one; what is not a signed advert
+    /// uses up nothing; none past the cap. Heard on two networks: once.
+    #[test]
+    fn each_announcement_heard_is_read_once() {
+        let (_, vector) = mdns_vector();
+        let event = |keys: &Keys| {
+            EventBuilder::new(Kind::from(KIND), "")
+                .tags([Tag::identifier(D_TAG), Tag::parse(["name", "fips-exit"]).unwrap()])
+                .sign_with_keys(keys)
+                .unwrap()
+        };
+        let (one, two) = (Keys::generate(), Keys::generate());
+        let mut seen = HashSet::new();
+        let read = |seen: &mut HashSet<EventId>, txt: &HashMap<String, Vec<u8>>| {
+            heard(seen, &|key| txt.get(key).cloned()).map(|(_, raw)| (raw.npub, raw.lan))
+        };
+        let npub = |keys: &Keys| keys.public_key().to_bech32().unwrap();
+        let first = read(&mut seen, &vector).expect("fips-exit's announcement");
+        assert!(first.1, "marked as announced here");
+        assert_eq!(read(&mut seen, &vector), None, "resolved again");
+        let (of_one, of_two) = (event(&one), event(&two));
+        assert_eq!(read(&mut seen, &txt_of(&of_one)), Some((npub(&one), true)));
+        assert_eq!(read(&mut seen, &txt_of(&of_two)), Some((npub(&two), true)), "the same name");
+        assert_eq!(read(&mut seen, &txt_of(&of_two)), None);
+        // A newer advert of the same exit is another announcement.
+        let newer = EventBuilder::new(Kind::from(KIND), "")
+            .tags([Tag::identifier(D_TAG)])
+            .custom_created_at(Timestamp::from(of_one.created_at.as_secs() + 1))
+            .sign_with_keys(&one)
+            .unwrap();
+        assert_eq!(read(&mut seen, &txt_of(&newer)), Some((npub(&one), true)));
+        // Any number of announcements that are not signed adverts: nothing
+        // is used up. One signed by another than its author is none either.
+        for n in 0..2 * MAX_ANNOUNCEMENTS {
+            let junk: HashMap<String, Vec<u8>> =
+                [("v".to_string(), b"1".to_vec()), ("e0".to_string(), format!("{{\"n\":{n}}}").into_bytes())].into();
+            assert_eq!(read(&mut seen, &junk), None);
+        }
+        let mut forged: serde_json::Value = serde_json::from_str(&event(&Keys::generate()).as_json()).unwrap();
+        forged["pubkey"] = serde_json::json!(one.public_key().to_hex());
+        let forged = Event::from_json(forged.to_string()).unwrap();
+        assert_eq!(read(&mut seen, &txt_of(&forged)), None);
+        assert_eq!(seen.len(), 4);
+        let late = event(&Keys::generate());
+        assert_eq!(read(&mut seen, &txt_of(&late)), Some((late.pubkey.to_bech32().unwrap(), true)), "after any junk");
+        // Past the cap of adverts read, nothing more is.
+        let mut full: HashSet<EventId> = (0..MAX_ANNOUNCEMENTS as u32)
+            .map(|n| {
+                let mut id = [0u8; 32];
+                id[..4].copy_from_slice(&n.to_be_bytes());
+                EventId::from_byte_array(id)
+            })
+            .collect();
+        assert_eq!(read(&mut full, &txt_of(&event(&Keys::generate()))), None);
+        // Two networks: each advert once, and at most the cap of all.
+        let on = |events: &[&Event]| -> Vec<(EventId, Raw)> {
+            let mut seen = HashSet::new();
+            events.iter().filter_map(|e| heard(&mut seen, &|key| txt_of(e).get(key).cloned())).collect()
+        };
+        let both = merged([on(&[&of_one, &of_two]), on(&[&of_two, &of_one])].into_iter());
+        assert_eq!(both.iter().map(|raw| raw.npub.clone()).collect::<Vec<_>>(), [npub(&one), npub(&two)]);
+        let many: Vec<Event> = (0..MAX_ANNOUNCEMENTS).map(|_| event(&Keys::generate())).collect();
+        let many: Vec<&Event> = many.iter().chain([&of_one, &of_two]).collect();
+        assert_eq!(on(&many).len(), MAX_ANNOUNCEMENTS, "a network's cap");
+        let (first, second) = many.split_at(MAX_ANNOUNCEMENTS / 2 + 10);
+        assert_eq!(merged([on(first), on(second), on(first)].into_iter()).len(), MAX_ANNOUNCEMENTS);
     }
 
     #[test]
