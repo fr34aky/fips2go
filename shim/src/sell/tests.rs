@@ -137,6 +137,7 @@ fn start(packages: &str, mints: &[&str]) -> Start {
         name: "A phone".into(),
         pause_battery: None,
         roaming: false,
+        new: false,
     }
 }
 
@@ -197,6 +198,10 @@ fn a_session_is_refused_before_anything_starts() {
     let later = now() + 3600;
     keep(&dir, Session { until: later, cap: 1, used: 1 }, 1);
     assert_eq!(act("start", &asked(later))["error"], "the session's data is used up", "one that carried its cap");
+    let mut by_hand = asked(later);
+    by_hand["new"] = json!(true);
+    // Past what was written down: what stops it next is the node.
+    assert_eq!(act("start", &by_hand)["error"], "the node is not running", "a new one, by hand");
     let _ = std::fs::remove_dir_all(&dir);
     assert!(act("start", &json!({ "dir": 1 }))["error"].as_str().unwrap().starts_with("what was asked"));
     assert_eq!(act("status", &Value::Null), json!({ "selling": false }));
@@ -404,8 +409,9 @@ fn a_session_ends_at_its_cap() {
 }
 
 /// A session pauses by itself once a reason held for a while, says why,
-/// and resumes once none holds; a pause of the app's (the node going), it
-/// leaves to the app.
+/// and resumes once none holds; heat holds until the phone cools, the
+/// session started again included; a pause of the app's (the node going),
+/// it leaves to the app.
 #[test]
 fn a_session_pauses_and_resumes_as_the_phone_is() {
     let _alone = alone();
@@ -442,10 +448,20 @@ fn a_session_pauses_and_resumes_as_the_phone_is() {
     assert!(act("command", &json!({ "line": "resume" }))["answer"].as_str().unwrap().starts_with("ok"));
     assert!(going());
 
+    said(json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 3 }));
+    within("paused, hot", &paused_for(json!(["heat"])));
+    assert_eq!(act("stop", &Value::Null), json!({}));
+    said(json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 2 }));
+    under_way(&dir, now() + 3600, KEPT_AHEAD);
+    within("started again, still warm: still paused", &paused_for(json!(["heat"])));
+    said(well());
+    within("cooled", &going);
+
     assert!(act("phone", &json!({ "uplink": "maybe" }))["error"].is_string());
     assert_eq!(act("stop", &Value::Null), json!({}));
     *lock(&PHONE) = None;
     *lock(&LAN) = None;
+    HOT.store(false, Ordering::SeqCst);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

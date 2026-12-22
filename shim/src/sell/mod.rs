@@ -93,6 +93,15 @@ static HELD: AtomicBool = AtomicBool::new(false);
 /// Why the session is paused, as its look around last found.
 static PAUSED_FOR: Mutex<Vec<Why>> = Mutex::new(Vec::new());
 
+/// Held while the look around pauses or resumes, and while the app does:
+/// a resume of the look around's never lands after a pause of the app's.
+static PACING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Whether the phone was found hot at the last look, of this session or
+/// the one before: heat holds until it cools, a session started again
+/// (the node rebound) included.
+static HOT: AtomicBool = AtomicBool::new(false);
+
 /// Whether the last session ended at its cap, until one starts or the app
 /// stops selling: what `status` says of it, so that the app does not start
 /// it again.
@@ -247,6 +256,11 @@ struct Start {
     /// Whether it may sell mobile data while roaming.
     #[serde(default)]
     roaming: bool,
+    /// Started by hand: a new session, whatever was written down of one
+    /// with the same end (that ended at its cap, say). Not given, the
+    /// same session goes on.
+    #[serde(default)]
+    new: bool,
 }
 
 /// The session's carried bytes, as `session.json` keeps them.
@@ -325,7 +339,7 @@ fn start(params: &Value) -> Result<Value, String> {
     let now = now();
     // The same session again, after the app was stopped in it, goes on
     // while it has time left; a new one is bounded.
-    let before = kept_for(Path::new(&start.dir), start.until).filter(|_| start.until > now);
+    let before = kept_for(Path::new(&start.dir), start.until).filter(|_| start.until > now && !start.new);
     if (before.is_none() && start.until < now + LEAST_SESSION) || start.until > now + MOST_SESSION {
         return Err("a session ends in 15 minutes at the least, and within a day".into());
     }
@@ -482,8 +496,10 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
 /// `rules`. Nothing, until the app said how the phone is.
 async fn pace(pacer: &mut Pacer, service: &Service, announcer: &Mutex<Announcer>, wifi: bool, rules: Rules) {
     let Some(phone) = lock(&PHONE).clone() else { return };
+    let _pacing = PACING.lock().await;
     let paused = service.site.store.paused().ok().flatten().is_some();
-    let why = pauses::why(&phone, wifi, rules, pacer.paused_for());
+    let why = pauses::why(&phone, wifi, rules, HOT.load(Ordering::SeqCst));
+    HOT.store(why.contains(&Why::Heat), Ordering::SeqCst);
     match pacer.next(&why, paused, HELD.load(Ordering::SeqCst), std::time::Instant::now()) {
         Step::Pause => {
             let answer = service.command("pause").await;
@@ -636,8 +652,9 @@ fn command(line: &str) -> Result<Value, String> {
         (selling.runtime.handle().clone(), selling.service.clone(), selling.announcer.clone())
     };
     let word = line.split_whitespace().next();
-    // Held from before it is asked: the look around resumes no pause of
-    // the app's, not even one it is making.
+    // A pause or a resume not while the look around makes one; held from
+    // before it is asked: the look around resumes no pause of the app's.
+    let _pacing = matches!(word, Some("pause" | "resume")).then(|| runtime.block_on(PACING.lock()));
     if word == Some("pause") {
         HELD.store(true, Ordering::SeqCst);
     }

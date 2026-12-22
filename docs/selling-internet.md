@@ -361,7 +361,8 @@ In its Rust shim, behind a cargo feature first, as channels were:
          to start with) and whether mobile data may be sold while roaming
          are on the form. A pause the app makes (the node going) is left
          to the app. The cap used up ends the session, which is not
-         started again, and the form says so. While buyers' connections
+         started again, and the form says so; a session started by hand
+         is always new. While buyers' connections
          are carried, a wake lock and a Wi-Fi lock (high performance) are
          held; the uplink's NAT64 prefix as Android has it is passed down
          and refused with those the resolvers give.

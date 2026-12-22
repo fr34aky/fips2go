@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.telephony.TelephonyManager
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -153,15 +154,18 @@ object SellStore {
         }
 
     /**
-     * Start a session with [params] and keep it: the shim's answer. A pause
-     * a session before it was left in ([halt], and not gone on from) ends
-     * where no reason to pause holds (the shim's look around): its packages
-     * go on in this one, as far as it lasts. Blocking.
+     * Start a session with [params] by hand, and keep it: the shim's
+     * answer. It is a new session, whatever was written down of one with
+     * the same end (one that carried its data, say); kept, it goes on as
+     * the same one. A pause a session before it was left in ([halt], and
+     * not gone on from) ends where no reason to pause holds (the shim's
+     * look around): its packages go on in this one, as far as it lasts.
+     * Blocking.
      */
     @Synchronized
     fun start(context: Context, params: JSONObject): JSONObject {
         tell(context)
-        val answer = sell("start", params)
+        val answer = sell("start", JSONObject(params.toString()).put("new", true))
         if (!answer.has("error")) {
             prefs(context).edit().putString(KEY_SESSION, params.toString()).apply()
         }
@@ -217,10 +221,15 @@ object SellStore {
     /**
      * The phone's networks with the internet (validated, not a VPN): `yes`
      * where one is not roaming, `roaming` where only mobile networks
-     * roaming are, `none` where none is.
+     * roaming are, `none` where none is. Before Android 9, which names no
+     * network roaming, a mobile network is taken to roam where the phone's
+     * mobile service does.
      */
     private fun uplink(context: Context): String {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return "yes"
+        val serviceRoams by lazy {
+            context.getSystemService(TelephonyManager::class.java)?.isNetworkRoaming == true
+        }
         var roaming = false
         @Suppress("DEPRECATION") // the one way to see every network, not only the default
         for (network in cm.allNetworks) {
@@ -229,9 +238,12 @@ object SellStore {
                 !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
                 !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             ) continue
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
-            ) return "yes"
+            val roams = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+            } else {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && serviceRoams
+            }
+            if (!roams) return "yes"
             roaming = true
         }
         return if (roaming) "roaming" else "none"

@@ -73,9 +73,9 @@ pub struct Rules {
 }
 
 /// The reasons that hold, for a phone as `phone` is, on the Wi-Fi sold on
-/// or not (`wifi`), with the owner's `rules`, where selling is paused now
-/// for `paused_for` (heat holds until the phone cools).
-pub fn why(phone: &Phone, wifi: bool, rules: Rules, paused_for: &[Why]) -> Vec<Why> {
+/// or not (`wifi`), with the owner's `rules`, where it was found `hot`
+/// the last time (heat holds until the phone cools).
+pub fn why(phone: &Phone, wifi: bool, rules: Rules, hot: bool) -> Vec<Why> {
     let mut why = Vec::new();
     if !wifi {
         why.push(Why::Wifi);
@@ -88,7 +88,7 @@ pub fn why(phone: &Phone, wifi: bool, rules: Rules, paused_for: &[Why]) -> Vec<W
     if !phone.charging && phone.battery.is_some_and(|level| level < rules.battery) {
         why.push(Why::Battery);
     }
-    if phone.thermal >= SEVERE || (phone.thermal >= MODERATE && paused_for.contains(&Why::Heat)) {
+    if phone.thermal >= SEVERE || (phone.thermal >= MODERATE && hot) {
         why.push(Why::Heat);
     }
     why
@@ -158,28 +158,28 @@ mod tests {
     #[test]
     fn each_reason_holds_as_the_phone_is() {
         let well = phone(Uplink::Yes, 80, false, 0);
-        assert_eq!(why(&well, true, RULES, &[]), [], "nothing to pause for");
-        assert_eq!(why(&Phone::default(), true, RULES, &[]), [], "a phone not told of yet");
-        assert_eq!(why(&well, false, RULES, &[]), [Why::Wifi]);
-        assert_eq!(why(&phone(Uplink::None, 80, false, 0), true, RULES, &[]), [Why::Uplink]);
-        assert_eq!(why(&phone(Uplink::Roaming, 80, false, 0), true, RULES, &[]), [Why::Roaming]);
+        assert_eq!(why(&well, true, RULES, false), [], "nothing to pause for");
+        assert_eq!(why(&Phone::default(), true, RULES, false), [], "a phone not told of yet");
+        assert_eq!(why(&well, false, RULES, false), [Why::Wifi]);
+        assert_eq!(why(&phone(Uplink::None, 80, false, 0), true, RULES, false), [Why::Uplink]);
+        assert_eq!(why(&phone(Uplink::Roaming, 80, false, 0), true, RULES, false), [Why::Roaming]);
         let roaming = Rules { roaming: true, ..RULES };
-        assert_eq!(why(&phone(Uplink::Roaming, 80, false, 0), true, roaming, &[]), [], "roaming allowed");
-        assert_eq!(why(&phone(Uplink::Yes, 29, false, 0), true, RULES, &[]), [Why::Battery]);
-        assert_eq!(why(&phone(Uplink::Yes, 30, false, 0), true, RULES, &[]), [], "at the level, not below it");
-        assert_eq!(why(&phone(Uplink::Yes, 5, true, 0), true, RULES, &[]), [], "charging");
+        assert_eq!(why(&phone(Uplink::Roaming, 80, false, 0), true, roaming, false), [], "roaming allowed");
+        assert_eq!(why(&phone(Uplink::Yes, 29, false, 0), true, RULES, false), [Why::Battery]);
+        assert_eq!(why(&phone(Uplink::Yes, 30, false, 0), true, RULES, false), [], "at the level, not below it");
+        assert_eq!(why(&phone(Uplink::Yes, 5, true, 0), true, RULES, false), [], "charging");
         let never = Rules { battery: 0, ..RULES };
-        assert_eq!(why(&phone(Uplink::Yes, 1, false, 0), true, never, &[]), [], "no level set");
-        assert_eq!(why(&phone(Uplink::Yes, 80, false, SEVERE), true, RULES, &[]), [Why::Heat]);
-        assert_eq!(why(&phone(Uplink::Yes, 80, false, MODERATE), true, RULES, &[]), [], "warm, not hot");
+        assert_eq!(why(&phone(Uplink::Yes, 1, false, 0), true, never, false), [], "no level set");
+        assert_eq!(why(&phone(Uplink::Yes, 80, false, SEVERE), true, RULES, false), [Why::Heat]);
+        assert_eq!(why(&phone(Uplink::Yes, 80, false, MODERATE), true, RULES, false), [], "warm, not hot");
         assert_eq!(
-            why(&phone(Uplink::Yes, 80, false, MODERATE), true, RULES, &[Why::Heat]),
+            why(&phone(Uplink::Yes, 80, false, MODERATE), true, RULES, true),
             [Why::Heat],
             "not cooled yet"
         );
-        assert_eq!(why(&phone(Uplink::Yes, 80, false, 1), true, RULES, &[Why::Heat]), [], "cooled");
+        assert_eq!(why(&phone(Uplink::Yes, 80, false, 1), true, RULES, true), [], "cooled");
         assert_eq!(
-            why(&phone(Uplink::None, 10, false, SEVERE), false, RULES, &[]),
+            why(&phone(Uplink::None, 10, false, SEVERE), false, RULES, false),
             [Why::Wifi, Why::Uplink, Why::Battery, Why::Heat]
         );
     }
