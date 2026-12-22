@@ -180,15 +180,18 @@
     <string name="wallet_read_error">Cüzdan okunamadı: %1$s</string>
 
     <string name="wallet_holds">Bakiye</string>
-    <string name="wallet_total">%1$d sat; üst sınır %2$d.</string>
-    <string name="wallet_at_mint">%2$s darphanesinde %1$d sat</string>
+    <string name="wallet_send">Gönder</string>
+    <string name="wallet_at_most">üst sınır %1$s sat</string>
+    <string name="wallet_mint">Darphane</string>
+    <string name="wallet_out_count">Token: %1$d, toplam %2$s sat</string>
+    <string name="wallet_for_elsewhere">Başka bir yere götürmeniz için</string>
+    <string name="wallet_for_channel">%1$s çıkışındaki bir kanal için</string>
+    <string name="wallet_for_package">%2$s çıkışındaki %1$s paketi için</string>
     <string name="wallet_no_mint_yet">Henüz hiçbir darphanede bulunmadı: bir bakiye yüklemesi bir darphane belirler.</string>
     <string name="wallet_minted">Daha önce ödenmiş bir bakiye yüklemesinin %1$d sat tutarı az önce basıldı.</string>
     <string name="wallet_unlisted">%1$d sat, darphanesinin artık listelemediği anahtar kümelerine ait: orada işe yaramazlar ve harcanmadan bir kenarda tutulurlar.</string>
     <string name="wallet_unheard">Şu anda yanıt alınamadı: %1$s.</string>
     <string name="wallet_top_up">Bakiye yükle</string>
-    <string name="wallet_receive_token">Token al</string>
-    <string name="wallet_send_token">Token olarak gönder</string>
     <string name="wallet_restore_at_mint">Darphanede geri yükle</string>
 
     <string name="wallet_top_up_under_way">Bakiye yüklemesi sürüyor</string>
@@ -213,9 +216,6 @@
 
     <string name="wallet_given_out">Verildi, tahsil edildiği bilinmiyor</string>
     <string name="wallet_given_out_explained">Bir token, kime verildiyse o tahsil edene kadar cüzdanın parasıdır. Satın aldığı şeyin ulaştığı bilinmeyen bir token, çıkışın ekranından yeniden gönderilebilir (aynı token aynı satın alımdır) ya da kimse tahsil etmemişken buradan geri alınabilir.</string>
-    <string name="wallet_out_elsewhere">%2$s darphanesinde %1$d sat, başka bir yere götürmeniz için; %3$s itibarıyla</string>
-    <string name="wallet_out_channel">%2$s darphanesinde %1$d sat, %3$s çıkışındaki bir kanal için; %4$s itibarıyla</string>
-    <string name="wallet_out_package">%2$s darphanesinde %1$d sat, %4$s çıkışındaki %3$s paketi için; %5$s itibarıyla</string>
     <string name="wallet_copy_it">Kopyala</string>
     <string name="wallet_clip_token">Cashu token</string>
     <string name="wallet_redeemed_q">Tahsil edildi mi?</string>

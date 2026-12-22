@@ -199,15 +199,18 @@
     <string name="wallet_read_error">Le portefeuille n’a pas pu être lu : %1$s</string>
 
     <string name="wallet_holds">Solde</string>
-    <string name="wallet_total">%1$d sat, sur %2$d au maximum.</string>
-    <string name="wallet_at_mint">%1$d sat chez %2$s</string>
+    <string name="wallet_send">Envoyer</string>
+    <string name="wallet_at_most">sur %1$s sat au maximum</string>
+    <string name="wallet_mint">Mint</string>
+    <string name="wallet_out_count">Jetons : %1$d, au total %2$s sat</string>
+    <string name="wallet_for_elsewhere">À transférer vous-même ailleurs</string>
+    <string name="wallet_for_channel">Pour un canal chez %1$s</string>
+    <string name="wallet_for_package">Pour le forfait %1$s chez %2$s</string>
     <string name="wallet_no_mint_yet">Il n’a encore été chez aucun mint : une recharge en désigne un.</string>
     <string name="wallet_minted">%1$d sat d’une recharge payée auparavant viennent d’être émis.</string>
     <string name="wallet_unlisted">%1$d sat appartiennent à des jeux de clés que leur mint ne liste plus : ils n’y servent plus à rien, et sont mis de côté, pas dépensés.</string>
     <string name="wallet_unheard">Pas de réponse à l’instant : %1$s.</string>
     <string name="wallet_top_up">Recharger</string>
-    <string name="wallet_receive_token">Recevoir un jeton</string>
-    <string name="wallet_send_token">Envoyer en jeton</string>
     <string name="wallet_restore_at_mint">Restaurer auprès d’un mint</string>
 
     <string name="wallet_top_up_under_way">Recharge en cours</string>
@@ -232,9 +235,6 @@
 
     <string name="wallet_given_out">Émis, sans encaissement connu</string>
     <string name="wallet_given_out_explained">Un jeton reste l’argent du portefeuille jusqu’à ce que son destinataire l’encaisse. Un jeton dont l’achat n’est pas confirmé comme arrivé peut être renvoyé depuis l’écran de la sortie (le même jeton correspond au même achat), ou repris ici tant que personne ne l’a encaissé.</string>
-    <string name="wallet_out_elsewhere">%1$d sat chez %2$s, à transférer vous-même ailleurs, depuis %3$s</string>
-    <string name="wallet_out_channel">%1$d sat chez %2$s, pour un canal chez %3$s, depuis %4$s</string>
-    <string name="wallet_out_package">%1$d sat chez %2$s, pour le forfait %3$s chez %4$s, depuis %5$s</string>
     <string name="wallet_copy_it">Le copier</string>
     <string name="wallet_clip_token">jeton Cashu</string>
     <string name="wallet_redeemed_q">Encaissé ?</string>

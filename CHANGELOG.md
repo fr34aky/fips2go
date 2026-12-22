@@ -77,6 +77,10 @@ on GitHub, which also say which APK to pick and what was checked.
   wallet has no room for (20,000 sat at the most) stays, and the screen
   says so ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
+- The in-app wallet's screen (in a build with the `wallet` feature) has the
+  balance on a card with *Top up*, *Receive* and *Send* below it, the mints
+  as a table, and the tokens given out folded away where there are more
+  than two.
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
   it is, and a payment turned away for the pause is kept and sent when it

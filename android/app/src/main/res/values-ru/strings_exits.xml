@@ -218,15 +218,18 @@
     <string name="wallet_read_error">Не удалось прочитать кошелёк: %1$s</string>
 
     <string name="wallet_holds">Баланс</string>
-    <string name="wallet_total">%1$d sat (максимум %2$d).</string>
-    <string name="wallet_at_mint">%1$d sat на %2$s</string>
+    <string name="wallet_send">Отправить</string>
+    <string name="wallet_at_most">максимум %1$s sat</string>
+    <string name="wallet_mint">Монетный двор</string>
+    <string name="wallet_out_count">Токены: %1$d, всего %2$s sat</string>
+    <string name="wallet_for_elsewhere">Чтобы вы перенесли их в другой кошелёк</string>
+    <string name="wallet_for_channel">Для канала к %1$s</string>
+    <string name="wallet_for_package">Для пакета %1$s у %2$s</string>
     <string name="wallet_no_mint_yet">Кошелёк ещё не был ни на одном монетном дворе: его укажет пополнение.</string>
     <string name="wallet_minted">Только что выпущено %1$d sat по ранее оплаченному пополнению.</string>
     <string name="wallet_unlisted">%1$d sat относятся к наборам ключей, которые их монетный двор больше не публикует: там они бесполезны и хранятся отдельно, а не тратятся.</string>
     <string name="wallet_unheard">Сейчас не отвечает: %1$s.</string>
     <string name="wallet_top_up">Пополнить</string>
-    <string name="wallet_receive_token">Получить токен</string>
-    <string name="wallet_send_token">Отправить токеном</string>
     <string name="wallet_restore_at_mint">Восстановить на монетном дворе</string>
 
     <string name="wallet_top_up_under_way">Идёт пополнение</string>
@@ -251,9 +254,6 @@
 
     <string name="wallet_given_out">Выданные, погашение не подтверждено</string>
     <string name="wallet_given_out_explained">Токен остаётся деньгами кошелька, пока тот, кому он предназначен, его не погасит. Если неизвестно, дошла ли оплаченная им покупка, его можно отправить снова с экрана выходного узла (тот же токен — та же покупка) или забрать обратно здесь, пока его никто не погасил.</string>
-    <string name="wallet_out_elsewhere">%1$d sat на %2$s, чтобы вы перенесли их в другой кошелёк, с %3$s</string>
-    <string name="wallet_out_channel">%1$d sat на %2$s, для канала к %3$s, с %4$s</string>
-    <string name="wallet_out_package">%1$d sat на %2$s, для пакета %3$s у %4$s, с %5$s</string>
     <string name="wallet_copy_it">Копировать</string>
     <string name="wallet_clip_token">Токен Cashu</string>
     <string name="wallet_redeemed_q">Погашен?</string>

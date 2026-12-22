@@ -256,15 +256,18 @@
     <string name="wallet_read_error">تعذّرت قراءة المحفظة: %1$s</string>
 
     <string name="wallet_holds">الرصيد</string>
-    <string name="wallet_total">‏%1$d sat، من %2$d على الأكثر.</string>
-    <string name="wallet_at_mint">‏%1$d sat لدى %2$s</string>
+    <string name="wallet_send">إرسال</string>
+    <string name="wallet_at_most">من %1$s sat على الأكثر</string>
+    <string name="wallet_mint">دار السكّ</string>
+    <string name="wallet_out_count">الرموز: %1$d، مجموعها %2$s sat</string>
+    <string name="wallet_for_elsewhere">لتأخذها إلى مكان آخر</string>
+    <string name="wallet_for_channel">لقناة لدى %1$s‎</string>
+    <string name="wallet_for_package">للباقة %1$s لدى %2$s‎</string>
     <string name="wallet_no_mint_yet">لم تتعامل مع أي دار سكّ بعد: عملية الشحن تحدّد واحدة.</string>
     <string name="wallet_minted">‏%1$d sat من شحن دُفع سابقًا سُكّت الآن.</string>
     <string name="wallet_unlisted">‏%1$d sat تنتمي إلى مجموعات مفاتيح لم تعد دار السكّ الخاصة بها تدرجها: لا فائدة منها هناك، وهي محفوظة جانبًا، لم تُنفق.</string>
     <string name="wallet_unheard">لم تردّ الآن: %1$s.</string>
     <string name="wallet_top_up">شحن</string>
-    <string name="wallet_receive_token">استلام رمز</string>
-    <string name="wallet_send_token">إرسال كرمز</string>
     <string name="wallet_restore_at_mint">استعادة من دار سكّ</string>
 
     <string name="wallet_top_up_under_way">شحن قيد التنفيذ</string>
@@ -289,9 +292,6 @@
 
     <string name="wallet_given_out">صادرة، لا يُعرف أنها صُرفت</string>
     <string name="wallet_given_out_explained">الرمز مال للمحفظة إلى أن يصرفه من هو موجَّه إليه. والرمز الذي لم يُعرف أن عملية الشراء به وصلت يمكن إرساله مجددًا من شاشة عقدة الخروج (الرمز نفسه هو عملية الشراء نفسها)، أو استرجاعه هنا ما دام لم يصرفه أحد.</string>
-    <string name="wallet_out_elsewhere">‏%1$d sat لدى %2$s، لتأخذها إلى مكان آخر، منذ %3$s</string>
-    <string name="wallet_out_channel">‏%1$d sat لدى %2$s، لقناة لدى %3$s‎، منذ %4$s</string>
-    <string name="wallet_out_package">‏%1$d sat لدى %2$s، للباقة %3$s لدى %4$s‎، منذ %5$s</string>
     <string name="wallet_copy_it">نسخه</string>
     <string name="wallet_clip_token">رمز Cashu</string>
     <string name="wallet_redeemed_q">هل صُرف؟</string>

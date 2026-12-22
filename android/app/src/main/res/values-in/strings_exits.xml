@@ -161,15 +161,18 @@
     <string name="wallet_read_error">Dompet tidak dapat dibaca: %1$s</string>
 
     <string name="wallet_holds">Saldo</string>
-    <string name="wallet_total">%1$d sat, dari maksimal %2$d.</string>
-    <string name="wallet_at_mint">%1$d sat di %2$s</string>
+    <string name="wallet_send">Kirim</string>
+    <string name="wallet_at_most">dari maksimal %1$s sat</string>
+    <string name="wallet_mint">Mint</string>
+    <string name="wallet_out_count">Token: %1$d, seluruhnya %2$s sat</string>
+    <string name="wallet_for_elsewhere">Untuk Anda bawa ke tempat lain</string>
+    <string name="wallet_for_channel">Untuk kanal di %1$s</string>
+    <string name="wallet_for_package">Untuk paket %1$s di %2$s</string>
     <string name="wallet_no_mint_yet">Dompet ini belum pernah berada di mint mana pun: isi saldo akan menentukan satu.</string>
     <string name="wallet_minted">%1$d sat dari isi saldo yang dibayar sebelumnya baru saja dicetak.</string>
     <string name="wallet_unlisted">%1$d sat berasal dari keyset yang tidak lagi dicantumkan mint-nya: tidak berguna di sana, dan disisihkan, tidak dibelanjakan.</string>
     <string name="wallet_unheard">Tidak menjawab barusan: %1$s.</string>
     <string name="wallet_top_up">Isi saldo</string>
-    <string name="wallet_receive_token">Terima token</string>
-    <string name="wallet_send_token">Kirim sebagai token</string>
     <string name="wallet_restore_at_mint">Pulihkan di mint</string>
 
     <string name="wallet_top_up_under_way">Isi saldo sedang berlangsung</string>
@@ -194,9 +197,6 @@
 
     <string name="wallet_given_out">Diberikan, belum diketahui ditukarkan</string>
     <string name="wallet_given_out_explained">Token adalah uang dompet sampai penerimanya menukarkannya. Token yang pembeliannya belum diketahui sampai dapat dikirim lagi dari layar node keluar (token yang sama adalah pembelian yang sama), atau ditarik kembali di sini selama belum ada yang menukarkannya.</string>
-    <string name="wallet_out_elsewhere">%1$d sat di %2$s, untuk Anda bawa ke tempat lain, sejak %3$s</string>
-    <string name="wallet_out_channel">%1$d sat di %2$s, untuk kanal di %3$s, sejak %4$s</string>
-    <string name="wallet_out_package">%1$d sat di %2$s, untuk paket %3$s di %4$s, sejak %5$s</string>
     <string name="wallet_copy_it">Salin</string>
     <string name="wallet_clip_token">Token Cashu</string>
     <string name="wallet_redeemed_q">Sudah ditukarkan?</string>
