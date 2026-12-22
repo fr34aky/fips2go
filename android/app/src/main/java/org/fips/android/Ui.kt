@@ -7,11 +7,15 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.snackbar.Snackbar
 
 /** Small UI helpers shared by the pages. */
@@ -160,5 +164,52 @@ object Ui {
             h > 0 -> ctx.getString(R.string.ui_term_h, h)
             else -> ctx.getString(R.string.ui_term_min, m)
         }
+    }
+
+    // ---- Tables ----------------------------------------------------------
+
+    private fun dp(view: View, n: Int) = (n * view.resources.displayMetrics.density).toInt()
+
+    /** A table: framed, with lines between its rows ([tableRow]). */
+    fun table(ctx: Context) = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundResource(R.drawable.bg_table)
+        clipToOutline = true
+        dividerDrawable = ctx.getDrawable(R.drawable.table_line)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+    }
+
+    /** [cells] side by side, each as wide as its share of [weights] (else all the same), with lines between. */
+    fun tableRow(ctx: Context, cells: List<View>, weights: List<Float> = cells.map { 1f }) = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        dividerDrawable = ctx.getDrawable(R.drawable.table_line)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        cells.zip(weights).forEach { (cell, weight) ->
+            addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight))
+        }
+    }
+
+    /** By the screen's direction, not the text's: numbers have none, and addresses their own. */
+    private fun side(view: TextView, start: Boolean) {
+        view.gravity = Gravity.CENTER_VERTICAL
+        view.textAlignment = if (start) View.TEXT_ALIGNMENT_VIEW_START else View.TEXT_ALIGNMENT_VIEW_END
+    }
+
+    /** The name of a column, for a table's first row; [start] as for its [cell]s. */
+    fun columnName(ctx: Context, name: Int, start: Boolean = false) = cell(TextView(ctx), 40, start).apply {
+        setText(name)
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
+        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+        side(this, start) // the appearance has a side of its own
+    }
+
+    /**
+     * [view] as a cell of a table: names and numbers end at the same edge, or
+     * with [start] they start at the same one.
+     */
+    fun <T : TextView> cell(view: T, height: Int, start: Boolean = false): T = view.apply {
+        side(this, start)
+        minHeight = dp(this, height)
+        setPadding(dp(this, 12), dp(this, 4), dp(this, 12), dp(this, 4))
     }
 }

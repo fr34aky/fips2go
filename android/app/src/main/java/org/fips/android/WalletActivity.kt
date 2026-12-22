@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -12,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
@@ -20,8 +22,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -49,6 +59,8 @@ class WalletActivity : AppCompatActivity() {
     private val poll = Runnable { askTopUp() }
     /** The line of the top-up under way that says what became of it. */
     private var topUpState: TextView? = null
+    /** Whether the tokens given out are unfolded, once that was chosen. */
+    private var outOpen: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,22 +106,28 @@ class WalletActivity : AppCompatActivity() {
         body.removeAllViews()
         when (WalletStore.state(this)) {
             WalletStore.State.None -> {
-                body.addView(text(getString(R.string.wallet_intro, CAP_SAT)))
-                body.addView(row(
-                    button(getString(R.string.wallet_make)) { make() },
-                    button(getString(R.string.wallet_restore_from_words)) { askWords() },
+                body.addView(card(
+                    text(getString(R.string.wallet_intro, CAP_SAT)),
+                    row(
+                        button(getString(R.string.wallet_make)) { make() },
+                        button(getString(R.string.wallet_restore_from_words)) { askWords() },
+                    ),
                 ))
             }
             WalletStore.State.Unreadable -> {
-                body.addView(text(getString(R.string.wallet_unreadable)))
-                body.addView(row(
-                    button(getString(R.string.wallet_enter_words)) { askWords() },
-                    button(getString(R.string.wallet_start_new)) { startOver() },
+                body.addView(card(
+                    text(getString(R.string.wallet_unreadable)),
+                    row(
+                        button(getString(R.string.wallet_enter_words)) { askWords() },
+                        button(getString(R.string.wallet_start_new)) { startOver() },
+                    ),
                 ))
             }
             is WalletStore.State.Failed -> {
-                body.addView(text(getString(R.string.wallet_failed, (WalletStore.state(this) as? WalletStore.State.Failed)?.why ?: "")))
-                body.addView(row(button(getString(R.string.wallet_try_again)) { refresh() }))
+                body.addView(card(
+                    text(getString(R.string.wallet_failed, (WalletStore.state(this) as? WalletStore.State.Failed)?.why ?: "")),
+                    row(button(getString(R.string.wallet_try_again)) { refresh() }),
+                ))
             }
             is WalletStore.State.Ready -> {
                 body.addView(text(getString(R.string.wallet_asking)))
@@ -125,55 +143,150 @@ class WalletActivity : AppCompatActivity() {
             body.addView(text(getString(R.string.wallet_read_error, b.optString("error"))))
             return
         }
-        val mints = b.optJSONArray("mints") ?: JSONArray()
-        val lines = mutableListOf(getString(R.string.wallet_total, b.optLong("total"), b.optLong("cap")))
-        for (i in 0 until mints.length()) {
-            val m = mints.optJSONObject(i) ?: continue
-            lines += getString(R.string.wallet_at_mint, m.optLong("sat"), m.optString("mint"))
-        }
-        if (mints.length() == 0) lines += getString(R.string.wallet_no_mint_yet)
-        b.optLong("minted").takeIf { it > 0 }?.let { lines += getString(R.string.wallet_minted, it) }
-        b.optLong("unlisted").takeIf { it > 0 }?.let {
-            lines += getString(R.string.wallet_unlisted, it)
-        }
+        body.addView(balanceCard(b))
+        val notes = mutableListOf<String>()
+        b.optLong("minted").takeIf { it > 0 }?.let { notes += getString(R.string.wallet_minted, it) }
+        b.optLong("unlisted").takeIf { it > 0 }?.let { notes += getString(R.string.wallet_unlisted, it) }
         val unheard = b.optJSONArray("unheard")
-        for (i in 0 until (unheard?.length() ?: 0)) lines += getString(R.string.wallet_unheard, unheard!!.optString(i))
-        body.addView(header(getString(R.string.wallet_holds)))
-        body.addView(text(lines.joinToString("\n")))
-        body.addView(row(
-            button(getString(R.string.wallet_top_up)) { askTopUpAmount(b) },
-            button(getString(R.string.wallet_receive_token)) { askReceive() },
-        ))
-        body.addView(row(
-            button(getString(R.string.wallet_send_token)) { askSend(b) },
-            button(getString(R.string.wallet_restore_at_mint)) { askRestore(b) },
-        ))
+        for (i in 0 until (unheard?.length() ?: 0)) notes += getString(R.string.wallet_unheard, unheard!!.optString(i))
+        val mints = b.optJSONArray("mints") ?: JSONArray()
+        if (mints.length() == 0) notes += getString(R.string.wallet_no_mint_yet) else body.addView(mintTable(mints), below())
+        if (notes.isNotEmpty()) body.addView(small(notes.joinToString("\n")), below())
 
-        pendingTopUp()?.let { body.addView(header(getString(R.string.wallet_top_up_under_way))); body.addView(topUpCard(it)); schedule(0) }
+        pendingTopUp()?.let {
+            body.addView(card(title(getString(R.string.wallet_top_up_under_way)), topUpCard(it)))
+            schedule(0)
+        }
 
         val out = b.optJSONArray("out") ?: JSONArray()
-        if (out.length() > 0) {
-            body.addView(header(getString(R.string.wallet_given_out)))
-            body.addView(text(getString(R.string.wallet_given_out_explained)))
-            for (i in out.length() - 1 downTo 0) body.addView(outRow(out.optJSONObject(i) ?: continue))
-        }
+        if (out.length() > 0) body.addView(outCard(out))
 
-        body.addView(header(getString(R.string.wallet_its_words)))
-        body.addView(text(getString(R.string.wallet_words_explained)))
-        body.addView(row(button(getString(R.string.wallet_show_words)) { showWords() }))
+        body.addView(card(
+            title(getString(R.string.wallet_its_words)),
+            small(getString(R.string.wallet_words_explained)),
+            row(
+                button(getString(R.string.wallet_show_words)) { showWords() },
+                button(getString(R.string.wallet_restore_at_mint)) { askRestore(b) },
+            ),
+        ))
+    }
+
+    /** What it holds, of how much at most, and money in and out. */
+    private fun balanceCard(b: JSONObject): View {
+        val total = b.optLong("total")
+        val cap = b.optLong("cap")
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(16), 0, 0)
+            addView(action(this, R.string.wallet_top_up, R.drawable.ic_add) { askTopUpAmount(b) })
+            addView(action(this, R.string.wallet_receive, R.drawable.ic_arrow_down) { askReceive() })
+            addView(action(this, R.string.wallet_send, R.drawable.ic_arrow_up) { askSend(b) })
+            for (i in 1 until childCount) (getChildAt(i).layoutParams as LinearLayout.LayoutParams).marginStart = dp(8)
+        }
+        return card(
+            small(getString(R.string.wallet_holds)),
+            TextView(this).apply {
+                text = sat(total)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_DisplaySmall)
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            },
+            LinearProgressIndicator(this).apply {
+                max = cap.toInt().coerceAtLeast(1)
+                progress = total.coerceAtMost(cap).toInt()
+                trackCornerRadius = dp(2)
+                // The line below says it.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setPadding(0, dp(8), 0, dp(4))
+            },
+            small(getString(R.string.wallet_at_most, whole(cap))),
+            actions,
+        )
+    }
+
+    /** What it holds at each mint. */
+    private fun mintTable(mints: JSONArray): View {
+        val shares = listOf(2.6f, 1f)
+        val table = Ui.table(this)
+        val names = listOf(Ui.columnName(this, R.string.wallet_mint, start = true), Ui.columnName(this, R.string.wallet_sat_hint))
+        table.addView(Ui.tableRow(this, names, shares))
+        for (i in 0 until mints.length()) {
+            val m = mints.optJSONObject(i) ?: continue
+            val mint = Ui.cell(text(m.optString("mint").removePrefix("https://")), 48, start = true)
+            table.addView(Ui.tableRow(this, listOf(mint, Ui.cell(text(whole(m.optLong("sat"))), 48)), shares))
+        }
+        return table
+    }
+
+    /**
+     * The tokens given out: how many and how much, and each of them where
+     * there are few, or once asked for.
+     */
+    private fun outCard(out: JSONArray): View {
+        val outs = (out.length() - 1 downTo 0).mapNotNull { out.optJSONObject(it) }
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            dividerDrawable = getDrawable(R.drawable.table_line)
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            addView(small(getString(R.string.wallet_given_out_explained)).apply { setPadding(0, dp(2), 0, dp(12)) })
+            outs.forEach { addView(outRow(it)) }
+        }
+        val chevron = ImageView(this).apply {
+            setImageResource(R.drawable.ic_expand_more)
+            imageTintList = ColorStateList.valueOf(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+        }
+        fun open() = outOpen ?: (outs.size <= FEW)
+        fun show() {
+            rows.visibility = if (open()) View.VISIBLE else View.GONE
+            chevron.rotation = if (open()) 180f else 0f
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            val names = LinearLayout(this@WalletActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(title(getString(R.string.wallet_given_out)))
+                addView(small(getString(R.string.wallet_out_count, outs.size, whole(outs.sumOf { it.optLong("sat") }))))
+            }
+            addView(names, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(chevron)
+            setOnClickListener {
+                outOpen = !open()
+                show()
+            }
+            // Read out as folded or unfolded, in the reader's own words.
+            ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.addAction(if (open()) AccessibilityActionCompat.ACTION_COLLAPSE else AccessibilityActionCompat.ACTION_EXPAND)
+                }
+
+                override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                    val asked = action == AccessibilityActionCompat.ACTION_COLLAPSE.id || action == AccessibilityActionCompat.ACTION_EXPAND.id
+                    return if (asked) host.performClick() else super.performAccessibilityAction(host, action, args)
+                }
+            })
+        }
+        show()
+        return card(head, rows)
     }
 
     private fun outRow(o: JSONObject): View {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, 0) }
         val at = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(o.optLong("at") * 1000))
-        val sat = o.optLong("sat")
-        val mint = o.optString("mint")
         val exit = "${o.optString("npub").take(16)}…"
+        box.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(title(sat(o.optLong("sat"))), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(small(at))
+        })
         box.addView(text(when {
-            o.isNull("npub") -> getString(R.string.wallet_out_elsewhere, sat, mint, at)
-            o.optString("package") == WalletStore.FOR_CHANNEL -> getString(R.string.wallet_out_channel, sat, mint, exit, at)
-            else -> getString(R.string.wallet_out_package, sat, mint, o.optString("package"), exit, at)
+            o.isNull("npub") -> getString(R.string.wallet_for_elsewhere)
+            o.optString("package") == WalletStore.FOR_CHANNEL -> getString(R.string.wallet_for_channel, exit)
+            else -> getString(R.string.wallet_for_package, o.optString("package"), exit)
         }))
+        box.addView(small(o.optString("mint").removePrefix("https://")))
         val id = o.optString("id")
         box.addView(row(
             button(getString(R.string.wallet_copy_it)) {
@@ -502,21 +615,72 @@ class WalletActivity : AppCompatActivity() {
         setPadding(0, dp(4), 0, dp(4))
     }
 
-    private fun header(s: String) = TextView(this).apply {
+    private fun title(s: String) = TextView(this).apply {
         text = s
-        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
-        setPadding(0, dp(20), 0, dp(4))
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     }
+
+    private fun small(s: String) = TextView(this).apply {
+        text = s
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+        setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        setPadding(0, dp(2), 0, dp(2))
+    }
+
+    private fun whole(n: Long) = Ui.decimal(this, java.math.BigDecimal.valueOf(n))
+
+    private fun sat(n: Long) = getString(R.string.shop_price_pill, whole(n))
+
+    /** [views] one below the other on a card, as wide as the screen. */
+    private fun card(vararg views: View) = MaterialCardView(this).apply {
+        layoutParams = below()
+        radius = dp(20).toFloat()
+        cardElevation = 0f
+        strokeWidth = 0
+        setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer))
+        addView(LinearLayout(this@WalletActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(12))
+            views.forEach {
+                if (it.layoutParams != null) addView(it) // a row, which has its own
+                else addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+        })
+    }
+
+    /** As wide as the screen, with room to what follows. */
+    private fun below() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        .apply { bottomMargin = dp(12) }
+
+    /** One of the balance's buttons, in [parent]. */
+    private fun action(parent: LinearLayout, name: Int, icon: Int, onClick: () -> Unit) =
+        (layoutInflater.inflate(R.layout.wallet_action, parent, false) as MaterialButton).apply {
+            setText(name)
+            setIconResource(icon)
+            setOnClickListener { if (!busy) onClick() }
+        }
 
     private fun button(label: String, onClick: (View) -> Unit) =
         MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             text = label
+            minWidth = 0
+            minimumWidth = 0
             setOnClickListener { if (!busy) onClick(it) }
         }
 
-    private fun row(vararg views: View) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
+    /**
+     * Buttons side by side, those there is no room for on the next line (a
+     * [ChipGroup] does that with any views). The first one's name starts
+     * where the text above it does.
+     */
+    private fun row(vararg views: View) = ChipGroup(this).apply {
+        chipSpacingHorizontal = 0
+        chipSpacingVertical = 0
         views.forEach { addView(it) }
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { marginStart = -views[0].paddingStart }
     }
 
     private fun numberField(hint: String) = EditText(this).apply {
@@ -550,11 +714,13 @@ class WalletActivity : AppCompatActivity() {
 
     companion object {
         /** The shim's cap (`wallet::CAP_SAT`), for the words before a wallet exists. */
-        const val CAP_SAT = 20_000
+        const val CAP_SAT = 100_000
         /** A mint to offer first: one the exit whose screen led here takes. */
         const val EXTRA_MINT = "mint"
         private const val KEY_TOPUP = "wallet_topup"
         private const val POLL_MS = 3000L
+        /** This many tokens given out are shown unfolded. */
+        private const val FEW = 2
         /** Asked about this long past its end by this phone's clock. */
         private const val ENDED_GRACE_S = 120L
 

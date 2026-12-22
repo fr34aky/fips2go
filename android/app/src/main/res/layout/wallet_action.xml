@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of the buttons under the wallet's balance: its icon above its name. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Button.TonalButton"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:maxLines="2"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="12dp"
+    app:cornerRadius="16dp"
+    app:iconGravity="top"
+    app:iconPadding="4dp" />

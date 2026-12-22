@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Os apps da mesh acessam a internet como qualquer outro app</string>
     <string name="exits_remove_named">Remover %1$s</string>
     <string name="exits_buy_selected">Comprar acesso na saída selecionada</string>
-    <string name="exits_wallet">Carteira deste app</string>
+    <string name="overview_wallet">Ecash para pagar as saídas</string>
     <string name="exits_apply_hint">Conectado — a alteração vale quando você sair desta tela, sem derrubar a mesh.</string>
 
     <string name="exits_add_by_npub">Adicionar uma saída pelo npub</string>
@@ -199,15 +199,18 @@
     <string name="wallet_read_error">Não foi possível ler a carteira: %1$s</string>
 
     <string name="wallet_holds">Saldo</string>
-    <string name="wallet_total">%1$d sat, de no máximo %2$d.</string>
-    <string name="wallet_at_mint">%1$d sat em %2$s</string>
+    <string name="wallet_send">Enviar</string>
+    <string name="wallet_at_most">de no máximo %1$s sat</string>
+    <string name="wallet_mint">Mint</string>
+    <string name="wallet_out_count">Tokens: %1$d, no total %2$s sat</string>
+    <string name="wallet_for_elsewhere">Para você levar a outro lugar</string>
+    <string name="wallet_for_channel">Para um canal em %1$s</string>
+    <string name="wallet_for_package">Para o pacote %1$s em %2$s</string>
     <string name="wallet_no_mint_yet">Ainda não passou por nenhum mint: uma recarga indica um.</string>
     <string name="wallet_minted">%1$d sat de uma recarga paga antes acabaram de ser cunhados.</string>
     <string name="wallet_unlisted">%1$d sat são de conjuntos de chaves que o mint deles não lista mais: não servem lá e ficam guardados à parte, não gastos.</string>
     <string name="wallet_unheard">Sem resposta agora: %1$s.</string>
     <string name="wallet_top_up">Recarregar</string>
-    <string name="wallet_receive_token">Receber um token</string>
-    <string name="wallet_send_token">Enviar como token</string>
     <string name="wallet_restore_at_mint">Restaurar em um mint</string>
 
     <string name="wallet_top_up_under_way">Recarga em andamento</string>
@@ -232,9 +235,6 @@
 
     <string name="wallet_given_out">Entregues, resgate não confirmado</string>
     <string name="wallet_given_out_explained">Um token é dinheiro da carteira até que o destinatário o resgate. Um token cuja compra não se sabe se chegou pode ser enviado de novo pela tela da saída (o mesmo token é a mesma compra) ou recuperado aqui enquanto ninguém o resgatou.</string>
-    <string name="wallet_out_elsewhere">%1$d sat em %2$s, para você levar a outro lugar, desde %3$s</string>
-    <string name="wallet_out_channel">%1$d sat em %2$s, para um canal em %3$s, desde %4$s</string>
-    <string name="wallet_out_package">%1$d sat em %2$s, para o pacote %3$s em %4$s, desde %5$s</string>
     <string name="wallet_copy_it">Copiar</string>
     <string name="wallet_clip_token">token Cashu</string>
     <string name="wallet_redeemed_q">Resgatado?</string>

@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Mesh-Apps gehen wie jede andere App online</string>
     <string name="exits_remove_named">%1$s entfernen</string>
     <string name="exits_buy_selected">Beim gewählten Exit-Knoten kaufen</string>
-    <string name="exits_wallet">Wallet dieser App</string>
+    <string name="overview_wallet">Ecash, um Exit-Knoten zu bezahlen</string>
     <string name="exits_apply_hint">Verbunden – die Änderung gilt, wenn du diesen Bildschirm verlässt, ohne dass das Mesh getrennt wird.</string>
 
     <string name="exits_add_by_npub">Exit-Knoten per npub hinzufügen</string>
@@ -183,15 +183,18 @@
     <string name="wallet_read_error">Die Wallet konnte nicht gelesen werden: %1$s</string>
 
     <string name="wallet_holds">Bestand</string>
-    <string name="wallet_total">%1$d sat, von höchstens %2$d.</string>
-    <string name="wallet_at_mint">%1$d sat bei %2$s</string>
+    <string name="wallet_send">Senden</string>
+    <string name="wallet_at_most">von höchstens %1$s sat</string>
+    <string name="wallet_mint">Mint</string>
+    <string name="wallet_out_count">Token: %1$d, zusammen %2$s sat</string>
+    <string name="wallet_for_elsewhere">Zum Mitnehmen in eine andere Wallet</string>
+    <string name="wallet_for_channel">Für einen Kanal bei %1$s</string>
+    <string name="wallet_for_package">Für Paket %1$s bei %2$s</string>
     <string name="wallet_no_mint_yet">Sie war noch bei keiner Mint: Beim Aufladen wird eine angegeben.</string>
     <string name="wallet_minted">%1$d sat einer früher bezahlten Aufladung wurden gerade geprägt.</string>
     <string name="wallet_unlisted">%1$d sat gehören zu Schlüsselsätzen, die ihre Mint nicht mehr aufführt: Dort sind sie nutzlos und werden beiseitegelegt, nicht ausgegeben.</string>
     <string name="wallet_unheard">Gerade keine Antwort: %1$s.</string>
     <string name="wallet_top_up">Aufladen</string>
-    <string name="wallet_receive_token">Token empfangen</string>
-    <string name="wallet_send_token">Als Token senden</string>
     <string name="wallet_restore_at_mint">Bei einer Mint wiederherstellen</string>
 
     <string name="wallet_top_up_under_way">Aufladung läuft</string>
@@ -216,9 +219,6 @@
 
     <string name="wallet_given_out">Ausgegeben, Einlösung nicht bekannt</string>
     <string name="wallet_given_out_explained">Ein Token ist Geld der Wallet, bis der Empfänger es einlöst. Eines, bei dem nicht bekannt ist, ob sein Kauf angekommen ist, kann vom Bildschirm des Exit-Knotens erneut gesendet werden (dasselbe Token ist derselbe Kauf) oder hier zurückgeholt werden, solange es niemand eingelöst hat.</string>
-    <string name="wallet_out_elsewhere">%1$d sat bei %2$s, zum Mitnehmen in eine andere Wallet, seit %3$s</string>
-    <string name="wallet_out_channel">%1$d sat bei %2$s, für einen Kanal bei %3$s, seit %4$s</string>
-    <string name="wallet_out_package">%1$d sat bei %2$s, für Paket %3$s bei %4$s, seit %5$s</string>
     <string name="wallet_copy_it">Kopieren</string>
     <string name="wallet_clip_token">Cashu-Token</string>
     <string name="wallet_redeemed_q">Eingelöst?</string>

@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">Меш-застосунки виходять в інтернет, як будь-який інший застосунок</string>
     <string name="exits_remove_named">Вилучити %1$s</string>
     <string name="exits_buy_selected">Купити доступ на вибраному вихідному вузлі</string>
-    <string name="exits_wallet">Гаманець цього застосунку</string>
+    <string name="overview_wallet">Ecash для оплати вихідних вузлів</string>
     <string name="exits_apply_hint">Під’єднано — зміна застосується, коли ви залишите цей екран, без розриву меш-мережі.</string>
 
     <string name="exits_add_by_npub">Додати вихідний вузол за npub</string>
@@ -218,15 +218,18 @@
     <string name="wallet_read_error">Не вдалося прочитати гаманець: %1$s</string>
 
     <string name="wallet_holds">У гаманці</string>
-    <string name="wallet_total">%1$d sat із можливих %2$d.</string>
-    <string name="wallet_at_mint">%1$d sat на %2$s</string>
+    <string name="wallet_send">Надіслати</string>
+    <string name="wallet_at_most">із можливих %1$s sat</string>
+    <string name="wallet_mint">Монетний двір</string>
+    <string name="wallet_out_count">Токени: %1$d, разом %2$s sat</string>
+    <string name="wallet_for_elsewhere">Щоб ви перенесли їх деінде</string>
+    <string name="wallet_for_channel">Для каналу (вихідний вузол %1$s)</string>
+    <string name="wallet_for_package">Для пакета %1$s (вихідний вузол %2$s)</string>
     <string name="wallet_no_mint_yet">Гаманець ще не був на жодному монетному дворі: його вкаже поповнення.</string>
     <string name="wallet_minted">%1$d sat з оплаченого раніше поповнення щойно викарбувано.</string>
     <string name="wallet_unlisted">%1$d sat належать до наборів ключів, яких їхній монетний двір більше не перелічує: там вони непридатні, тож їх відкладено, а не витрачено.</string>
     <string name="wallet_unheard">Зараз не відповідає: %1$s.</string>
     <string name="wallet_top_up">Поповнити</string>
-    <string name="wallet_receive_token">Отримати токен</string>
-    <string name="wallet_send_token">Надіслати як токен</string>
     <string name="wallet_restore_at_mint">Відновити на монетному дворі</string>
 
     <string name="wallet_top_up_under_way">Поповнення триває</string>
@@ -251,9 +254,6 @@
 
     <string name="wallet_given_out">Видано, погашення не підтверджено</string>
     <string name="wallet_given_out_explained">Токен залишається грошима гаманця, доки той, кому він призначений, його не погасить. Токен, про покупку за який не відомо, чи вона дійшла, можна надіслати знову з екрана вихідного вузла (той самий токен — та сама покупка) або забрати назад тут, поки ніхто його не погасив.</string>
-    <string name="wallet_out_elsewhere">%1$d sat на %2$s, щоб ви перенесли їх деінде, з %3$s</string>
-    <string name="wallet_out_channel">%1$d sat на %2$s, для каналу (вихідний вузол %3$s), з %4$s</string>
-    <string name="wallet_out_package">%1$d sat на %2$s, для пакета %3$s (вихідний вузол %4$s), з %5$s</string>
     <string name="wallet_copy_it">Копіювати</string>
     <string name="wallet_clip_token">токен Cashu</string>
     <string name="wallet_redeemed_q">Погашено?</string>

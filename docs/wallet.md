@@ -13,7 +13,7 @@ fips-exit's payment service runs) and what it costs.
 ## What it does
 
 - **Holds a little money**, in Cashu, at the mints it was topped up at: at
-  most 20,000 sat (`wallet::CAP_SAT`). A top-up or a token received that
+  most 100,000 sat (`wallet::CAP_SAT`). A top-up or a token received that
   would take it above that is refused. A wallet on a phone is a hot wallet,
   and is kept safe by being small.
 - **Is topped up by Lightning**, from another wallet: the mint gives an

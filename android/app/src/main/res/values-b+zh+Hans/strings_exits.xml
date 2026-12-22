@@ -15,7 +15,7 @@
     <string name="exits_route_phone_detail">网状网络应用像其他应用一样上网</string>
     <string name="exits_remove_named">移除 %1$s</string>
     <string name="exits_buy_selected">在所选出口节点购买接入</string>
-    <string name="exits_wallet">本应用的钱包</string>
+    <string name="overview_wallet">用于向出口节点付款的 ecash</string>
     <string name="exits_apply_hint">已连接：离开此界面时更改生效，不会中断网状网络。</string>
 
     <string name="exits_add_by_npub">通过 npub 添加出口节点</string>
@@ -161,15 +161,18 @@
     <string name="wallet_read_error">无法读取钱包：%1$s</string>
 
     <string name="wallet_holds">余额</string>
-    <string name="wallet_total">%1$d sat，上限为 %2$d sat。</string>
-    <string name="wallet_at_mint">%1$d sat，位于 %2$s</string>
+    <string name="wallet_send">发送</string>
+    <string name="wallet_at_most">上限为 %1$s sat</string>
+    <string name="wallet_mint">铸币厂</string>
+    <string name="wallet_out_count">代币：%1$d 个，共 %2$s sat</string>
+    <string name="wallet_for_elsewhere">供你在别处使用</string>
+    <string name="wallet_for_channel">用于与 %1$s 之间的通道</string>
+    <string name="wallet_for_package">用于 %2$s 上的套餐 %1$s</string>
     <string name="wallet_no_mint_yet">尚未使用过任何铸币厂：充值时会指定一个。</string>
     <string name="wallet_minted">之前已支付的一笔充值中，有 %1$d sat 刚刚完成铸造。</string>
     <string name="wallet_unlisted">有 %1$d sat 属于其铸币厂已不再列出的密钥集：它们在那里已无用处，因此被单独保留，不会被花费。</string>
     <string name="wallet_unheard">暂时没有回应：%1$s。</string>
     <string name="wallet_top_up">充值</string>
-    <string name="wallet_receive_token">接收代币</string>
-    <string name="wallet_send_token">以代币形式发送</string>
     <string name="wallet_restore_at_mint">在铸币厂恢复</string>
 
     <string name="wallet_top_up_under_way">充值进行中</string>
@@ -194,9 +197,6 @@
 
     <string name="wallet_given_out">已发出，尚不知是否已兑换</string>
     <string name="wallet_given_out_explained">在收款方兑换之前，代币仍是钱包里的钱。如果某个代币所做的购买不确定是否已送达，可以从出口节点的界面再次发送（同一个代币就是同一笔购买），或者在无人兑换之前在这里收回。</string>
-    <string name="wallet_out_elsewhere">%1$d sat，位于 %2$s，供你在别处使用，自 %3$s 起</string>
-    <string name="wallet_out_channel">%1$d sat，位于 %2$s，用于与 %3$s 之间的通道，自 %4$s 起</string>
-    <string name="wallet_out_package">%1$d sat，位于 %2$s，用于 %4$s 上的套餐 %3$s，自 %5$s 起</string>
     <string name="wallet_copy_it">复制</string>
     <string name="wallet_clip_token">Cashu 代币</string>
     <string name="wallet_redeemed_q">已兑换？</string>

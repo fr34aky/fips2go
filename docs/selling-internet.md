@@ -381,7 +381,7 @@ In its Rust shim, behind a cargo feature first, as channels were:
          is made: one of them in it, and it is refused whole. Mints are
          those the app's wallet takes money of (over https), each written
          one way. A session does not start while a move is under way. What
-         the app's wallet has no room for (20,000 sat at the most) stays,
+         the app's wallet has no room for (100,000 sat at the most) stays,
          and the screen says so. While a session is under way only its own
          mints are asked; what was earned at others is moved without one.
    4. Tried on phones, and the fair share with it. A buyer's equal share

@@ -47,7 +47,7 @@ use serde_json::{Value, json};
 mod change;
 
 /// The most this wallet holds, in sat.
-pub const CAP_SAT: u64 = 20_000;
+pub const CAP_SAT: u64 = 100_000;
 /// The longest token read, as an exit reads it.
 const MAX_TOKEN: usize = crate::shop::MAX_TOKEN;
 /// How long anything asked of a mint may take: the library sets no limit
@@ -1494,8 +1494,8 @@ mod tests {
         assert_eq!(balance["at_these"], 520);
 
         // The cap counts what may be paid too: with 520 held, an open
-        // invoice of 19,000 leaves room for 480 more, not 19,480.
-        act("top_up", json!({ "mint": mint, "sat": 19_000 }));
+        // invoice of all but 1,000 leaves room for 480 more.
+        act("top_up", json!({ "mint": mint, "sat": CAP_SAT - 1_000 }));
         let over = super::act(
             dir.path(),
             &words,

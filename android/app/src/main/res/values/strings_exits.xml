@@ -28,8 +28,8 @@
     <string name="exits_remove_named">Remove %1$s</string>
     <!-- Button: opens the purchase screen of the exit node that is selected -->
     <string name="exits_buy_selected">Buy access at the selected exit</string>
-    <!-- Button: opens this app's own wallet -->
-    <string name="exits_wallet">This app\'s wallet</string>
+    <!-- Under "Wallet" on Overview's card, which opens this app's own wallet: what it is for -->
+    <string name="overview_wallet">Ecash to pay exit nodes with</string>
     <!-- Shown while the VPN is connected and the choice of route was changed -->
     <string name="exits_apply_hint">Connected — the change applies when you leave this screen, without dropping the mesh.</string>
 
@@ -294,10 +294,20 @@
 
     <!-- Section header: what the wallet holds -->
     <string name="wallet_holds">Holds</string>
-    <!-- First line under "Holds". %1$d: what it holds, in sat; %2$d: the most it can hold, in sat -->
-    <string name="wallet_total">%1$d sat, of at most %2$d.</string>
-    <!-- A line under "Holds", one per mint. %1$d: the amount in sat; %2$s: the mint's address -->
-    <string name="wallet_at_mint">%1$d sat at %2$s</string>
+    <!-- On the button under the balance: hand money out as a token. -->
+    <string name="wallet_send">Send</string>
+    <!-- Under the balance: the most the wallet may hold. -->
+    <string name="wallet_at_most">of at most %1$s sat</string>
+    <!-- Above the column of the mints' addresses. -->
+    <string name="wallet_mint">Mint</string>
+    <!-- Under the heading of the tokens given out: how many, and how much they are in all. -->
+    <string name="wallet_out_count">Tokens: %1$d, together %2$s sat</string>
+    <!-- What a token given out is for: the user's own use, outside the app. -->
+    <string name="wallet_for_elsewhere">For you to take elsewhere</string>
+    <!-- What a token given out is for. %1$s: the exit, shortened. -->
+    <string name="wallet_for_channel">For a channel at %1$s</string>
+    <!-- What a token given out is for. %1$s: the package's name; %2$s: the exit, shortened. -->
+    <string name="wallet_for_package">For package %1$s at %2$s</string>
     <!-- A line under "Holds" -->
     <string name="wallet_no_mint_yet">It has been at no mint yet: a top-up names one.</string>
     <!-- A line under "Holds". %1$d: the amount in sat -->
@@ -308,10 +318,6 @@
     <string name="wallet_unheard">Not heard just now: %1$s.</string>
     <!-- Button: fill the wallet, by a Lightning invoice -->
     <string name="wallet_top_up">Top up</string>
-    <!-- Button: take in a token from another wallet -->
-    <string name="wallet_receive_token">Receive a token</string>
-    <!-- Button: make a token of some of the wallet's money -->
-    <string name="wallet_send_token">Send as a token</string>
     <!-- Button: find the wallet's money at a mint from its words -->
     <string name="wallet_restore_at_mint">Restore at a mint</string>
 
@@ -358,12 +364,6 @@
     <string name="wallet_given_out">Given out, not known to be redeemed</string>
     <!-- Explanation under that header -->
     <string name="wallet_given_out_explained">A token is the wallet\'s money until whoever it is for redeems it. One whose purchase was not known to arrive can be sent again from the exit\'s screen (the same token is the same purchase), or taken back here while nobody redeemed it.</string>
-    <!-- A token given out, to take to another wallet. %1$d: its amount in sat; %2$s: its mint's address; %3$s: when it was made -->
-    <string name="wallet_out_elsewhere">%1$d sat at %2$s, for you to take elsewhere, since %3$s</string>
-    <!-- A token given out to an exit, to pay as it goes. %1$d: its amount in sat; %2$s: its mint's address; %3$s: the start of the exit's npub, e.g. "npub1abcdefghijk…"; %4$s: when it was made -->
-    <string name="wallet_out_channel">%1$d sat at %2$s, for a channel at %3$s, since %4$s</string>
-    <!-- A token given out to buy a package at an exit. %1$d: its amount in sat; %2$s: its mint's address; %3$s: the package's name; %4$s: the start of the exit's npub, e.g. "npub1abcdefghijk…"; %5$s: when it was made -->
-    <string name="wallet_out_package">%1$d sat at %2$s, for package %3$s at %4$s, since %5$s</string>
     <!-- Button: copies the token -->
     <string name="wallet_copy_it">Copy it</string>
     <!-- Name of the copied token on the clipboard -->
