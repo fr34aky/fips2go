@@ -53,6 +53,8 @@ class SellActivity : AppCompatActivity() {
     // The form's answers, while it is shown.
     private var hour = 0
     private var minute = 0
+    /** Whether that end was chosen, here or before, and is not the one suggested. */
+    private var chosen = false
     private var untilButton: MaterialButton? = null
     private var gbField: EditText? = null
     private val packageFields = mutableListOf<List<EditText>>()
@@ -260,7 +262,8 @@ class SellActivity : AppCompatActivity() {
         if (endedAtCap) body.addView(text(getString(R.string.sell_ended_cap)))
         earningsIn(body)
         val last = SellStore.last(this)
-        if (last != null) {
+        chosen = last?.hour != null && last.minute != null
+        if (last?.hour != null && last.minute != null) {
             hour = last.hour
             minute = last.minute
         } else {
@@ -308,7 +311,7 @@ class SellActivity : AppCompatActivity() {
 
         body.addView(header(getString(R.string.sell_battery_label)))
         batteryField = field(InputType.TYPE_CLASS_NUMBER)
-            .apply { setText((last?.battery ?: SellStore.DEFAULT_BATTERY).toString()) }
+            .apply { setText((if (last == null) SellStore.DEFAULT_BATTERY else last.battery)?.toString().orEmpty()) }
             .also { body.addView(it, wide()) }
         roamingBox = CheckBox(this).apply {
             text = getString(R.string.sell_roaming)
@@ -319,16 +322,16 @@ class SellActivity : AppCompatActivity() {
         filled = typed()
     }
 
-    /** The form as it stands, right or wrong: what is no number is 0, and shown empty again. */
+    /** The form as it stands, right or wrong: what is no number is shown empty again. */
     private fun typed() = SellStore.Form(
-        hour, minute,
+        hour.takeIf { chosen }, minute.takeIf { chosen },
         textOf(gbField),
         packageFields.map { fields -> fields.map { textOf(it) } }.filter { row -> row.any { it.isNotEmpty() } }.map {
             SellStore.Pkg(it[0].toIntOrNull() ?: 0, it[1].toLongOrNull() ?: 0, it[2].toLongOrNull() ?: 0)
         },
         textOf(mintsField).split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct(),
         textOf(nameField),
-        textOf(batteryField).toIntOrNull() ?: SellStore.DEFAULT_BATTERY,
+        textOf(batteryField).toIntOrNull(),
         roamingBox?.isChecked == true,
     )
 
@@ -339,8 +342,8 @@ class SellActivity : AppCompatActivity() {
 
     /**
      * Keep what was typed into the form, where it is shown: it goes with the
-     * screen otherwise. Only what was changed: a form only looked at offers
-     * an end three hours from then the next time too.
+     * screen otherwise. An end only suggested is not kept: the next time it
+     * is three hours from then.
      */
     private fun keepForm() {
         if (showing != false) return
@@ -372,6 +375,7 @@ class SellActivity : AppCompatActivity() {
         TimePickerDialog(this, { _, h, m ->
             hour = h
             minute = m
+            chosen = true
             showUntil()
         }, hour, minute, android.text.format.DateFormat.is24HourFormat(this)).show()
     }
@@ -411,10 +415,11 @@ class SellActivity : AppCompatActivity() {
         if (typed.mints.isEmpty() || typed.mints.any { !SellStore.isMint(it) }) {
             return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
         }
-        if (textOf(batteryField).toIntOrNull() !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
-        val form = typed.copy(gb = gbText)
+        if (typed.battery == null || typed.battery !in 0..100) return Ui.snack(anchor, getString(R.string.sell_wrong_battery))
+        val form = typed.copy(hour = hour, minute = minute, gb = gbText)
         SellStore.keepLast(this, form)
-        filled = typed
+        chosen = true
+        filled = typed()
         val params = SellStore.params(this, until, bytes, packages, form)
         if (SellStore.confirmed(this)) begin(params) else askConfirm(params)
     }
