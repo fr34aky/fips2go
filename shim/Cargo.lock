@@ -1724,7 +1724,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1734,9 +1734,10 @@ dependencies = [
 [[package]]
 name = "fips-exit-coins"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "cdk",
+ "serde",
  "sha2 0.10.9",
  "tokio",
  "uuid",
@@ -1745,7 +1746,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-net"
 version = "0.18.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "libc",
 ]
@@ -1753,7 +1754,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.13.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1770,7 +1771,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-payd"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -1795,7 +1796,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-proto"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=2dbc254#2dbc2548d07c106fc58af5f86261f82b94966255"
+source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",

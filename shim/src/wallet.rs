@@ -408,15 +408,21 @@ impl Purse {
     /// Write down that `wallet` is that, where `done` says so: the exchange
     /// that showed it is over, and nothing says it again.
     fn note_behind(&self, wallet: &Wallet, done: &Done) {
-        let (mut behind, mint) = (self.behind(), wallet.mint_url.to_string());
-        if done.behind && !behind.contains(&mint) {
-            behind.push(mint);
-            self.write_behind(&behind);
+        if done.behind {
+            self.set_behind(wallet, true);
         }
     }
 
-    fn write_behind(&self, behind: &[String]) {
-        let kept = serde_json::to_vec(behind).map_err(said);
+    fn set_behind(&self, wallet: &Wallet, is: bool) {
+        let (mut behind, mint) = (self.behind(), wallet.mint_url.to_string());
+        if behind.contains(&mint) == is {
+            return;
+        }
+        match is {
+            true => behind.push(mint),
+            false => behind.retain(|behind| *behind != mint),
+        }
+        let kept = serde_json::to_vec(&behind).map_err(said);
         if let Err(e) = kept.and_then(|kept| write_file(&self.behind_file, &kept)) {
             tracing::warn!("{} is not written: {e}", self.behind_file.display());
         }
@@ -1092,23 +1098,33 @@ impl Purse {
     }
 
     /// Find again, from the words, what this wallet has at `mint` (NUT-09):
-    /// after the words were entered on a new phone.
+    /// after the words were entered on a new phone. The wallet says that
+    /// there may be more ([`Purse::behind`]) till that is done, also where
+    /// it is stopped.
     pub async fn restore(&self, mint: &str) -> Result<Value, String> {
         let mint = mint_of(mint)?;
         let wallet = self.meet(&mint).await?;
         self.recover(&wallet).await?;
-        let found = fips_exit_coins::restore(&wallet, MINT_TIME * 8).await.map_err(said)?;
+        let was_behind = self.behind().contains(&wallet.mint_url.to_string());
+        self.set_behind(&wallet, true);
+        // Where a library's restore put coins too far on is not looked: only
+        // builds that were no release did that here.
+        let sums = match fips_exit_coins::restore(&wallet, &self.seed, MINT_TIME * 8).await {
+            Ok((sums, _)) => sums,
+            Err(e) => {
+                // A mint that cannot do that has no more to give.
+                let cannot = matches!(e, cdk::Error::HttpError(Some(404 | 405 | 501), _));
+                self.set_behind(&wallet, was_behind || !cannot);
+                return Err(said(e));
+            }
+        };
         // What the mint is still at work on may be the wallet's again: then
         // it is to be asked once more.
-        let (mut behind, mint) = (self.behind(), wallet.mint_url.to_string());
-        if found.pending.to_u64() == 0 && behind.contains(&mint) {
-            behind.retain(|behind| *behind != mint);
-            self.write_behind(&behind);
-        }
+        self.set_behind(&wallet, sums.pending.to_u64() > 0);
         Ok(json!({
-            "unspent": found.unspent.to_u64(),
-            "spent": found.spent.to_u64(),
-            "pending": found.pending.to_u64(),
+            "unspent": sums.unspent.to_u64(),
+            "spent": sums.spent.to_u64(),
+            "pending": sums.pending.to_u64(),
         }))
     }
 }
@@ -1401,13 +1417,16 @@ mod tests {
     /// swap answered with `swap` (200: signed as a mint signs; [`LOST`]: the
     /// same, and the answer does not arrive; [`LAST`]: that, and nothing is
     /// answered from then on, until it is told otherwise; any other status
-    /// with a body that is no Cashu error).
+    /// with a body that is no Cashu error). A restore is answered with 404
+    /// and 500 too.
     struct LoopbackMint {
         url: String,
         id: Id,
         keys: BTreeMap<Amount, cdk::nuts::SecretKey>,
         swap: Arc<std::sync::atomic::AtomicU16>,
         spent: Arc<Mutex<Vec<cdk::nuts::PublicKey>>>,
+        /// How often it hung ([`HANGS`]).
+        hung: Arc<std::sync::atomic::AtomicUsize>,
     }
 
     const LOST: u16 = 0;
@@ -1458,6 +1477,8 @@ mod tests {
             let (signing, status) = (keys.clone(), swap.clone());
             let spent = Arc::new(Mutex::new(vec![]));
             let gone = spent.clone();
+            let hung_on = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let hangs = hung_on.clone();
             std::thread::spawn(move || {
                 let mut signed: Vec<(cdk::nuts::PublicKey, BlindSignature)> = vec![];
                 let mut hung = vec![];
@@ -1488,6 +1509,7 @@ mod tests {
                     }
                     if mode == HANGS && ["/v1/swap", "/v1/checkstate"].contains(&path.as_str()) {
                         hung.push(stream);
+                        hangs.fetch_add(1, Ordering::SeqCst);
                         continue;
                     }
                     let (code, answer) = match path.as_str() {
@@ -1505,6 +1527,7 @@ mod tests {
                                 asked.ys.into_iter().map(|y| StateOf::from((y, state(y)))).collect();
                             (200, json(&CheckStateResponse { states }))
                         }
+                        "/v1/restore" if matches!(mode, 404 | 500) => (mode, "no".into()),
                         "/v1/restore" => {
                             let asked: RestoreRequest = serde_json::from_slice(&body).unwrap();
                             let known = |out: &cdk::nuts::BlindedMessage| {
@@ -1586,6 +1609,7 @@ mod tests {
                 keys,
                 swap,
                 spent,
+                hung: hung_on,
             }
         }
 
@@ -1780,9 +1804,11 @@ mod tests {
         let after = act("balance", json!({}));
         assert_eq!((&after["total"], &after["unheard"]), (&json!(1), &json!([url])), "{after}");
         assert!(asked.elapsed() >= ASIDE_TIME, "it was not asked");
-        let asked = Instant::now();
+        let hung = || mint.hung.load(std::sync::atomic::Ordering::SeqCst);
+        let before = hung();
+        assert!(before > 0);
         assert!(act("send", json!({ "mints": [mint.url], "sat": 1 }))["token"].is_string());
-        assert!(asked.elapsed() < ASIDE_TIME, "it was waited for again: {:?}", asked.elapsed());
+        assert_eq!(hung(), before, "it was waited for again");
         // Once it answers, and is asked again, all is there.
         mint.swap_answers(200);
         LATER.lock().unwrap().retain(|((_, (of, _)), _)| of != dir.path());
@@ -1860,6 +1886,27 @@ mod tests {
         let back = act("take_back", json!({ "id": sent["id"] }));
         assert!(back["error"].is_null(), "{back}");
         balance(72, json!([]));
+    }
+
+    /// A restore that is cut short leaves the note that there may be more;
+    /// a mint that cannot restore leaves none.
+    #[test]
+    fn a_restore_cut_short_says_there_may_be_more() {
+        let dir = Scratch::new();
+        let words = new_words().unwrap();
+        let act = |action: &str, params: Value| act(dir.path(), &words, action, &params, 1);
+        let mint = LoopbackMint::new();
+        let url = mint_of(&mint.url).unwrap().to_string();
+        assert_eq!(act("receive", json!({ "token": mint.token(64) }))["sat"], 64);
+        let restore = |status: u16| {
+            mint.swap.store(status, std::sync::atomic::Ordering::SeqCst);
+            let said = act("restore", json!({ "mint": mint.url }));
+            (said["error"].is_string(), act("balance", json!({}))["behind"].clone())
+        };
+        assert_eq!(restore(404), (true, json!([])));
+        assert_eq!(restore(500), (true, json!([url])));
+        assert_eq!(restore(404), (true, json!([url])));
+        assert_eq!(restore(200), (false, json!([])));
     }
 
     /// Words that were used on another phone: a payment here that is refused
