@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Jual internet</string>
+    <string name="sell_back">Kembali</string>
+    <string name="sell_intro">Jual internet ponsel ini ke peer fips di %1$s, FIPS Hotspot, selama sesi yang Anda pilih. Pembeli membayar dengan ecash; hanya paket yang berakhir sebelum sesi berakhir dan muat dalam datanya yang dijual.</string>
+    <string name="sell_not_running">Hubungkan dulu: penjualan berjalan bersama koneksi mesh.</string>
+    <string name="sell_no_hotspot">Ponsel ini tidak berada di %1$s: tidak ada yang bisa membeli sampai ponsel bergabung ke FIPS Hotspot.</string>
+    <string name="sell_until_label">Jual sampai</string>
+    <string name="sell_data_label">Data seluler yang boleh dipakai sesi, paling banyak (GB)</string>
+    <string name="sell_packages_label">Paket: menit, MB, dan harga dalam sat</string>
+    <string name="sell_package_minutes">Menit</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Mint tempat Anda dibayar, satu per baris</string>
+    <string name="sell_name_label">Nama yang dilihat pembeli (opsional)</string>
+    <string name="sell_start">Mulai menjual</string>
+    <string name="sell_stop">Berhenti menjual</string>
+    <string name="sell_wrong_until">Sesi berakhir paling cepat dalam 15 menit, dan dalam satu hari.</string>
+    <string name="sell_wrong_data">Isi data seluler yang boleh dipakai sesi.</string>
+    <string name="sell_wrong_packages">Setiap paket perlu %1$d menit atau lebih, sejumlah data, dan harga; isi setidaknya satu.</string>
+    <string name="sell_wrong_mints">Isi setidaknya satu mint, dengan alamatnya (https://…).</string>
+    <string name="sell_failed">Penjualan tidak dimulai: %1$s</string>
+    <string name="sell_confirm_title">Sebelum Anda menjual</string>
+    <string name="sell_confirm_text">Lalu lintas pembeli keluar dari koneksi Anda dan dikaitkan dengan Anda: keluhan dan permintaan dari pihak berwenang sampai ke pelanggan.\n\nBanyak kontrak seluler melarang menjual kembali atau berbagi data.</string>
+    <string name="sell_confirm_ok">Saya mengerti</string>
+    <string name="sell_state_selling">Menjual sampai %1$s</string>
+    <string name="sell_state_paused">Penjualan dijeda</string>
+    <string name="sell_data_used">Data terpakai: %1$s dari %2$s</string>
+    <string name="sell_counts">Paket aktif: %1$d · koneksi: %2$d · peer di %4$s: %3$d</string>
+    <string name="sell_announced">Diumumkan di %1$s</string>
+    <string name="sell_not_announced">Tidak diumumkan sekarang: tidak ada yang bisa dibeli.</string>
+    <string name="sell_earned">Pendapatan, di dompet penjualan ponsel ini: %1$d sat</string>
+    <string name="sell_stop_live">Paket yang masih aktif: %1$d. Berhenti sekarang membuat pembelinya kehilangan sisa waktu, dan klien mereka menghitungnya terhadap ponsel ini.</string>
+    <string name="sell_line">Menjual internet sampai %1$s · %2$s dari %3$s</string>
+    <string name="sell_line_paused">Penjualan dijeda · %1$s dari %2$s</string>
+    <string name="overview_sell_off">Tidak menjual</string>
+</resources>

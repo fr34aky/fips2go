@@ -121,6 +121,12 @@ class OverviewFragment : Fragment() {
         view.findViewById<View>(R.id.internet_route_card).setOnClickListener {
             startActivity(Intent(requireContext(), ExitsActivity::class.java))
         }
+        if (SellStore.built) {
+            view.findViewById<View>(R.id.sell_card).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { startActivity(SellActivity.intent(requireContext())) }
+            }
+        }
         view.findViewById<View>(R.id.mesh_names_card).setOnClickListener {
             startActivity(Intent(requireContext(), HostsActivity::class.java))
         }
@@ -504,6 +510,13 @@ class OverviewFragment : Fragment() {
         )
     }
 
+    /** Sell internet's card: how selling stands, as the service last saw it. */
+    private fun updateSell() {
+        if (!SellStore.built) return
+        view?.findViewById<TextView>(R.id.sell_summary)?.text =
+            FipsVpnService.sellLine ?: getString(R.string.overview_sell_off)
+    }
+
     private fun updateMeshNames() {
         val names = HostsStore.effective(requireContext()).map { "${it.name}.fips" }
         view?.findViewById<TextView>(R.id.mesh_names_summary)?.text = when {
@@ -576,6 +589,7 @@ class OverviewFragment : Fragment() {
             val status = JSONObject(FipsNative.status())
             renderRelays(status)
             updateInternetRoute(status)
+            updateSell()
             val running = status.optBoolean("running")
             val s = status.optJSONObject("status")
             if (running) MainActivity.connectSettled()

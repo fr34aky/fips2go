@@ -332,9 +332,33 @@ In its Rust shim, behind a cargo feature first, as channels were:
          is taken away while nothing can be bought (paused, no mint
          reached, no package fitting) and when the session ends, and
          follows the hotspot's address when the node is started again.
-      2. *Android*: the Sell screen, the session, the pauses, the locks,
-         the notification and the first-time confirmation; and the
+      2. *The Sell screen* (`SellActivity`, `SellStore`, `SellKeeper`,
+         done), from a card on Overview in a build that sells: the
+         session's form (until when, the mobile data, three packages of
+         30 minutes and 100 MB, an hour and 250 MB, 3 hours and 1 GB, each
+         with its term, data and price to change, the mints, the name
+         buyers see), the first-time confirmation, and while selling how
+         it stands (until when or paused, the data used, the packages
+         live, the buyers' connections, the peers on `!FIPS`, whether it
+         is announced, what the selling wallet holds) and its stop, which
+         says first how many packages are live; a session stopped by hand
+         is over, and one started with the same end is new. Each answer is
+         offered again the next time. Beyond a
+         package, a GB costs what the dearest package costs per GB. The
+         foreground service keeps the session going while the node runs:
+         one the app or the node was stopped in is started again with the
+         same end, and goes on where it was; a disconnect pauses it, so
+         that its buyers' packages are held. The notification and
+         Overview's card say how selling stands.
+      3. *The pauses*: the Wi-Fi left, the uplink lost or roaming, low
+         battery, heat, and the data cap, which ends the session; the
+         wake lock and the Wi-Fi lock while a buyer is active; and the
          carrier's NAT64 prefix as Android has it, passed down.
+      4. *The earnings*: what buyers paid is held by the payment
+         service's own wallet in the app's storage (`files/sell`), apart
+         from the app's wallet, and lost with the app's data until then;
+         it is to be moved into the app's wallet (`docs/wallet.md`), as
+         *Wallet* below says, whether a session is under way or not.
    4. Tried on phones, and the fair share with it. A buyer's equal share
       of a full uplink needs to know when the uplink is full, which only
       the phone's own connections measure: to be built and tuned on a
@@ -351,7 +375,6 @@ release build before phase 3 is tried on phones.
 - **The forwarder's cost.** Whether `forward.rs`'s stack carries 16
   buyers' traffic well, and what that costs the phone in CPU and battery,
   is to be measured on a phone in phase 3.
-- **Package sizes for a phone.** The hours and bytes offered by default.
 - **Two phones selling on one Wi-Fi.** Both are listed and buyers choose;
   whether anything more is wanted.
 - **Multicast on the second Wi-Fi.** The exit search's multicast lock may
@@ -381,3 +404,9 @@ release build before phase 3 is tried on phones.
 - `!FIPS` as a second Wi-Fi and any offline Wi-Fi as the main one; mobile
   data allowed with a cap per session, not when roaming unless allowed.
   This replaces an earlier "Wi-Fi only, mobile data opt-in".
+
+## Decided with the user, 2026-12-22
+
+- Package sizes for a phone: three packages offered at first, 30 minutes
+  and 100 MB, an hour and 250 MB, 3 hours and 1 GB, each with its term,
+  data and price for the owner to change on the Sell screen.

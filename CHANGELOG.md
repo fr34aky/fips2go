@@ -46,7 +46,16 @@ on GitHub, which also say which APK to pick and what was checked.
   resolved on the phone's address. What it offers is announced on
   `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed
   with the node's key, and taken away while nothing can be bought (paused,
-  no mint reached, no package fitting) ([docs/selling-internet.md](docs/selling-internet.md),
+  no mint reached, no package fitting). A Sell internet screen, from a card
+  on Overview, starts a session (until when, the mobile data, three
+  packages whose term, data and price can be changed, the mints, the name
+  buyers see; the first time, after a confirmation of what selling means
+  for the owner), shows how it stands and what the selling wallet holds,
+  and stops it, which ends it: one started again with the same end is new.
+  The session goes on after the app or the node was stopped in it, a
+  disconnect taking its advert away before the hotspot goes, and the
+  notification says how selling stands; a start that fails counts nothing
+  as carried ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
 - A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
   nothing to buy; paying a channel as it is used pays nothing ahead while
@@ -54,7 +63,8 @@ on GitHub, which also say which APK to pick and what was checked.
   goes on. Time the exit said a package was paused counts neither as served
   nor as unserved in its reputation here, and each session writes its
   pauses apart, as fips-exit's client does.
-- fips-exit's crates pinned at its 18d04fe.
+- fips-exit's crates pinned at its bb652c6, whose payment service can make
+  its wallet's seed on Android, where links are refused.
 
 ### Changed
 

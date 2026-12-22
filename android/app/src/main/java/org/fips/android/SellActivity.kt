@@ -1,0 +1,353 @@
+package org.fips.android
+
+import android.app.TimePickerDialog
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.json.JSONObject
+import java.util.Calendar
+import kotlin.concurrent.thread
+
+/**
+ * Selling internet on a local network (`docs/selling-internet.md`): only in
+ * a build with the shim's `sell` feature ([SellStore.built]), from
+ * Overview's card. Not selling, a form for the session: until when, how
+ * much mobile data, the packages, the mints, the name buyers see; the
+ * first start asks the owner to confirm what selling means for them.
+ * Selling, how it stands, and its stop. The session goes on without this
+ * screen: [FipsVpnService] keeps it ([SellKeeper]).
+ */
+class SellActivity : AppCompatActivity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val poll = Runnable { refresh() }
+    private var resumed = false
+    @Volatile private var busy = false
+    /** What the body shows: the session (true), the form (false), nothing yet (null). */
+    private var showing: Boolean? = null
+
+    // The form's answers, while it is shown.
+    private var hour = 0
+    private var minute = 0
+    private var untilButton: MaterialButton? = null
+    private var gbField: EditText? = null
+    private val packageFields = mutableListOf<List<EditText>>()
+    private var mintsField: EditText? = null
+    private var nameField: EditText? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_sell)
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        refresh()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        resumed = false
+        handler.removeCallbacks(poll)
+    }
+
+    /** Ask how selling stands, off the main thread, and show it; again in a while. */
+    private fun refresh() {
+        handler.removeCallbacks(poll)
+        thread(name = "fips-sell") {
+            val status = SellStore.status()
+            val earned = if (status.optBoolean("selling")) SellStore.earned() else null
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                render(status, earned)
+                if (resumed) handler.postDelayed(poll, POLL_MS)
+            }
+        }
+    }
+
+    private fun render(status: JSONObject, earned: Long?) {
+        val running = FipsVpnService.tunnelActive || runCatching { FipsNative.isRunning() }.getOrDefault(false)
+        note(
+            when {
+                !running -> getString(R.string.sell_not_running)
+                FipsVpnService.hotspotStatus == null -> getString(R.string.sell_no_hotspot, HOTSPOT)
+                else -> null
+            }
+        )
+        val selling = status.optBoolean("selling")
+        if (selling) {
+            showing = true
+            showSession(status, earned)
+        } else if (showing != false) {
+            // The form is built once: a poll must not undo what is typed.
+            showing = false
+            showForm()
+        }
+    }
+
+    private fun note(text: String?) {
+        findViewById<TextView>(R.id.sell_status).apply {
+            this.text = text.orEmpty()
+            visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+    }
+
+    private fun body() = findViewById<LinearLayout>(R.id.sell_body)
+
+    // ---- Selling ---------------------------------------------------------------------
+
+    private fun showSession(status: JSONObject, earned: Long?) {
+        val body = body()
+        body.removeAllViews()
+        val paused = status.optBoolean("paused")
+        body.addView(header(
+            if (paused) getString(R.string.sell_state_paused)
+            else getString(R.string.sell_state_selling, SellStore.time(this, status.optLong("until")))
+        ))
+        body.addView(text(getString(
+            R.string.sell_data_used,
+            Ui.bytes(this, status.optLong("used")), Ui.bytes(this, status.optLong("bytes")),
+        )))
+        val live = SellStore.live(status)
+        body.addView(text(getString(
+            R.string.sell_counts, live, status.optInt("connections"), status.optInt("peers"), HOTSPOT,
+        )))
+        if (!paused) {
+            body.addView(text(
+                if (status.optBoolean("announced")) getString(R.string.sell_announced, HOTSPOT)
+                else getString(R.string.sell_not_announced)
+            ))
+        }
+        if (earned != null) body.addView(text(getString(R.string.sell_earned, earned)))
+        body.addView(row(button(getString(R.string.sell_stop)) { askStop(live) }))
+    }
+
+    private fun askStop(live: Int) {
+        if (live == 0) return stop()
+        MaterialAlertDialogBuilder(this)
+            .setMessage(getString(R.string.sell_stop_live, live))
+            .setPositiveButton(R.string.sell_stop) { _, _ -> stop() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun stop() {
+        busy = true
+        thread(name = "fips-sell") {
+            SellStore.stop(this)
+            runOnUiThread {
+                busy = false
+                refresh()
+            }
+        }
+    }
+
+    // ---- The form --------------------------------------------------------------------
+
+    private fun showForm() {
+        val body = body()
+        body.removeAllViews()
+        packageFields.clear()
+        val last = SellStore.last(this)
+        if (last != null) {
+            hour = last.hour
+            minute = last.minute
+        } else {
+            // Three hours from now, on the half hour.
+            val then = Calendar.getInstance().apply { add(Calendar.MINUTE, 180 + 29) }
+            hour = then.get(Calendar.HOUR_OF_DAY)
+            minute = if (then.get(Calendar.MINUTE) >= 30) 30 else 0
+        }
+        body.addView(text(getString(R.string.sell_intro, HOTSPOT)))
+
+        body.addView(header(getString(R.string.sell_until_label)))
+        untilButton = button("") { askUntil() }.also { body.addView(row(it)) }
+        showUntil()
+
+        body.addView(header(getString(R.string.sell_data_label)))
+        gbField = field(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+            .apply { setText(last?.gb ?: SellStore.DEFAULT_GB) }
+            .also { body.addView(it, wide()) }
+
+        body.addView(header(getString(R.string.sell_packages_label)))
+        val packages = last?.packages?.takeIf { it.isNotEmpty() } ?: SellStore.DEFAULT_PACKAGES
+        for (i in 0 until PACKAGES_SHOWN) {
+            val p = packages.getOrNull(i)
+            val fields = listOf(
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_minutes)).apply { setText(p?.minutes?.toString().orEmpty()) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_mb)).apply { setText(p?.mb?.toString().orEmpty()) },
+                field(InputType.TYPE_CLASS_NUMBER, getString(R.string.sell_package_sat)).apply { setText(p?.sat?.toString().orEmpty()) },
+            )
+            packageFields.add(fields)
+            body.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                fields.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
+            })
+        }
+
+        body.addView(header(getString(R.string.sell_mints_label)))
+        mintsField = field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+            .apply { setText(last?.mints?.joinToString("\n").orEmpty()) }
+            .also { body.addView(it, wide()) }
+        if (last?.mints.isNullOrEmpty()) offerWalletMints()
+
+        body.addView(header(getString(R.string.sell_name_label)))
+        nameField = field(InputType.TYPE_CLASS_TEXT).apply { setText(last?.name.orEmpty()) }
+            .also { body.addView(it, wide()) }
+
+        body.addView(row(button(getString(R.string.sell_start)) { start() }))
+    }
+
+    /** The mints this phone's wallet holds coins at, where it has one: offered first. */
+    private fun offerWalletMints() {
+        if (!WalletStore.built || WalletStore.state(this) !is WalletStore.State.Ready) return
+        thread(name = "fips-sell") {
+            val held = WalletStore.call(this, "balance").optJSONArray("mints")
+            val mints = (0 until (held?.length() ?: 0)).mapNotNull { held?.optJSONObject(it)?.optString("mint")?.ifEmpty { null } }
+            runOnUiThread {
+                val field = mintsField ?: return@runOnUiThread
+                if (field.text.isNullOrBlank() && mints.isNotEmpty()) field.setText(mints.joinToString("\n"))
+            }
+        }
+    }
+
+    private fun askUntil() {
+        TimePickerDialog(this, { _, h, m ->
+            hour = h
+            minute = m
+            showUntil()
+        }, hour, minute, android.text.format.DateFormat.is24HourFormat(this)).show()
+    }
+
+    private fun showUntil() {
+        untilButton?.text = SellStore.time(this, until())
+    }
+
+    /** The session's end: the time of day asked, next. */
+    private fun until(): Long {
+        val now = Calendar.getInstance()
+        val at = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (!after(now)) add(Calendar.DAY_OF_MONTH, 1)
+        }
+        return at.timeInMillis / 1000
+    }
+
+    private fun start() {
+        val anchor = body()
+        val until = until()
+        val minutes = (until - System.currentTimeMillis() / 1000) / 60
+        if (minutes < SellStore.LEAST_MINUTES || minutes > SellStore.MOST_MINUTES) {
+            return Ui.snack(anchor, getString(R.string.sell_wrong_until))
+        }
+        val gbText = gbField?.text?.toString()?.trim()?.replace(',', '.').orEmpty()
+        val bytes = gbText.toBigDecimalOrNull()?.movePointRight(9)?.toLong() ?: 0
+        if (bytes <= 0) return Ui.snack(anchor, getString(R.string.sell_wrong_data))
+        val packages = mutableListOf<SellStore.Pkg>()
+        for (fields in packageFields) {
+            val texts = fields.map { it.text?.toString()?.trim().orEmpty() }
+            if (texts.all { it.isEmpty() }) continue
+            val p = SellStore.Pkg(
+                texts[0].toIntOrNull() ?: 0, texts[1].toLongOrNull() ?: 0, texts[2].toLongOrNull() ?: 0,
+            )
+            if (!p.valid) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
+            packages.add(p)
+        }
+        if (packages.isEmpty()) return Ui.snack(anchor, getString(R.string.sell_wrong_packages, SellStore.LEAST_PACKAGE_MINUTES))
+        val mints = mintsField?.text?.toString()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty().distinct()
+        if (mints.isEmpty() || mints.any { !it.startsWith("https://") && !it.startsWith("http://") }) {
+            return Ui.snack(anchor, getString(R.string.sell_wrong_mints))
+        }
+        val name = nameField?.text?.toString()?.trim().orEmpty()
+        SellStore.keepLast(this, SellStore.Form(hour, minute, gbText, packages, mints, name))
+        val params = SellStore.params(this, until, bytes, packages, mints, name)
+        if (SellStore.confirmed(this)) begin(params) else askConfirm(params)
+    }
+
+    /** The first time: what selling means for the owner, to confirm. */
+    private fun askConfirm(params: JSONObject) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sell_confirm_title)
+            .setMessage(R.string.sell_confirm_text)
+            .setPositiveButton(R.string.sell_confirm_ok) { _, _ ->
+                SellStore.confirm(this)
+                begin(params)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun begin(params: JSONObject) {
+        if (busy) return
+        busy = true
+        thread(name = "fips-sell") {
+            val answer = SellStore.start(this, params)
+            runOnUiThread {
+                busy = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val error = answer.optString("error")
+                if (error.isNotEmpty()) Ui.snack(body(), getString(R.string.sell_failed, error), long = true)
+                refresh()
+            }
+        }
+    }
+
+    // ---- Views -----------------------------------------------------------------------
+
+    private fun text(s: String) = TextView(this).apply {
+        text = s
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+        setPadding(0, dp(4), 0, dp(4))
+    }
+
+    private fun header(s: String) = TextView(this).apply {
+        text = s
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+        setPadding(0, dp(20), 0, dp(4))
+    }
+
+    private fun button(label: String, onClick: (View) -> Unit) =
+        MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            text = label
+            setOnClickListener { if (!busy) onClick(it) }
+        }
+
+    private fun row(vararg views: View) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        views.forEach { addView(it) }
+    }
+
+    private fun field(type: Int, hint: String? = null) = EditText(this).apply {
+        inputType = type
+        this.hint = hint
+    }
+
+    private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val POLL_MS = 2000L
+        private const val PACKAGES_SHOWN = 3
+        /** The Wi-Fi sold on, as the app writes its name (not translated). */
+        private const val HOTSPOT = "!\u2060FIPS"
+
+        fun intent(context: Context) = Intent(context, SellActivity::class.java)
+    }
+}

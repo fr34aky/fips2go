@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">فروش اینترنت</string>
+    <string name="sell_back">بازگشت</string>
+    <string name="sell_intro">اینترنت این گوشی را برای نشستی که انتخاب می‌کنید به همتایان fips در %1$s، یعنی FIPS Hotspot، بفروشید. خریداران با ecash پرداخت می‌کنند؛ فقط بسته‌هایی فروخته می‌شوند که تا پایان نشست تمام شوند و در داده‌ی آن جا شوند.</string>
+    <string name="sell_not_running">اول وصل شوید: فروش همراه با اتصال به شبکه‌ی مش کار می‌کند.</string>
+    <string name="sell_no_hotspot">این گوشی در %1$s نیست: تا وقتی به FIPS Hotspot نپیوندد کسی نمی‌تواند بخرد.</string>
+    <string name="sell_until_label">فروش تا</string>
+    <string name="sell_data_label">داده‌ی همراهی که نشست حداکثر می‌تواند مصرف کند (گیگابایت)</string>
+    <string name="sell_packages_label">بسته‌ها: دقیقه، مگابایت و قیمت به sat</string>
+    <string name="sell_package_minutes">دقیقه</string>
+    <string name="sell_package_mb">مگابایت</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">مینت‌هایی که در آن‌ها پول می‌گیرید، هر کدام در یک خط</string>
+    <string name="sell_name_label">نامی که خریداران می‌بینند (اختیاری)</string>
+    <string name="sell_start">شروع فروش</string>
+    <string name="sell_stop">توقف فروش</string>
+    <string name="sell_wrong_until">هر نشست دست‌کم ۱۵ دقیقه‌ی دیگر و در همان یک روز تمام می‌شود.</string>
+    <string name="sell_wrong_data">داده‌ی همراهی را که نشست می‌تواند مصرف کند وارد کنید.</string>
+    <string name="sell_wrong_packages">هر بسته %1$d دقیقه یا بیشتر، مقداری داده و یک قیمت لازم دارد؛ دست‌کم یکی وارد کنید.</string>
+    <string name="sell_wrong_mints">دست‌کم یک مینت را با نشانی‌اش وارد کنید (https://…).</string>
+    <string name="sell_failed">فروش شروع نشد: %1$s</string>
+    <string name="sell_confirm_title">پیش از فروش</string>
+    <string name="sell_confirm_text">ترافیک خریداران از اتصال شما خارج می‌شود و به شما نسبت داده می‌شود: شکایت‌ها و درخواست‌های مقامات به صاحب اشتراک می‌رسد.\n\nبسیاری از قراردادهای تلفن همراه فروش دوباره یا اشتراک‌گذاری داده را ممنوع می‌کنند.</string>
+    <string name="sell_confirm_ok">متوجه شدم</string>
+    <string name="sell_state_selling">فروش تا %1$s</string>
+    <string name="sell_state_paused">فروش متوقف شده</string>
+    <string name="sell_data_used">داده‌ی مصرف‌شده: %1$s از %2$s</string>
+    <string name="sell_counts">بسته‌های فعال: %1$d · اتصال‌ها: %2$d · همتایان در %4$s: %3$d</string>
+    <string name="sell_announced">در %1$s اعلام شده</string>
+    <string name="sell_not_announced">اکنون اعلام نشده: چیزی برای خرید نیست.</string>
+    <string name="sell_earned">درآمد، در کیف پول فروش این گوشی: %1$d sat</string>
+    <string name="sell_stop_live">بسته‌های هنوز فعال: %1$d. توقف اکنون زمان باقی‌مانده را از خریدارانشان می‌گیرد و برنامه‌هایشان آن را به ضرر این گوشی حساب می‌کنند.</string>
+    <string name="sell_line">فروش اینترنت تا %1$s · %2$s از %3$s</string>
+    <string name="sell_line_paused">فروش متوقف شده · %1$s از %2$s</string>
+    <string name="overview_sell_off">فروشی در کار نیست</string>
+</resources>

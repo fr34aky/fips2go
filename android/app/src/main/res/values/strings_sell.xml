@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selling internet on a local network (SellActivity, Overview's card, the
+     notification): only in a build with the shim's sell feature. The phone
+     sells its mobile data to the fips peers on the FIPS Hotspot's Wi-Fi,
+     "!FIPS", which is passed in where it appears and never translated.
+     Buyers pay with ecash (Cashu tokens); "sat" is satoshi, a unit of
+     bitcoin, not translated. -->
+<resources>
+
+    <!-- Title of the Sell internet screen, and of its card on Overview. -->
+    <string name="sell_title">Sell internet</string>
+    <!-- The toolbar's back button, for screen readers. -->
+    <string name="sell_back">Back</string>
+    <!-- At the top of the form. %1$s: the hotspot's Wi-Fi name, "!FIPS". -->
+    <string name="sell_intro">Sell this phone\'s internet to the fips peers on %1$s, the FIPS Hotspot, for a session you choose. Buyers pay with ecash; only packages that end by the session\'s end and fit in its data are sold.</string>
+    <!-- Shown while the mesh connection is off. -->
+    <string name="sell_not_running">Connect first: selling runs with the mesh connection.</string>
+    <!-- Shown while the phone has not joined the hotspot's Wi-Fi. %1$s: "!FIPS". -->
+    <string name="sell_no_hotspot">This phone is not on %1$s: nobody can buy until it joins the FIPS Hotspot.</string>
+    <!-- Heading above the button that shows the session's end, a time of day. -->
+    <string name="sell_until_label">Sell until</string>
+    <!-- Heading above the field for the session's data cap, in gigabytes. -->
+    <string name="sell_data_label">Mobile data the session may use, at most (GB)</string>
+    <!-- Heading above the package rows: each has three fields, below. -->
+    <string name="sell_packages_label">Packages: minutes, MB and price in sat</string>
+    <!-- Hint in a package's first field: how long it lasts. -->
+    <string name="sell_package_minutes">Minutes</string>
+    <!-- Hint in a package's second field: its data, in megabytes. -->
+    <string name="sell_package_mb">MB</string>
+    <!-- Hint in a package's third field: its price, in satoshi. -->
+    <string name="sell_package_sat">sat</string>
+    <!-- Heading above the field for the mints' addresses (Cashu mints, where
+         ecash is issued). -->
+    <string name="sell_mints_label">Mints you are paid at, one per line</string>
+    <!-- Heading above the field for the name buyers see in their exit list. -->
+    <string name="sell_name_label">Name buyers see (optional)</string>
+    <string name="sell_start">Start selling</string>
+    <string name="sell_stop">Stop selling</string>
+    <string name="sell_wrong_until">A session ends in 15 minutes at the least, and within a day.</string>
+    <string name="sell_wrong_data">Give the mobile data the session may use.</string>
+    <!-- %1$d: the shortest package, in minutes (10). -->
+    <string name="sell_wrong_packages">Each package needs %1$d minutes or more, some data and a price; give at least one.</string>
+    <string name="sell_wrong_mints">Give at least one mint, by its address (https://…).</string>
+    <!-- %1$s: why, as the app was told (English). -->
+    <string name="sell_failed">Selling did not start: %1$s</string>
+    <!-- The first time selling is started: what it means for the owner. -->
+    <string name="sell_confirm_title">Before you sell</string>
+    <string name="sell_confirm_text">Buyers\' traffic leaves from your connection and is attributed to you: complaints and requests from authorities reach the subscriber.\n\nMany mobile contracts forbid reselling or sharing data.</string>
+    <string name="sell_confirm_ok">I understand</string>
+    <!-- Heading while selling. %1$s: the session's end, a time of day. -->
+    <string name="sell_state_selling">Selling until %1$s</string>
+    <!-- Heading while selling is paused. -->
+    <string name="sell_state_paused">Selling paused</string>
+    <!-- %1$s: data used so far; %2$s: the session's cap (as "120 MB", "2 GB"). -->
+    <string name="sell_data_used">Data used: %1$s of %2$s</string>
+    <!-- %1$d: packages bought and still live; %2$d: buyers' open connections;
+         %3$d: fips peers on the hotspot's Wi-Fi; %4$s: "!FIPS". -->
+    <string name="sell_counts">Packages live: %1$d · connections: %2$d · peers on %4$s: %3$d</string>
+    <!-- The phone announces what it sells on the hotspot's Wi-Fi. %1$s: "!FIPS". -->
+    <string name="sell_announced">Announced on %1$s</string>
+    <string name="sell_not_announced">Not announced now: nothing can be bought.</string>
+    <!-- What buyers paid, held by the payment service's own wallet on this
+         phone (apart from the app's wallet). %1$d: satoshi. -->
+    <string name="sell_earned">Earned, in this phone\'s selling wallet: %1$d sat</string>
+    <!-- Asked before stopping while packages are live. %1$d: how many. -->
+    <string name="sell_stop_live">Packages still live: %1$d. Stopping now costs their buyers the time they have left, and their clients count it against this phone.</string>
+    <!-- The notification's text and Overview's card while selling. %1$s: the
+         session's end, a time of day; %2$s: data used; %3$s: the cap. -->
+    <string name="sell_line">Selling internet until %1$s · %2$s of %3$s</string>
+    <!-- The same while paused. %1$s: data used; %2$s: the cap. -->
+    <string name="sell_line_paused">Selling paused · %1$s of %2$s</string>
+    <!-- Overview's card while nothing is sold. -->
+    <string name="overview_sell_off">Not selling</string>
+</resources>

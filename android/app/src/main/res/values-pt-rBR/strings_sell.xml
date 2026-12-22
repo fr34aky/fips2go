@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">Vender internet</string>
+    <string name="sell_back">Voltar</string>
+    <string name="sell_intro">Venda a internet deste telefone para os pares fips em %1$s, o FIPS Hotspot, por uma sessão que você escolhe. Os compradores pagam com ecash; só são vendidos pacotes que terminam até o fim da sessão e cabem nos dados dela.</string>
+    <string name="sell_not_running">Conecte primeiro: a venda funciona com a conexão à malha.</string>
+    <string name="sell_no_hotspot">Este telefone não está em %1$s: ninguém pode comprar até ele entrar no FIPS Hotspot.</string>
+    <string name="sell_until_label">Vender até</string>
+    <string name="sell_data_label">Dados móveis que a sessão pode usar, no máximo (GB)</string>
+    <string name="sell_packages_label">Pacotes: minutos, MB e preço em sat</string>
+    <string name="sell_package_minutes">Minutos</string>
+    <string name="sell_package_mb">MB</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">Mints onde você recebe, uma por linha</string>
+    <string name="sell_name_label">Nome que os compradores veem (opcional)</string>
+    <string name="sell_start">Começar a vender</string>
+    <string name="sell_stop">Parar de vender</string>
+    <string name="sell_wrong_until">Uma sessão termina em 15 minutos no mínimo, e dentro de um dia.</string>
+    <string name="sell_wrong_data">Informe os dados móveis que a sessão pode usar.</string>
+    <string name="sell_wrong_packages">Cada pacote precisa de %1$d minutos ou mais, alguns dados e um preço; informe pelo menos um.</string>
+    <string name="sell_wrong_mints">Informe pelo menos uma mint, pelo endereço (https://…).</string>
+    <string name="sell_failed">A venda não começou: %1$s</string>
+    <string name="sell_confirm_title">Antes de vender</string>
+    <string name="sell_confirm_text">O tráfego dos compradores sai pela sua conexão e é atribuído a você: reclamações e pedidos de autoridades chegam ao titular da linha.\n\nMuitos contratos de celular proíbem revender ou compartilhar dados.</string>
+    <string name="sell_confirm_ok">Entendo</string>
+    <string name="sell_state_selling">Vendendo até %1$s</string>
+    <string name="sell_state_paused">Venda pausada</string>
+    <string name="sell_data_used">Dados usados: %1$s de %2$s</string>
+    <string name="sell_counts">Pacotes ativos: %1$d · conexões: %2$d · pares em %4$s: %3$d</string>
+    <string name="sell_announced">Anunciado em %1$s</string>
+    <string name="sell_not_announced">Não anunciado agora: nada pode ser comprado.</string>
+    <string name="sell_earned">Ganho, na carteira de vendas deste telefone: %1$d sat</string>
+    <string name="sell_stop_live">Pacotes ainda ativos: %1$d. Parar agora tira dos compradores o tempo que resta, e os clientes deles contam isso contra este telefone.</string>
+    <string name="sell_line">Vendendo internet até %1$s · %2$s de %3$s</string>
+    <string name="sell_line_paused">Venda pausada · %1$s de %2$s</string>
+    <string name="overview_sell_off">Sem vender</string>
+</resources>

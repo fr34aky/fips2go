@@ -97,6 +97,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".SellActivity"
+            android:exported="false"
+            android:label="@string/sell_title"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RelaysActivity"
             android:exported="false"
             android:label="@string/title_nostr_relays"

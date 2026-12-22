@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sell_title">بيع الإنترنت</string>
+    <string name="sell_back">رجوع</string>
+    <string name="sell_intro">بِع إنترنت هذا الهاتف لنظراء fips على %1$s، نقطة FIPS Hotspot، لجلسة تختارها. يدفع المشترون بالنقد الإلكتروني ecash؛ ولا تُباع إلا الباقات التي تنتهي قبل نهاية الجلسة وتتسع لها بياناتها.</string>
+    <string name="sell_not_running">اتصل أولًا: البيع يعمل مع الاتصال بالشبكة المتداخلة.</string>
+    <string name="sell_no_hotspot">هذا الهاتف ليس على %1$s: لا يمكن لأحد الشراء حتى ينضم إلى FIPS Hotspot.</string>
+    <string name="sell_until_label">البيع حتى</string>
+    <string name="sell_data_label">بيانات الجوال التي يجوز للجلسة استخدامها، بحد أقصى (غيغابايت)</string>
+    <string name="sell_packages_label">الباقات: الدقائق والميغابايت والسعر بالساتوشي sat</string>
+    <string name="sell_package_minutes">دقائق</string>
+    <string name="sell_package_mb">ميغابايت</string>
+    <string name="sell_package_sat">sat</string>
+    <string name="sell_mints_label">دور السك التي تتقاضى منها، واحدة في كل سطر</string>
+    <string name="sell_name_label">الاسم الذي يراه المشترون (اختياري)</string>
+    <string name="sell_start">ابدأ البيع</string>
+    <string name="sell_stop">أوقف البيع</string>
+    <string name="sell_wrong_until">تنتهي الجلسة بعد 15 دقيقة على الأقل، وخلال يوم واحد.</string>
+    <string name="sell_wrong_data">أدخل بيانات الجوال التي يجوز للجلسة استخدامها.</string>
+    <string name="sell_wrong_packages">تحتاج كل باقة إلى %1$d دقيقة أو أكثر، وبعض البيانات، وسعر؛ أدخل باقة واحدة على الأقل.</string>
+    <string name="sell_wrong_mints">أدخل دار سك واحدة على الأقل بعنوانها (https://…).</string>
+    <string name="sell_failed">لم يبدأ البيع: %1$s</string>
+    <string name="sell_confirm_title">قبل أن تبيع</string>
+    <string name="sell_confirm_text">تخرج حركة المشترين من اتصالك وتُنسب إليك: تصل الشكاوى وطلبات السلطات إلى صاحب الاشتراك.\n\nتمنع كثير من عقود الجوال إعادة بيع البيانات أو مشاركتها.</string>
+    <string name="sell_confirm_ok">أفهم ذلك</string>
+    <string name="sell_state_selling">البيع حتى %1$s</string>
+    <string name="sell_state_paused">البيع متوقف مؤقتًا</string>
+    <string name="sell_data_used">البيانات المستخدمة: %1$s من %2$s</string>
+    <string name="sell_counts">الباقات النشطة: %1$d · الاتصالات: %2$d · النظراء على %4$s: %3$d</string>
+    <string name="sell_announced">مُعلَن على %1$s</string>
+    <string name="sell_not_announced">غير مُعلَن الآن: لا يمكن شراء شيء.</string>
+    <string name="sell_earned">المكسب، في محفظة البيع على هذا الهاتف: %1$d sat</string>
+    <string name="sell_stop_live">باقات لا تزال نشطة: %1$d. الإيقاف الآن يُفقد مشتريها الوقت المتبقي لهم، وتحسبه برامجهم على هذا الهاتف.</string>
+    <string name="sell_line">بيع الإنترنت حتى %1$s · %2$s من %3$s</string>
+    <string name="sell_line_paused">البيع متوقف مؤقتًا · %1$s من %2$s</string>
+    <string name="overview_sell_off">لا بيع</string>
+</resources>
