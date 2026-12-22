@@ -2,14 +2,15 @@
 //! phone as a paid exit for the fips peers on the Wi-Fi it sells on, for a
 //! session. Behind the `sell` feature.
 //!
-//! This part is the payment service: fips-exit's (`fips_exit_payd`),
-//! linked as a library without BIP-353 names, its buyers forgotten a week
-//! after their packages end, on the phone's fips address, port
-//! [`PAY_PORT`], to the peers on the FIPS Hotspot's `!FIPS` alone
-//! ([`local`]). Its carrier is the phone's ([`carrier::Seats`]), which says
-//! what the session has room for: only packages that end by the session's
-//! end and fit in its data are sold. Nothing is carried yet; the
-//! forwarding is the next part.
+//! The payment service is fips-exit's (`fips_exit_payd`), linked as a
+//! library without BIP-353 names, its buyers forgotten a week after their
+//! packages end, on the phone's fips address, port [`PAY_PORT`], to the
+//! peers on the FIPS Hotspot's `!FIPS` alone ([`local`]). Its carrier is
+//! the phone's ([`carrier::Seats`]), which says what the session has room
+//! for: only packages that end by the session's end and fit in its data are
+//! sold. The buyers who paid are carried out of the phone's uplink
+//! ([`forward`]), to where buyers may go ([`reach`]), and have names
+//! resolved on the phone's address ([`dns`]).
 //!
 //! Selling lives beside the node, not in it: the node is started again
 //! when a hotspot comes or goes, and the engine lends selling its mesh link
@@ -19,11 +20,14 @@
 //! session ends by itself at its end.
 
 pub mod carrier;
+mod dns;
+mod forward;
 mod listen;
 pub mod local;
+pub mod reach;
 
 use std::collections::HashSet;
-use std::net::Ipv6Addr;
+use std::net::{Ipv6Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
@@ -34,7 +38,10 @@ use serde_json::{Value, json};
 
 use crate::meshhttp::MeshLink;
 use carrier::{Seats, Session};
+use dns::DNS_PORT;
+use forward::Carry;
 use local::Lan;
+use reach::Networks;
 
 /// Where the payment service answers, as fips-exit's does.
 pub const PAY_PORT: u16 = 5170;
@@ -57,6 +64,8 @@ const MOST_SESSION: u64 = 86_400;
 struct Attached {
     mesh: Arc<MeshLink>,
     lan: Option<Lan>,
+    /// The resolvers the phone asks, over its uplink.
+    upstreams: Vec<SocketAddr>,
 }
 
 static ATTACHED: Mutex<Option<Attached>> = Mutex::new(None);
@@ -65,7 +74,13 @@ static ATTACHED: Mutex<Option<Attached>> = Mutex::new(None);
 struct Gate {
     ours: Ipv6Addr,
     allowed: HashSet<Ipv6Addr>,
+    seats: Arc<Seats>,
+    /// The payment service's connections.
     to_stack: tokio::sync::mpsc::Sender<Vec<u8>>,
+    /// The buyers' tunnels.
+    to_tunnel: tokio::sync::mpsc::Sender<Vec<u8>>,
+    /// The buyers' queries.
+    to_dns: tokio::sync::mpsc::Sender<Vec<u8>>,
 }
 
 /// Whether anything is sold: looked at by the bridge for every packet,
@@ -80,6 +95,7 @@ struct Selling {
     runtime: tokio::runtime::Runtime,
     service: Arc<Service>,
     seats: Arc<Seats>,
+    carry: Arc<Carry>,
     dir: PathBuf,
 }
 
@@ -97,44 +113,77 @@ fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// The engine's mesh link, and the hotspot it has (`addr`, `prefix_len`),
-/// as it starts; nothing, as it stops.
-pub fn attach(mesh: Option<Arc<MeshLink>>, hotspot: Option<(&str, u8)>) {
+/// The engine's mesh link, the hotspot it has (`addr`, `prefix_len`) and
+/// the resolvers it asks, as it starts; nothing, as it stops.
+pub fn attach(mesh: Option<Arc<MeshLink>>, hotspot: Option<(&str, u8)>, upstreams: Vec<SocketAddr>) {
     let lan = hotspot.and_then(|(addr, prefix_len)| {
         Some(Lan { transport: HOTSPOT.to_string(), addr: addr.parse().ok()?, prefix_len })
     });
-    *lock(&ATTACHED) = mesh.map(|mesh| Attached { mesh, lan });
+    *lock(&ATTACHED) = mesh.map(|mesh| Attached { mesh, lan, upstreams });
 }
 
-/// The bridge's hook, for each packet from the mesh: a TCP packet to this
-/// phone's port [`PAY_PORT`] is the payment service's while selling, from
-/// a peer on the Wi-Fi sold on, and dropped from anyone else. Every other
-/// packet is given back.
+/// The bridge's hook, for each packet from the mesh to this phone, while
+/// selling. From a peer on the Wi-Fi sold on: a TCP packet to port
+/// [`PAY_PORT`] is the payment service's; and from one carried (a member
+/// of a package with bytes and time left), a UDP packet to port
+/// [`DNS_PORT`] is a query, and a tunnel's packet (next header 4 or 41, or
+/// a fragment of one) is carried. The service's and the queries are
+/// dropped from anyone else; a tunnel's packet is given back, as one from
+/// an exit this phone uses is, and every other packet.
 pub fn claim(packet: Vec<u8>) -> Option<Vec<u8>> {
-    if !ON.load(Ordering::Relaxed) || !to_the_service(&packet) {
+    if !ON.load(Ordering::Relaxed) {
         return Some(packet);
     }
+    let Some(kind) = kind(&packet) else { return Some(packet) };
     let gate = GATE.read().unwrap_or_else(|poisoned| poisoned.into_inner());
     let Some(gate) = gate.as_ref() else { return Some(packet) };
     if packet[24..40] != gate.ours.octets() {
         return Some(packet);
     }
     let from = Ipv6Addr::from(<[u8; 16]>::try_from(&packet[8..24]).unwrap_or_default());
-    if gate.allowed.contains(&from) {
-        let _ = gate.to_stack.try_send(packet);
-    } else {
-        tracing::trace!(%from, "selling: the payment service is for the peers on the Wi-Fi sold on");
+    let local = gate.allowed.contains(&from);
+    let carried = || local && gate.seats.carries(from, now()).is_some();
+    match kind {
+        Kind::Service if local => {
+            let _ = gate.to_stack.try_send(packet);
+        }
+        Kind::Service => tracing::trace!(%from, "selling: the payment service is for the peers on the Wi-Fi sold on"),
+        Kind::Query if carried() => {
+            let _ = gate.to_dns.try_send(packet);
+        }
+        Kind::Query => {}
+        Kind::Tunnel if carried() => {
+            let _ = gate.to_tunnel.try_send(packet);
+        }
+        Kind::Tunnel => return Some(packet),
     }
     None
 }
 
-/// Whether `packet` is IPv6 TCP, with no extension header, to port
-/// [`PAY_PORT`].
-fn to_the_service(packet: &[u8]) -> bool {
-    packet.len() >= 40 + 20
-        && packet[0] >> 4 == 6
-        && packet[6] == 6
-        && u16::from_be_bytes([packet[42], packet[43]]) == PAY_PORT
+/// What a packet to this phone is to selling.
+enum Kind {
+    Service,
+    Query,
+    Tunnel,
+}
+
+/// What `packet` is to selling, where it is IPv6 and anything to it: TCP
+/// to port [`PAY_PORT`], UDP to [`DNS_PORT`] (with no extension header), a
+/// tunnel's.
+fn kind(packet: &[u8]) -> Option<Kind> {
+    if packet.len() < 48 || packet[0] >> 4 != 6 {
+        return None;
+    }
+    let port = u16::from_be_bytes([packet[42], packet[43]]);
+    match i32::from(packet[6]) {
+        6 if packet.len() >= 60 && port == PAY_PORT => Some(Kind::Service),
+        17 if port == DNS_PORT => Some(Kind::Query),
+        fips_exit_net::PROTO_IPV4 | fips_exit_net::PROTO_IPV6 => Some(Kind::Tunnel),
+        44 if crate::fragment::is_fragment_of(packet, 4) || crate::fragment::is_fragment_of(packet, 41) => {
+            Some(Kind::Tunnel)
+        }
+        _ => None,
+    }
 }
 
 /// Send what the payment service's stack wrote into the mesh, by the
@@ -263,21 +312,30 @@ fn start(params: &Value) -> Result<Value, String> {
     let service = runtime
         .block_on(Service::start(config, exit, &dir, seats.clone(), Limits::default()))
         .map(Arc::new)?;
+    let upstreams = lock(&ATTACHED).as_ref().map(|attached| attached.upstreams.clone()).unwrap_or_default();
+    let networks = Arc::new(RwLock::new(Networks::of_the_phone()));
+    let to_mesh: Arc<dyn Fn(Vec<u8>) + Send + Sync> = Arc::new(to_the_mesh);
+    let carry = Arc::new(Carry::new(seats.clone(), ours, networks.clone(), to_mesh.clone()));
     let (to_stack, inbound) = tokio::sync::mpsc::channel(1024);
     runtime.spawn(listen::serve(inbound, Box::new(to_the_mesh), service.clone(), ours));
-    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark));
+    let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(4096);
+    runtime.spawn(forward::serve(tunnels, carry.clone()));
+    let (to_dns, queries) = tokio::sync::mpsc::channel(256);
+    runtime.spawn(dns::serve(queries, upstreams, ours, to_mesh));
+    runtime.spawn(look_around(id, seats.clone(), dir.clone(), mark, networks));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
-        Some(Gate { ours, allowed: HashSet::new(), to_stack });
+        Some(Gate { ours, allowed: HashSet::new(), seats: seats.clone(), to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, dir });
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, dir });
     Ok(json!({}))
 }
 
-/// While selling: who is on the Wi-Fi sold on, every [`REFRESH`]; what
-/// the session carried, written down ahead of it from `mark` on
-/// ([`KEPT_AHEAD`]); and at its end, the session `id` stopped.
-async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64) {
+/// While selling: who is on the Wi-Fi sold on, and the networks the phone
+/// is on, every [`REFRESH`]; what the session carried, written down ahead
+/// of it from `mark` on ([`KEPT_AHEAD`]); and at its end, the session `id`
+/// stopped.
+async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64, networks: Arc<RwLock<Networks>>) {
     loop {
         if now() >= seats.session().until {
             // Not on this runtime, which stopping shuts down.
@@ -297,6 +355,8 @@ async fn look_around(id: u64, seats: Arc<Seats>, dir: PathBuf, mut mark: u64) {
         if let Some(gate) = GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()).as_mut() {
             gate.allowed = allowed;
         }
+        let on = Networks::of_the_phone();
+        *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
         let session = seats.session();
         if session.used.saturating_add(KEPT_AHEAD / 2) >= mark {
             mark = session.used.saturating_add(KEPT_AHEAD);
@@ -349,6 +409,7 @@ fn status() -> Value {
         "bytes": session.cap,
         "used": session.used,
         "packages": selling.seats.held(),
+        "connections": selling.carry.open(),
         "peers": peers,
         "paused": selling.service.site.store.paused().ok().flatten().is_some(),
     })

@@ -446,11 +446,13 @@ fn start_inner(
     });
 
     // Selling, where the build has it, answers on this node's address by
-    // way of its link, and serves the peers on its hotspot.
+    // way of its link, serves the peers on its hotspot, and resolves for
+    // them where the phone does.
     #[cfg(feature = "sell")]
     crate::sell::attach(
         Some(mesh.clone()),
         shim_config.hotspot.as_ref().map(|hotspot| (hotspot.addr.as_str(), hotspot.prefix_len)),
+        shim_config.upstream_addrs(),
     );
 
     // Public domain names over fips: needs the mesh link for step 3. A
@@ -606,7 +608,7 @@ fn stop_locked() {
     tracing::info!("fips engine stopping");
     crate::ble::GLOBAL.detach();
     #[cfg(feature = "sell")]
-    crate::sell::attach(None, None);
+    crate::sell::attach(None, None, Vec::new());
     if let Some(stop_tx) = engine.stop_tx.take() {
         let _ = stop_tx.send(());
     }

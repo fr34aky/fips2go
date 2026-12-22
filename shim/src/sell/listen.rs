@@ -21,36 +21,33 @@ use super::PAY_PORT;
 /// The packets the stack writes: one whole IPv6 packet each, to the mesh.
 pub type Egress = Box<dyn Fn(Vec<u8>) + Send + Sync>;
 
-/// The stack's "device": the packets the bridge took, in; the stack's, out.
-struct Device {
+/// A stack's "device": the packets taken for it, in; the stack's, out.
+pub(super) struct Device {
     inbound: tokio::sync::mpsc::Receiver<Vec<u8>>,
     egress: Egress,
-    leftover: Vec<u8>,
-    pos: usize,
+}
+
+impl Device {
+    pub(super) fn new(inbound: tokio::sync::mpsc::Receiver<Vec<u8>>, egress: Egress) -> Device {
+        Device { inbound, egress }
+    }
 }
 
 impl AsyncRead for Device {
     fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
-        if self.pos < self.leftover.len() {
-            let n = buf.remaining().min(self.leftover.len() - self.pos);
-            let start = self.pos;
-            buf.put_slice(&self.leftover[start..start + n]);
-            self.pos += n;
-            return Poll::Ready(Ok(()));
-        }
-        match self.inbound.poll_recv(cx) {
-            Poll::Ready(Some(packet)) => {
-                let n = buf.remaining().min(packet.len());
-                buf.put_slice(&packet[..n]);
-                if n < packet.len() {
-                    self.leftover = packet;
-                    self.pos = n;
+        loop {
+            match self.inbound.poll_recv(cx) {
+                // The stack reads a packet at a time into a buffer of its
+                // MTU: one that does not fit is no packet of its.
+                Poll::Ready(Some(packet)) if packet.len() > buf.remaining() => continue,
+                Poll::Ready(Some(packet)) => {
+                    buf.put_slice(&packet);
+                    return Poll::Ready(Ok(()));
                 }
-                Poll::Ready(Ok(()))
+                // Selling stopped: ending the read ends the stack.
+                Poll::Ready(None) => return Poll::Ready(Err(io::Error::new(io::ErrorKind::UnexpectedEof, "closed"))),
+                Poll::Pending => return Poll::Pending,
             }
-            // Selling stopped: ending the read ends the stack.
-            Poll::Ready(None) => Poll::Ready(Err(io::Error::new(io::ErrorKind::UnexpectedEof, "closed"))),
-            Poll::Pending => Poll::Pending,
         }
     }
 }
@@ -78,7 +75,7 @@ const MTU: u16 = 1280;
 /// waits for a connection's task when it is dropped, which only such a
 /// runtime allows (`forward.rs`, `AppTcp`).
 pub async fn serve(inbound: tokio::sync::mpsc::Receiver<Vec<u8>>, egress: Egress, service: Arc<Service>, ours: Ipv6Addr) {
-    let device = Device { inbound, egress, leftover: Vec::new(), pos: 0 };
+    let device = Device::new(inbound, egress);
     let mut config = IpStackConfig::default();
     config.mtu_unchecked(MTU);
     config.packet_information(false);

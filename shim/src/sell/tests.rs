@@ -34,23 +34,86 @@ fn tcp_to(from: Ipv6Addr, to: Ipv6Addr, port: u16) -> Vec<u8> {
     packet
 }
 
-/// While selling, a TCP packet to the payment service is taken: to the
-/// service from a peer on the Wi-Fi, dropped from anyone else. Any other
-/// packet, and every packet while nothing is sold, is given back.
+/// `members` seated in a package `name` of `seats`, with bytes, till
+/// `until`.
+fn hold(seats: &Seats, name: &str, members: &[Ipv6Addr], until: u64) {
+    let account = fips_exit_payd::carrier::Account {
+        name,
+        granted: 1 << 40,
+        used_in: 0,
+        used_out: 0,
+        members,
+        until,
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+    runtime.block_on(fips_exit_payd::carrier::Carrier::put(seats, account)).unwrap();
+}
+
+/// A packet from `from` to `to` under next header `next`, with `rest` after
+/// the IPv6 header.
+fn ipv6(from: Ipv6Addr, to: Ipv6Addr, next: u8, rest: &[u8]) -> Vec<u8> {
+    let mut packet = vec![0x60, 0, 0, 0];
+    packet.extend_from_slice(&(rest.len() as u16).to_be_bytes());
+    packet.extend_from_slice(&[next, 64]);
+    packet.extend_from_slice(&from.octets());
+    packet.extend_from_slice(&to.octets());
+    packet.extend_from_slice(rest);
+    packet
+}
+
+/// While selling, the bridge takes what is selling's. The payment
+/// service's packets: from a peer on the Wi-Fi, dropped from anyone else.
+/// Queries and tunnels: from a peer on the Wi-Fi with a package carried; a
+/// query from anyone else is dropped, and a tunnel's packet given back, as
+/// one from an exit the phone uses. Any other packet, and every packet
+/// while nothing is sold, is given back.
 #[test]
-fn the_bridge_gives_the_payment_service_its_packets() {
+fn the_bridge_gives_selling_its_packets() {
     let _alone = alone();
     let (ours, buyer, stranger) = (OURS.parse().unwrap(), BUYER.parse().unwrap(), "fd77::7".parse().unwrap());
+    let (unpaid, away): (Ipv6Addr, Ipv6Addr) = ("fd99::3".parse().unwrap(), "fd99::4".parse().unwrap());
     let to_service = tcp_to(buyer, ours, PAY_PORT);
     assert!(claim(to_service.clone()).is_some(), "nothing sold");
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer, away], now() + 3600);
     let (to_stack, mut stack) = tokio::sync::mpsc::channel(8);
-    *GATE.write().unwrap() = Some(Gate { ours, allowed: [buyer].into(), to_stack });
+    let (to_tunnel, mut tunnels) = tokio::sync::mpsc::channel(8);
+    let (to_dns, mut queries) = tokio::sync::mpsc::channel(8);
+    let allowed = [buyer, unpaid].into();
+    *GATE.write().unwrap() = Some(Gate { ours, allowed, seats, to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
+
     assert_eq!(claim(to_service.clone()), None);
     assert_eq!(stack.try_recv().ok(), Some(to_service));
+    assert_eq!(claim(tcp_to(unpaid, ours, PAY_PORT)), None, "to the service, paid or not");
+    assert!(stack.try_recv().is_ok());
     assert_eq!(claim(tcp_to(stranger, ours, PAY_PORT)), None, "dropped");
     assert!(stack.try_recv().is_err(), "not given to the service");
-    for other in [tcp_to(buyer, ours, 443), tcp_to(buyer, stranger, PAY_PORT)] {
+
+    let query = |from| ipv6(from, ours, 17, &[0x9c, 0x40, 0, 53, 0, 8, 0, 0]);
+    assert_eq!(claim(query(buyer)), None);
+    assert_eq!(queries.try_recv().ok(), Some(query(buyer)));
+    for nobody in [unpaid, away, stranger] {
+        assert_eq!(claim(query(nobody)), None, "{nobody}: dropped");
+        assert!(queries.try_recv().is_err(), "{nobody}: not answered");
+    }
+
+    let inner = [0x45u8; 28];
+    let fragment = [4u8, 0, 0, 1, 0, 0, 0, 7, 0x45, 0, 0, 0];
+    for tunnel in [ipv6(buyer, ours, 4, &inner), ipv6(buyer, ours, 41, &inner), ipv6(buyer, ours, 44, &fragment)] {
+        assert_eq!(claim(tunnel.clone()), None);
+        assert_eq!(tunnels.try_recv().ok(), Some(tunnel));
+    }
+    for nobody in [unpaid, away, stranger] {
+        let tunnel = ipv6(nobody, ours, 4, &inner);
+        assert_eq!(claim(tunnel.clone()), Some(tunnel), "{nobody}: given back");
+    }
+    let mut another = fragment;
+    another[0] = 17;
+    let other = ipv6(buyer, ours, 44, &another);
+    assert_eq!(claim(other.clone()), Some(other), "a fragment of something else");
+
+    for other in [tcp_to(buyer, ours, 443), tcp_to(buyer, stranger, PAY_PORT), ipv6(buyer, stranger, 4, &inner)] {
         assert_eq!(claim(other.clone()), Some(other));
     }
     let mut udp = tcp_to(buyer, ours, PAY_PORT);
@@ -234,8 +297,10 @@ fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
     };
     runtime.block_on(fips_exit_payd::carrier::Carrier::put(&*seats, account)).unwrap();
     let id = SESSIONS.fetch_add(1, Ordering::SeqCst);
-    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark));
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), dir: dir.to_path_buf() });
+    let networks = Arc::new(RwLock::new(Networks::default()));
+    let carry = Arc::new(Carry::new(seats.clone(), OURS.parse().unwrap(), networks.clone(), Arc::new(|_| {})));
+    runtime.spawn(look_around(id, seats.clone(), dir.to_path_buf(), mark, networks));
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, dir: dir.to_path_buf() });
     (id, seats)
 }
 
@@ -270,4 +335,288 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     // Written once the session is taken off, which status already says.
     within("what it carried, as it ended", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What the phone sent into the mesh, as the buyer gets it: put together
+/// where it came in two. With how many packets it came in.
+fn arrived(from_phone: &std::sync::mpsc::Receiver<Vec<u8>>, wait: Duration) -> Option<(Vec<u8>, usize)> {
+    let mut pieces = crate::fragment::Reassembly::default();
+    let deadline = Instant::now() + wait;
+    let mut came = 0;
+    loop {
+        let packet = from_phone.recv_timeout(deadline.checked_duration_since(Instant::now())?).ok()?;
+        came += 1;
+        if packet[6] != crate::fragment::IPPROTO_FRAGMENT {
+            return Some((packet, came));
+        }
+        if let crate::fragment::Added::Whole(whole) = pieces.add(&packet, Instant::now()) {
+            return Some((whole, came));
+        }
+    }
+}
+
+/// An IPv4 UDP packet, its header's checksum right and its UDP one none.
+fn udp4(from: ([u8; 4], u16), to: ([u8; 4], u16), payload: &[u8]) -> Vec<u8> {
+    let mut packet = vec![0x45, 0];
+    packet.extend_from_slice(&((28 + payload.len()) as u16).to_be_bytes());
+    packet.extend_from_slice(&[0, 0, 0x40, 0, 64, 17, 0, 0]);
+    packet.extend_from_slice(&from.0);
+    packet.extend_from_slice(&to.0);
+    let mut sum: u32 = packet.chunks(2).map(|pair| u32::from(u16::from_be_bytes([pair[0], pair[1]]))).sum();
+    while sum >> 16 != 0 {
+        sum = (sum & 0xffff) + (sum >> 16);
+    }
+    packet[10..12].copy_from_slice(&(!(sum as u16)).to_be_bytes());
+    packet.extend_from_slice(&from.1.to_be_bytes());
+    packet.extend_from_slice(&to.1.to_be_bytes());
+    packet.extend_from_slice(&((8 + payload.len()) as u16).to_be_bytes());
+    packet.extend_from_slice(&[0, 0]);
+    packet.extend_from_slice(payload);
+    packet
+}
+
+/// An IPv4 TCP SYN, its checksums none: enough for a stack to take it.
+fn syn4(from: ([u8; 4], u16), to: ([u8; 4], u16)) -> Vec<u8> {
+    let mut packet = udp4(from, to, &[0; 12]);
+    packet[9] = 6;
+    // Sequence 0, ack 0; a 20-byte header, SYN; a window.
+    packet[24..34].copy_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0, 0x50, 0x02]);
+    packet[34..36].copy_from_slice(&65535u16.to_be_bytes());
+    packet[36..40].fill(0);
+    packet
+}
+
+/// What package `name` has used, from the buyer and to it.
+fn used(seats: &Seats, name: &str) -> (u64, u64) {
+    let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+    let usage = runtime.block_on(fips_exit_payd::carrier::Carrier::usage(seats)).unwrap();
+    usage.into_iter().find(|usage| usage.name == name).map_or((0, 0), |usage| (usage.used_in, usage.used_out))
+}
+
+/// A carrier for `seats` whose packets to the buyers come out of the
+/// receiver, and whose connections are dialed to `at`, each address asked
+/// for written down.
+#[allow(clippy::type_complexity)]
+fn carrying(
+    seats: &Arc<Seats>,
+    at: SocketAddr,
+    most_flows: usize,
+) -> (Arc<Carry>, std::sync::mpsc::Receiver<Vec<u8>>, Arc<Mutex<Vec<SocketAddr>>>) {
+    let (to_buyer, from_phone) = std::sync::mpsc::channel::<Vec<u8>>();
+    let networks = Arc::new(RwLock::new(Networks::default()));
+    let mut carry = Carry::new(
+        seats.clone(),
+        OURS.parse().unwrap(),
+        networks,
+        Arc::new(move |packet| {
+            let _ = to_buyer.send(packet);
+        }),
+    );
+    let dialed = Arc::new(Mutex::new(Vec::new()));
+    let log = dialed.clone();
+    carry.dial = Arc::new(move |to| {
+        lock(&log).push(to);
+        at
+    });
+    carry.most_flows = most_flows;
+    (Arc::new(carry), from_phone, dialed)
+}
+
+/// A buyer's TCP connection, in its tunnel (IPv6, next header 41), is
+/// dialed out where it went, copied both ways and counted; and ends once
+/// its package is used up.
+#[test]
+fn a_buyers_connection_is_carried_out_and_ends_with_its_package() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer], now() + 3600);
+    // A server on the internet: on loopback, where the dial takes it.
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = server.local_addr().unwrap();
+    let (closed, gone) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        use std::io::{Read, Write};
+        let (mut connection, _) = server.accept().unwrap();
+        connection.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+        let mut buf = [0u8; 64];
+        let n = connection.read(&mut buf).unwrap();
+        connection.write_all(&[b"hello ", &buf[..n]].concat()).unwrap();
+        // Till the phone lets go of it.
+        let _ = closed.send(connection.read(&mut buf).ok());
+    });
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let (carry, from_phone, dialed) = carrying(&seats, at, forward::MOST_FLOWS);
+    let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+    runtime.spawn(forward::serve(tunnels, carry.clone()));
+
+    let start = Instant::now();
+    let clock = || smoltcp::time::Instant::from_millis(start.elapsed().as_millis() as i64);
+    let mut device = Device {
+        rx: VecDeque::new(),
+        egress: move |inner: Vec<u8>| {
+            let _ = to_tunnel.blocking_send(forward::wrap(41, &inner, &buyer, &ours));
+            Ok(())
+        },
+        failed: None,
+    };
+    let mut iface = Interface::new(IfaceConfig::new(HardwareAddress::Ip), &mut device, clock());
+    iface.update_ip_addrs(|addrs| {
+        let _ = addrs.push(IpCidr::new(IpAddress::Ipv6(buyer), 8));
+    });
+    iface.routes_mut().add_default_ipv6_route(ours).unwrap();
+    let mut sockets = SocketSet::new(Vec::new());
+    let socket = tcp::Socket::new(tcp::SocketBuffer::new(vec![0; 16384]), tcp::SocketBuffer::new(vec![0; 16384]));
+    let handle = sockets.add(socket);
+    let google: Ipv6Addr = "2001:4860::8888".parse().unwrap();
+    sockets.get_mut::<tcp::Socket>(handle).connect(iface.context(), (IpAddress::Ipv6(google), 80), 40001).unwrap();
+    let (mut sent, mut answer) = (false, Vec::new());
+    while start.elapsed() < Duration::from_secs(10) && answer != b"hello ping" {
+        while let Ok(packet) = from_phone.try_recv() {
+            assert_eq!((packet[6], &packet[8..24], &packet[24..40]), (41, &ours.octets()[..], &buyer.octets()[..]));
+            device.rx.push_back(packet[40..].to_vec());
+        }
+        iface.poll(clock(), &mut device, &mut sockets);
+        let socket = sockets.get_mut::<tcp::Socket>(handle);
+        if !sent && socket.can_send() {
+            socket.send_slice(b"ping").unwrap();
+            sent = true;
+        }
+        let mut buf = [0u8; 64];
+        while let Ok(n @ 1..) = socket.recv_slice(&mut buf) {
+            answer.extend_from_slice(&buf[..n]);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(String::from_utf8_lossy(&answer), "hello ping");
+    assert_eq!(*lock(&dialed), [SocketAddr::from((google, 80))], "dialed where it went");
+    assert_eq!(carry.open(), 1);
+    let (from_buyer, to_buyer) = used(&seats, "p1");
+    assert!(from_buyer > 0 && to_buyer > 0, "counted both ways: {from_buyer} {to_buyer}");
+    assert_eq!(seats.session().used, from_buyer + to_buyer, "and to the session");
+
+    seats.count("p1", 1 << 40, 0);
+    assert_eq!(gone.recv_timeout(Duration::from_secs(10)), Ok(Some(0)), "the server's side closed");
+    let ended = Instant::now();
+    while carry.open() != 0 {
+        assert!(ended.elapsed() < Duration::from_secs(10), "its place given back");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// A buyer's datagrams, in its tunnel (IPv4, next header 4), are dialed out
+/// and answered, in two fragments where the answer needs them, and counted
+/// as the inner packets they are. Nothing is dialed for a packet to where
+/// buyers may not go, or that is not the buyer's own; and a buyer has as
+/// many flows as it may.
+#[test]
+fn a_buyers_datagrams_are_carried_where_it_may_go() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let mine = crate::exit::inner_ipv4(&buyer.octets()).octets();
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer], now() + 3600);
+    let echo = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    echo.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+    let at = echo.local_addr().unwrap();
+    // As big as a tunnel's packet: 1250 bytes and the headers, 1278.
+    let big: Vec<u8> = (0..1250u32).map(|i| i as u8).collect();
+    let answer = big.clone();
+    std::thread::spawn(move || {
+        let mut buf = [0u8; 2048];
+        while let Ok((_, from)) = echo.recv_from(&mut buf) {
+            let _ = echo.send_to(&answer, from);
+        }
+    });
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let (carry, from_phone, dialed) = carrying(&seats, at, 2);
+    let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+    runtime.spawn(forward::serve(tunnels, carry.clone()));
+    let send = |inner: Vec<u8>| to_tunnel.blocking_send(forward::wrap(4, &inner, &buyer, &ours)).unwrap();
+    let google = [8, 8, 8, 8];
+
+    send(udp4((mine, 40000), (google, 4000), b"ping"));
+    let (back, came) = arrived(&from_phone, Duration::from_secs(5)).expect("an answer");
+    assert_eq!((back[6], &back[8..24], &back[24..40]), (4, &ours.octets()[..], &buyer.octets()[..]));
+    let inner = &back[40..];
+    assert_eq!((&inner[12..16], &inner[16..20]), (&google[..], &mine[..]), "from where it went, to the buyer");
+    assert_eq!((&inner[20..22], &inner[22..24]), (&4000u16.to_be_bytes()[..], &40000u16.to_be_bytes()[..]));
+    assert_eq!(&inner[28..], &big[..]);
+    assert_eq!(came, 2, "in two fragments");
+    assert_eq!(*lock(&dialed), [SocketAddr::from((google, 4000))]);
+    assert_eq!(used(&seats, "p1"), (28 + 4, 28 + 1250), "the inner packets, both ways");
+
+    // A place left, and none of these takes it.
+    send(udp4((mine, 40000), ([10, 0, 0, 1], 4000), b"ping"));
+    send(udp4((mine, 40000), ([192, 168, 43, 1], 53), b"ping"));
+    send(syn4((mine, 40000), (google, 25)));
+    send(udp4(([100, 64, 0, 9], 40000), (google, 4000), b"ping"));
+    assert!(arrived(&from_phone, Duration::from_secs(1)).is_none());
+    assert_eq!(lock(&dialed).len(), 1, "nothing dialed: {:?}", lock(&dialed));
+    assert_eq!(used(&seats, "p1"), (28 + 4, 28 + 1250), "nor counted");
+
+    send(udp4((mine, 40001), (google, 4000), b"ping"));
+    assert!(arrived(&from_phone, Duration::from_secs(5)).is_some(), "its second flow");
+    send(udp4((mine, 40002), (google, 4000), b"ping"));
+    assert!(arrived(&from_phone, Duration::from_secs(1)).is_none(), "a flow more than it may have");
+    assert_eq!(lock(&dialed).len(), 2);
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// A query of type A for `name`, id 0xbeef.
+fn dns_query(name: &str) -> Vec<u8> {
+    let mut query = vec![0xbe, 0xef, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in name.split('.') {
+        query.push(label.len() as u8);
+        query.extend_from_slice(label.as_bytes());
+    }
+    query.extend_from_slice(&[0, 0, 1, 0, 1]);
+    query
+}
+
+/// A buyer's query is asked of the phone's resolvers and answered from
+/// the phone's address; an answer too big for a mesh packet is a truncated
+/// one, and none at all a SERVFAIL.
+#[test]
+fn a_buyers_query_is_answered_by_the_phones_resolvers() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let upstream = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    upstream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+    let at = upstream.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let mut buf = [0u8; 512];
+        while let Ok((n, from)) = upstream.recv_from(&mut buf) {
+            let mut answer = buf[..n].to_vec();
+            answer[2] |= 0x80;
+            if answer.windows(3).any(|window| window == b"big") {
+                answer.resize(1500, 0);
+            }
+            let _ = upstream.send_to(&answer, from);
+        }
+    });
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let (to_buyer, answers) = std::sync::mpsc::channel::<Vec<u8>>();
+    let to_mesh: Arc<dyn Fn(Vec<u8>) + Send + Sync> = Arc::new(move |packet| {
+        let _ = to_buyer.send(packet);
+    });
+    let (to_dns, queries) = tokio::sync::mpsc::channel(16);
+    runtime.spawn(dns::serve(queries, vec![at], ours, to_mesh.clone()));
+    let (to_nowhere, unanswerable) = tokio::sync::mpsc::channel(16);
+    runtime.spawn(dns::serve(unanswerable, Vec::new(), ours, to_mesh));
+    let ask = |to: &tokio::sync::mpsc::Sender<Vec<u8>>, name: &str| {
+        to.blocking_send(crate::packet::build_ipv6_udp(buyer.octets(), ours.octets(), 40000, 53, &dns_query(name)))
+            .unwrap();
+        let packet = answers.recv_timeout(Duration::from_secs(5)).expect("an answer");
+        let answer = crate::packet::parse_ipv6_udp(&packet).unwrap();
+        assert_eq!((answer.src, answer.dst), (ours.octets(), buyer.octets()));
+        assert_eq!((answer.src_port, answer.dst_port), (53, 40000));
+        answer.payload.to_vec()
+    };
+    let answer = ask(&to_dns, "example.org");
+    assert_eq!(&answer[..3], &[0xbe, 0xef, 0x81], "the upstream's answer");
+    let truncated = ask(&to_dns, "big.example.org");
+    assert_eq!(truncated.len(), dns_query("big.example.org").len(), "the question alone");
+    assert_eq!(truncated[2] & 0x82, 0x82, "truncated");
+    let failed = ask(&to_nowhere, "example.org");
+    assert_eq!(failed[3] & 0x0f, 2, "SERVFAIL");
+    runtime.shutdown_timeout(Duration::from_secs(2));
 }
