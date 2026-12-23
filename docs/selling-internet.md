@@ -317,8 +317,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       1220 over IPv6, which do not fit), and UDP at 1280, whose
       answers go back in two fragments where they need to (a datagram too
       big for that is dropped, which the stack would cut short). A
-      buyer's IPv6 only while the phone has a global IPv6 address: the
-      stack answers a connection before it dials it, so with none every
+      buyer's IPv6 only while the phone's own would go out from a global
+      IPv6 address, as the system routes it (an address on some interface
+      is not enough: a phone has mobile links for calls alone): the
+      stack answers a connection before it dials it, so without every
       IPv6 connection would open and close at once, and a browser would
       not fall back to IPv4. 256 connections a buyer; each ends once its
       buyer is no longer carried. Pings (`sell/ping.rs`) go out by ping

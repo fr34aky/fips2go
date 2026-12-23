@@ -106,8 +106,9 @@ pub async fn serve(
 
 /// The uplink's own NAT64 prefixes, as its resolvers synthesize them (RFC
 /// 7050): from the AAAA records they answer for `ipv4only.arpa`, which has
-/// IPv4 addresses alone. None where they synthesize none, or answer not.
-pub(super) async fn nat64(upstreams: &[SocketAddr]) -> Vec<(Ipv6Addr, u8)> {
+/// IPv4 addresses alone; empty where they synthesize none. `None` where no
+/// resolver gave an answer that says so.
+pub(super) async fn nat64(upstreams: &[SocketAddr]) -> Option<Vec<(Ipv6Addr, u8)>> {
     let mut query = vec![0x64, 0x64, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
     for label in ["ipv4only", "arpa"] {
         query.push(label.len() as u8);
@@ -115,16 +116,23 @@ pub(super) async fn nat64(upstreams: &[SocketAddr]) -> Vec<(Ipv6Addr, u8)> {
     }
     query.extend_from_slice(&[0, 0, 28, 0, 1]);
     let mut found = Vec::new();
-    if let Some(answer) = ask(upstreams, &query).await {
-        for address in aaaa(&answer) {
-            if let Some(prefix) = super::reach::nat64_prefix(address)
-                && !found.contains(&prefix)
-            {
-                found.push(prefix);
-            }
+    let mut answer = None;
+    for upstream in upstreams {
+        // An error, or a part of an answer, says nothing of a prefix.
+        let whole = |answer: &Vec<u8>| answer[2] & 0x02 == 0 && matches!(answer[3] & 0x0f, 0 | 3);
+        answer = ask(std::slice::from_ref(upstream), &query).await.filter(whole);
+        if answer.is_some() {
+            break;
         }
     }
-    found
+    for address in aaaa(&answer?) {
+        if let Some(prefix) = super::reach::nat64_prefix(address)
+            && !found.contains(&prefix)
+        {
+            found.push(prefix);
+        }
+    }
+    Some(found)
 }
 
 /// The addresses of the AAAA records answered in `answer`.

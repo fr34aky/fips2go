@@ -14,11 +14,11 @@
 //! IPv4 address (RFC 6052). The exits' list holds the well-known ones (in
 //! `::/8`); a carrier's own is found as its resolvers synthesize it (RFC
 //! 7050, [`super::dns::nat64`]) and refused as they are. And a buyer's
-//! IPv6 is carried only while the phone has a global IPv6 address: the
-//! stack answers a connection before it is dialed, so with none it would
+//! IPv6 is carried only while the phone's own would go out from a global
+//! address ([`ipv6_way_out`]): the stack answers a connection before it is dialed, so with none it would
 //! seem to open and close at once, and a browser would not try IPv4.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket};
 
 use fips_exit_net::{PROTO_IPV4, blocked_v4, blocked_v6};
 
@@ -31,10 +31,12 @@ const UDP: u8 = 17;
 const SMTP: u16 = 25;
 
 /// The networks the phone is on: each address it has, with its prefix;
-/// and its uplink's own NAT64 prefixes.
+/// the address its IPv6 goes out to the internet from, where it does; and
+/// the uplink's own NAT64 prefixes.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Networks {
     held: Vec<(IpAddr, u8)>,
+    way_out: Option<Ipv6Addr>,
     nat64: Vec<(Ipv6Addr, u8)>,
 }
 
@@ -54,7 +56,13 @@ impl Networks {
                 _ => (address, len),
             })
             .collect();
-        Networks { held, nat64: Vec::new() }
+        Networks { held, way_out: None, nat64: Vec::new() }
+    }
+
+    /// These, with IPv6 going out to the internet from `way_out`, or not at
+    /// all (as it is unless said).
+    pub fn with_way_out(self, way_out: Option<Ipv6Addr>) -> Networks {
+        Networks { way_out, ..self }
     }
 
     /// These, with the uplink's NAT64 prefixes `nat64`.
@@ -62,20 +70,27 @@ impl Networks {
         Networks { nat64, ..self }
     }
 
-    /// Whether the interfaces are as `other`'s.
+    /// Whether the interfaces, and where IPv6 goes out, are as `other`'s.
     pub fn same_interfaces(&self, other: &Networks) -> bool {
-        self.held == other.held
+        self.held == other.held && self.same_way_out(other)
     }
 
-    /// Whether the phone has the IPv6 internet: a global IPv6 address.
+    /// Whether IPv6 goes out from the same network as `other`'s: the same
+    /// /64, in which a phone changes its own address from time to time.
+    pub fn same_way_out(&self, other: &Networks) -> bool {
+        let network = |on: &Networks| on.way_out.map(|from| u128::from(from) >> 64);
+        network(self) == network(other)
+    }
+
+    /// Whether the phone's uplink has the IPv6 internet.
     pub fn ipv6(&self) -> bool {
-        self.held.iter().any(|&(address, _)| address.is_ipv6() && public(address))
+        self.way_out.is_some()
     }
 
     /// The phone's, as its interfaces have them now: the Wi-Fi sold on, the
     /// uplink, any other.
     pub fn of_the_phone() -> Networks {
-        Networks::new(interfaces())
+        Networks::new(interfaces()).with_way_out(ipv6_way_out().filter(|&from| public(from.into())))
     }
 
     /// Whether `address` is in one of them, or in a NAT64 prefix of the
@@ -83,6 +98,23 @@ impl Networks {
     pub fn hold(&self, address: IpAddr) -> bool {
         self.held.iter().any(|&(net, len)| within(address, net, len))
             || self.nat64.iter().any(|&(net, len)| within(address, IpAddr::V6(net), len))
+    }
+}
+
+/// The address this app's IPv6 goes out to the internet from, as the system
+/// routes it now; none, where it has no way there. An address on some
+/// interface does not say so: a phone keeps mobile links for calls alone
+/// (IMS) next to its internet's, with global IPv6 addresses that no app
+/// gets to use. Nothing is sent: a UDP socket's `connect` only looks up the
+/// route.
+fn ipv6_way_out() -> Option<Ipv6Addr> {
+    /// Any address on the public internet would do.
+    const SOMEWHERE: Ipv6Addr = Ipv6Addr::new(0x2001, 0x4860, 0x4860, 0, 0, 0, 0, 0x8888);
+    let socket = UdpSocket::bind((Ipv6Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((SOMEWHERE, 53)).ok()?;
+    match socket.local_addr().ok()?.ip() {
+        IpAddr::V6(from) => Some(from),
+        IpAddr::V4(_) => None,
     }
 }
 
@@ -105,6 +137,14 @@ pub fn nat64_prefix(address: [u8; 16]) -> Option<(Ipv6Addr, u8)> {
         (well_known && (len == 96 || address[8] == 0))
             .then(|| (Ipv6Addr::from(u128::from_be_bytes(address) & (u128::MAX << (128 - len))), len))
     })
+}
+
+/// Whether `inner`, a buyer's own IPv6 packet, begins something: any but a
+/// TCP segment other than a connection's first.
+pub fn begins(inner: &[u8]) -> bool {
+    const SYN: u8 = 0x02;
+    const ACK: u8 = 0x10;
+    inner[6] != TCP || inner.get(40 + 13).is_none_or(|flags| flags & (SYN | ACK) == SYN)
 }
 
 /// Whether `address` is in `net`/`len`.
@@ -337,8 +377,7 @@ mod tests {
     }
 
     /// A carrier's NAT64 prefix is read from what its resolvers synthesize
-    /// for `ipv4only.arpa`, whatever its length, and refused; and the phone
-    /// has the IPv6 internet only with a global IPv6 address.
+    /// for `ipv4only.arpa`, whatever its length, and refused.
     #[test]
     fn a_carriers_nat64_prefix_is_refused() {
         let prefix = |address: &str| nat64_prefix(address.parse::<Ipv6Addr>().unwrap().octets());
@@ -353,13 +392,28 @@ mod tests {
         let buyer: Ipv6Addr = BUYER.parse().unwrap();
         let networks = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)])
             .with_nat64(vec![("2a00:1:2:3:4:5::".parse().unwrap(), 96)]);
-        assert!(networks.ipv6());
         assert!(!may_go(&v6(buyer, "2a00:1:2:3:4:5:a00:1", TCP, 443), &networks), "10.0.0.1, translated");
         assert!(may_go(&v6(buyer, "2a00:1:2:3:4:6::1", TCP, 443), &networks));
-        assert!(!Networks::new(vec![("10.1.2.3".parse().unwrap(), 30), ("fe80::1".parse().unwrap(), 64)]).ipv6());
         let mut moved = networks.clone();
         moved.held.push(("10.1.2.3".parse().unwrap(), 30));
         assert!(!moved.same_interfaces(&networks));
         assert!(networks.clone().with_nat64(Vec::new()).same_interfaces(&networks));
+    }
+
+    /// A global IPv6 address alone, as on a mobile link kept for calls, does
+    /// not say that the uplink has the IPv6 internet; and where that comes
+    /// or goes, the networks are others.
+    #[test]
+    fn an_address_alone_is_no_ipv6_internet() {
+        let held = vec![("10.206.180.129".parse().unwrap(), 32), ("2a02:1::5".parse().unwrap(), 64)];
+        let without = Networks::new(held);
+        assert!(!without.ipv6());
+        let with = without.clone().with_way_out(Some("2a02:1::5".parse().unwrap()));
+        assert!(with.ipv6() && !with.same_interfaces(&without));
+        let elsewhere = without.clone().with_way_out(Some("2a02:2::5".parse().unwrap()));
+        assert!(!with.same_interfaces(&elsewhere), "another uplink, the interfaces the same");
+        let renewed = without.clone().with_way_out(Some("2a02:1::77".parse().unwrap()));
+        assert!(with.same_way_out(&renewed) && !with.same_way_out(&elsewhere) && !with.same_way_out(&without));
+        assert!(with.hold("2a02:1::9".parse().unwrap()), "still one it is on");
     }
 }

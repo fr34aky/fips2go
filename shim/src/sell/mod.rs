@@ -406,7 +406,7 @@ fn start(params: &Value) -> Result<Value, String> {
         .map_err(|e| e.to_string())?;
     let service = opened(&runtime, config, exit, &dir, &seats, mark)?;
     let upstreams = lock(&ATTACHED).as_ref().map(|attached| attached.upstreams.clone()).unwrap_or_default();
-    let networks = Arc::new(RwLock::new(Networks::of_the_phone()));
+    let networks = Arc::new(RwLock::new(not_asked(Networks::of_the_phone())));
     let to_mesh: Arc<dyn Fn(Vec<u8>) + Send + Sync> = Arc::new(to_the_mesh);
     let carry = Arc::new(Carry::new(seats.clone(), ours, networks.clone(), to_mesh.clone()));
     let (to_stack, inbound) = tokio::sync::mpsc::channel(1024);
@@ -478,6 +478,8 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
     let mut pacer = Pacer::default();
     // The interfaces last asked about, what the resolvers found, and when.
     let mut asked: Option<(Networks, Prefixes, std::time::Instant)> = None;
+    // The resolvers being asked, beside the looks, and where IPv6 went out.
+    let mut asking: Option<(Networks, tokio::task::JoinHandle<Option<Prefixes>>)> = None;
     loop {
         let session = seats.session();
         if now() >= session.until || session.used >= session.cap {
@@ -504,16 +506,29 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
             gate.allowed = allowed;
         }
         let on = Networks::of_the_phone();
-        let found = match &asked {
-            Some((then, found, when)) if then.same_interfaces(&on) && when.elapsed() < NAT64_AGAIN => found.clone(),
-            _ => {
-                let found = if on.ipv6() { dns::nat64(&upstreams).await } else { Vec::new() };
-                asked = Some((on.clone(), found.clone(), std::time::Instant::now()));
-                found
-            }
+        let as_known = |known: Option<Prefixes>| match known {
+            Some(found) => on.clone().with_nat64(with_given(found)),
+            None => not_asked(on.clone()),
         };
-        let on = on.with_nat64(with_given(found));
-        *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
+        let publish = |on: Networks| *networks.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = on;
+        if let Some((then, task)) = asking.take_if(|(_, task)| task.is_finished()) {
+            // No answer: what was known there goes on; where nothing was, no
+            // IPv6 yet, and they are asked again.
+            let known = asked.take().filter(|(before, ..)| before.same_way_out(&then)).map(|(_, found, _)| found);
+            let found = task.await.ok().flatten().or(known);
+            asked = found.map(|found| (then, found, std::time::Instant::now()));
+        }
+        // What the resolvers found where IPv6 goes out now, if they were
+        // asked there: another interface that comes or goes changes nothing.
+        let known = asked.as_ref().filter(|(then, ..)| then.same_way_out(&on)).map(|(_, found, _)| found.clone());
+        publish(as_known(known));
+        let fresh = |(then, _, when): &(Networks, Prefixes, std::time::Instant)| {
+            then.same_interfaces(&on) && when.elapsed() < NAT64_AGAIN
+        };
+        if on.ipv6() && asking.is_none() && !asked.as_ref().is_some_and(fresh) {
+            let upstreams = upstreams.clone();
+            asking = Some((on.clone(), tokio::spawn(async move { dns::nat64(&upstreams).await })));
+        }
         pace(&mut pacer, &service, &announcer, at.is_some(), rules).await;
         let session = seats.session();
         {
@@ -569,6 +584,13 @@ fn phone(params: &Value) -> Result<Value, String> {
 
 /// NAT64 prefixes: each a network and its length.
 type Prefixes = Vec<(Ipv6Addr, u8)>;
+
+/// `on`, before its uplink's resolvers were asked for its NAT64 prefixes:
+/// no IPv6 is begun till then, as it could reach the carrier's own hosts
+/// through one.
+fn not_asked(on: Networks) -> Networks {
+    on.with_way_out(None).with_nat64(with_given(Vec::new()))
+}
 
 /// The NAT64 prefixes `found` by the resolvers, with those Android gave.
 fn with_given(mut found: Prefixes) -> Prefixes {
