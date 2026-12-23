@@ -575,7 +575,17 @@ fn udp4(from: ([u8; 4], u16), to: ([u8; 4], u16), payload: &[u8]) -> Vec<u8> {
     packet
 }
 
-/// An IPv4 TCP SYN, its checksums none: enough for a stack to take it.
+/// Write the checksum of the TCP in `packet`, after a header of so many
+/// bytes, IPv4's or IPv6's.
+fn tcp_sum(packet: &mut [u8], header: usize) {
+    packet[header + 16..header + 18].fill(0);
+    let length = ((packet.len() - header) as u16).to_be_bytes();
+    let addresses = if header == 20 { 12..20 } else { 8..40 };
+    let sum = super::ping::checksum(&[&packet[addresses], &[0, 6], &length, &packet[header..]]);
+    packet[header + 16..header + 18].copy_from_slice(&sum.to_be_bytes());
+}
+
+/// An IPv4 TCP SYN.
 fn syn4(from: ([u8; 4], u16), to: ([u8; 4], u16)) -> Vec<u8> {
     let mut packet = udp4(from, to, &[0; 12]);
     packet[9] = 6;
@@ -583,6 +593,10 @@ fn syn4(from: ([u8; 4], u16), to: ([u8; 4], u16)) -> Vec<u8> {
     packet[24..34].copy_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0, 0x50, 0x02]);
     packet[34..36].copy_from_slice(&65535u16.to_be_bytes());
     packet[36..40].fill(0);
+    tcp_sum(&mut packet, 20);
+    packet[10..12].fill(0);
+    let sum = super::ping::checksum(&[&packet[..20]]);
+    packet[10..12].copy_from_slice(&sum.to_be_bytes());
     packet
 }
 
@@ -722,6 +736,7 @@ fn a_buyer_is_told_how_large_its_segments_may_be() {
     let four = syn4((mine, 40001), ([1, 1, 1, 1], 443));
     let mut six = tcp_to(buyer, "2001:4860::8888".parse().unwrap(), 443);
     six[52..56].copy_from_slice(&[0x50, 0x02, 0xff, 0xff]);
+    tcp_sum(&mut six, 40);
     for (proto, header, syn) in [(4, 20, four), (41, 40, six)] {
         to_tunnel.blocking_send(forward::wrap(proto, &syn, &buyer, &ours)).unwrap();
         let (packet, _) = arrived(&from_phone, Duration::from_secs(10)).expect("an answer to the SYN");
@@ -733,6 +748,82 @@ fn a_buyer_is_told_how_large_its_segments_may_be() {
         assert!((1000..=crate::fragment::MESH_MTU - 40 - header - 20).contains(&mss), "{mss}");
     }
     runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// A buyer's upload to a server that does not take it waits: the phone does
+/// not keep in memory what the buyer sends meanwhile.
+#[test]
+fn a_buyers_upload_waits_for_its_server() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer], now() + 3600);
+    // It takes the connection, and nothing of it.
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let (carry, from_phone, _) = carrying(&seats, server.local_addr().unwrap(), forward::MOST_FLOWS);
+    let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+    runtime.spawn(forward::serve(tunnels, carry));
+
+    let start = Instant::now();
+    let clock = || smoltcp::time::Instant::from_millis(start.elapsed().as_millis() as i64);
+    let mut device = Device {
+        rx: VecDeque::new(),
+        egress: move |inner: Vec<u8>| {
+            let _ = to_tunnel.blocking_send(forward::wrap(41, &inner, &buyer, &ours));
+            Ok(())
+        },
+        failed: None,
+    };
+    let mut iface = Interface::new(IfaceConfig::new(HardwareAddress::Ip), &mut device, clock());
+    iface.update_ip_addrs(|addrs| {
+        let _ = addrs.push(IpCidr::new(IpAddress::Ipv6(buyer), 8));
+    });
+    iface.routes_mut().add_default_ipv6_route(ours).unwrap();
+    let mut sockets = SocketSet::new(Vec::new());
+    let socket = tcp::Socket::new(tcp::SocketBuffer::new(vec![0; 16384]), tcp::SocketBuffer::new(vec![0; 65536]));
+    let handle = sockets.add(socket);
+    let google: Ipv6Addr = "2001:4860::8888".parse().unwrap();
+    sockets.get_mut::<tcp::Socket>(handle).connect(iface.context(), (IpAddress::Ipv6(google), 80), 40001).unwrap();
+    let (mut taken, mut at) = (0, Instant::now());
+    // Till no more of it is taken for a while.
+    while start.elapsed() < Duration::from_secs(20) && (taken == 0 || at.elapsed() < Duration::from_secs(2)) {
+        while let Ok(packet) = from_phone.try_recv() {
+            device.rx.push_back(packet[40..].to_vec());
+        }
+        iface.poll(clock(), &mut device, &mut sockets);
+        let socket = sockets.get_mut::<tcp::Socket>(handle);
+        while let Ok(n @ 1..) = socket.send_slice(&[7; 4096]) {
+            (taken, at) = (taken + n, Instant::now());
+        }
+        assert!(taken < 8 << 20, "all of it is taken");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(taken > 65536, "{taken}");
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+/// A session may end at any moment of a connection, also as one comes: what
+/// is left of it is dropped, and nothing panics (which, in a drop, would end
+/// the app).
+#[test]
+fn a_session_ends_as_connections_come() {
+    let (ours, buyer): (Ipv6Addr, Ipv6Addr) = (OURS.parse().unwrap(), BUYER.parse().unwrap());
+    let mine = crate::exit::inner_ipv4(&buyer.octets()).octets();
+    let seats = Arc::new(Seats::new(Session { until: now() + 3600, cap: 1 << 40, used: 0 }));
+    hold(&seats, "p1", &[buyer], now() + 3600);
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    for round in 0..60 {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+        let (carry, _from_phone, _) = carrying(&seats, server.local_addr().unwrap(), forward::MOST_FLOWS);
+        let (to_tunnel, tunnels) = tokio::sync::mpsc::channel(1024);
+        runtime.spawn(forward::serve(tunnels, carry));
+        for port in 0..100 {
+            let syn = syn4((mine, 40000 + port), ([1, 1, 1, 1], 443));
+            to_tunnel.blocking_send(forward::wrap(4, &syn, &buyer, &ours)).unwrap();
+        }
+        std::thread::sleep(Duration::from_micros(round * 50));
+        runtime.shutdown_timeout(Duration::from_secs(5));
+    }
 }
 
 /// A buyer's datagrams, in its tunnel (IPv4, next header 4), are dialed out
