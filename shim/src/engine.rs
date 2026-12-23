@@ -446,12 +446,12 @@ fn start_inner(
     });
 
     // Selling, where the build has it, answers on this node's address by
-    // way of its link, serves the peers on its hotspot, and resolves for
+    // way of its link, serves the peers on its second Wi-Fi, and resolves for
     // them where the phone does.
     #[cfg(feature = "sell")]
     crate::sell::attach(
         Some(mesh.clone()),
-        shim_config.hotspot.as_ref().map(|hotspot| (hotspot.addr.as_str(), hotspot.prefix_len)),
+        shim_config.hotspot.as_ref(),
         shim_config.upstream_addrs(),
     );
 

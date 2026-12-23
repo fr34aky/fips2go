@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">Jual internet</string>
     <string name="sell_back">Kembali</string>
-    <string name="sell_intro">Jual internet ponsel ini ke peer fips di %1$s, FIPS Hotspot, selama sesi yang Anda pilih. Pembeli membayar dengan ecash; hanya paket yang berakhir sebelum sesi berakhir dan muat dalam datanya yang dijual.</string>
+    <string name="sell_intro">Jual internet ponsel ini ke peer fips di Wi-Fi terdekat, selama sesi yang Anda pilih. Pembeli membayar dengan ecash; hanya paket yang berakhir sebelum sesi berakhir dan muat dalam datanya yang dijual.</string>
     <string name="sell_not_running">Hubungkan dulu: penjualan berjalan bersama koneksi mesh.</string>
     <string name="sell_no_hotspot">Ponsel ini tidak berada di %1$s: tidak ada yang bisa membeli sampai ponsel bergabung ke FIPS Hotspot.</string>
+    <string name="sell_on_label">Jual di</string>
+    <string name="sell_on_hotspot">%1$s, FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: jaringan tempat ponsel ini terhubung, selama tidak punya internet sendiri</string>
+    <string name="sell_local">Wi-Fi lokal</string>
+    <string name="sell_no_local">Ponsel ini tidak berada di Wi-Fi tanpa internet: tidak ada yang bisa membeli sampai ponsel bergabung ke salah satunya.</string>
     <string name="sell_until_label">Jual sampai</string>
     <string name="sell_data_label">Data seluler yang boleh dipakai sesi, paling banyak (GB)</string>
     <string name="sell_packages_label">Paket</string>

@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import org.json.JSONArray
@@ -87,7 +88,8 @@ object SellStore {
      * when a session is started with it): the end's time of day (null: none
      * was chosen), the data, the packages (every row, an empty one too), the
      * mints, the name, the battery level to pause below (null: left empty),
-     * whether mobile data may be sold while roaming.
+     * whether mobile data may be sold while roaming, whether to sell on the
+     * phone's own Wi-Fi without internet ([LocalWifi]) and not on "!FIPS".
      */
     data class Form(
         val hour: Int?,
@@ -98,6 +100,7 @@ object SellStore {
         val name: String,
         val battery: Int? = DEFAULT_BATTERY,
         val roaming: Boolean = false,
+        val local: Boolean = false,
     )
 
     fun last(context: Context): Form? = prefs(context).getString(KEY_LAST, null)?.let { text ->
@@ -114,6 +117,7 @@ object SellStore {
                 o.optString("name"),
                 if (o.has("battery") && o.isNull("battery")) null else o.optInt("battery", DEFAULT_BATTERY),
                 o.optBoolean("roaming"),
+                o.optBoolean("local"),
             )
         }.getOrNull()
     }
@@ -126,6 +130,7 @@ object SellStore {
             .put("name", form.name)
             .put("battery", form.battery ?: JSONObject.NULL)
             .put("roaming", form.roaming)
+            .put("local", form.local)
         prefs(context).edit().putString(KEY_LAST, o.toString()).apply()
     }
 
@@ -147,7 +152,9 @@ object SellStore {
     /**
      * What `sell("start")` is given for a session that ends at [until]
      * (unix seconds), as [form] has it, with [bytes] and [packages] read
-     * from it.
+     * from it. On the phone's own Wi-Fi, that one's name too, where it is
+     * known, which is the app's own: it sells on no other then
+     * ([LocalWifi.follow]).
      */
     fun params(context: Context, until: Long, bytes: Long, packages: List<Pkg>, form: Form): JSONObject =
         JSONObject()
@@ -160,6 +167,8 @@ object SellStore {
             .put("name", form.name)
             .put("pause_battery", form.battery)
             .put("roaming", form.roaming)
+            .put("local", form.local)
+            .put("ssid", if (form.local) LocalWifi.seen?.ssid else null)
 
     private fun sell(action: String, params: JSONObject = JSONObject()): JSONObject =
         try {
@@ -183,6 +192,7 @@ object SellStore {
         val answer = sell("start", JSONObject(params.toString()).put("new", true))
         if (!answer.has("error")) {
             prefs(context).edit().putString(KEY_SESSION, params.toString()).apply()
+            onSession?.invoke()
         }
         return answer
     }
@@ -196,7 +206,11 @@ object SellStore {
     fun stop(context: Context) {
         prefs(context).edit().remove(KEY_SESSION).apply()
         sell("stop", JSONObject().put("forget", true).put("dir", dir(context).absolutePath))
+        onSession?.invoke()
     }
+
+    /** Set by [FipsVpnService]: called as the owner starts or stops a session, on whichever thread. */
+    @Volatile var onSession: (() -> Unit)? = null
 
     /**
      * The node is going: the session is paused, which holds its buyers'
@@ -245,10 +259,8 @@ object SellStore {
      * mobile service does.
      */
     private fun uplink(context: Context): String {
+        if (unbound) return "none"
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return "yes"
-        val serviceRoams by lazy {
-            context.getSystemService(TelephonyManager::class.java)?.isNetworkRoaming == true
-        }
         var roaming = false
         @Suppress("DEPRECATION") // the one way to see every network, not only the default
         for (network in cm.allNetworks) {
@@ -257,16 +269,28 @@ object SellStore {
                 !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
                 !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             ) continue
-            val roams = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
-            } else {
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && serviceRoams
-            }
-            if (!roams) return "yes"
+            if (!roams(context, caps)) return "yes"
             roaming = true
         }
         return if (roaming) "roaming" else "none"
     }
+
+    /** Whether the network with [caps] roams, as [uplink] says. */
+    fun roams(context: Context, caps: NetworkCapabilities): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+        } else {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && mobileRoams(context)
+        }
+
+    /** Whether the SIM used for mobile data roams, though no mobile network is up. */
+    fun mobileRoams(context: Context): Boolean =
+        context.getSystemService(TelephonyManager::class.java)
+            ?.createForSubscriptionId(SubscriptionManager.getDefaultDataSubscriptionId())
+            ?.isNetworkRoaming == true
+
+    /** Set by [FipsVpnService]: the app's sockets could not be put on the uplink, beside the Wi-Fi sold on. */
+    @Volatile var unbound = false
 
     /** The uplink's NAT64 prefixes as Android has them (`64:ff9b::/96`), for the shim to refuse too. */
     fun nat64(prefixes: List<String>) {
@@ -279,7 +303,7 @@ object SellStore {
         val battery = session(context)?.optInt("pause_battery", DEFAULT_BATTERY) ?: DEFAULT_BATTERY
         val words = (0 until reasons.length()).mapNotNull {
             when (reasons.optString(it)) {
-                "wifi" -> context.getString(R.string.sell_why_wifi, HOTSPOT)
+                "wifi" -> context.getString(R.string.sell_why_wifi, wifi(context))
                 "uplink" -> context.getString(R.string.sell_why_uplink)
                 "roaming" -> context.getString(R.string.sell_why_roaming)
                 "battery" -> context.getString(R.string.sell_why_battery, battery)
@@ -333,8 +357,21 @@ object SellStore {
     /** Whether the last session ended because it carried its data: until one starts, or selling is stopped. */
     fun endedAtCap(status: JSONObject): Boolean = status.optString("ended") == "cap"
 
-    /** The Wi-Fi sold on, as the app writes its name (not translated). */
+    /** The FIPS Hotspot's Wi-Fi, as the app writes its name (not translated). */
     const val HOTSPOT = "!\u2060FIPS"
+
+    /** What the session under way sells on, in words: "!FIPS", or the local Wi-Fi, by its name where that is known. */
+    fun wifi(context: Context): String {
+        val session = session(context)
+        if (session?.optBoolean("local") != true) return HOTSPOT
+        return localWifi(context, session.optString("ssid").ifEmpty { null })
+    }
+
+    /** A local Wi-Fi in words, with its name ([ssid]) where that is known. */
+    fun localWifi(context: Context, ssid: String?): String {
+        val local = context.getString(R.string.sell_local)
+        return if (ssid == null) local else "$local ($ssid)"
+    }
 
     /** How many packages the session holds now. */
     fun live(status: JSONObject): Int = status.optInt("packages")
@@ -357,6 +394,19 @@ object SellStore {
         if (!built) return null
         tell(context)
         val kept = session(context)
+        // A name taken up so, of a Wi-Fi that has internet after all (slow to
+        // come up, or behind a login): let go again.
+        if (kept != null && kept.optBoolean("found") && kept.optString("ssid") in LocalWifi.onlineNames) {
+            kept.remove("ssid")
+            kept.remove("found")
+            prefs(context).edit().putString(KEY_SESSION, kept.toString()).apply()
+        }
+        // Begun before its Wi-Fi was known by name: that one from now on; but
+        // not one that only lost its internet, as at home for a minute.
+        val ssid = LocalWifi.seen?.takeIf { !it.lost }?.ssid
+        if (kept != null && kept.optBoolean("local") && !kept.has("ssid") && ssid != null) {
+            prefs(context).edit().putString(KEY_SESSION, kept.put("ssid", ssid).put("found", true).toString()).apply()
+        }
         var status = status()
         val now = System.currentTimeMillis() / 1000
         if (kept != null && kept.optLong("until") <= now) {

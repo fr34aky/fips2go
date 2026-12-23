@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">Продажа интернета</string>
     <string name="sell_back">Назад</string>
-    <string name="sell_intro">Продавайте интернет этого телефона узлам fips в %1$s, FIPS Hotspot, на сеанс, который вы выберете. Покупатели платят ecash; продаются только пакеты, которые заканчиваются до конца сеанса и укладываются в его трафик.</string>
+    <string name="sell_intro">Продавайте интернет этого телефона узлам fips в ближайшей сети Wi-Fi, на сеанс, который вы выберете. Покупатели платят ecash; продаются только пакеты, которые заканчиваются до конца сеанса и укладываются в его трафик.</string>
     <string name="sell_not_running">Сначала подключитесь: продажа работает вместе с подключением к mesh-сети.</string>
     <string name="sell_no_hotspot">Этот телефон не в %1$s: никто не сможет купить, пока он не подключится к FIPS Hotspot.</string>
+    <string name="sell_on_label">Где продавать</string>
+    <string name="sell_on_hotspot">%1$s, FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: сеть, к которой подключён этот телефон, пока в ней нет своего интернета</string>
+    <string name="sell_local">Локальная сеть Wi-Fi</string>
+    <string name="sell_no_local">Этот телефон не подключён к сети Wi-Fi без интернета: никто не сможет купить, пока он к ней не подключится.</string>
     <string name="sell_until_label">Продавать до</string>
     <string name="sell_data_label">Мобильный трафик, который сеанс может использовать, не больше (ГБ)</string>
     <string name="sell_packages_label">Пакеты</string>

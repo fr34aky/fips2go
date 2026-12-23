@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">Vendre internet</string>
     <string name="sell_back">Retour</string>
-    <string name="sell_intro">Vendez l\'internet de ce téléphone aux pairs fips de %1$s, le FIPS Hotspot, pour une session de votre choix. Les acheteurs paient en ecash ; seuls les forfaits qui se terminent avant la fin de la session et tiennent dans ses données sont vendus.</string>
+    <string name="sell_intro">Vendez l\'internet de ce téléphone aux pairs fips d\'un Wi-Fi proche, pour une session de votre choix. Les acheteurs paient en ecash ; seuls les forfaits qui se terminent avant la fin de la session et tiennent dans ses données sont vendus.</string>
     <string name="sell_not_running">Connectez-vous d\'abord : la vente fonctionne avec la connexion au maillage.</string>
     <string name="sell_no_hotspot">Ce téléphone n\'est pas sur %1$s : personne ne peut acheter tant qu\'il n\'a pas rejoint le FIPS Hotspot.</string>
+    <string name="sell_on_label">Vendre sur</string>
+    <string name="sell_on_hotspot">%1$s, le FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s : celui sur lequel se trouve ce téléphone, tant qu\'il n\'a pas d\'internet</string>
+    <string name="sell_local">Wi-Fi local</string>
+    <string name="sell_no_local">Ce téléphone n\'est sur aucun Wi-Fi sans internet : personne ne peut acheter tant qu\'il n\'en a pas rejoint un.</string>
     <string name="sell_until_label">Vendre jusqu\'à</string>
     <string name="sell_data_label">Données mobiles que la session peut utiliser, au plus (Go)</string>
     <string name="sell_packages_label">Forfaits</string>

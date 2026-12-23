@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">İnternet sat</string>
     <string name="sell_back">Geri</string>
-    <string name="sell_intro">Bu telefonun internetini, seçtiğiniz bir oturum boyunca FIPS Hotspot olan %1$s üzerindeki fips eşlerine satın. Alıcılar ecash ile öder; yalnızca oturumun sonuna kadar biten ve verisine sığan paketler satılır.</string>
+    <string name="sell_intro">Bu telefonun internetini, seçtiğiniz bir oturum boyunca yakındaki bir Wi-Fi üzerindeki fips eşlerine satın. Alıcılar ecash ile öder; yalnızca oturumun sonuna kadar biten ve verisine sığan paketler satılır.</string>
     <string name="sell_not_running">Önce bağlanın: satış, mesh bağlantısıyla birlikte çalışır.</string>
     <string name="sell_no_hotspot">Bu telefon %1$s üzerinde değil: FIPS Hotspot\'a katılana kadar kimse satın alamaz.</string>
+    <string name="sell_on_label">Satış yeri</string>
+    <string name="sell_on_hotspot">%1$s, FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: kendi interneti olmadığı sürece bu telefonun bağlı olduğu ağ</string>
+    <string name="sell_local">Yerel Wi-Fi</string>
+    <string name="sell_no_local">Bu telefon internetsiz bir Wi-Fi ağında değil: birine katılana kadar kimse satın alamaz.</string>
     <string name="sell_until_label">Şu saate kadar sat</string>
     <string name="sell_data_label">Oturumun en fazla kullanabileceği mobil veri (GB)</string>
     <string name="sell_packages_label">Paketler</string>

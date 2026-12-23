@@ -712,6 +712,9 @@ object ConfigStore {
         nsec: String,
         hotspotAddr: String? = null,
         hotspotPrefixLen: Int = 0,
+        localWifi: Boolean = false,
+        secondNetwork: Long? = null,
+        uplink: String? = null,
     ): String {
         val p = prefs(context)
 
@@ -824,9 +827,15 @@ object ConfigStore {
         if (hotspotAddr != null) {
             config.put(
                 "hotspot",
-                JSONObject().put("addr", hotspotAddr).put("prefix_len", hotspotPrefixLen)
+                JSONObject().put("addr", hotspotAddr).put("prefix_len", hotspotPrefixLen).put("local", localWifi)
+                    // As `uplink` below: the same address may come back on another network.
+                    .put("network", secondNetwork)
             )
         }
+
+        // Nothing reads it: with another network under the node's sockets the
+        // config is another, and the node starts again on it.
+        if (uplink != null) config.put("uplink", uplink)
 
         return config.toString()
     }

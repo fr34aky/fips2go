@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">Vender internet</string>
     <string name="sell_back">Voltar</string>
-    <string name="sell_intro">Venda a internet deste telefone para os pares fips em %1$s, o FIPS Hotspot, por uma sessão que você escolhe. Os compradores pagam com ecash; só são vendidos pacotes que terminam até o fim da sessão e cabem nos dados dela.</string>
+    <string name="sell_intro">Venda a internet deste telefone para os pares fips em uma rede Wi-Fi próxima, por uma sessão que você escolhe. Os compradores pagam com ecash; só são vendidos pacotes que terminam até o fim da sessão e cabem nos dados dela.</string>
     <string name="sell_not_running">Conecte primeiro: a venda funciona com a conexão à malha.</string>
     <string name="sell_no_hotspot">Este telefone não está em %1$s: ninguém pode comprar até ele entrar no FIPS Hotspot.</string>
+    <string name="sell_on_label">Vender em</string>
+    <string name="sell_on_hotspot">%1$s, o FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: a rede em que este telefone está, enquanto ela não tiver internet própria</string>
+    <string name="sell_local">Wi-Fi local</string>
+    <string name="sell_no_local">Este telefone não está em nenhuma rede Wi-Fi sem internet: ninguém pode comprar até ele entrar em uma.</string>
     <string name="sell_until_label">Vender até</string>
     <string name="sell_data_label">Dados móveis que a sessão pode usar, no máximo (GB)</string>
     <string name="sell_packages_label">Pacotes</string>

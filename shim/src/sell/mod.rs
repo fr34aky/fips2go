@@ -5,7 +5,8 @@
 //! The payment service is fips-exit's (`fips_exit_payd`), linked as a
 //! library without BIP-353 names, its buyers forgotten a week after their
 //! packages end, on the phone's fips address, port [`PAY_PORT`], to the
-//! peers on the FIPS Hotspot's `!FIPS` alone ([`local`]). Its carrier is
+//! peers on one Wi-Fi alone, the FIPS Hotspot's `!FIPS` or the phone's own
+//! without internet, as the session was started ([`local`]). Its carrier is
 //! the phone's ([`carrier::Seats`]), which says what the session has room
 //! for: only packages that end by the session's end and fit in its data are
 //! sold. The buyers who paid are carried out of the phone's uplink
@@ -53,11 +54,15 @@ use reach::Networks;
 
 /// Where the payment service answers, as fips-exit's does.
 pub const PAY_PORT: u16 = 5170;
-/// The transport bound to the FIPS Hotspot (`config.rs`): the Wi-Fi sold
-/// on, as a second Wi-Fi.
+/// The node's second transport (`config.rs`), bound to the Wi-Fi sold on:
+/// `!FIPS`, or the phone's own without internet.
 const HOTSPOT: &str = "hotspot";
 /// How often who is on the Wi-Fi is looked at again.
 const REFRESH: Duration = Duration::from_secs(2);
+/// How long a session waits for the Wi-Fi sold on as it begins, before that
+/// is a reason to pause: the app finds it out ten seconds after it started,
+/// and the node starts again with its transport there. Shorter in tests.
+const COMES: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 30 });
 /// What the session is written down to have carried, ahead of what it
 /// has: written again only once it carried half of that, so that a phone
 /// that dies between two writes comes back counting more than it carried,
@@ -77,8 +82,9 @@ struct Attached {
 
 static ATTACHED: Mutex<Option<Attached>> = Mutex::new(None);
 
-/// The Wi-Fi sold on, while the engine runs on one.
-static LAN: Mutex<Option<Lan>> = Mutex::new(None);
+/// The Wi-Fi the engine has a transport bound to, while it runs on one, and
+/// whether that is the phone's own ([`Start::local`]), not `!FIPS`.
+static LAN: Mutex<Option<(Lan, bool)>> = Mutex::new(None);
 
 /// The uplink's NAT64 prefixes as Android has them
 /// (`LinkProperties.getNat64Prefix`), given by the app: refused as those
@@ -149,6 +155,8 @@ struct Selling {
     carry: Arc<Carry>,
     announcer: Arc<Mutex<Announcer>>,
     dir: PathBuf,
+    /// [`Start::local`].
+    local: bool,
 }
 
 static SELLING: Mutex<Option<Selling>> = Mutex::new(None);
@@ -181,11 +189,12 @@ fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// The engine's mesh link, the hotspot it has (`addr`, `prefix_len`) and
-/// the resolvers it asks, as it starts; nothing, as it stops.
-pub fn attach(mesh: Option<Arc<MeshLink>>, hotspot: Option<(&str, u8)>, upstreams: Vec<SocketAddr>) {
-    let lan = hotspot.and_then(|(addr, prefix_len)| {
-        Some(Lan { transport: HOTSPOT.to_string(), addr: addr.parse().ok()?, prefix_len })
+/// The engine's mesh link, the Wi-Fi it has a second transport on and the
+/// resolvers it asks, as it starts; nothing, as it stops.
+pub fn attach(mesh: Option<Arc<MeshLink>>, wifi: Option<&crate::config::HotspotConfig>, upstreams: Vec<SocketAddr>) {
+    let lan = wifi.and_then(|wifi| {
+        let lan = Lan { transport: HOTSPOT.to_string(), addr: wifi.addr.parse().ok()?, prefix_len: wifi.prefix_len };
+        Some((lan, wifi.local))
     });
     *lock(&LAN) = lan.filter(|_| mesh.is_some());
     *lock(&ATTACHED) = mesh.map(|mesh| Attached { mesh, upstreams });
@@ -286,6 +295,10 @@ struct Start {
     /// Whether it may sell mobile data while roaming.
     #[serde(default)]
     roaming: bool,
+    /// Whether it sells on the phone's own Wi-Fi, which has no internet, and
+    /// not on `!FIPS`: on the other nobody is served.
+    #[serde(default)]
+    local: bool,
     /// Started by hand: a new session, whatever was written down of one
     /// with the same end (that ended at its cap, say). Not given, the
     /// same session goes on.
@@ -420,15 +433,22 @@ fn start(params: &Value) -> Result<Value, String> {
     // A pause the app left goes on as the phone is, from the first look.
     HELD.store(false, Ordering::SeqCst);
     lock(&PAUSED_FOR).clear();
-    let around =
-        Around { id, seats: seats.clone(), service: service.clone(), announcer: announcer.clone(), dir: dir.clone(), rules };
+    let around = Around {
+        id,
+        seats: seats.clone(),
+        service: service.clone(),
+        announcer: announcer.clone(),
+        dir: dir.clone(),
+        rules,
+        local: start.local,
+    };
     runtime.spawn(look_around(around, mark, networks, upstreams));
     *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) =
         Some(Gate { ours, allowed: HashSet::new(), seats: seats.clone(), to_stack, to_tunnel, to_dns });
     ON.store(true, Ordering::SeqCst);
     ENDED_AT_CAP.store(false, Ordering::SeqCst);
     tracing::info!(until = start.until, bytes = start.bytes, "selling started");
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, announcer, dir });
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats, carry, announcer, dir, local: start.local });
     Ok(json!({}))
 }
 
@@ -462,6 +482,8 @@ struct Around {
     announcer: Arc<Mutex<Announcer>>,
     dir: PathBuf,
     rules: Rules,
+    /// [`Start::local`].
+    local: bool,
 }
 
 /// While selling: who is on the Wi-Fi sold on, and the networks the phone
@@ -474,8 +496,11 @@ struct Around {
 /// down ahead of it from `mark` on ([`KEPT_AHEAD`]); and at its end, or
 /// once it carried its cap, the session stopped.
 async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Networks>>, upstreams: Vec<SocketAddr>) {
-    let Around { id, seats, service, announcer, dir, rules } = around;
+    let Around { id, seats, service, announcer, dir, rules, local } = around;
     let mut pacer = Pacer::default();
+    let began = std::time::Instant::now();
+    // Whether the Wi-Fi sold on was there since.
+    let mut came = false;
     // The interfaces last asked about, what the resolvers found, and when.
     let mut asked: Option<(Networks, Prefixes, std::time::Instant)> = None;
     // The resolvers being asked, beside the looks, and where IPv6 went out.
@@ -493,7 +518,7 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
             });
             return;
         }
-        let lan = lock(&LAN).clone();
+        let lan = sold_on(local);
         let at = lan.as_ref().map(|lan| lan.addr);
         let allowed = match lan {
             Some(lan) => {
@@ -529,7 +554,9 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
             let upstreams = upstreams.clone();
             asking = Some((on.clone(), tokio::spawn(async move { dns::nat64(&upstreams).await })));
         }
-        pace(&mut pacer, &service, &announcer, at.is_some(), rules).await;
+        came |= at.is_some();
+        let coming = !came && began.elapsed() < COMES;
+        pace(&mut pacer, &service, &announcer, (at.is_some(), coming), rules).await;
         let session = seats.session();
         {
             // What is offered read under the lock that a pause's withdrawal
@@ -547,14 +574,22 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
     }
 }
 
+/// The Wi-Fi a session sells on, while the engine has it: the phone's own
+/// (`local`) or `!FIPS`, whichever it was started for.
+fn sold_on(local: bool) -> Option<Lan> {
+    lock(&LAN).clone().filter(|(_, own)| *own == local).map(|(lan, _)| lan)
+}
+
 /// Pause the session or resume it, as `pacer` finds it is to be, on the
-/// Wi-Fi sold on or not (`wifi`), as the phone is, with the owner's
-/// `rules`. Nothing, until the app said how the phone is.
-async fn pace(pacer: &mut Pacer, service: &Service, announcer: &Mutex<Announcer>, wifi: bool, rules: Rules) {
+/// Wi-Fi sold on or not, or still to come there (`wifi`: [`COMES`]; what is
+/// paused already is not resumed for that), as the phone is, with the
+/// owner's `rules`. Nothing, until the app said how the phone is.
+async fn pace(pacer: &mut Pacer, service: &Service, announcer: &Mutex<Announcer>, wifi: (bool, bool), rules: Rules) {
     let Some(phone) = lock(&PHONE).clone() else { return };
     let _pacing = PACING.lock().await;
     let paused = service.site.store.paused().ok().flatten().is_some();
-    let why = pauses::why(&phone, wifi, rules, HOT.load(Ordering::SeqCst));
+    let (there, coming) = wifi;
+    let why = pauses::why(&phone, there || (coming && !paused), rules, HOT.load(Ordering::SeqCst));
     HOT.store(why.contains(&Why::Heat), Ordering::SeqCst);
     match pacer.next(&why, paused, HELD.load(Ordering::SeqCst), std::time::Instant::now()) {
         Step::Pause => {
@@ -710,7 +745,7 @@ fn status() -> Value {
         "packages": selling.seats.held(),
         "connections": selling.carry.open(),
         "peers": peers,
-        "wifi": lock(&LAN).is_some(),
+        "wifi": sold_on(selling.local).is_some(),
         "paused": selling.service.site.store.paused().ok().flatten().is_some(),
         "paused_for": *lock(&PAUSED_FOR),
         "announced": lock(&selling.announcer).announced(),

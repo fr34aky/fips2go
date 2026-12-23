@@ -244,6 +244,10 @@ pub struct HotspotConfig {
     pub addr: String,
     /// On-link prefix length from `LinkProperties`, e.g. 24.
     pub prefix_len: u8,
+    /// Not the FIPS Hotspot but the phone's own Wi-Fi, which has no
+    /// internet and is sold on (docs/selling-internet.md, *Networks*).
+    #[serde(default)]
+    pub local: bool,
 }
 
 /// Resolve an npub to its `.fips` mesh address (pure computation). Returns

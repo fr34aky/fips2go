@@ -11,6 +11,8 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
@@ -23,7 +25,8 @@ import kotlin.concurrent.thread
 /**
  * Selling internet on a local network (`docs/selling-internet.md`): only in
  * a build with the shim's `sell` feature ([SellStore.built]), from
- * Overview's card. Not selling, a form for the session: until when, how
+ * Overview's card. Not selling, a form for the session: on which Wi-Fi
+ * ("!FIPS" or the phone's own without internet), until when, how
  * much mobile data, the packages, the mints, the name buyers see, when it
  * pauses (the battery level, roaming); the first start asks the owner to
  * confirm what selling means for them. Selling, how it stands (paused, and
@@ -62,6 +65,7 @@ class SellActivity : AppCompatActivity() {
     private var nameField: EditText? = null
     private var batteryField: EditText? = null
     private var roamingBox: CheckBox? = null
+    private var localChoice: RadioButton? = null
     /** What the form was filled with, or was last kept as: what differs from it was typed since. */
     private var filled: SellStore.Form? = null
 
@@ -107,14 +111,6 @@ class SellActivity : AppCompatActivity() {
     }
 
     private fun render(status: JSONObject) {
-        val running = FipsVpnService.tunnelActive || runCatching { FipsNative.isRunning() }.getOrDefault(false)
-        note(
-            when {
-                !running -> getString(R.string.sell_not_running)
-                FipsVpnService.hotspotStatus == null -> getString(R.string.sell_no_hotspot, HOTSPOT)
-                else -> null
-            }
-        )
         val selling = status.optBoolean("selling")
         if (selling) {
             keepForm()
@@ -125,7 +121,23 @@ class SellActivity : AppCompatActivity() {
             showing = false
             showForm(SellStore.endedAtCap(status))
         }
+        showNote()
         showEarnings()
+    }
+
+    /** At the top, why nobody can buy: no node, or not on the Wi-Fi sold on, or chosen in the form. */
+    private fun showNote() {
+        val running = FipsVpnService.tunnelActive || runCatching { FipsNative.isRunning() }.getOrDefault(false)
+        val local = if (showing == true) SellStore.session(this)?.optBoolean("local") == true else localChoice?.isChecked == true
+        note(
+            when {
+                !running -> getString(R.string.sell_not_running)
+                local -> if (LocalWifi.seen == null) getString(R.string.sell_no_local) else null
+                FipsVpnService.hotspotStatus == null -> getString(R.string.sell_no_hotspot, HOTSPOT)
+                else -> null
+            }
+        )
+        localChoice?.text = getString(R.string.sell_on_local, SellStore.localWifi(this, LocalWifi.seen?.ssid))
     }
 
     private fun note(text: String?) {
@@ -154,11 +166,11 @@ class SellActivity : AppCompatActivity() {
         )))
         val live = SellStore.live(status)
         body.addView(text(getString(
-            R.string.sell_counts, live, status.optInt("connections"), status.optInt("peers"), HOTSPOT,
+            R.string.sell_counts, live, status.optInt("connections"), status.optInt("peers"), SellStore.wifi(this),
         )))
         if (!paused) {
             body.addView(text(
-                if (status.optBoolean("announced")) getString(R.string.sell_announced, HOTSPOT)
+                if (status.optBoolean("announced")) getString(R.string.sell_announced, SellStore.wifi(this))
                 else getString(R.string.sell_not_announced)
             ))
         }
@@ -272,7 +284,20 @@ class SellActivity : AppCompatActivity() {
             hour = then.get(Calendar.HOUR_OF_DAY)
             minute = if (then.get(Calendar.MINUTE) >= 30) 30 else 0
         }
-        body.addView(text(getString(R.string.sell_intro, HOTSPOT)))
+        body.addView(text(getString(R.string.sell_intro)))
+
+        body.addView(header(getString(R.string.sell_on_label)))
+        val onHotspot = RadioButton(this).apply { text = getString(R.string.sell_on_hotspot, HOTSPOT) }
+        val onLocal = RadioButton(this).also { localChoice = it }
+        val on = RadioGroup(this)
+        // With ids of their own, by which the group knows them.
+        listOf(onHotspot, onLocal).forEach {
+            it.id = View.generateViewId()
+            on.addView(it)
+        }
+        on.check(if (last?.local == true) onLocal.id else onHotspot.id)
+        on.setOnCheckedChangeListener { _, _ -> showNote() }
+        body.addView(on, wide())
 
         body.addView(header(getString(R.string.sell_until_label)))
         untilButton = button("") { askUntil() }.also { body.addView(row(it)) }
@@ -334,6 +359,7 @@ class SellActivity : AppCompatActivity() {
         textOf(nameField),
         textOf(batteryField).toIntOrNull(),
         roamingBox?.isChecked == true,
+        localChoice?.isChecked == true,
     )
 
     /** A package's number as its field shows it: one not given (0) is empty. */

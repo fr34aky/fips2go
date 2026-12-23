@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">بيع الإنترنت</string>
     <string name="sell_back">رجوع</string>
-    <string name="sell_intro">بِع إنترنت هذا الهاتف لنظراء fips على %1$s، نقطة FIPS Hotspot، لجلسة تختارها. يدفع المشترون بالنقد الإلكتروني ecash؛ ولا تُباع إلا الباقات التي تنتهي قبل نهاية الجلسة وتتسع لها بياناتها.</string>
+    <string name="sell_intro">بِع إنترنت هذا الهاتف لنظراء fips على شبكة Wi-Fi قريبة، لجلسة تختارها. يدفع المشترون بالنقد الإلكتروني ecash؛ ولا تُباع إلا الباقات التي تنتهي قبل نهاية الجلسة وتتسع لها بياناتها.</string>
     <string name="sell_not_running">اتصل أولًا: البيع يعمل مع الاتصال بالشبكة المتداخلة.</string>
     <string name="sell_no_hotspot">هذا الهاتف ليس على %1$s: لا يمكن لأحد الشراء حتى ينضم إلى FIPS Hotspot.</string>
+    <string name="sell_on_label">البيع على</string>
+    <string name="sell_on_hotspot">%1$s، نقطة FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: الشبكة المتصل بها هذا الهاتف، ما دامت بلا إنترنت خاص بها</string>
+    <string name="sell_local">شبكة Wi-Fi محلية</string>
+    <string name="sell_no_local">هذا الهاتف ليس على شبكة Wi-Fi بلا إنترنت: لا يمكن لأحد الشراء حتى ينضم إلى واحدة.</string>
     <string name="sell_until_label">البيع حتى</string>
     <string name="sell_data_label">بيانات الجوال التي يجوز للجلسة استخدامها، بحد أقصى (غيغابايت)</string>
     <string name="sell_packages_label">الباقات</string>
