@@ -43,8 +43,8 @@ on GitHub, which also say which APK to pick and what was checked.
   the session's end. The buyers who paid are carried out of the phone's
   uplink, their pings too, to the public internet alone and not to TCP
   port 25, counted to their packages, with 256 connections each and
-  segments of a size their tunnel carries, over IPv4 and IPv6, and have
-  their names resolved on the phone's address. Where the uplink is full,
+  segments of a size their tunnel carries, over IPv4 and, where the
+  uplink has it, IPv6, and have their names resolved on the phone's address. Where the uplink is full,
   each has an equal share of it, however many connections it opens; what
   one does not use, the others may. What it offers is announced on
   `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed

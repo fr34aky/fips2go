@@ -143,7 +143,10 @@ impl Carry {
 
     /// The inner packet of `outer`, where it goes on: a buyer's own, of a
     /// package carried, for where buyers may go, and what its stack takes;
-    /// IPv6 only while the phone has it ([`super::reach`]); counted.
+    /// IPv6 only while the phone has it ([`super::reach`]), but for the TCP
+    /// connections open already, which may go on where the uplink they went
+    /// out of is still there, and are ended to the buyer where it is not;
+    /// counted.
     fn take<'a>(&self, outer: &'a [u8]) -> Option<&'a [u8]> {
         if outer.len() < 40 || outer[0] >> 4 != 6 {
             return None;
@@ -161,7 +164,7 @@ impl Carry {
         let fits = if protocol(inner) == TCP { TCP_MTU } else { UDP_MTU };
         let networks = self.networks.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if inner.len() > usize::from(fits)
-            || (proto == PROTO_IPV6 && !networks.ipv6())
+            || (proto == PROTO_IPV6 && !networks.ipv6() && reach::begins(inner))
             || !reach::may_go(inner, &networks)
         {
             return None;
@@ -532,8 +535,8 @@ mod tests {
     use super::*;
     use crate::sell::carrier::Session;
 
-    /// A buyer's IPv6 is carried only while the phone has a global IPv6
-    /// address; its IPv4 either way.
+    /// A buyer's IPv6 is carried only while the phone has the IPv6
+    /// internet; its IPv4 either way.
     #[test]
     fn a_buyers_ipv6_is_carried_only_where_the_phone_has_it() {
         let (ours, buyer): (Ipv6Addr, Ipv6Addr) = ("fd14::1".parse().unwrap(), "fd99::2".parse().unwrap());
@@ -549,7 +552,7 @@ mod tests {
         };
         let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
         runtime.block_on(fips_exit_payd::carrier::Carrier::put(&*seats, account)).unwrap();
-        let only_v4 = Networks::new(vec![("10.1.2.3".parse().unwrap(), 30), ("fe80::1".parse().unwrap(), 64)]);
+        let only_v4 = Networks::new(vec![("10.1.2.3".parse().unwrap(), 30), ("2a02:1::5".parse().unwrap(), 64)]);
         let networks = Arc::new(RwLock::new(only_v4));
         let carry = Carry::new(seats, ours, networks.clone(), Arc::new(|_| {}));
 
@@ -564,7 +567,17 @@ mod tests {
         let (six, four) = (wrap(PROTO_IPV6, &inner6, &buyer, &ours), wrap(PROTO_IPV4, &inner4, &buyer, &ours));
         assert_eq!(carry.take(&six), None, "no IPv6 uplink");
         assert_eq!(carry.take(&four), Some(&inner4[..]));
-        *networks.write().unwrap() = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]);
+        // A TCP connection is not opened, but one that is open goes on.
+        let tcp = |flags: u8| {
+            let mut inner = inner6[..40].to_vec();
+            (inner[5], inner[6]) = (20, TCP);
+            inner.extend_from_slice(&[0x9c, 0x40, 1, 187, 0, 0, 0, 1, 0, 0, 0, 1, 0x50, flags, 1, 0, 0, 0, 0, 0]);
+            wrap(PROTO_IPV6, &inner, &buyer, &ours)
+        };
+        assert_eq!(carry.take(&tcp(0x02)), None, "SYN");
+        assert!(carry.take(&tcp(0x10)).is_some(), "ACK");
+        assert!(carry.take(&tcp(0x11)).is_some(), "FIN");
+        *networks.write().unwrap() = Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]).with_way_out(Some("2a02:1::5".parse().unwrap()));
         assert_eq!(carry.take(&six), Some(&inner6[..]));
     }
     /// A datagram beyond its buyer's share is dropped, and not counted; and a

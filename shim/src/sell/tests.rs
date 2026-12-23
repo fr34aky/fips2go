@@ -618,7 +618,7 @@ fn carrying(
 ) -> (Arc<Carry>, std::sync::mpsc::Receiver<Vec<u8>>, Arc<Mutex<Vec<SocketAddr>>>) {
     let (to_buyer, from_phone) = std::sync::mpsc::channel::<Vec<u8>>();
     // An uplink with IPv6.
-    let networks = Arc::new(RwLock::new(Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)])));
+    let networks = Arc::new(RwLock::new(Networks::new(vec![("2a02:1::5".parse().unwrap(), 64)]).with_way_out(Some("2a02:1::5".parse().unwrap()))));
     let mut carry = Carry::new(
         seats.clone(),
         OURS.parse().unwrap(),
@@ -1033,7 +1033,7 @@ fn a_buyers_query_is_answered_by_the_phones_resolvers() {
 /// and read from what they synthesize; none from a resolver that does not.
 #[test]
 fn the_uplinks_nat64_prefix_is_found() {
-    let resolver = |synthesizes: bool| {
+    let resolver = |synthesizes: bool, rcode: u8| {
         let upstream = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         upstream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
         let at = upstream.local_addr().unwrap();
@@ -1045,6 +1045,7 @@ fn the_uplinks_nat64_prefix_is_found() {
             assert_eq!(&query[n - 4..], &[0, 28, 0, 1], "of type AAAA");
             let mut answer = query.to_vec();
             answer[2] |= 0x80;
+            answer[3] |= rcode;
             if synthesizes {
                 answer[7] = 1;
                 answer.extend_from_slice(&[0xc0, 12, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16]);
@@ -1055,8 +1056,10 @@ fn the_uplinks_nat64_prefix_is_found() {
         at
     };
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
-    let found = runtime.block_on(dns::nat64(&[resolver(true)]));
-    assert_eq!(found, [("2a00:1:2:3:4:5::".parse::<Ipv6Addr>().unwrap(), 96)]);
-    assert!(runtime.block_on(dns::nat64(&[resolver(false)])).is_empty());
+    let found = runtime.block_on(dns::nat64(&[resolver(false, 2), resolver(true, 0)]));
+    assert_eq!(found, Some(vec![("2a00:1:2:3:4:5::".parse::<Ipv6Addr>().unwrap(), 96)]));
+    assert_eq!(runtime.block_on(dns::nat64(&[resolver(false, 0)])), Some(Vec::new()));
+    assert_eq!(runtime.block_on(dns::nat64(&[])), None, "nobody answered");
+    assert_eq!(runtime.block_on(dns::nat64(&[resolver(false, 2)])), None, "SERVFAIL");
     runtime.shutdown_timeout(Duration::from_secs(2));
 }
