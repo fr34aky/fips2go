@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">فروش اینترنت</string>
     <string name="sell_back">بازگشت</string>
-    <string name="sell_intro">اینترنت این گوشی را برای نشستی که انتخاب می‌کنید به همتایان fips در %1$s، یعنی FIPS Hotspot، بفروشید. خریداران با ecash پرداخت می‌کنند؛ فقط بسته‌هایی فروخته می‌شوند که تا پایان نشست تمام شوند و در داده‌ی آن جا شوند.</string>
+    <string name="sell_intro">اینترنت این گوشی را برای نشستی که انتخاب می‌کنید به همتایان fips در یک وای‌فای نزدیک بفروشید. خریداران با ecash پرداخت می‌کنند؛ فقط بسته‌هایی فروخته می‌شوند که تا پایان نشست تمام شوند و در داده‌ی آن جا شوند.</string>
     <string name="sell_not_running">اول وصل شوید: فروش همراه با اتصال به شبکه‌ی مش کار می‌کند.</string>
     <string name="sell_no_hotspot">این گوشی در %1$s نیست: تا وقتی به FIPS Hotspot نپیوندد کسی نمی‌تواند بخرد.</string>
+    <string name="sell_on_label">فروش در</string>
+    <string name="sell_on_hotspot">%1$s، یعنی FIPS Hotspot</string>
+    <string name="sell_on_local">%1$s: همان که این گوشی به آن وصل است، تا وقتی خودش اینترنت ندارد</string>
+    <string name="sell_local">وای‌فای محلی</string>
+    <string name="sell_no_local">این گوشی به هیچ وای‌فای بدون اینترنتی وصل نیست: تا وقتی به یکی نپیوندد کسی نمی‌تواند بخرد.</string>
     <string name="sell_until_label">فروش تا</string>
     <string name="sell_data_label">داده‌ی همراهی که نشست حداکثر می‌تواند مصرف کند (گیگابایت)</string>
     <string name="sell_packages_label">بسته‌ها</string>

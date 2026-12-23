@@ -2,7 +2,8 @@
 <!-- Selling internet on a local network (SellActivity, Overview's card, the
      notification): only in a build with the shim's sell feature. The phone
      sells its mobile data to the fips peers on the FIPS Hotspot's Wi-Fi,
-     "!FIPS", which is passed in where it appears and never translated.
+     "!FIPS", which is passed in where it appears and never translated, or on
+     a Wi-Fi without internet it is on.
      Buyers pay with ecash (Cashu tokens); "sat" is satoshi, a unit of
      bitcoin, not translated. -->
 <resources>
@@ -11,12 +12,22 @@
     <string name="sell_title">Sell internet</string>
     <!-- The toolbar's back button, for screen readers. -->
     <string name="sell_back">Back</string>
-    <!-- At the top of the form. %1$s: the hotspot's Wi-Fi name, "!FIPS". -->
-    <string name="sell_intro">Sell this phone\'s internet to the fips peers on %1$s, the FIPS Hotspot, for a session you choose. Buyers pay with ecash; only packages that end by the session\'s end and fit in its data are sold.</string>
+    <!-- At the top of the form. -->
+    <string name="sell_intro">Sell this phone\'s internet to the fips peers on a Wi-Fi near you, for a session you choose. Buyers pay with ecash; only packages that end by the session\'s end and fit in its data are sold.</string>
     <!-- Shown while the mesh connection is off. -->
     <string name="sell_not_running">Connect first: selling runs with the mesh connection.</string>
     <!-- Shown while the phone has not joined the hotspot's Wi-Fi. %1$s: "!FIPS". -->
     <string name="sell_no_hotspot">This phone is not on %1$s: nobody can buy until it joins the FIPS Hotspot.</string>
+    <!-- Heading above the choice of the Wi-Fi to sell on: the two below. -->
+    <string name="sell_on_label">Sell on</string>
+    <!-- %1$s: "!FIPS", the hotspot's Wi-Fi name. -->
+    <string name="sell_on_hotspot">%1$s, the FIPS Hotspot</string>
+    <!-- %1$s: sell_local, with the network's name in brackets where it is known, e.g. "Local Wi-Fi (Cafe)". -->
+    <string name="sell_on_local">%1$s: the one this phone is on, while it has no internet of its own</string>
+    <!-- The phone's own Wi-Fi where it has no internet, as a name: it stands where "!FIPS" does, in sell_counts, sell_announced and sell_why_wifi too. -->
+    <string name="sell_local">Local Wi-Fi</string>
+    <!-- Shown while selling on that Wi-Fi is chosen and the phone is on none. -->
+    <string name="sell_no_local">This phone is on no Wi-Fi without internet: nobody can buy until it joins one.</string>
     <!-- Heading above the button that shows the session's end, a time of day. -->
     <string name="sell_until_label">Sell until</string>
     <!-- Heading above the field for the session's data cap, in gigabytes. -->
@@ -54,9 +65,9 @@
     <!-- %1$s: data used so far; %2$s: the session's cap (as "120 MB", "2 GB"). -->
     <string name="sell_data_used">Data used: %1$s of %2$s</string>
     <!-- %1$d: packages bought and still live; %2$d: buyers' open connections;
-         %3$d: fips peers on the hotspot's Wi-Fi; %4$s: "!FIPS". -->
+         %3$d: fips peers on the Wi-Fi sold on; %4$s: its name, "!FIPS" or sell_local's. -->
     <string name="sell_counts">Packages live: %1$d · connections: %2$d · peers on %4$s: %3$d</string>
-    <!-- The phone announces what it sells on the hotspot's Wi-Fi. %1$s: "!FIPS". -->
+    <!-- The phone announces what it sells on the Wi-Fi sold on. %1$s: its name, as above. -->
     <string name="sell_announced">Announced on %1$s</string>
     <string name="sell_not_announced">Not announced now: nothing can be bought.</string>
     <!-- What buyers paid, held by the payment service's own wallet on this
@@ -89,7 +100,7 @@
     <string name="sell_line_paused_why">Selling paused: %1$s · %2$s of %3$s</string>
     <!-- Under the heading while paused. %1$s: why (the sell_why_* below, by commas). -->
     <string name="sell_paused_for">Paused: %1$s</string>
-    <!-- Reasons selling pauses by itself, written to follow "Paused:". %1$s: "!FIPS", the Wi-Fi sold on. -->
+    <!-- Reasons selling pauses by itself, written to follow "Paused:". %1$s: the Wi-Fi sold on, as above. -->
     <string name="sell_why_wifi">the phone left %1$s</string>
     <string name="sell_why_uplink">no internet</string>
     <string name="sell_why_roaming">only mobile data while roaming</string>

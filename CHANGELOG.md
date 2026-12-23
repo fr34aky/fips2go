@@ -62,6 +62,11 @@ on GitHub, which also say which APK to pick and what was checked.
   notification says how selling stands; a start that fails counts nothing
   as carried ([docs/selling-internet.md](docs/selling-internet.md),
   *Phases*).
+- Selling on a local Wi-Fi (in a build with `sell`): the Sell screen asks
+  whether to sell on `!FIPS` or on the Wi-Fi the phone is on, while that has
+  no internet of its own. The app keeps the phone on it for the session,
+  sells on no other, and names it where it says how selling stands
+  ([docs/selling-internet.md](docs/selling-internet.md), *Networks*).
 - Selling pauses by itself (in a build with `sell`), says why on the Sell
   screen and in the notification, and goes on once no reason holds: the
   phone off `!FIPS`; no internet, or only mobile data while roaming,

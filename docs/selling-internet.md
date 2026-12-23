@@ -109,15 +109,33 @@ transport bound to it, and the phone's own network stays the default. The
 buyers' traffic leaves on the default network, mobile data or a Wi-Fi with
 internet.
 
-**An offline Wi-Fi as the main Wi-Fi.** New. The owner joins a Wi-Fi with
-no internet as usual, and picks it on the Sell screen. Android then makes
-mobile data the default network and may drop that Wi-Fi as useless; so the
-app requests it as a network without internet (`NetworkRequest` with
-`NET_CAPABILITY_INTERNET` removed), which keeps it up while the request
-lives. fips's local UDP transport and mDNS are bound to it, the way the
-`!FIPS` transport is bound now, and a multicast lock keeps mDNS going with
-the screen off. The exit's sockets to the internet are bound to the uplink
-network (`Network.bindSocket`).
+**An offline Wi-Fi as the main Wi-Fi.** The owner joins a Wi-Fi with no
+internet as usual, and picks *Local Wi-Fi* on the Sell screen. Android then
+makes mobile data the default network and may drop that Wi-Fi as useless;
+so while the session lasts the app requests it as a network without
+internet (`NetworkRequest` with `NET_CAPABILITY_INTERNET` removed), which
+keeps it up while the request lives (`LocalWifi`). The node's second UDP
+transport is bound to it, the way the `!FIPS` one is, and in its place: the
+node has one second Wi-Fi at a time. Either lost for a few seconds, the Wi-Fi
+or the uplink, the node starts again only once it is back. A multicast lock keeps mDNS going with
+the screen off.
+
+Where the owner told Android to stay on that Wi-Fi without internet, it
+stays the default network. So while it is sold on, the app binds itself to
+the uplink (`bindProcessToNetwork`), the exit's sockets included, and asks
+for mobile data to be kept beside the Wi-Fi: while roaming only where the
+session may sell then. Where the binding fails, selling is paused. `!FIPS`
+is not joined meanwhile.
+
+A Wi-Fi counts as one without internet once Android has not found the
+internet behind it for 10 seconds; one that has it is the uplink, and not
+sold on. A session goes on only on the Wi-Fi it began on, where the app may
+know its name (Android 12, with the location permission), else on any
+without internet the phone joins; the name is taken up as soon as it is
+known (not that of a Wi-Fi which only lost its internet), and from then on a Wi-Fi whose name Android does not tell (location
+switched off) is not sold on. As a session begins, the node has 30 seconds
+to come up on the Wi-Fi before it is paused for not being there. A session for one kind of Wi-Fi serves
+nobody on the other (`Start::local`, `sold_on`).
 
 Either way, the uplink is mobile data unless a Wi-Fi with internet is
 there. Mobile data is allowed by default, with the session's cap; roaming
@@ -422,10 +440,10 @@ In its Rust shim, behind a cargo feature first, as channels were:
       buyer that wants 1 Mbit/s the other has 17 to 18. An uplink that
       gets much slower just before it is shared is shared some 10 seconds
       later. To be tried on mobile data.
-4. The offline Wi-Fi as the main one; channels; the release. With the
-   first, the Sell screen and the pauses name the Wi-Fi sold on as
-   `!FIPS` or the local Wi-Fi picked, not `!FIPS` alone (the user,
-   2026-12-22).
+4. The offline Wi-Fi as the main one (built; to be tried on a phone); then
+   channels; then the release. With the first, the Sell screen and the
+   pauses name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not
+   `!FIPS` alone (the user, 2026-12-22).
 
 Each phase is a release of its own, and none of fips2go's changes is in a
 release build before phase 3 is tried on phones.

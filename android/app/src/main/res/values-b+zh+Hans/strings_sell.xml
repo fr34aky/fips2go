@@ -2,9 +2,14 @@
 <resources>
     <string name="sell_title">出售网络</string>
     <string name="sell_back">返回</string>
-    <string name="sell_intro">在你选择的时段内，把这部手机的网络出售给 %1$s（FIPS Hotspot）上的 fips 节点。买家用 ecash 付款；只出售在时段结束前到期、且装得进其流量的套餐。</string>
+    <string name="sell_intro">在你选择的时段内，把这部手机的网络出售给附近 Wi-Fi 上的 fips 节点。买家用 ecash 付款；只出售在时段结束前到期、且装得进其流量的套餐。</string>
     <string name="sell_not_running">请先连接：出售随网状网络连接一起运行。</string>
     <string name="sell_no_hotspot">这部手机不在 %1$s 上：加入 FIPS Hotspot 之前，没人能购买。</string>
+    <string name="sell_on_label">出售位置</string>
+    <string name="sell_on_hotspot">%1$s（FIPS Hotspot）</string>
+    <string name="sell_on_local">%1$s：这部手机所连接的网络，且该网络本身没有互联网</string>
+    <string name="sell_local">本地 Wi-Fi</string>
+    <string name="sell_no_local">这部手机没有连接到无互联网的 Wi-Fi：加入一个之前，没人能购买。</string>
     <string name="sell_until_label">出售至</string>
     <string name="sell_data_label">本时段最多可用的移动数据（GB）</string>
     <string name="sell_packages_label">套餐</string>

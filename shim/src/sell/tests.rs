@@ -138,6 +138,7 @@ fn start(packages: &str, mints: &[&str]) -> Start {
         name: "A phone".into(),
         pause_battery: None,
         roaming: false,
+        local: false,
         new: false,
     }
 }
@@ -346,9 +347,10 @@ fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
         announcer: announcer.clone(),
         dir: dir.to_path_buf(),
         rules: Rules { battery: pauses::BATTERY, roaming: false },
+        local: false,
     };
     runtime.spawn(look_around(around, mark, networks, Vec::new()));
-    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, announcer, dir: dir.to_path_buf() });
+    *lock(&SELLING) = Some(Selling { id, runtime, service, seats: seats.clone(), carry, announcer, dir: dir.to_path_buf(), local: false });
     (id, seats)
 }
 
@@ -447,10 +449,14 @@ fn a_session_pauses_and_resumes_as_the_phone_is() {
     let dir = std::env::temp_dir().join(format!("fips-sell-pauses-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
+    let on = |own: bool| {
+        let lan = Lan { transport: HOTSPOT.into(), addr: "10.42.0.2".parse().unwrap(), prefix_len: 24 };
+        Some((lan, own))
+    };
     let well = || json!({ "uplink": "yes", "battery": 80, "charging": false, "thermal": 0 });
     let said = |phone: Value| assert_eq!(act("phone", &phone), json!({}));
     said(well());
-    *lock(&LAN) = Some(Lan { transport: HOTSPOT.into(), addr: "10.42.0.2".parse().unwrap(), prefix_len: 24 });
+    *lock(&LAN) = on(false);
     under_way(&dir, now() + 3600, KEPT_AHEAD);
     let status = || act("status", &Value::Null);
     let paused_for = |why: Value| move || status()["paused"] == true && status()["paused_for"] == why;
@@ -467,8 +473,13 @@ fn a_session_pauses_and_resumes_as_the_phone_is() {
 
     *lock(&LAN) = None;
     within("paused, the Wi-Fi left", &paused_for(json!(["wifi"])));
-    *lock(&LAN) = Some(Lan { transport: HOTSPOT.into(), addr: "10.42.0.2".parse().unwrap(), prefix_len: 24 });
+    *lock(&LAN) = on(false);
     within("resumed, on the Wi-Fi again", &going);
+    *lock(&LAN) = on(true);
+    within("paused, on the phone's own Wi-Fi, which it was not started for", &paused_for(json!(["wifi"])));
+    assert_eq!(status()["wifi"], false);
+    *lock(&LAN) = on(false);
+    within("resumed there", &going);
 
     assert!(act("command", &json!({ "line": "pause" }))["answer"].as_str().unwrap().starts_with("ok"));
     std::thread::sleep(2 * REFRESH);
@@ -487,6 +498,15 @@ fn a_session_pauses_and_resumes_as_the_phone_is() {
     within("cooled", &going);
 
     assert!(act("phone", &json!({ "uplink": "maybe" }))["error"].is_string());
+    assert_eq!(act("stop", &Value::Null), json!({}));
+
+    *lock(&LAN) = None;
+    under_way(&dir, now() + 3600, KEPT_AHEAD);
+    std::thread::sleep(pauses::HELD_FOR + REFRESH + Duration::from_millis(500));
+    assert!(going(), "waiting for the Wi-Fi as it begins: {}", status());
+    within("paused, the Wi-Fi never there", &paused_for(json!(["wifi"])));
+    *lock(&LAN) = on(false);
+    within("there at last", &going);
     assert_eq!(act("stop", &Value::Null), json!({}));
     *lock(&PHONE) = None;
     *lock(&LAN) = None;
