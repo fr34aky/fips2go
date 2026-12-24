@@ -15,10 +15,19 @@
 //! - Shared, all are held to one level: what the uplink carries, less what
 //!   those below the level move and some more for them to grow, in equal
 //!   parts. A little more is tried again and again, as long as it is used.
+//! - A slow uplink keeps what it cannot carry yet in a long buffer, a second
+//!   of it and more, and there nobody comes to move more within a moment.
+//!   But all that is sent over it is late then: where two buyers or more are,
+//!   all that send something, it is full, and shared at once. As long as they
+//!   are, less is given than it carries, till the buffer is empty: it carries
+//!   no less for that. Where they stay late all the same, the uplink is not
+//!   why, and that is not looked at for a while.
 //! - Where nobody comes up to the level any more, the uplink is not full, or
 //!   carries less than it did: it is looked at anew.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::net::IpAddr;
+use std::os::fd::RawFd;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -68,6 +77,35 @@ const ROOM: f64 = 0.15;
 const GIVES: f64 = 0.3;
 /// And for so many ticks after, while one below the level still grows.
 const SETTLE: u32 = 10;
+/// Connections are late by so many seconds more than they need where the
+/// uplink's buffer is full; for so many ticks, to be taken for that.
+const LATE: f64 = 0.25;
+const LATE_FOR: u32 = 2;
+/// Where they were, and now none of them is by more than this, the uplink
+/// carries more than is given.
+const EASY: f64 = 0.1;
+/// A connection that was begun as the buffer was full never saw how little
+/// it needs: no more than so many seconds beyond the quickest one of all.
+const FARTHER: f64 = 0.1;
+/// The part of what the uplink carries that is given meanwhile; and where it
+/// is still late after so many ticks, it carries this part of that.
+const EMPTIES: f64 = 0.7;
+const STILL_LATE: u32 = 10;
+const CARRIES_LESS: f64 = 0.85;
+/// How late the least late is must come down to this part of what it was in
+/// that time. Where it does not twice, they are late for another reason, as
+/// the servers are far off or busy: that says nothing for so many ticks.
+const LESS_LATE: f64 = 0.9;
+const NOT_LESS_MOST: u32 = 2;
+const LATE_ELSEWHERE: u32 = 240;
+/// Where they are still late after so many ticks, or late again and again,
+/// nobody is held for so many: where no more goes through then, and all are
+/// much later soon, it is the uplink after all.
+const LATE_MOST: u32 = 60;
+const LATE_LOOK: u32 = 8;
+/// A connection says how late all are where its server was heard from in so
+/// many milliseconds.
+const HEARD: u32 = 2000;
 /// First after so many ticks, then after twice as many each time, up to so
 /// many.
 const AGAIN: u32 = 2;
@@ -79,6 +117,12 @@ const MORE: f64 = 0.04;
 const MORE_MOST: f64 = 0.5;
 const REST: u32 = 3;
 const REST_MOST: u32 = 12;
+/// Where one of two stands still, the other is held for so many ticks more:
+/// its connection may be on its way back, and would not get there beside one
+/// that takes everything.
+const ALONE: u32 = 10;
+/// The least that is more given where it is seen that there is room.
+const MORE_EASY: f64 = 0.16;
 /// After so many ticks in which nobody comes up to the level it is no use.
 const UNUSED: u32 = 3;
 /// A held buyer may move this much of a second's at once, or [`LEAST`].
@@ -189,6 +233,189 @@ impl Meter {
     }
 }
 
+/// A TCP connection, and what it sends up.
+struct Sends {
+    account: String,
+    /// The phone's address in it: another one is another network.
+    from: IpAddr,
+    /// How long its packets need to the server and back, in seconds, where
+    /// that was seen.
+    needs: Option<f64>,
+    /// That is taken from another one's, as the buffer was full.
+    taken: bool,
+    /// What it sent in all, in bytes, and of late.
+    sent: u64,
+    lately: u64,
+}
+
+/// The TCP connections of all buyers.
+#[derive(Default)]
+struct Connections {
+    open: HashMap<RawFd, Sends>,
+    /// The quickest round trip from each of the phone's addresses.
+    quickest: HashMap<IpAddr, f64>,
+    /// The phone's addresses of late. One it had not: it may be on another
+    /// network.
+    seen: Vec<IpAddr>,
+    moved: bool,
+}
+
+impl Connections {
+    /// One was begun just now, at `at`.
+    fn begun(&mut self, at: RawFd, account: &str, from: IpAddr) {
+        // The round trip of its beginning. TCP itself forgets the least one
+        // after some minutes.
+        let Some(trip) = Trip::of(at) else { return };
+        let most = self.most(from);
+        let (needs, taken) = (trip.least.min(most), trip.least > most);
+        if !self.seen.contains(&from) {
+            self.moved = true;
+            self.seen.truncate(3);
+            self.seen.insert(0, from);
+        }
+        if trip.least < f64::MAX {
+            let quickest = self.quickest.entry(from).or_insert(needs);
+            *quickest = quickest.min(needs);
+        }
+        let needs = (trip.least < f64::MAX).then_some(needs);
+        self.open.insert(at, Sends { account: account.to_string(), from, needs, taken, sent: trip.sent, lately: 0 });
+    }
+
+    /// What one that is begun now may need at the most: where another is late,
+    /// the buffer is full, and a long round trip says nothing of the server.
+    fn most(&self, from: IpAddr) -> f64 {
+        let late = self.open.iter().filter(|(at, sends)| {
+            let now = Trip::of(**at).filter(|trip| trip.heard).and_then(|trip| trip.now);
+            // One whose need is taken may only be farther off than that.
+            let late = if sends.taken { 2.0 * LATE } else { LATE };
+            now.zip(sends.needs).is_some_and(|(now, needs)| now - needs >= late)
+        });
+        // Also one from another address: IPv4 and IPv6 go over one uplink.
+        let quickest = late.filter_map(|(_, sends)| self.quickest.get(&sends.from)).copied().fold(f64::MAX, f64::min);
+        if quickest < f64::MAX { quickest.min(self.quickest.get(&from).copied().unwrap_or(f64::MAX)) + FARTHER } else { f64::MAX }
+    }
+
+    /// That all are late is not the uplink's doing: what was taken is not what
+    /// they need.
+    fn trust(&mut self) {
+        for (at, sends) in self.open.iter_mut().filter(|(_, sends)| sends.taken) {
+            if let Some(trip) = Trip::of(*at).filter(|trip| trip.least < f64::MAX) {
+                (sends.needs, sends.taken) = (Some(trip.least), false);
+            }
+        }
+    }
+
+    /// The one at `at` is over. What was seen from an address is forgotten with
+    /// its last connection: it may be used on another network next.
+    fn ended(&mut self, at: RawFd) {
+        self.open.remove(&at);
+        self.quickest.retain(|from, _| self.open.values().any(|sends| sends.from == *from));
+    }
+
+    /// Look at what each sends from now on.
+    fn start(&mut self) {
+        for (at, sends) in &mut self.open {
+            sends.lately = 0;
+            if let Some(trip) = Trip::of(*at) {
+                sends.sent = trip.sent;
+            }
+        }
+    }
+
+    /// How late each buyer is that sends something: the connection of its
+    /// that sends the most.
+    fn lates(&mut self) -> HashMap<String, f64> {
+        let mut most: HashMap<&str, (u64, f64)> = HashMap::new();
+        let mut waiting: HashSet<&str> = HashSet::new();
+        let mut all: HashMap<&str, u64> = HashMap::new();
+        for (at, sends) in &mut self.open {
+            let Some(trip) = Trip::of(*at) else { continue };
+            sends.lately = sends.lately / 2 + trip.sent.saturating_sub(sends.sent);
+            sends.sent = trip.sent;
+            *all.entry(&sends.account).or_default() += sends.lately;
+            if trip.waits {
+                waiting.insert(&sends.account);
+            }
+            // Its beginning may have said nothing, as it was sent twice.
+            let needs = sends.needs.unwrap_or_else(|| {
+                sends.taken = true;
+                self.quickest.get(&sends.from).map_or(f64::MAX, |quickest| quickest + FARTHER)
+            });
+            let needs = needs.min(trip.least);
+            if needs == f64::MAX {
+                continue;
+            }
+            sends.needs = Some(needs);
+            if let Some(quickest) = self.quickest.get_mut(&sends.from) {
+                *quickest = quickest.min(needs);
+            }
+            if let Some(now) = trip.now.filter(|_| sends.lately > 0) {
+                let this = (sends.lately, now - needs);
+                let of = most.entry(&sends.account).or_insert(this);
+                if this.0 > of.0 {
+                    *of = this;
+                }
+            }
+        }
+        // One that sends little, and has no more to send, does not need a part.
+        most.retain(|account, _| all[account] as f64 >= ACTIVE || waiting.contains(account));
+        most.into_iter().map(|(account, (_, late))| (account.to_string(), late)).collect()
+    }
+}
+
+/// How long a TCP connection's packets take to the server and back, in
+/// seconds.
+struct Trip {
+    /// The least in the last minutes.
+    least: f64,
+    /// Now, where something it sent is under way.
+    now: Option<f64>,
+    /// The server was heard from lately.
+    heard: bool,
+    /// More is to be sent, which the uplink did not take yet.
+    waits: bool,
+    /// What it sent in all, in bytes, as far as the server has it.
+    sent: u64,
+}
+
+impl Trip {
+    fn of(at: RawFd) -> Option<Trip> {
+        // `struct tcp_info` up to `tcpi_min_rtt`.
+        let mut info = [0u32; 38];
+        let mut size = std::mem::size_of_val(&info) as libc::socklen_t;
+        // SAFETY: `info` is there for the call, of the size it says.
+        let got =
+            unsafe { libc::getsockopt(at, libc::IPPROTO_TCP, libc::TCP_INFO, info.as_mut_ptr().cast(), &mut size) };
+        if got != 0 || (size as usize) < std::mem::size_of_val(&info) {
+            return None;
+        }
+        // `tcpi_bytes_acked`, of 64 bits.
+        let [a, b, c, d] = info[30].to_ne_bytes();
+        let [e, f, g, h] = info[31].to_ne_bytes();
+        let sent = u64::from_ne_bytes([a, b, c, d, e, f, g, h]);
+        let seconds = |micros: u32| f64::from(micros) / 1e6;
+        // `tcpi_min_rtt`: not known where nothing was acknowledged so far.
+        let least = if info[37] == u32::MAX { f64::MAX } else { seconds(info[37]) };
+        // `tcpi_unacked` and `tcpi_rtt`.
+        let now = (info[6] > 0 && info[17] > 0).then(|| seconds(info[17]));
+        // `tcpi_last_ack_recv` and `tcpi_notsent_bytes`.
+        Some(Trip { least, now, heard: info[14] < HEARD, waits: info[36] > 0, sent })
+    }
+}
+
+/// A buyer's TCP connection, looked at till this is dropped: before the
+/// socket is closed.
+pub struct Connection<'a> {
+    of: &'a Meters,
+    at: RawFd,
+}
+
+impl Drop for Connection<'_> {
+    fn drop(&mut self) {
+        lock(&self.of.connections).ended(self.at);
+    }
+}
+
 /// What a buyer moved in a tick, in bytes a second, what of its came or went
 /// over the uplink, and whether it waited for its share.
 struct Moved {
@@ -196,6 +423,8 @@ struct Moved {
     rate: f64,
     linked: f64,
     waited: bool,
+    /// How late it is ([`Connections::lates`]).
+    late: Option<f64>,
 }
 
 /// What is known of a buyer, one way.
@@ -212,6 +441,8 @@ struct Known {
     wants: u32,
     /// It did, and does not get that now, for so many ticks.
     failed: u32,
+    /// It is late.
+    late: bool,
 }
 
 /// Where the sharing is.
@@ -248,6 +479,37 @@ struct Shared {
     gives: f64,
     /// For how many ticks nobody came up to the level.
     unused: u32,
+    /// For how many ticks the connections of all were late.
+    late: u32,
+    /// For how many ticks they were since it is shared; how late the least
+    /// late was as that was looked at, and how often it had not become less.
+    full: u32,
+    was_late: f64,
+    most_late: f64,
+    not_less: u32,
+    /// What went through as they were first.
+    went: f64,
+    /// What it carried before, where a try said that it is full.
+    tried_full: bool,
+    carried: f64,
+    /// For how many ticks more that says nothing.
+    elsewhere: u32,
+    /// That is to see whether they are so late then.
+    looks: Option<f64>,
+    /// For how many ticks they were since they were in time.
+    spent: u32,
+    /// The uplink has a long buffer: it is shared since they were.
+    long: bool,
+    /// For how many ticks they were neither that nor late.
+    between: u32,
+    /// One of them is late.
+    one_late: bool,
+    /// How late the least late is.
+    least_late: f64,
+    /// None of them is late.
+    easy: bool,
+    /// For how many ticks no two were active.
+    alone: u32,
 }
 
 impl Default for Shared {
@@ -267,6 +529,23 @@ impl Default for Shared {
             tried: String::new(),
             gives: 0.0,
             unused: 0,
+            late: 0,
+            full: 0,
+            was_late: 0.0,
+            most_late: 0.0,
+            not_less: 0,
+            went: 0.0,
+            tried_full: false,
+            carried: 0.0,
+            elsewhere: 0,
+            looks: None,
+            spent: 0,
+            long: false,
+            between: 0,
+            one_late: false,
+            least_late: 0.0,
+            easy: false,
+            alone: 0,
         }
     }
 }
@@ -288,19 +567,59 @@ impl Shared {
             known.grows = of.linked > before * GREW;
             let used = of.waited && of.rate >= USED * self.level;
             // One on its way back, after the uplink stood still, does not.
+            known.late = of.late.is_some_and(|late| late >= LATE);
             let fails = !known.grows && !used && known.wants > 0 && of.rate < FAILED * self.level;
             known.failed = if fails { known.failed + 1 } else { 0 };
             known.used = used;
             known.wants = if used { WANTS } else { known.wants.saturating_sub(1) };
+            if self.long && !used && of.late.is_none() && of.linked < ACTIVE {
+                // Nothing of it is under way: it has stopped.
+                (known.wants, known.failed) = (0, 0);
+            }
         }
         if joined {
             self.again = AGAIN;
         }
-        if self.known.values().filter(|known| known.rate >= ACTIVE).count() < 2 {
+        // One that is late moves next to nothing, and wants to all the same.
+        // One that is not, and sends next to nothing, says nothing: its round
+        // trips are of before.
+        let says = |of: &&Moved| self.known[&of.account].rate >= ACTIVE || self.known[&of.account].late;
+        let lates: Vec<f64> = moved.iter().filter(says).filter_map(|of| of.late).collect();
+        self.elsewhere = self.elsewhere.saturating_sub(1);
+        // Once they are, till the buffer is empty.
+        let least = if self.late >= LATE_FOR || self.full > 0 { EASY } else { LATE };
+        if let Some(late) = self.looks.filter(|_| self.elsewhere == 0) {
+            self.looks = None;
+            let latest = lates.iter().copied().fold(f64::MAX, f64::min);
+            if lates.len() > 1 && (latest < late || now > self.went / USED) {
+                self.elsewhere = LATE_ELSEWHERE;
+            }
+        }
+        let late = self.elsewhere == 0 && lates.len() > 1 && lates.iter().all(|late| *late >= least);
+        self.one_late = lates.iter().any(|late| *late >= LATE);
+        self.late = if late { self.late + 1 } else { 0 };
+        self.least_late = lates.iter().copied().fold(f64::MAX, f64::min);
+        self.easy = !lates.is_empty() && lates.iter().all(|late| *late < EASY);
+        if self.easy {
+            self.spent = 0;
+        }
+        let alone = !late && self.known.values().filter(|known| known.rate >= ACTIVE).count() < 2;
+        self.alone = if alone { self.alone + 1 } else { 0 };
+        let waits = self.long && matches!(self.step, Step::Shared) && self.known.len() > 1 && self.alone < ALONE;
+        if alone && !waits {
+            self.spent = 0;
             self.step = Step::Free(AGAIN);
             return HashMap::new();
         }
         self.step = match self.step {
+            // Not as it goes on after it stood still.
+            Step::Free(_) | Step::Trying(_)
+                if self.late >= LATE_FOR && now >= ACTIVE && last > now / 2.0 && last < now * 1.5 =>
+            {
+                self.start(now)
+            }
+            // All are let go, to see how late they are then.
+            Step::Free(_) if self.looks.is_some() => Step::Free(0),
             Step::Free(left) if left > 0 => Step::Free(if joined { left.min(AGAIN) } else { left - 1 }),
             // What still grows is not all the uplink carries, nor what falls
             // away.
@@ -317,6 +636,7 @@ impl Shared {
                 if gained > (gave * GAINED).max(ACTIVE) {
                     (self.more, self.rest, self.rest_next, self.unused) = (MORE, REST, REST, 0);
                     self.settle = SETTLE;
+                    (self.tried_full, self.before) = (true, now);
                     Step::Shared
                 } else if left > 0 {
                     Step::Trying(left - 1)
@@ -328,6 +648,9 @@ impl Shared {
             }
             Step::Shared => self.look(now),
         };
+        if !matches!(self.step, Step::Shared) {
+            self.full = 0;
+        }
         self.level = match self.step {
             Step::Free(_) => return HashMap::new(),
             Step::Trying(_) => (self.known[&self.tried].before - self.gives).max(FLOOR),
@@ -341,14 +664,32 @@ impl Shared {
     /// Start to try whether the uplink is full, `now` being moved.
     fn start(&mut self, now: f64) -> Step {
         self.known.values_mut().for_each(|known| {
-            *known = Known { rate: known.rate, before: known.rate, grows: known.grows, ..Known::default() };
+            *known = Known {
+                rate: known.rate,
+                before: known.rate,
+                grows: known.grows,
+                late: known.late,
+                ..Known::default()
+            };
         });
         self.carries = self.at_least(now);
+        self.long &= self.one_late;
         self.tried = self.most();
-        let rates = || self.known.values().map(|known| known.rate).filter(|rate| *rate >= ACTIVE);
+        // One that is late and moves next to nothing has not its part.
+        let full = self.late >= LATE_FOR;
+        let counts = |known: &&Known| known.rate >= ACTIVE || full && known.late;
+        let rates = || self.known.values().filter(counts).map(|known| known.rate);
         let equal = rates().sum::<f64>() / rates().count().max(1) as f64;
         if rates().all(|rate| rate < UNEQUAL * equal && rate > equal / UNEQUAL) {
             return Step::Free(AGAIN);
+        }
+        if full {
+            (self.tried_full, self.before) = (false, now);
+            (self.full, self.not_less, self.went) = (1, 0, now);
+            (self.was_late, self.most_late) = (self.least_late, self.least_late);
+            (self.more, self.rest, self.rest_next, self.unused, self.settle) = (MORE, REST, REST, 0, 0);
+            self.long = true;
+            return Step::Shared;
         }
         self.gives = (ROOM * self.carries).min(GIVES * self.known[&self.tried].rate);
         Step::Trying(TRY)
@@ -357,7 +698,8 @@ impl Shared {
     /// What the uplink carries, `now` being moved: at the least what nobody
     /// is held below.
     fn at_least(&self, now: f64) -> f64 {
-        now.max(FLOOR * self.known.len() as f64 / (1.0 - ROOM))
+        let moving = self.known.values().filter(|known| known.rate >= ACTIVE || known.late).count();
+        now.max(FLOOR * moving as f64 / (1.0 - ROOM))
     }
 
     /// Who moves the most.
@@ -368,6 +710,69 @@ impl Shared {
 
     /// See what became of the last level, and what the uplink carries.
     fn look(&mut self, now: f64) -> Step {
+        self.full = if self.late >= if self.long { 1 } else { LATE_FOR } { self.full + 1 } else { 0 };
+        if self.full > 0 && now >= STILL * self.carries {
+            if self.full == 1 {
+                self.carried = self.carries;
+                // What was moved meanwhile went into the buffer.
+                let before = if self.long || self.rest == 0 && self.more > MORE { self.before } else { now };
+                self.carries = self.at_least(before.min(self.carries));
+                (self.not_less, self.went, self.before) = (0, self.carries, self.carries);
+                (self.was_late, self.most_late) = (self.least_late, self.least_late);
+            } else if !self.known.values().any(|known| known.used)
+                || self.full > LATE_FOR + 1 && now < USED * EMPTIES * self.carries
+            {
+                // Not even what is given is moved: that is what it carries.
+                // More was moved as the buffer filled, or it has got slower.
+                let carries = self.at_least(now.min(self.carries));
+                if carries < self.carries / RISEN {
+                    // From now on less is given than it carries.
+                    self.not_less = 0;
+                    (self.was_late, self.most_late) = (self.least_late, self.least_late);
+                }
+                self.carries = carries;
+                self.went = self.went.min(now);
+            }
+            self.spent += 1;
+            let look = self.full.is_multiple_of(STILL_LATE) || self.spent >= LATE_MOST;
+            if look && self.least_late < LATE && self.spent < LATE_MOST {
+                // Hardly late any more: the buffer is as good as empty.
+                (self.late, self.full, self.not_less) = (0, 0, 0);
+            } else if look {
+                let less = self.least_late < LESS_LATE * self.was_late;
+                // Later than ever: more is given than it carries, by far.
+                let more = self.least_late * LESS_LATE > self.most_late;
+                self.not_less = if less || more { 0 } else { self.not_less + 1 };
+                if less || more {
+                    self.was_late = self.least_late;
+                }
+                self.most_late = self.most_late.max(self.least_late);
+                // The least that each has may be all it carries: then the
+                // buffer stays full, as much goes through as before, and
+                // they have equal parts all the same.
+                let as_before = now >= USED * self.went && now <= self.went / USED;
+                let least = self.level <= FLOOR && as_before;
+                if self.not_less >= NOT_LESS_MOST && !least || self.spent >= LATE_MOST {
+                    (self.late, self.long, self.again) = (0, false, AGAIN);
+                    let sure = self.not_less >= NOT_LESS_MOST && !least;
+                    self.elsewhere = if sure { LATE_ELSEWHERE } else { LATE_LOOK };
+                    // Where the buffer was not emptied, it is no fuller then.
+                    let later = if least { 0.0 } else { self.least_late + LATE };
+                    self.looks = (!sure).then_some(later.max(2.0 * LATE));
+                    (self.full, self.spent) = (0, 0);
+                    if self.tried_full {
+                        self.carries = self.carried;
+                        return Step::Shared;
+                    }
+                    return Step::Free(AGAIN);
+                }
+                self.carries = self.at_least(self.carries * if more { EMPTIES } else { CARRIES_LESS });
+            }
+            (self.more, self.rest, self.rest_next, self.unused) = (MORE, REST, REST, 0);
+            self.known.values_mut().for_each(|known| known.failed = 0);
+            (self.long, self.between) = (true, 0);
+            return Step::Shared;
+        }
         let used = self.known.values().any(|known| known.used);
         self.unused = if used { 0 } else { self.unused + 1 };
         if self.unused >= UNUSED {
@@ -376,6 +781,29 @@ impl Shared {
         }
         if now < STILL * self.carries {
             return Step::Free(AGAIN);
+        }
+        // With a long buffer it is seen that there is room: who gets less
+        // now has yet to come to its part.
+        if self.long && self.easy {
+            self.before = now;
+            if used {
+                self.more = self.more.max(MORE_EASY);
+                self.carries *= 1.0 + self.more;
+                self.more = (self.more * 2.0).min(MORE_MOST);
+            }
+            self.between = 0;
+            (self.rest, self.rest_next, self.settle) = (0, REST, 0);
+            self.known.values_mut().for_each(|known| (known.failed, known.before) = (0, known.rate));
+            return Step::Shared;
+        }
+        // Late, but not much: the buffer begins to fill, and is let be. Where
+        // it stays so, that says nothing.
+        if self.long && self.least_late < f64::MAX {
+            self.between += 1;
+            if self.between < STILL_LATE {
+                return Step::Shared;
+            }
+            self.long = false;
         }
         // One that comes to its part needs room for it.
         let level = self.level;
@@ -394,8 +822,9 @@ impl Shared {
             if trying {
                 (self.carries, self.rest) = (self.before, self.rest_next);
                 self.rest_next = (self.rest_next * 2).min(REST_MOST);
-            } else if used {
-                // It wants less now, or the uplink carries less.
+            } else if used && !self.long {
+                // It wants less now, or the uplink carries less. With a long
+                // buffer that is seen, and would be full again at once.
                 self.again = AGAIN;
                 return self.start(now);
             } else {
@@ -433,7 +862,11 @@ impl Shared {
             });
         }
         wants.sort_by(f64::total_cmp);
-        let given = if self.settle > 0 { 1.0 - ROOM } else { GIVEN };
+        let given = match self.full {
+            0 if self.settle > 0 => 1.0 - ROOM,
+            0 => GIVEN,
+            _ => EMPTIES,
+        };
         let (mut left, mut of) = (self.carries * given, wants.len());
         for want in wants {
             if want > left / of as f64 {
@@ -463,23 +896,28 @@ impl Way {
         self.meters.len() > 1
     }
 
-    /// Start to look at what is moved from now on.
-    fn start(&mut self) {
+    /// Start to look at what is moved from now on, so many ticks `since` it
+    /// was looked at.
+    fn start(&mut self, since: u32) {
         for meter in self.meters.values() {
             meter.moved.store(0, Ordering::Relaxed);
             meter.linked.store(0, Ordering::Relaxed);
             meter.hold(None);
         }
-        self.shared = Shared::default();
+        // Late for another reason, they are so when there are two again.
+        let elsewhere = self.shared.elsewhere.saturating_sub(since);
+        self.shared = Shared { elsewhere, ..Shared::default() };
     }
 
-    /// Look at what each moved in the last `tick`, and share out anew.
-    fn tick(&mut self, tick: Duration) {
+    /// Look at what each moved in the last `tick`, and how late each is, and
+    /// share out anew.
+    fn tick(&mut self, lates: &HashMap<String, f64>, tick: Duration) {
         let moved = self.meters.iter().map(|(account, meter)| Moved {
             account: account.clone(),
             rate: meter.moved.swap(0, Ordering::Relaxed) as f64 / tick.as_secs_f64(),
             linked: meter.linked.swap(0, Ordering::Relaxed) as f64 / tick.as_secs_f64(),
             waited: meter.waited.swap(false, Ordering::Relaxed),
+            late: lates.get(account).copied(),
         });
         let held = self.shared.share(&moved.collect::<Vec<_>>());
         for (account, meter) in &self.meters {
@@ -492,6 +930,7 @@ impl Way {
 #[derive(Default)]
 pub struct Shares {
     ways: Mutex<[Way; 2]>,
+    connections: Arc<Mutex<Connections>>,
     /// Told where a second buyer has a connection, and at the end.
     several: Arc<Notify>,
 }
@@ -507,13 +946,29 @@ impl Drop for Shares {
 pub struct Meters {
     pub up: Arc<Meter>,
     pub down: Arc<Meter>,
+    account: String,
+    connections: Arc<Mutex<Connections>>,
+}
+
+impl Meters {
+    /// Look at the TCP connection at `at`, which is over the uplink, from the
+    /// phone's address `from`.
+    pub fn connection(&self, at: RawFd, from: IpAddr) -> Connection<'_> {
+        lock(&self.connections).begun(at, &self.account, from);
+        Connection { of: self, at }
+    }
 }
 
 impl Shares {
     /// The meters of `account`'s buyer, the same for all its connections.
     pub fn of(&self, account: &str) -> Meters {
         let [up, down] = &mut *lock(&self.ways);
-        let meters = Meters { up: up.meter(account), down: down.meter(account) };
+        let meters = Meters {
+            up: up.meter(account),
+            down: down.meter(account),
+            account: account.to_string(),
+            connections: self.connections.clone(),
+        };
         if up.meters.len() > 1 {
             self.several.notify_one();
         }
@@ -531,24 +986,38 @@ impl Shares {
         let mut ways = lock(&self.ways);
         let several = ways.iter_mut().fold(false, |several, way| way.has_several() || several);
         if several {
-            ways.iter_mut().for_each(|way| way.tick(tick));
+            // Up alone. What comes down waits in a buffer that is not the
+            // phone's, and is late by the server's pauses too.
+            let [up, down] = &mut *ways;
+            let mut connections = lock(&self.connections);
+            if std::mem::take(&mut connections.moved) {
+                (up.shared.elsewhere, up.shared.looks) = (0, None);
+            }
+            up.tick(&connections.lates(), tick);
+            if up.shared.elsewhere == LATE_ELSEWHERE {
+                connections.trust();
+            }
+            down.tick(&HashMap::new(), tick);
         }
         several
     }
 
-    fn start(&self) {
-        lock(&self.ways).iter_mut().for_each(Way::start);
+    fn start(&self, since: Duration) {
+        let ticks = (since.as_millis() / TICK.as_millis()).min(LATE_ELSEWHERE.into()) as u32;
+        lock(&self.ways).iter_mut().for_each(|way| way.start(ticks));
+        lock(&self.connections).start();
     }
 }
 
 /// Share out what `of` has the shares of, as long as that is there. While
 /// there is one buyer at the most, the phone is not woken for it.
 pub async fn share<T>(of: Weak<T>, shares: impl Fn(&T) -> &Shares) {
+    let mut ended = Instant::now();
     let Some(several) = of.upgrade().map(|of| shares(&of).several.clone()) else { return };
     loop {
         several.notified().await;
         let Some(there) = of.upgrade() else { return };
-        shares(&there).start();
+        shares(&there).start(ended.elapsed());
         drop(there);
         let mut at = Instant::now();
         loop {
@@ -557,7 +1026,8 @@ pub async fn share<T>(of: Weak<T>, shares: impl Fn(&T) -> &Shares) {
             // The phone may have been busy, and this late.
             let before = std::mem::replace(&mut at, Instant::now());
             if !shares(&there).tick(at - before) {
-                shares(&there).start();
+                shares(&there).start(Duration::ZERO);
+                ended = Instant::now();
                 break;
             }
         }
@@ -617,11 +1087,60 @@ mod tests {
                 rate: of.rate,
                 linked: of.rate,
                 waited: of.held.is_some_and(|held| of.rate > 0.95 * held && held < of.wants),
+                late: None,
             });
             let held = shared.share(&seen.collect::<Vec<_>>());
             buyers.iter_mut().enumerate().for_each(|(i, of)| of.held = held.get(&name(i)).copied());
         }
         moved.iter().map(|sum| sum / (ticks - ticks / 2) as f64).collect()
+    }
+
+    /// So many ticks on a link with a buffer of so many seconds, which each
+    /// buyer that is not held keeps full, by connection. What got through of
+    /// each, a tick, over the second half of them, and how late it was at
+    /// the most then. All are late by `elsewhere` besides.
+    fn run_long(
+        shared: &mut Shared,
+        buyers: &mut [Buyer],
+        (carries, buffer, elsewhere): (f64, f64, f64),
+        ticks: usize,
+    ) -> (Vec<f64>, f64) {
+        let tick = TICK.as_secs_f64();
+        let mut kept = vec![0.0; buyers.len()];
+        let (mut through, mut latest) = (vec![0.0; buyers.len()], 0f64);
+        for at in 0..ticks {
+            let room = (carries * (buffer + tick) - kept.iter().sum::<f64>()).max(0.0);
+            let connections: f64 = buyers.iter().map(|of| of.connections).sum();
+            // What one is held from leaves room for the others.
+            buyers.iter_mut().for_each(|of| of.rate = 0.0);
+            for _ in 0..20 {
+                let left = room / tick - buyers.iter().map(|of| of.rate).sum::<f64>();
+                for of in buyers.iter_mut() {
+                    let most = of.wants.min(of.held.unwrap_or(f64::MAX));
+                    of.rate = most.min(of.rate + left * of.connections / connections);
+                }
+            }
+            buyers.iter().zip(&mut kept).for_each(|(of, kept)| *kept += of.rate * tick);
+            let all: f64 = kept.iter().sum();
+            let goes = (carries * tick / all.max(1.0)).min(1.0);
+            for (kept, through) in kept.iter_mut().zip(&mut through) {
+                *through += if at >= ticks / 2 { *kept * goes / tick } else { 0.0 };
+                *kept *= 1.0 - goes;
+            }
+            let late = kept.iter().sum::<f64>() / carries + elsewhere;
+            latest = if at >= ticks / 2 { latest.max(late) } else { 0.0 };
+            let name = |i: usize| i.to_string();
+            let seen = buyers.iter().enumerate().map(|(i, of)| Moved {
+                account: name(i),
+                rate: of.rate,
+                linked: of.rate,
+                waited: of.held.is_some_and(|held| of.rate > 0.95 * held && held < of.wants),
+                late: (of.rate > 0.0).then_some(late),
+            });
+            let held = shared.share(&seen.collect::<Vec<_>>());
+            buyers.iter_mut().enumerate().for_each(|(i, of)| of.held = held.get(&name(i)).copied());
+        }
+        (through.iter().map(|sum| sum / (ticks - ticks / 2) as f64).collect(), latest)
     }
 
     const MBIT: f64 = 125_000.0;
@@ -647,6 +1166,190 @@ mod tests {
         let mut buyers = [buyer(8, all), buyer(1, all), buyer(1, 2.0 * MBIT)];
         let rates = run(&mut Shared::default(), &mut buyers, 20.0 * MBIT, 40);
         assert!(close(&rates, &[8.7, 8.7, 2.0]), "{rates:?}");
+    }
+
+    /// A slow link with a long buffer is shared equally too, and soon; the
+    /// buffer does not stay full.
+    #[test]
+    fn a_link_with_a_long_buffer_is_shared() {
+        for (carries, buffer) in [(2.4, 1.5), (5.0, 0.7), (2.4, 3.0)] {
+            let mut buyers = [buyer(8, f64::MAX), buyer(1, f64::MAX)];
+            let (rates, late) = run_long(&mut Shared::default(), &mut buyers, (carries * MBIT, buffer, 0.0), 60);
+            assert!(close(&rates, &[carries / 2.0; 2]), "{carries}, {buffer}: {rates:?}");
+            assert!(late < buffer / 2.0 + LATE, "{carries}, {buffer}: late by {late}");
+        }
+    }
+
+    /// One that gets next to nothing is late, and gets its part; also after
+    /// they had equal parts of a full link for long.
+    #[test]
+    fn one_that_gets_next_to_nothing_gets_its_part() {
+        let link = (2.4 * MBIT, 1.5, 0.0);
+        let mut buyers = [buyer(60, f64::MAX), buyer(1, f64::MAX)];
+        let (rates, _) = run_long(&mut Shared::default(), &mut buyers, link, 60);
+        assert!(close(&rates, &[1.2, 1.2]), "{rates:?}");
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(1, f64::MAX), buyer(1, f64::MAX)];
+        run_long(&mut shared, &mut buyers, link, 100);
+        buyers[0].connections = 8.0;
+        let (rates, _) = run_long(&mut shared, &mut buyers, link, 60);
+        assert!(close(&rates, &[1.2, 1.2]), "{rates:?}");
+    }
+
+    /// Where the least that each has is more than the link carries, its
+    /// buffer stays full, and it is shared all the same.
+    #[test]
+    fn a_link_for_less_than_the_least_is_shared() {
+        let mut buyers = [8, 1, 1, 1, 1].map(|connections| buyer(connections, f64::MAX));
+        let (rates, _) = run_long(&mut Shared::default(), &mut buyers, (2.4 * MBIT, 1.5, 0.0), 300);
+        // But for a moment now and then, to see whether it carries more.
+        assert!(rates[1..].iter().all(|rate| *rate > 0.38 * MBIT), "{rates:?}");
+    }
+
+    /// What one of two had on a link with a long buffer, the other has soon
+    /// after it stops.
+    #[test]
+    fn who_stops_leaves_a_long_buffer_to_the_other() {
+        let mut shared = Shared::default();
+        let link = (10.0 * MBIT, 1.0, 0.0);
+        let mut buyers = [buyer(8, f64::MAX), buyer(1, f64::MAX)];
+        run_long(&mut shared, &mut buyers, link, 60);
+        buyers[1].wants = 0.0;
+        let (rates, _) = run_long(&mut shared, &mut buyers, link, 8);
+        assert!(rates[0] > 8.0 * MBIT, "{rates:?}");
+    }
+
+    /// Also where that comes and goes, or they move little.
+    #[test]
+    fn late_elsewhere_by_more_and_less_is_not_the_uplink() {
+        for (wants, lates) in [([6.0, 2.0], [0.6, 0.5, 0.7, 0.48]), ([0.8, 0.32], [0.4; 4]), ([6.0, 2.0], [0.3, 0.2, 0.4, 0.15])] {
+            let mut shared = Shared::default();
+            let mut buyers = [buyer(8, wants[0] * MBIT), buyer(1, wants[1] * MBIT)];
+            let (mut held, mut moved) = (0, 0.0);
+            for at in 0..240 {
+                let (rates, _) = run_long(&mut shared, &mut buyers, (50.0 * MBIT, 0.0, lates[at / 10 % 4]), 1);
+                held += u32::from(matches!(shared.step, Step::Shared));
+                moved += rates[0] / 240.0;
+            }
+            assert!(held <= LATE_MOST + 2 * STILL_LATE && moved > 0.7 * wants[0] * MBIT, "{wants:?}: {held}, {moved}");
+        }
+    }
+
+    /// Also where they had only begun.
+    #[test]
+    fn late_elsewhere_as_they_begin_is_not_the_uplink() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, 0.24 * MBIT), buyer(1, 0.08 * MBIT)];
+        let link = (50.0 * MBIT, 0.0, 0.4);
+        run_long(&mut shared, &mut buyers, link, 6);
+        (buyers[0].wants, buyers[1].wants) = (6.0 * MBIT, 2.0 * MBIT);
+        run_long(&mut shared, &mut buyers, link, LATE_MOST as usize);
+        assert!(!matches!(shared.step, Step::Shared), "{:?}", shared.level);
+    }
+
+    /// Also where they moved about the least that each has as they were late,
+    /// and want more now.
+    #[test]
+    fn late_elsewhere_at_the_least_is_not_the_uplink() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, 0.88 * MBIT), buyer(1, 0.24 * MBIT)];
+        let link = (50.0 * MBIT, 0.0, 0.4);
+        run_long(&mut shared, &mut buyers, link, 4);
+        (buyers[0].wants, buyers[1].wants) = (6.0 * MBIT, 2.0 * MBIT);
+        run_long(&mut shared, &mut buyers, link, (LATE_MOST + LATE_LOOK) as usize);
+        let (rates, _) = run_long(&mut shared, &mut buyers, link, 200);
+        assert!(close(&rates, &[6.0, 2.0]), "{rates:?}");
+    }
+
+    /// Late for a moment, nobody is held.
+    #[test]
+    fn late_for_a_moment_is_not_shared() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, 6.0 * MBIT), buyer(1, 2.0 * MBIT)];
+        for late in [0.05, 0.05, 0.26, 0.12, 0.12, 0.05] {
+            run_long(&mut shared, &mut buyers, (50.0 * MBIT, 0.0, late), 1);
+            assert!(!matches!(shared.step, Step::Shared));
+        }
+    }
+
+    /// Nor does a link that was found full by a try stop to be shared then.
+    #[test]
+    fn late_elsewhere_does_not_end_the_sharing() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, f64::MAX), buyer(1, f64::MAX)];
+        run(&mut shared, &mut buyers, 20.0 * MBIT, 60);
+        assert!(shared.tried_full);
+        for _ in 0..25 {
+            let seen = [0, 1].map(|i: usize| Moved {
+                account: i.to_string(),
+                rate: buyers[i].held.unwrap_or(f64::MAX).min(10.0 * MBIT),
+                linked: buyers[i].held.unwrap_or(f64::MAX).min(10.0 * MBIT),
+                waited: true,
+                late: Some(0.4),
+            });
+            let held = shared.share(&seen);
+            assert_eq!(held.len(), 2);
+            buyers.iter_mut().enumerate().for_each(|(i, of)| of.held = held.get(&i.to_string()).copied());
+        }
+        assert!(shared.elsewhere > 0 && shared.level > 8.0 * MBIT, "{}", shared.level / MBIT);
+    }
+
+    /// One that gets much slower while it is shared is shared on.
+    #[test]
+    fn a_long_buffer_that_empties_slower_is_shared_on() {
+        for slower in [0.6, 0.5, 0.35] {
+            let mut shared = Shared::default();
+            let mut buyers = [buyer(8, f64::MAX), buyer(1, f64::MAX)];
+            run_long(&mut shared, &mut buyers, (8.0 * MBIT, 1.5, 0.0), 60);
+            let (rates, _) = run_long(&mut shared, &mut buyers, (8.0 * slower * MBIT, 1.5, 0.0), 80);
+            assert!(shared.elsewhere == 0 && close(&rates, &[4.0 * slower; 2]), "{slower}: {rates:?}");
+        }
+    }
+
+    /// Where all stay a little late, it is shared on too.
+    #[test]
+    fn a_little_late_does_not_end_the_sharing() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, f64::MAX), buyer(1, f64::MAX)];
+        let (rates, _) = run_long(&mut shared, &mut buyers, (4.0 * MBIT, 1.5, 0.15), 160);
+        assert!(shared.elsewhere == 0 && rates[0] < 1.5 * rates[1], "{rates:?}");
+    }
+
+    /// Buyers that only have connections take nothing from the others.
+    #[test]
+    fn who_moves_nothing_does_not_keep_a_buffer_full() {
+        let mut buyers: Vec<Buyer> = (0..12).map(|_| buyer(1, 0.0)).collect();
+        (buyers[0], buyers[1]) = (buyer(8, f64::MAX), buyer(1, f64::MAX));
+        let (rates, _) = run_long(&mut Shared::default(), &mut buyers, (2.4 * MBIT, 1.5, 0.0), 60);
+        assert!(close(&rates[..2], &[1.2, 1.2]), "{rates:?}");
+    }
+
+    /// A connection is looked at from its beginning to its end.
+    #[test]
+    fn connections_are_looked_at() {
+        use std::os::fd::AsRawFd;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let stream = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (shares, from) = (Shares::default(), stream.local_addr().unwrap().ip());
+        let meters = shares.of("a");
+        let connection = meters.connection(stream.as_raw_fd(), from);
+        let looked = lock(&shares.connections);
+        assert!(looked.open[&stream.as_raw_fd()].needs.is_some_and(|needs| needs < 0.1) && looked.quickest[&from] < 0.1);
+        drop(looked);
+        drop(connection);
+        assert!(lock(&shares.connections).open.is_empty());
+    }
+
+    /// Where all are late for another reason, they are not held to less and
+    /// less for it.
+    #[test]
+    fn late_elsewhere_is_not_the_uplink() {
+        let mut shared = Shared::default();
+        let mut buyers = [buyer(8, 6.0 * MBIT), buyer(1, 2.0 * MBIT)];
+        let link = (50.0 * MBIT, 0.0, 0.6);
+        run_long(&mut shared, &mut buyers, link, 60);
+        let (rates, _) = run_long(&mut shared, &mut buyers, link, 200);
+        assert!(close(&rates, &[6.0, 2.0]), "{rates:?}");
     }
 
     /// What a buyer does not want, the other has, but while they are asked,

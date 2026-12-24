@@ -289,6 +289,8 @@ impl Flow {
             let (from_buyer, to_buyer) = tokio::io::split(&mut buyer);
             let at = server.as_raw_fd();
             set(at, libc::IPPROTO_TCP, libc::TCP_NOTSENT_LOWAT, UNSENT);
+            let from = server.local_addr().map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |from| from.ip());
+            let _connection = self.meters.connection(at, from);
             let mut inbox = Inbox::new(at);
             let (from_server, to_server) = server.split();
             let both = async {
