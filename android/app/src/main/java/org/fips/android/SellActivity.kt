@@ -1,12 +1,16 @@
 package org.fips.android
 
+import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
+import android.view.MotionEvent
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -15,6 +19,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -59,6 +64,10 @@ class SellActivity : AppCompatActivity() {
     private var collecting = false
     /** Whether a move to the app's wallet was begun here and is under way. */
     private var moving = false
+    /** Where each button on the screen is, by its label ([guard]). */
+    private val places = mutableMapOf<String, Place>()
+    /** The buttons made, until they are off the screen. */
+    private val buttons = mutableListOf<MaterialButton>()
     /** The earnings' place in the body. */
     private var earnings: LinearLayout? = null
 
@@ -82,6 +91,12 @@ class SellActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_sell)
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        body().viewTreeObserver.addOnGlobalLayoutListener { place() }
+        scroll().setOnScrollChangeListener { view: NestedScrollView, _: Int, y: Int, _: Int, before: Int ->
+            // Scrolled by hand, the places go along; by a layout, on a body
+            // that is shorter now, the buttons come under the finger anew.
+            if (!view.isInLayout) places.values.forEach { it.at.offset(0, before - y) }
+        }
     }
 
     override fun onResume() {
@@ -171,6 +186,8 @@ class SellActivity : AppCompatActivity() {
             visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
         }
     }
+
+    private fun scroll() = (body().parent as View).parent as NestedScrollView
 
     private fun body() = findViewById<LinearLayout>(R.id.sell_body)
 
@@ -559,7 +576,55 @@ class SellActivity : AppCompatActivity() {
         MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             text = label
             setOnClickListener { if (!busy) onClick(it) }
+            guard(this)
+            buttons.add(this)
         }
+
+    /** Where on the screen a button is; since when it is where another one was, and since when it is gone: 0 where it is not. */
+    private data class Place(val at: Rect, val tookAt: Long, val goneAt: Long)
+
+    /** After a layout: which buttons are now where another one was a moment ago. */
+    private fun place() {
+        buttons.removeAll { !it.isAttachedToWindow }
+        val scroll = scroll()
+        val now = SystemClock.uptimeMillis()
+        // One that is gone counts for a moment more: the body may be built twice.
+        places.values.removeAll { it.goneAt > 0 && now - it.goneAt > SETTLED_MS }
+        val before = places.toMap()
+        val here = buttons.map { it.text.toString() }
+        for ((label, place) in before) if (label !in here && place.goneAt == 0L) places[label] = place.copy(goneAt = now)
+        for (button in buttons) {
+            val label = button.text.toString()
+            val at = Rect(0, 0, button.width, button.height)
+            scroll.offsetDescendantRectToMyCoords(button, at)
+            at.offset(0, -scroll.scrollY)
+            val was = before[label]
+            val took = when {
+                was != null && was.goneAt == 0L && was.at == at -> was.tookAt
+                before.any { (other, place) -> other != label && Rect.intersects(place.at, at) } -> now
+                else -> was?.tookAt ?: 0L
+            }
+            places[label] = Place(at, took, 0L)
+        }
+    }
+
+    /**
+     * No touch on a [button] that took another one's place a moment before the
+     * finger came down. What comes in by itself adds and takes away lines, and
+     * *Move to the wallet* is where *Collect now* was as soon as it is
+     * collected: a tap meant for the one must not be one on the other.
+     */
+    @SuppressLint("ClickableViewAccessibility") // A click that is no touch goes through.
+    private fun guard(button: MaterialButton) {
+        var refused = false
+        button.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                val took = places[button.text.toString()]?.tookAt ?: 0L
+                refused = took > 0 && event.eventTime < took + SETTLED_MS
+            }
+            refused
+        }
+    }
 
     private fun row(vararg views: View) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -577,6 +642,8 @@ class SellActivity : AppCompatActivity() {
 
     companion object {
         private const val POLL_MS = 2000L
+        /** How long a button takes no touch where another one was: longer than it takes to see that it moved. */
+        private const val SETTLED_MS = 700L
         private const val PACKAGES_SHOWN = 3
         private const val HOTSPOT = SellStore.HOTSPOT
 
