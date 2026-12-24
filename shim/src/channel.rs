@@ -725,11 +725,19 @@ impl Payer<'_> {
         // Never signed past what an exit that serves for a while says it can
         // still carry: a signature is not taken back. One that says nothing,
         // or is not heard, is paid as before.
-        if let Ok(view) = self.asked(&record)
-            && !paused(&view)
+        let looked = self.asked(&record);
+        let kept = self.open_here()?;
+        // What was signed before and not sent was sent now, and refused.
+        if let Err(stop) = &looked
+            && kept.balance < record.balance
+        {
+            return Err(failed(stop.said.clone()));
+        }
+        record = kept;
+        if let Ok(view) = &looked
+            && !paused(view)
             && let Some(most) = view["balance_most"].as_u64()
         {
-            record = self.open_here()?;
             let room = most.saturating_sub(record.balance);
             if sat > room {
                 return Err(failed(format!(
@@ -1923,6 +1931,19 @@ mod tests {
             exit.most.set(Some(9));
             let _ = payer.keep_step(100_000_000, None);
             assert_eq!(exit.balance.get(), 9);
+            // Signed once, and lost on its way; meanwhile the room went down:
+            // it is refused as it is sent again, and nothing is added to it.
+            exit.most.set(Some(30));
+            exit.unsigned.set(TRIES);
+            assert!(payer.pay(10).unwrap_err().waiting);
+            assert_eq!(payer.kept().unwrap().unwrap().balance, 19);
+            exit.most.set(Some(12));
+            let refused = payer.pay(1).unwrap_err();
+            assert!(refused.said.contains("at 19 sat"), "{}", refused.said);
+            let kept = payer.kept().unwrap().unwrap();
+            assert!(kept.balance == 9 && !kept.signed.contains(&20), "{:?}", kept.signed);
+            payer.pay(1).unwrap();
+            assert_eq!(exit.balance.get(), 10);
         });
     }
 

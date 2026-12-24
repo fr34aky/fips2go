@@ -41,7 +41,7 @@ impl Sold {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sell")).unwrap();
         let mut sold = Sold { dir, url, at: "[::1]:0".parse().unwrap(), _alone };
-        sold.start(hours);
+        sold.start(hours, true);
         sold
     }
 
@@ -49,7 +49,9 @@ impl Sold {
         self.dir.join("sell")
     }
 
-    fn start(&mut self, hours: u64) {
+    /// `knows`: the mint is known to do what a channel rests on; or else the
+    /// wallet holds 100 sat, to find out with.
+    fn start(&mut self, hours: u64, knows: bool) {
         let asked = json!({
             "dir": self.sell(), "until": now() + hours * 3600, "bytes": 4_000_000_000u64,
             "price_msat_per_gb": 100_000, "packages": "1gb-1h:1GB:100:1h", "mints": [self.url],
@@ -71,8 +73,12 @@ impl Sold {
                 said: String::new(),
                 material: None,
             };
-            service.site.store.channel_test_put(&passed).unwrap();
-            service.site.desk.as_ref().unwrap().channels.passed(&mint.name, &mint.version());
+            if knows {
+                service.site.store.channel_test_put(&passed).unwrap();
+                service.site.desk.as_ref().unwrap().channels.passed(&mint.name, &mint.version());
+            } else {
+                mint.receive(&token(&self.url, 100), "sale-0").await.unwrap();
+            }
             let listener = tokio::net::TcpListener::bind("[::1]:0").await.unwrap();
             let at = listener.local_addr().unwrap();
             tokio::spawn(async move { service.serve(listener, |_| true).await });
@@ -149,6 +155,36 @@ fn earnings_by_channel_are_collected_as_a_session_ends() {
     assert!((55..=60).contains(&after["held"].as_u64().unwrap()), "found at a mint paid by channel alone: {after}");
     let home = sold.buyer(|payer| payer.close()).unwrap();
     assert!((130..=140).contains(&home["home_sat"].as_u64().unwrap()), "{home}");
+}
+
+/// What a mint's test locked, cut off with its session, comes back as what
+/// was earned is moved, with no session: after 10 minutes at the most.
+#[test]
+#[ignore]
+fn slow_coins_of_a_test_cut_off_come_back() {
+    let url = std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT");
+    let mut sold = Sold::new("test", 3, url.clone());
+    end(None, None, Duration::ZERO);
+    let _ = std::fs::remove_dir_all(sold.sell());
+    std::fs::create_dir_all(sold.sell()).unwrap();
+    sold.start(3, false);
+    let store = fips_exit_payd::store::Store::open(&sold.sell().join("payd.db")).unwrap();
+    let cut = || store.channel_test(&url).unwrap().is_some_and(|test| test.material.is_some());
+    within("the test began", &cut);
+    std::thread::sleep(Duration::from_secs(4));
+    assert_eq!(act("stop", &json!({ "forget": true })), json!({}));
+    let held = sold.earned()["held"].as_u64().unwrap();
+    assert!(cut() && held < 100, "nothing was locked: {held}");
+    let words = crate::wallet::new_words().unwrap();
+    let asked = json!({ "dir": sold.sell(), "wallet_dir": sold.dir.join("wallet"), "words": words });
+    let begun = std::time::Instant::now();
+    let mut moved = 0;
+    while cut() && begun.elapsed() < Duration::from_secs(780) {
+        moved += act("collect", &asked)["moved"].as_u64().unwrap();
+        std::thread::sleep(Duration::from_secs(20));
+    }
+    moved += act("collect", &asked)["moved"].as_u64().unwrap();
+    assert!(!cut() && moved > held && moved >= 90, "{held} held, {moved} moved, after {:?}", begun.elapsed());
 }
 
 /// A session that ends with its mint away has what it was paid still to

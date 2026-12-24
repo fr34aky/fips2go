@@ -57,15 +57,18 @@ offered.
   uplink: at its end or its cap, for a minute at the most; stopped by hand,
   half a minute; the node disconnected, 3 seconds. Nobody is carried
   meanwhile, nothing is sold, and no session starts. One it cannot close (the uplink lost at
-  the end, the mint away) is tried again every 5 minutes while the node
-  runs (a sleeping phone is woken for it, less often), over the uplink the
+  the end, the mint away) is tried again after 5 minutes, then less
+  often, every 20 at the least, while the node runs (a sleeping phone is
+  woken for it, until a day after the channel expired), over the uplink the
   session had where it sold on a local Wi-Fi, by the next session, or from the Sell screen, and a notification
   names the sum and until when. A session at other mints does not collect
   it, and the notification stays up meanwhile: from its expiry on its payer can take it
   back, and then the seller loses that pay, the buyer nothing.
   A mint is tested by fips-exit's service before a channel is taken there,
   which needs 64 sat of it in the selling wallet and 2 to 3 minutes, once
-  for each version of the mint: a phone that never sold is paid by token
+  for each version of the mint (cut off by the session's end, some 16 sat of
+  it are locked for up to 10 minutes; *Move to the wallet* brings them back,
+  and the next session): a phone that never sold is paid by token
   until then.
 - **The mDNS advert expires with the session**, and is withdrawn at once
   when selling pauses or stops.

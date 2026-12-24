@@ -227,16 +227,18 @@ object SellStore {
     /**
      * The session whose uplink the app is to be on: the one under way, or
      * one on a local Wi-Fi that is over, until what it was paid by channel
-     * is collected ([collected]): without, its mints would be asked over the
-     * Wi-Fi without internet.
+     * is collected ([collected]) and while the phone is on such a Wi-Fi
+     * still ([there]): without, its mints would be asked over that.
      */
-    fun onUplink(context: Context): JSONObject? = session(context)
-        ?: prefs(context).getString(KEY_ENDED, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun onUplink(context: Context, there: Boolean): JSONObject? = session(context) ?: ended(context)?.takeIf { there }
+
+    private fun ended(context: Context): JSONObject? =
+        prefs(context).getString(KEY_ENDED, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
     /** What is [owed] still: where that is nothing, or no channel of that session can be collected any more, the uplink is let go. */
     fun collected(context: Context, owed: JSONObject) {
         if (!prefs(context).contains(KEY_ENDED)) return
-        val until = onUplink(context)?.optLong("until") ?: 0
+        val until = ended(context)?.optLong("until") ?: 0
         if (owed.optLong("sat") > 0 && System.currentTimeMillis() / 1000 < until + LATE_S) return
         prefs(context).edit().remove(KEY_ENDED).apply()
         onSession?.invoke()
@@ -292,7 +294,7 @@ object SellStore {
      * network roaming, a mobile network is taken to roam where the phone's
      * mobile service does.
      */
-    private fun uplink(context: Context): String {
+    fun uplink(context: Context): String {
         if (unbound) return "none"
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return "yes"
         var roaming = false
@@ -471,7 +473,9 @@ object SellStore {
         var status = status()
         val now = System.currentTimeMillis() / 1000
         if (kept != null && kept.optLong("until") <= now) {
+            // The shim ends it by itself, in a moment.
             over(context)
+            return null
         } else if (kept != null && !status.optBoolean("selling")) {
             val answer = sell("start", kept)
             val error = answer.optString("error")

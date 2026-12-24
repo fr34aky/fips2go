@@ -497,7 +497,7 @@ class FipsVpnService : VpnService() {
             registerNetworkMonitoring()
             // "!FIPS" is not even asked for where a kept session sells on
             // the phone's own Wi-Fi.
-            soldOnLocal = SellStore.built && SellStore.onUplink(this)?.optBoolean("local") == true
+            soldOnLocal = SellStore.built && SellStore.session(this)?.optBoolean("local") == true
             startHotspot()
             startLocalWifi()
             startBle()
@@ -841,7 +841,9 @@ class FipsVpnService : VpnService() {
     /** Whether the session under way sells on such a Wi-Fi, told to its watcher: asked every few seconds ([showSelling]). */
     private fun syncLocalWifi() {
         if (localWifi == null) return // not connected, or no more
-        val session = SellStore.onUplink(this)
+        // One that is over holds the phone to no Wi-Fi: gone from it, "!FIPS"
+        // is joined again.
+        val session = SellStore.onUplink(this, localWifi?.on != null || LocalWifi.seen != null)
         val local = session?.optBoolean("local") == true
         if (local != soldOnLocal) {
             soldOnLocal = local
@@ -917,7 +919,7 @@ class FipsVpnService : VpnService() {
     private fun bindToUplink() {
         val cm = connectivity ?: return
         val uplink = if (localWifi?.on != null) {
-            val roaming = SellStore.onUplink(this)?.optBoolean("roaming") == true
+            val roaming = SellStore.onUplink(this, true)?.optBoolean("roaming") == true
             val usable = candidateNetworks().filter { (_, caps) ->
                 caps != null && (roaming || !SellStore.roams(this, caps))
             }

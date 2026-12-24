@@ -59,20 +59,23 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             if (!running) return
             asking.execute {
                 val status = runCatching { SellStore.keep(context) }.getOrNull()
-                val closing = status == null && runCatching { SellStore.closing(SellStore.status()) }.getOrDefault(false)
+                val closing = status == null && runCatching {
+                    // Or about to: over, and not ended by the shim yet.
+                    SellStore.status().let { SellStore.closing(it) || it.optBoolean("selling") }
+                }.getOrDefault(false)
                 if (status != null) {
                     // It collects by itself what one before it left, but not
                     // at a mint that is not its own: told still.
-                    tell(context, status.optJSONObject("left") ?: JSONObject())
+                    tell(context, status.optJSONObject("left") ?: JSONObject(), over = false)
                     nextCollect = 0L
+                    wait = COLLECT_MS
                 } else if (!closing) {
                     collect()
                 }
                 sold = status != null
                 // To be closed now, or soon on a phone that may sleep then.
                 val closes = status?.takeIf { !it.isNull("closes") }?.optLong("closes")
-                val due = closes != null && closes <= System.currentTimeMillis() / 1000
-                wakeFor(closes.takeIf { !due })
+                val due = isDue(closes)
                 handler.post {
                     if (running) {
                         show(status)
@@ -89,6 +92,39 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
 
     /** The [wakeFor] asked for last. */
     @Volatile private var wokenFor: Long? = null
+
+    /** The channel that is due ([isDue]), by when it was to be closed; since when; and how long until the phone is next woken for it. */
+    private var dueOf: Long? = null
+    private var dueSince = 0L
+    private var dueWait = COLLECT_MS
+
+    /**
+     * Whether the phone is kept awake for the channel that was to be closed at
+     * [closes]: for two minutes. A mint that is away then is asked again as
+     * the phone is woken, less and less often; and before [closes] it is woken
+     * for that.
+     */
+    private fun isDue(closes: Long?): Boolean {
+        val now = System.currentTimeMillis()
+        if (closes == null || closes * 1000 > now) {
+            dueOf = null
+            wakeFor(closes)
+            return false
+        }
+        val at = SystemClock.elapsedRealtime()
+        if (dueOf != closes) {
+            dueOf = closes
+            dueSince = at
+            dueWait = COLLECT_MS
+        }
+        if (at - dueSince < DUE_MS) return true
+        val next = wokenFor
+        if (next == null || next * 1000 <= now) {
+            wakeFor((now + dueWait) / 1000)
+            dueWait = minOf(dueWait * 2, COLLECT_MOST_MS)
+        }
+        return false
+    }
 
     /** Wake the phone at [unix] seconds, when a channel paid into is to be closed: nothing of the session runs while it sleeps. */
     private fun wakeFor(unix: Long?) {
@@ -121,20 +157,28 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
 
     /** When what buyers paid by channel is next looked for; 0 at once, as after a session. */
     @Volatile private var nextCollect = 0L
+    /** How long after a try the next one is: twice as long each time, up to [COLLECT_MOST_MS]. */
+    @Volatile private var wait = COLLECT_MS
 
     /** While nothing is sold: collect what a session left, on a thread of its own, now and then. */
     private fun collect() {
         val now = SystemClock.elapsedRealtime()
         if (now < nextCollect) return
-        nextCollect = now + COLLECT_MS
+        nextCollect = now + wait
+        wait = minOf(wait * 2, COLLECT_MOST_MS)
         thread(name = "fips-sell-collect") {
             runCatching { trying?.acquire(TRY_MS) }
             try {
                 val owed = SellStore.owed(context)
-                val left = if (owed.optLong("sat") > 0) SellStore.collect(context) else owed
+                // Without internet there is nobody to ask.
+                val asks = owed.optLong("sat") > 0 && SellStore.uplink(context) != "none"
+                val left = if (asks) SellStore.collect(context) else owed
                 // A session begun meanwhile collects it by itself.
                 if (!sold) tell(context, left)
-                if (running && (left.has("error") || left.optLong("sat") > 0)) {
+                // Woken for it only while its buyers may take it back, and a
+                // day more: a mint that never comes again wakes no phone.
+                val hurry = !left.isNull("until") && System.currentTimeMillis() / 1000 < left.optLong("until") + HURRY_S
+                if (running && !sold && hurry && left.optLong("sat") > 0) {
                     context.getSystemService(AlarmManager::class.java)
                         ?.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextCollect, alarmIntent())
                 }
@@ -221,6 +265,9 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         private const val HALT_WAIT_S = 10L
         private const val LOCK_MS = 60_000L
         private const val COLLECT_MS = 5 * 60_000L
+        private const val COLLECT_MOST_MS = 20 * 60_000L
+        private const val DUE_MS = 2 * 60_000L
+        private const val HURRY_S = 86_400L
         private const val CHANNEL_ID = "fips_selling"
         private const val OWED_ID = 5170
         private const val COLLECT = "org.fips.android.COLLECT"
@@ -246,14 +293,15 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
          * A notification of what buyers paid by channel and is still [owed]
          * after a session, which opens the Sell screen; gone where nothing
          * is. Once for each sum: dismissed, it stays so. An answer that is an
-         * error changes nothing.
+         * error changes nothing. [over]: no session is under way, and what
+         * is told is all there is ([SellStore.collected]).
          */
         @Synchronized
-        fun tell(context: Context, owed: JSONObject) {
+        fun tell(context: Context, owed: JSONObject, over: Boolean = true) {
             if (owed.has("error")) return
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             val line = SellStore.owedLine(context, owed)
-            SellStore.collected(context, owed)
+            if (over) SellStore.collected(context, owed)
             if (line == null) return forget(context)
             if (line == told) return
             told = line

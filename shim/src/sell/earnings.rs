@@ -204,6 +204,20 @@ impl Till {
         away
     }
 
+    /// Alone: take back what a mint's test for channels locked and was cut
+    /// off at (some 16 sat, for 10 minutes at the most), at the mints that
+    /// were reached. A session does so by itself.
+    fn sweep(&self) {
+        if self._own.is_none() || self.site.config.channel_mints.is_empty() {
+            return;
+        }
+        let site = self.site.clone();
+        let _ = self.run(async move {
+            channels::test::due(&site).await;
+            Ok(())
+        });
+    }
+
     /// The tokens handed out at `mint` that it, asked now, does not call
     /// spent. Those it does are struck off. For one it did not answer for,
     /// why: that is left for later, since it may have been taken, and so are
@@ -287,7 +301,7 @@ async fn alone(dir: &Path) -> Result<Site, String> {
     let store = Arc::new(Store::open(&dir.join("payd.db"))?);
     let settings = [("ACCESS", "paid"), ("PRICE_MSAT_PER_GB", "1")];
     let settings = settings.map(|(key, value)| (key.to_string(), value.to_string())).into();
-    let config = Config::from_settings(&settings).map_err(|e| e.to_string())?.ok_or("not a paid exit")?;
+    let mut config = Config::from_settings(&settings).map_err(|e| e.to_string())?.ok_or("not a paid exit")?;
     let sold = store.orders(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|order| order.mint);
     let given = store.withdrawals(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|given| given.mint);
     let by_channel = store.channels(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|channel| channel.mint);
@@ -304,6 +318,12 @@ async fn alone(dir: &Path) -> Result<Site, String> {
     };
     let coins = coins.into_iter().map(|coin| coin.mint_url.to_string());
     let wallets = Arc::new(Wallets::open(dir, &each_once(sold.chain(given).chain(by_channel).chain(coins))).await?);
+    // Where the test of a mint was cut off with its session, what it locked is
+    // looked for ([`Till::sweep`]). At no other mint is one begun here.
+    let cut_off = |mint: &&Arc<Mint>| {
+        store.channel_test(&mint.name).ok().flatten().is_some_and(|test| test.material.is_some())
+    };
+    config.channel_mints = wallets.mints.iter().filter(cut_off).map(|mint| mint.name.clone()).collect();
     let exit =
         Exit { npub: String::new(), address: Ipv6Addr::UNSPECIFIED, name: String::new(), about: String::new(), country: None };
     let changed = Arc::new(tokio::sync::Notify::new());
@@ -519,7 +539,8 @@ pub fn collect(params: &Value) -> Result<Value, String> {
     let mut why = Vec::new();
     let mut from = Vec::new();
     for mint in till.mints() {
-        let nothing = till.with_out(mint)? == 0 && till.begun(mint)?.is_empty();
+        let tested = till.site.config.channel_mints.contains(&mint.name) && till._own.is_some();
+        let nothing = till.with_out(mint)? == 0 && till.begun(mint)?.is_empty() && !tested;
         if nothing {
             continue;
         }
@@ -531,6 +552,7 @@ pub fn collect(params: &Value) -> Result<Value, String> {
         }
     }
     let away = till.reach(from.clone());
+    till.sweep();
     from.retain(|mint| away.iter().all(|(name, _)| *name != mint.name));
     why.extend(away.into_iter().map(|(name, e)| format!("{name}: {e}")));
     let mut tally = Tally { moved: 0, full: false, why, begun: Instant::now(), parts: 0 };
