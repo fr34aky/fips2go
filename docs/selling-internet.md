@@ -50,11 +50,26 @@ offered.
 - **Channels too**, where the buyer's client supports them: the buyer pays
   as it goes and so never loses what it paid for and did not use. A
   channel lives 2 hours at the least (fips-exit's `LEAST_LIFE`), so they are
-  offered only while the session has 2 hours and a margin left, and their
+  offered only while the session has 2 hours and a margin left (about 25
+  minutes), for no more than the bytes it can still sell cost, and their
   expiry is accepted only up to the session's end with that margin. The
   phone closes each one when the session ends, while it still has its
-  uplink. One it cannot close (the uplink lost at the end) comes back to
-  its payer at the expiry: the seller loses that pay, the buyer nothing.
+  uplink: at its end or its cap, for a minute at the most; stopped by hand,
+  half a minute; the node disconnected, 3 seconds. Nobody is carried
+  meanwhile, nothing is sold, and no session starts. One it cannot close (the uplink lost at
+  the end, the mint away) is tried again after 5 minutes, then less
+  often, every 20 at the least, while the node runs (a sleeping phone is
+  woken for it, until a day after the channel expired), over the uplink the
+  session had where it sold on a local Wi-Fi, by the next session, or from the Sell screen, and a notification
+  names the sum and until when. A session at other mints does not collect
+  it, and the notification stays up meanwhile: from its expiry on its payer can take it
+  back, and then the seller loses that pay, the buyer nothing.
+  A mint is tested by fips-exit's service before a channel is taken there,
+  which needs 64 sat of it in the selling wallet and 2 to 3 minutes, once
+  for each version of the mint (cut off by the session's end, some 16 sat of
+  it are locked for up to 10 minutes; *Move to the wallet* brings them back,
+  and the next session): a phone that never sold is paid by token
+  until then.
 - **The mDNS advert expires with the session**, and is withdrawn at once
   when selling pauses or stops.
 - **Ending early** (stopped by hand before its end) costs the buyers with
@@ -461,8 +476,9 @@ In its Rust shim, behind a cargo feature first, as channels were:
       longer. Two buyers beside an upload of the phone's own apps, or on a
       path that itself got slower, are shared for some 10 seconds every two
       minutes only. To be tried on mobile data again.
-4. The offline Wi-Fi as the main one (built; to be tried on a phone); then
-   channels; then the release. With the first, the Sell screen and the
+4. The offline Wi-Fi as the main one (built; tried on a phone but
+   for its last fixes); then
+   channels (built; to be tried on a phone); then the release. With the first, the Sell screen and the
    pauses name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not
    `!FIPS` alone (the user, 2026-12-22).
 

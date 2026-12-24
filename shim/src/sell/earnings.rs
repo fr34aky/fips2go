@@ -11,7 +11,13 @@
 //!
 //! While a session is under way its service is asked, at its mints. With
 //! none, the selling wallet is opened alone, at every mint anything was
-//! ever sold for or given out at, whatever the form names now ([`Till`]).
+//! ever sold for or given out at, or holds coins of, whatever the form names
+//! now ([`Till`]).
+//!
+//! What buyers paid by channel is not in it until the channel is closed at
+//! its mint, which a session does as it ends. Where it could not (no uplink,
+//! the mint away), the phone has it to collect until the channel expires
+//! ([`owed`]): the next session does, and [`close`] without one.
 
 use std::net::Ipv6Addr;
 use std::path::Path;
@@ -26,13 +32,13 @@ use cdk::nuts::{CurrencyUnit, State as ProofState};
 use cdk::types::ProofInfo;
 use cdk_sqlite::WalletSqliteDatabase;
 use fips_exit_payd::orders::Desk;
-use fips_exit_payd::store::{Store, Withdrawal};
+use fips_exit_payd::store::{CLOSED, COLLECTED, Channel, OPEN, Store, Withdrawal};
 use fips_exit_payd::wallet::{Inputs, MINT_TIME, Mint, TokenState, Wallets};
-use fips_exit_payd::{Config, Exit, Site, payouts, sync};
+use fips_exit_payd::{Config, Exit, Site, channels, payouts, sync};
 use serde_json::{Value, json};
 
 use super::carrier::{Seats, Session};
-use super::{ENDING, SELLING, TILL, TILL_WAIT, lock, lock_within, now};
+use super::{COLLECTS, ENDING, MOVING, SELLING, TILL, TILL_WAIT, WAITING, lock, lock_within, now};
 
 /// Proofs in one token, at the most. The payment service describes a token
 /// of 64 (its `MAX_PROOFS`) and no more: a larger one it would list as out
@@ -198,6 +204,20 @@ impl Till {
         away
     }
 
+    /// Alone: take back what a mint's test for channels locked and was cut
+    /// off at (some 16 sat, for 10 minutes at the most), at the mints that
+    /// were reached. A session does so by itself.
+    fn sweep(&self) {
+        if self._own.is_none() || self.site.config.channel_mints.is_empty() {
+            return;
+        }
+        let site = self.site.clone();
+        let _ = self.run(async move {
+            channels::test::due(&site).await;
+            Ok(())
+        });
+    }
+
     /// The tokens handed out at `mint` that it, asked now, does not call
     /// spent. Those it does are struck off. For one it did not answer for,
     /// why: that is left for later, since it may have been taken, and so are
@@ -281,10 +301,29 @@ async fn alone(dir: &Path) -> Result<Site, String> {
     let store = Arc::new(Store::open(&dir.join("payd.db"))?);
     let settings = [("ACCESS", "paid"), ("PRICE_MSAT_PER_GB", "1")];
     let settings = settings.map(|(key, value)| (key.to_string(), value.to_string())).into();
-    let config = Config::from_settings(&settings).map_err(|e| e.to_string())?.ok_or("not a paid exit")?;
+    let mut config = Config::from_settings(&settings).map_err(|e| e.to_string())?.ok_or("not a paid exit")?;
     let sold = store.orders(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|order| order.mint);
     let given = store.withdrawals(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|given| given.mint);
-    let wallets = Arc::new(Wallets::open(dir, &each_once(sold.chain(given))).await?);
+    let by_channel = store.channels(usize::MAX).map_err(|e| e.to_string())?.into_iter().map(|channel| channel.mint);
+    // A channel is forgotten a week after it ended, and what it paid may be
+    // all there ever was of its mint.
+    // (Not made here, where it is not there: its seed would be missed.)
+    let file = dir.join("wallet.db");
+    let coins = match file.exists() {
+        true => {
+            let db = WalletSqliteDatabase::new(&file).await.map_err(|e| e.to_string())?;
+            db.get_proofs(None, Some(CurrencyUnit::Sat), None, None).await.map_err(|e| e.to_string())?
+        }
+        false => Vec::new(),
+    };
+    let coins = coins.into_iter().map(|coin| coin.mint_url.to_string());
+    let wallets = Arc::new(Wallets::open(dir, &each_once(sold.chain(given).chain(by_channel).chain(coins))).await?);
+    // Where the test of a mint was cut off with its session, what it locked is
+    // looked for ([`Till::sweep`]). At no other mint is one begun here.
+    let cut_off = |mint: &&Arc<Mint>| {
+        store.channel_test(&mint.name).ok().flatten().is_some_and(|test| test.material.is_some())
+    };
+    config.channel_mints = wallets.mints.iter().filter(cut_off).map(|mint| mint.name.clone()).collect();
     let exit =
         Exit { npub: String::new(), address: Ipv6Addr::UNSPECIFIED, name: String::new(), about: String::new(), country: None };
     let changed = Arc::new(tokio::sync::Notify::new());
@@ -310,8 +349,11 @@ fn each_once(names: impl Iterator<Item = String>) -> Vec<String> {
 }
 
 /// What the selling wallet in `dir` holds, with what is out of it on its
-/// way to the app's (`{"held": sat, "mints": […]}`): at the session's mints
-/// while one is under way, or else at all. No mint is asked. While a move
+/// way to the app's (`{"held": sat, "mints": […], "owed": …}`): at the
+/// session's mints while one is under way, or else at all; and what was paid
+/// by channel and is not in it yet ([`owed`]). `locked`: with no session,
+/// whether the test of a mint, cut off, left coins there that a move brings
+/// back ([`Till::sweep`]). No mint is asked. While a move
 /// or a start has the wallet, or a session is just ending, `{"moving":
 /// true}`: this does not wait.
 pub fn held(params: &Value) -> Result<Value, String> {
@@ -332,7 +374,95 @@ pub fn held(params: &Value) -> Result<Value, String> {
             mints.push(json!({ "mint": mint.name, "sat": sat }));
         }
     }
-    Ok(json!({ "held": all, "mints": mints }))
+    let locked = till._own.is_some() && !till.site.config.channel_mints.is_empty();
+    Ok(json!({ "held": all, "mints": mints, "owed": owed(&till.site.store, now())?, "locked": locked }))
+}
+
+/// How long after its expiry an open channel can still be closed, as long as
+/// its payer did not take everything back (fips-exit's channels, `LATE`).
+const LATE: u64 = 86_400;
+/// How long [`close`] tries.
+const CLOSES: Duration = Duration::from_secs(30);
+/// In rounds of so long, with 5 seconds more for what is on its way into the
+/// wallet: a session that is to start waits for no more than one.
+const ROUND: Duration = Duration::from_secs(10);
+
+/// What buyers paid by channel and is not in the wallet of `store` yet:
+/// `{"sat": …, "until": …}`, with when the first of those channels expires,
+/// from when on its payer can take it back: null where the mint closed them
+/// all, which are the phone's for good, and only to be collected.
+pub(super) fn owed(store: &Store, now: u64) -> Result<Value, String> {
+    Ok(summed(&unpaid(store, now)?, now))
+}
+
+/// The channels [`owed`] counts.
+fn unpaid(store: &Store, now: u64) -> Result<Vec<Channel>, String> {
+    let mut open = store.channels_live().map_err(|e| e.to_string())?;
+    open.retain(|channel| {
+        let late = channel.state == OPEN && channel.expiry.saturating_add(LATE) <= now;
+        channel.balance > 0 && channel.state != COLLECTED && !late
+    });
+    Ok(open)
+}
+
+/// `open`, as [`owed`] says them.
+fn summed(open: &[Channel], now: u64) -> Value {
+    let sat = open.iter().fold(0u64, |all, channel| all.saturating_add(channel.balance));
+    // One the mint was asked to close, and that is away since, says nothing of
+    // the others once it is long past.
+    let open = open.iter().filter(|channel| channel.state != CLOSED && channel.expiry.saturating_add(LATE) > now);
+    let until = open.map(|channel| channel.expiry).min();
+    json!({ "sat": sat, "until": until })
+}
+
+/// Of a session's `site`: when the first channel paid into at its mints is to
+/// be closed, null for none; and what is [`owed`] at others, which only
+/// [`close`] collects, or a session at them.
+pub(super) fn closes_and_left(site: &Site, now: u64) -> (Option<u64>, Value) {
+    let open = unpaid(&site.store, now).unwrap_or_default();
+    let (here, left): (Vec<_>, Vec<_>) = open.into_iter().partition(|channel| site.config.mints.contains(&channel.mint));
+    (here.iter().map(|channel| channel.closes).min(), summed(&left, now))
+}
+
+/// [`owed`] of the selling wallet in `dir`, by its store alone: the wallet
+/// is not opened, and nothing waited for.
+pub fn still_owed(params: &Value) -> Result<Value, String> {
+    let dir = Path::new(params["dir"].as_str().ok_or("no directory")?);
+    if let Some(selling) = lock(&SELLING).as_ref() {
+        return owed(&selling.service.site.store, now());
+    }
+    let path = dir.join("payd.db");
+    if !path.exists() {
+        return Ok(json!({ "sat": 0, "until": null }));
+    }
+    owed(&Store::open(&path)?, now())
+}
+
+/// Without a session: take what buyers paid by channel to its mints, into
+/// the selling wallet in `dir`, as far as they answer within [`CLOSES`]. What
+/// is still [`owed`] after it. While a session is under way it does so
+/// itself, and nothing is done here. Not while a move has the wallet.
+pub fn close(params: &Value) -> Result<Value, String> {
+    if still_owed(params)?["sat"] == 0 {
+        return still_owed(params);
+    }
+    let dir = Path::new(params["dir"].as_str().ok_or("no directory")?);
+    let _till = lock_within(&TILL, TILL_WAIT).ok_or(MOVING)?;
+    let Some(till) = Till::open(dir)? else { return still_owed(params) };
+    if till._own.is_some() {
+        COLLECTS.store(true, Ordering::SeqCst);
+        let begun = Instant::now();
+        let done = loop {
+            let site = till.site.clone();
+            match till.run(async move { channels::close_all(&site, ROUND).await }) {
+                Ok(1..) if begun.elapsed() < CLOSES && WAITING.load(Ordering::SeqCst) == 0 => {}
+                done => break done,
+            }
+        };
+        COLLECTS.store(false, Ordering::SeqCst);
+        done?;
+    }
+    owed(&till.site.store, now())
 }
 
 /// The app's wallet, as it is asked: its directory and its words.
@@ -415,7 +545,8 @@ pub fn collect(params: &Value) -> Result<Value, String> {
     let mut why = Vec::new();
     let mut from = Vec::new();
     for mint in till.mints() {
-        let nothing = till.with_out(mint)? == 0 && till.begun(mint)?.is_empty();
+        let tested = till.site.config.channel_mints.contains(&mint.name) && till._own.is_some();
+        let nothing = till.with_out(mint)? == 0 && till.begun(mint)?.is_empty() && !tested;
         if nothing {
             continue;
         }
@@ -427,6 +558,14 @@ pub fn collect(params: &Value) -> Result<Value, String> {
         }
     }
     let away = till.reach(from.clone());
+    till.sweep();
+    if till._own.is_some() {
+        for name in &till.site.config.channel_mints {
+            if till.site.store.channel_test(name).ok().flatten().is_some_and(|test| test.material.is_some()) {
+                why.push(format!("{name}: some coins are locked by its test for up to 10 minutes: move them then"));
+            }
+        }
+    }
     from.retain(|mint| away.iter().all(|(name, _)| *name != mint.name));
     why.extend(away.into_iter().map(|(name, e)| format!("{name}: {e}")));
     let mut tally = Tally { moved: 0, full: false, why, begun: Instant::now(), parts: 0 };
@@ -540,4 +679,4 @@ fn hand_out(till: &Till, mint: &str, sat: u64) -> Result<Option<Out>, String> {
 
 #[cfg(test)]
 #[path = "earnings_tests.rs"]
-mod tests;
+pub(super) mod tests;

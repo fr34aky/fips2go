@@ -279,6 +279,40 @@ fn way_to_the_mint(deaf: Arc<std::sync::atomic::AtomicBool>) -> String {
     url
 }
 
+/// The same, at which nobody answers while `away`.
+#[cfg(feature = "channels")]
+pub(in crate::sell) fn way_to_the_mint_while(away: Arc<std::sync::atomic::AtomicBool>) -> String {
+    use std::net::{TcpListener, TcpStream};
+    let mint = std::env::var("FIPS_TEST_MINT").expect("FIPS_TEST_MINT").replace("http://", "");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for from in listener.incoming().flatten() {
+            if away.load(Ordering::SeqCst) {
+                continue;
+            }
+            let Ok(to) = TcpStream::connect(&mint) else { continue };
+            for (from, to) in [(from.try_clone(), to.try_clone()), (Ok(to), Ok(from))] {
+                let (mut from, mut to, away) = (from.unwrap(), to.unwrap(), away.clone());
+                from.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
+                std::thread::spawn(move || {
+                    use std::io::{ErrorKind, Read, Write};
+                    let mut bytes = [0; 16 * 1024];
+                    while !away.load(Ordering::SeqCst) {
+                        match from.read(&mut bytes) {
+                            Ok(n @ 1..) if to.write_all(&bytes[..n]).is_ok() => {}
+                            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                            _ => break,
+                        }
+                    }
+                    let _ = to.shutdown(std::net::Shutdown::Both);
+                });
+            }
+        }
+    });
+    url
+}
+
 /// Cut off while the mint was making the token, whose answer never came:
 /// it is counted still, and the next move finds what became of it and
 /// moves it, with no session to do so.

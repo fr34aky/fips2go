@@ -841,7 +841,9 @@ class FipsVpnService : VpnService() {
     /** Whether the session under way sells on such a Wi-Fi, told to its watcher: asked every few seconds ([showSelling]). */
     private fun syncLocalWifi() {
         if (localWifi == null) return // not connected, or no more
-        val session = SellStore.session(this)
+        // One that is over holds the phone to no Wi-Fi: gone from it, "!FIPS"
+        // is joined again.
+        val session = SellStore.onUplink(this, localWifi?.on != null, LocalWifi.seen)
         val local = session?.optBoolean("local") == true
         if (local != soldOnLocal) {
             soldOnLocal = local
@@ -917,7 +919,7 @@ class FipsVpnService : VpnService() {
     private fun bindToUplink() {
         val cm = connectivity ?: return
         val uplink = if (localWifi?.on != null) {
-            val roaming = SellStore.session(this)?.optBoolean("roaming") == true
+            val roaming = SellStore.onUplink(this, true, null)?.optBoolean("roaming") == true
             val usable = candidateNetworks().filter { (_, caps) ->
                 caps != null && (roaming || !SellStore.roams(this, caps))
             }
@@ -1522,10 +1524,11 @@ class FipsVpnService : VpnService() {
         tearingDown = true
         HostsSync.onDisconnected()
         sellKeeper.stop()
-        if (SellStore.built && SellStore.session(this) != null) {
+        if (SellStore.built && (SellStore.session(this) != null || SellStore.ending(this))) {
             // Selling first, while the hotspot it is announced on is still
             // up: its pause takes the advert away with a goodbye there.
-            // Nothing is rebuilt meanwhile: tunnelActive is off.
+            // Nothing is rebuilt meanwhile: tunnelActive is off. Or one that
+            // is over still collects what it was paid, over the uplink.
             thread(name = "fips-disconnect") {
                 sellKeeper.halt()
                 mainHandler.post { tearDown() }

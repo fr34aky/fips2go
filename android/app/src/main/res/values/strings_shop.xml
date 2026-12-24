@@ -355,4 +355,6 @@
     <string name="shop_paused">This exit is paused: it sells nothing, and carries nobody, until it goes on. A package it holds ends later by the pause.</string>
     <!-- A payment channel of an exit that is paused: paying as it is used waits -->
     <string name="shop_channel_paused">The exit is paused: nothing is paid ahead until it goes on.</string>
+    <!-- The exit serves for a while, and all it can still carry is spoken for. -->
+    <string name="shop_channel_full">The exit has no room for more just now: nothing is paid ahead until it has.</string>
 </resources>

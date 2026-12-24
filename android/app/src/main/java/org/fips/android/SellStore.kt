@@ -30,6 +30,8 @@ object SellStore {
     private const val PREFS = "sell"
     /** The session under way: what it was started with. */
     private const val KEY_SESSION = "session"
+    /** A session on a local Wi-Fi that is over, while what it was paid by channel is collected ([onUplink]). */
+    private const val KEY_ENDED = "ended"
     /** What the Sell screen was last given. */
     private const val KEY_LAST = "last"
     /** The owner confirmed, once, what selling means for them. */
@@ -38,6 +40,10 @@ object SellStore {
     private const val NO_NODE = "the node is not running"
     /** Why the shim refused a start while a [move] is under way. */
     private const val MOVING = "what was earned is being moved to the wallet: try again in a moment"
+    /** Why it refused one while what buyers paid by channel is collected. */
+    private const val COLLECTING = "what buyers paid by channel is being collected: try again in a moment"
+    /** How long after a session's end its channels can still be collected. */
+    private const val LATE_S = 86_400L
     /** A mint on this phone itself (a test's, over USB), which alone may be asked over plain HTTP. */
     private val HERE = Regex("http://(127\\.0\\.0\\.1|localhost|\\[::1])([:/].*)?")
 
@@ -191,7 +197,7 @@ object SellStore {
         tell(context)
         val answer = sell("start", JSONObject(params.toString()).put("new", true))
         if (!answer.has("error")) {
-            prefs(context).edit().putString(KEY_SESSION, params.toString()).apply()
+            prefs(context).edit().putString(KEY_SESSION, params.toString()).remove(KEY_ENDED).apply()
             onSession?.invoke()
         }
         return answer
@@ -200,12 +206,46 @@ object SellStore {
     /**
      * Stop the session by hand: it is over, not started again, and what it
      * carried is forgotten, so that one started with the same end is new.
-     * Blocking.
+     * Blocking, for half a minute and more where buyers paid by channel
+     * and a mint is slow ([closing]): nobody else is kept waiting.
      */
-    @Synchronized
     fun stop(context: Context) {
-        prefs(context).edit().remove(KEY_SESSION).apply()
+        // Not in the middle of a [keep], which would start it again.
+        synchronized(this) { over(context) }
         sell("stop", JSONObject().put("forget", true).put("dir", dir(context).absolutePath))
+        onSession?.invoke()
+    }
+
+    /** The session is kept no more: but how it reached its mints is, where it sold on a local Wi-Fi. */
+    private fun over(context: Context) {
+        val session = session(context)
+        prefs(context).edit().remove(KEY_SESSION).apply {
+            if (session?.optBoolean("local") == true) putString(KEY_ENDED, session.toString())
+        }.apply()
+    }
+
+    /**
+     * The session whose uplink the app is to be on: the one under way, or
+     * one on a local Wi-Fi that is over, until what it was paid by channel
+     * is collected ([collected]) and while the phone is on that Wi-Fi still
+     * ([on], or [seen] by its name): without, its mints would be asked over
+     * that.
+     */
+    internal fun onUplink(context: Context, on: Boolean, seen: LocalWifi.On?): JSONObject? = session(context)
+        ?: ended(context)?.takeIf {
+            val ssid = it.optString("ssid")
+            on || seen != null && (ssid.isEmpty() || ssid == seen.ssid)
+        }
+
+    private fun ended(context: Context): JSONObject? =
+        prefs(context).getString(KEY_ENDED, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+
+    /** What is [owed] still: where that is nothing, or no channel of that session can be collected any more, the uplink is let go. */
+    fun collected(context: Context, owed: JSONObject) {
+        if (!prefs(context).contains(KEY_ENDED)) return
+        val until = ended(context)?.optLong("until") ?: 0
+        if (owed.optLong("sat") > 0 && System.currentTimeMillis() / 1000 < until + LATE_S) return
+        prefs(context).edit().remove(KEY_ENDED).apply()
         onSession?.invoke()
     }
 
@@ -214,7 +254,8 @@ object SellStore {
 
     /**
      * The node is going: the session is paused, which holds its buyers'
-     * packages, and stopped, and kept to go on with ([keep]). Blocking.
+     * packages, and stopped, and kept to go on with ([keep]); what they
+     * paid by channel is collected first, for 3 seconds. Blocking.
      */
     @Synchronized
     fun halt(context: Context) {
@@ -258,7 +299,7 @@ object SellStore {
      * network roaming, a mobile network is taken to roam where the phone's
      * mobile service does.
      */
-    private fun uplink(context: Context): String {
+    fun uplink(context: Context): String {
         if (unbound) return "none"
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return "yes"
         var roaming = false
@@ -354,6 +395,37 @@ object SellStore {
             .put("words", words),
     )
 
+    /** Whether the session that ended is collecting what buyers paid by channel: none is started meanwhile. */
+    fun closing(status: JSONObject): Boolean = status.optBoolean("closing")
+
+    /** [closing], or about to: its time came, and the shim ends it within a look or two. Blocking, for a moment. */
+    fun ending(context: Context): Boolean =
+        status().let { closing(it) || it.optBoolean("selling") && session(context) == null }
+
+    /**
+     * What buyers paid by channel and is not in the selling wallet yet:
+     * `{"sat": …, "until": …}`, with when the first of it can go back to
+     * its buyer (null: never, the mint gave it to this phone). Blocking,
+     * for a moment.
+     */
+    fun owed(context: Context): JSONObject = sell("owed", JSONObject().put("dir", dir(context).path))
+
+    /** Collect that, without a session, for half a minute at the most: what is still [owed]. Blocking. */
+    fun collect(context: Context): JSONObject = sell("close", JSONObject().put("dir", dir(context).path))
+
+    /** What is still [owed] after a session, in words; null where nothing is. */
+    fun owedLine(context: Context, owed: JSONObject?): String? {
+        val sat = owed?.optLong("sat") ?: 0
+        if (owed == null || sat <= 0) return null
+        if (owed.isNull("until")) return context.getString(R.string.sell_owed_safe, sat)
+        val until = android.text.format.DateUtils.formatDateTime(
+            context, owed.optLong("until") * 1000,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                android.text.format.DateUtils.FORMAT_ABBREV_ALL,
+        )
+        return context.getString(R.string.sell_owed_left, sat, until)
+    }
+
     /** Whether the last session ended because it carried its data: until one starts, or selling is stopped. */
     fun endedAtCap(status: JSONObject): Boolean = status.optString("ended") == "cap"
 
@@ -410,19 +482,21 @@ object SellStore {
         var status = status()
         val now = System.currentTimeMillis() / 1000
         if (kept != null && kept.optLong("until") <= now) {
-            prefs(context).edit().remove(KEY_SESSION).apply()
+            // The shim ends it by itself, in a moment.
+            over(context)
+            return null
         } else if (kept != null && !status.optBoolean("selling")) {
             val answer = sell("start", kept)
             val error = answer.optString("error")
             when {
                 error.isEmpty() -> Log.i(TAG, "the session kept goes on")
                 // For now: the session is kept, and tried again.
-                error == NO_NODE || error == MOVING -> {}
+                error == NO_NODE || error == MOVING || error == COLLECTING -> {}
                 else -> {
                     // Not to be tried every few seconds for ever: what was
                     // kept cannot start again.
                     Log.w(TAG, "the session kept cannot go on: $error")
-                    prefs(context).edit().remove(KEY_SESSION).apply()
+                    over(context)
                 }
             }
             status = status()

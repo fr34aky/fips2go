@@ -19,7 +19,7 @@ pub(super) fn alone() -> MutexGuard<'static, ()> {
 
 const OURS: &str = "fd14::1";
 const BUYER: &str = "fd99::2";
-const NPUB: &str = "npub1example";
+pub(super) const NPUB: &str = "npub1example";
 
 /// An IPv6 TCP packet's first 60 bytes, from `from` to `to`, port `port`.
 fn tcp_to(from: Ipv6Addr, to: Ipv6Addr, port: u16) -> Vec<u8> {
@@ -323,8 +323,13 @@ fn a_buyer_reaches_the_payment_service_over_the_mesh() {
 fn under_way(dir: &Path, until: u64, mark: u64) -> (u64, Arc<Seats>) {
     let settings = "ACCESS=paid\nPRICE_MSAT_PER_GB=2000000\nPACKAGES=1gb-3h:1GB:150:3h\nPAY_PORT=5170\n";
     let config = Config::from_settings(&fips_exit_payd::config::settings(settings)).unwrap().unwrap();
+    under_way_as(dir, until, 1 << 40, mark, config)
+}
+
+/// The same, as `config` says, for `cap` bytes in all.
+pub(super) fn under_way_as(dir: &Path, until: u64, cap: u64, mark: u64, config: Config) -> (u64, Arc<Seats>) {
     let exit = Exit { npub: NPUB.into(), address: OURS.parse().unwrap(), name: String::new(), about: String::new(), country: None };
-    let seats = Arc::new(Seats::new(Session { until, cap: 1 << 40, used: 0 }));
+    let seats = Arc::new(Seats::new(Session { until, cap, used: 0 }));
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
     let service = Arc::new(runtime.block_on(Service::start(config, exit, dir, seats.clone(), Limits::default())).unwrap());
     let account = fips_exit_payd::carrier::Account {
@@ -375,7 +380,7 @@ fn a_session_keeps_ahead_and_ends_at_its_end() {
     assert_eq!(kept_for(&dir, until), None, "not half of it yet: nothing written");
     seats.count("p1", KEPT_AHEAD / 4, 0);
     within("written ahead", &|| kept_for(&dir, until) == Some(KEPT_AHEAD / 2 + KEPT_AHEAD));
-    end(Some(id + 1000), None);
+    end(Some(id + 1000), None, CLOSES);
     assert_eq!(act("status", &Value::Null)["selling"], true, "another session's end");
     within("ended at its end", &|| act("status", &Value::Null) == json!({ "selling": false }));
     assert!(now() >= until);
@@ -411,7 +416,7 @@ fn a_start_that_fails_carried_nothing() {
 }
 
 /// Wait until `done`, for 10 seconds at the most.
-fn within(what: &str, done: &dyn Fn() -> bool) {
+pub(super) fn within(what: &str, done: &dyn Fn() -> bool) {
     let start = Instant::now();
     while !done() {
         assert!(start.elapsed() < Duration::from_secs(10), "{what}: not in 10 seconds");

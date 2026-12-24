@@ -17,6 +17,7 @@
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use fips_exit_payd::carrier::{Account, Answer, Carrier, Room, Said, Seat, Usage};
 
@@ -67,6 +68,8 @@ pub struct Seats {
     epoch: String,
     table: Mutex<Table>,
     session: Mutex<Session>,
+    /// Nobody is carried any more ([`Seats::stop`]).
+    stopped: AtomicBool,
 }
 
 fn v4_of(address: Ipv6Addr) -> Ipv4Addr {
@@ -78,7 +81,13 @@ impl Seats {
         let mut word = [0u8; 8];
         let _ = getrandom::fill(&mut word);
         let epoch = word.iter().map(|b| format!("{b:02x}")).collect();
-        Seats { epoch, table: Mutex::default(), session: Mutex::new(session) }
+        Seats { epoch, table: Mutex::default(), session: Mutex::new(session), stopped: AtomicBool::new(false) }
+    }
+
+    /// Carry nobody from now on, and have no room for a sale: the session is ending, and what buyers paid
+    /// by channel is being collected.
+    pub fn stop(&self) {
+        self.stopped.store(true, Ordering::SeqCst);
     }
 
     fn table(&self) -> std::sync::MutexGuard<'_, Table> {
@@ -105,7 +114,7 @@ impl Seats {
     /// address.
     pub fn carries(&self, address: Ipv6Addr, now: u64) -> Option<(String, bool)> {
         let session = self.session();
-        if now >= session.until || session.used >= session.cap {
+        if now >= session.until || session.used >= session.cap || self.stopped.load(Ordering::SeqCst) {
             return None;
         }
         let table = self.table();
@@ -231,7 +240,9 @@ impl Carrier for Seats {
 
     fn room(&self) -> Option<Room> {
         let session = self.session();
-        Some(Room { until: session.until, bytes: session.cap.saturating_sub(session.used) })
+        // Nothing is sold as it ends: nobody would be carried.
+        let bytes = if self.stopped.load(Ordering::SeqCst) { 0 } else { session.cap.saturating_sub(session.used) };
+        Some(Room { until: session.until, bytes })
     }
 }
 
@@ -308,6 +319,11 @@ mod tests {
         put(&seats, "p1", [1_000_000, 0, 0], &[one], NOW + 3600).unwrap();
         assert!(seats.carries(one, NOW).is_some());
         assert_eq!(seats.holder(v4_of(one)), Some(one), "where its replies go");
+        let ending = Seats::new(seats.session());
+        put(&ending, "p1", [1_000_000, 0, 0], &[one], NOW + 3600).unwrap();
+        ending.stop();
+        assert_eq!(ending.carries(one, NOW), None, "the session ending");
+        assert_eq!(ending.room(), Some(Room { until: NOW + 7200, bytes: 0 }), "nothing sold either");
         seats.count("p1", 5, 5);
         assert_eq!(seats.carries(one, NOW), None, "the cap carried");
         assert_eq!(seats.room(), Some(Room { until: NOW + 7200, bytes: 0 }));

@@ -38,6 +38,12 @@
     <string name="sell_earned_unread">Pendapatan tidak dapat dibaca saat ini: %1$s</string>
     <string name="sell_move">Pindahkan ke dompet</string>
     <string name="sell_moving">Memindahkan ke dompet…</string>
+    <string name="sell_closing">Mengambil yang dibayar pembeli lewat kanal…</string>
+    <string name="sell_owed">Dibayar lewat kanal: %1$d sat, diambil saat kanal ditutup</string>
+    <string name="sell_owed_left">Belum diambil, dibayar lewat kanal: %1$d sat. Mulai %2$s dapat kembali ke pembeli.</string>
+    <string name="sell_owed_safe">Belum diambil, dibayar lewat kanal: %1$d sat.</string>
+    <string name="sell_collect">Ambil sekarang</string>
+    <string name="sell_collect_failed">Tidak semuanya diambil: mint tidak menjawab tepat waktu. Dicoba lagi selama FIPS terhubung.</string>
     <string name="sell_moved">Dipindahkan ke dompet: %1$d sat</string>
     <string name="sell_move_full">Dompet penuh. Masih di dompet penjualan: %1$d sat</string>
     <string name="sell_move_little">Terlalu sedikit untuk dipindahkan: biaya mint akan menghabiskannya.</string>

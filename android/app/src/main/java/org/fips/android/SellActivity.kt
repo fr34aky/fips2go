@@ -32,7 +32,8 @@ import kotlin.concurrent.thread
  * confirm what selling means for them. Selling, how it stands (paused, and
  * why), and its stop. The session goes on without this screen:
  * [FipsVpnService] keeps it ([SellKeeper]). Either way, what buyers paid
- * and the selling wallet holds, and its move to the app's wallet.
+ * and the selling wallet holds, and its move to the app's wallet; and what
+ * they paid by channel and is still to be collected.
  */
 class SellActivity : AppCompatActivity() {
 
@@ -48,6 +49,14 @@ class SellActivity : AppCompatActivity() {
     private var unread: String? = null
     /** Whether [held] is to be asked again: always while selling, else after what may change it, until it is told. */
     @Volatile private var askHeld = true
+    /** What buyers paid by channel and is not in it yet ([SellStore.owed]), told with [held]. */
+    private var owed: JSONObject? = null
+    /** Whether a move brings back more than [held]: what the test of a mint, cut off, had locked. */
+    private var locked = false
+    /** Of [owed], what the session under way does not collect. */
+    private var left: JSONObject? = null
+    /** Whether that is being collected from here. */
+    private var collecting = false
     /** Whether a move to the app's wallet was begun here and is under way. */
     private var moving = false
     /** The earnings' place in the body. */
@@ -95,13 +104,20 @@ class SellActivity : AppCompatActivity() {
         thread(name = "fips-sell") {
             val status = SellStore.status()
             val selling = status.optBoolean("selling")
+            // Collected meanwhile, by [SellKeeper]: what is held is another sum.
+            val before = owed?.optLong("sat") ?: 0
+            if (!selling && before > 0 && SellStore.owed(this).optLong("sat", before) != before) askHeld = true
             val answer = if (selling || askHeld) SellStore.earnings(this) else null
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (answer != null && !answer.optBoolean("moving")) {
                     // Not read, what was last told stays, and it is asked again.
                     unread = answer.optString("error").ifEmpty { null }
-                    if (answer.has("held")) held = answer.optLong("held")
+                    if (answer.has("held")) {
+                        held = answer.optLong("held")
+                        owed = answer.optJSONObject("owed")
+                        locked = answer.optBoolean("locked")
+                    }
                     askHeld = selling || unread != null
                 }
                 render(status)
@@ -115,7 +131,16 @@ class SellActivity : AppCompatActivity() {
         if (selling) {
             keepForm()
             showing = true
+            left = status.optJSONObject("left")
             showSession(status)
+        } else if (SellStore.closing(status)) {
+            showing = null
+            askHeld = true
+            body().apply {
+                removeAllViews()
+                addView(text(getString(R.string.sell_closing)))
+            }
+            earnings = null
         } else if (showing != false) {
             // The form is built once: a poll must not undo what is typed.
             showing = false
@@ -191,6 +216,7 @@ class SellActivity : AppCompatActivity() {
         busy = true
         thread(name = "fips-sell") {
             SellStore.stop(this)
+            SellKeeper.tell(applicationContext, SellStore.owed(this))
             askHeld = true
             runOnUiThread {
                 busy = false
@@ -210,12 +236,48 @@ class SellActivity : AppCompatActivity() {
         val box = earnings ?: return
         box.removeAllViews()
         unread?.let { box.addView(text(getString(R.string.sell_earned_unread, it))) }
+        showOwed(box)
         val sat = held ?: return
-        if (sat > 0 || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
+        if (sat > 0 || locked || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
         if (!WalletStore.built) return
         when {
             moving -> box.addView(text(getString(R.string.sell_moving)))
-            sat > 0 -> box.addView(row(button(getString(R.string.sell_move)) { move() }))
+            sat > 0 || locked -> box.addView(row(button(getString(R.string.sell_move)) { move() }))
+        }
+    }
+
+    /** What buyers paid by channel and is not in the selling wallet yet: while selling, it comes by itself. */
+    private fun showOwed(box: LinearLayout) {
+        val line = SellStore.owedLine(this, owed) ?: return
+        if (showing == true) {
+            // What an earlier session is owed at a mint that is not this one's
+            // does not come by itself.
+            val rest = (owed?.optLong("sat") ?: 0) - (left?.optLong("sat") ?: 0)
+            if (rest > 0) box.addView(text(getString(R.string.sell_owed, rest)))
+            SellStore.owedLine(this, left)?.let { box.addView(text(it)) }
+            return
+        }
+        box.addView(text(line))
+        if (collecting) box.addView(text(getString(R.string.sell_closing)))
+        else box.addView(row(button(getString(R.string.sell_collect)) { collect() }))
+    }
+
+    private fun collect() {
+        if (collecting) return
+        collecting = true
+        showEarnings()
+        thread(name = "fips-sell-collect") {
+            val left = SellStore.collect(this)
+            SellKeeper.tell(applicationContext, left)
+            runOnUiThread {
+                collecting = false
+                askHeld = true
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (left.has("error") || left.optLong("sat") > 0) {
+                    Ui.snack(body(), getString(R.string.sell_collect_failed), long = true, lines = 4)
+                }
+                refresh()
+            }
         }
     }
 

@@ -1559,7 +1559,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1726,7 +1726,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-channel"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "bitcoin",
  "cashu",
@@ -1736,7 +1736,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-coins"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "cdk",
  "serde",
@@ -1748,7 +1748,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-net"
 version = "0.18.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "libc",
 ]
@@ -1756,7 +1756,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-pay"
 version = "0.13.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "cashu",
  "fips-exit-channel",
@@ -1773,7 +1773,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-payd"
 version = "0.1.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -1781,6 +1781,7 @@ dependencies = [
  "cdk",
  "cdk-sqlite",
  "chacha20 0.10.1",
+ "fips-exit-channel",
  "fips-exit-coins",
  "fips-exit-proto",
  "http-body-util",
@@ -1798,7 +1799,7 @@ dependencies = [
 [[package]]
 name = "fips-exit-proto"
 version = "0.11.0"
-source = "git+https://github.com/fr34aky/fips-exit?rev=aa86042#aa8604233c2ad2a1d5dcb3234c5d725a2bfa56a7"
+source = "git+https://github.com/fr34aky/fips-exit?rev=305d946#305d9462b8a8451838c24154016ca730e855ab2b"
 dependencies = [
  "base64 0.22.1",
  "blind-rsa-signatures",
@@ -4437,7 +4438,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5971,7 +5972,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

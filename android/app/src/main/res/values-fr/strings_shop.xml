@@ -210,4 +210,5 @@
     <string name="shop_order_title_term">%1$s : %2$s, %3$s, pour %4$d sat</string>
     <string name="shop_paused">Ce nœud de sortie est en pause : il ne vend rien et ne fait sortir personne jusqu’à ce qu’il reprenne. Un forfait qu’il détient se termine plus tard, de la durée de la pause.</string>
     <string name="shop_channel_paused">Le nœud de sortie est en pause : rien n’est payé d’avance jusqu’à ce qu’il reprenne.</string>
+    <string name="shop_channel_full">Le nœud de sortie n’a plus de place pour l’instant : rien n’est payé d’avance jusqu’à ce qu’il en ait.</string>
 </resources>

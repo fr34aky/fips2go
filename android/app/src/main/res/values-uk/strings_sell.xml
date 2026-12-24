@@ -38,6 +38,12 @@
     <string name="sell_earned_unread">Зароблене зараз не вдається прочитати: %1$s</string>
     <string name="sell_move">Перевести в гаманець</string>
     <string name="sell_moving">Переведення в гаманець…</string>
+    <string name="sell_closing">Забираємо те, що покупці сплатили через канал…</string>
+    <string name="sell_owed">Сплачено через канал: %1$d sat, буде отримано під час закриття каналу</string>
+    <string name="sell_owed_left">Ще не отримано, сплачено через канал: %1$d sat. Починаючи з %2$s це може повернутися покупцям.</string>
+    <string name="sell_owed_safe">Ще не отримано, сплачено через канал: %1$d sat.</string>
+    <string name="sell_collect">Отримати зараз</string>
+    <string name="sell_collect_failed">Отримано не все: мінт не відповів вчасно. Спроби повторюються, поки FIPS підключено.</string>
     <string name="sell_moved">Переведено в гаманець: %1$d sat</string>
     <string name="sell_move_full">Гаманець повний. Ще в гаманці продажу: %1$d sat</string>
     <string name="sell_move_little">Замало для переведення: усе пішло б на комісію мінта.</string>

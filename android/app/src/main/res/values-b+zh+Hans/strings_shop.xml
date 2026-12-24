@@ -214,4 +214,5 @@
     <string name="shop_order_title_term">%1$s：%2$s，%3$s，%4$d sat</string>
     <string name="shop_paused">该出口节点已暂停：在恢复之前，它不出售任何东西，也不为任何人转发流量。它持有的套餐会按暂停的时长推迟结束。</string>
     <string name="shop_channel_paused">出口节点已暂停：在恢复之前，不会预先支付任何费用。</string>
+    <string name="shop_channel_full">出口节点目前没有余量：在有余量之前，不会预先支付任何费用。</string>
 </resources>

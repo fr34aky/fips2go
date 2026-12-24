@@ -38,6 +38,12 @@
     <string name="sell_earned_unread">Kazanılan şu anda okunamıyor: %1$s</string>
     <string name="sell_move">Cüzdana taşı</string>
     <string name="sell_moving">Cüzdana taşınıyor…</string>
+    <string name="sell_closing">Alıcıların kanalla ödedikleri tahsil ediliyor…</string>
+    <string name="sell_owed">Kanalla ödenen: %1$d sat, kanal kapanınca tahsil edilir</string>
+    <string name="sell_owed_left">Henüz tahsil edilmedi, kanalla ödenen: %1$d sat. %2$s itibarıyla alıcılara geri dönebilir.</string>
+    <string name="sell_owed_safe">Henüz tahsil edilmedi, kanalla ödenen: %1$d sat.</string>
+    <string name="sell_collect">Şimdi tahsil et</string>
+    <string name="sell_collect_failed">Hepsi tahsil edilemedi: mint zamanında yanıt vermedi. FIPS bağlıyken yeniden denenir.</string>
     <string name="sell_moved">Cüzdana taşındı: %1$d sat</string>
     <string name="sell_move_full">Cüzdan dolu. Hâlâ satış cüzdanında: %1$d sat</string>
     <string name="sell_move_little">Taşımak için çok az: mint ücreti hepsini alırdı.</string>
