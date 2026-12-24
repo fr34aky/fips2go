@@ -439,7 +439,28 @@ In its Rust shim, behind a cargo feature first, as channels were:
       seconds till they are equal, also for one that comes later. Beside a
       buyer that wants 1 Mbit/s the other has 17 to 18. An uplink that
       gets much slower just before it is shared is shared some 10 seconds
-      later. To be tried on mobile data.
+      later.
+
+      On mobile data a buyer's upload was not shared at all (tried on a
+      phone, 2026-12-24): a slow uplink keeps a second and more of what is
+      sent in a buffer, and nobody moves more within a try. But there the
+      round trips say it, which the phone's TCP measures: where the uploads
+      of two buyers or more all take 0.25 seconds longer than they need,
+      the uplink is full, and shared at once. Less is given till the buffer
+      is empty, and more again then. Where they do not get less late by
+      that within 10 seconds, it is not the uplink's doing (busy servers, a
+      full downlink), and for two minutes that says nothing. Where they are
+      late still after 30, all are let go for 4 seconds, to see whether it
+      is. What a connection needs is taken as it begins, as TCP forgets it
+      after some minutes. Uploads over UDP (QUIC) are not measured so. Downloads are
+      shared by trying alone: they wait in a buffer that is not the
+      phone's, and are late by the server's pauses too. Emulated, 2.4
+      Mbit/s up with 1.5 seconds of buffer, eight connections against one:
+      2.1 and 0.3 Mbit/s before, 1.3 and 1.0 after, from the 6th second or
+      so. On a slow download it takes 10 to 20 seconds, and at times
+      longer. Two buyers beside an upload of the phone's own apps, or on a
+      path that itself got slower, are shared for some 10 seconds every two
+      minutes only. To be tried on mobile data again.
 4. The offline Wi-Fi as the main one (built; to be tried on a phone); then
    channels; then the release. With the first, the Sell screen and the
    pauses name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not
