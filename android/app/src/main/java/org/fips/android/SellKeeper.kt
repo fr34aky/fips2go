@@ -60,8 +60,7 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             asking.execute {
                 val status = runCatching { SellStore.keep(context) }.getOrNull()
                 val closing = status == null && runCatching {
-                    // Or about to: over, and not ended by the shim yet.
-                    SellStore.status().let { SellStore.closing(it) || it.optBoolean("selling") }
+                    SellStore.ending(context)
                 }.getOrDefault(false)
                 if (status != null) {
                     // It collects by itself what one before it left, but not
@@ -177,8 +176,10 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
                 if (!sold) tell(context, left)
                 // Woken for it only while its buyers may take it back, and a
                 // day more: a mint that never comes again wakes no phone.
-                val hurry = !left.isNull("until") && System.currentTimeMillis() / 1000 < left.optLong("until") + HURRY_S
-                if (running && !sold && hurry && left.optLong("sat") > 0) {
+                // (Where the try itself failed, it is what was owed before.)
+                val still = if (left.has("error")) owed else left
+                val hurry = !still.isNull("until") && System.currentTimeMillis() / 1000 < still.optLong("until") + HURRY_S
+                if (running && !sold && hurry && still.optLong("sat") > 0) {
                     context.getSystemService(AlarmManager::class.java)
                         ?.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextCollect, alarmIntent())
                 }
@@ -242,7 +243,7 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
                     runCatching { trying?.acquire(LOCK_MS) }
                     try {
                         SellStore.halt(context)
-                        while (!running && SellStore.closing(SellStore.status())) Thread.sleep(200)
+                        while (!running && SellStore.ending(context)) Thread.sleep(200)
                         // Not tried again until the node runs: the owner can.
                         if (!running) tell(context, SellStore.owed(context))
                     } finally {

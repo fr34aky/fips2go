@@ -722,6 +722,11 @@ impl Payer<'_> {
     /// Sign over `sat` more to the exit, and send it: written down first.
     pub fn pay(&self, sat: u64) -> Result<Value, Stop> {
         let mut record = self.open_here()?;
+        // More than the channel has: refused below, whatever the exit has
+        // room for.
+        if sat > record.params.capacity.saturating_sub(record.balance) {
+            return self.pay_through(&mut record, sat);
+        }
         // Never signed past what an exit that serves for a while says it can
         // still carry: a signature is not taken back. One that says nothing,
         // or is not heard, is paid as before.
@@ -1931,6 +1936,9 @@ mod tests {
             exit.most.set(Some(9));
             let _ = payer.keep_step(100_000_000, None);
             assert_eq!(exit.balance.get(), 9);
+            exit.most.set(Some(300));
+            let refused = payer.pay(400).unwrap_err();
+            assert!(refused.said.contains("the channel has"), "{}", refused.said);
             // Signed once, and lost on its way; meanwhile the room went down:
             // it is refused as it is sent again, and nothing is added to it.
             exit.most.set(Some(30));

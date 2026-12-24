@@ -227,10 +227,15 @@ object SellStore {
     /**
      * The session whose uplink the app is to be on: the one under way, or
      * one on a local Wi-Fi that is over, until what it was paid by channel
-     * is collected ([collected]) and while the phone is on such a Wi-Fi
-     * still ([there]): without, its mints would be asked over that.
+     * is collected ([collected]) and while the phone is on that Wi-Fi still
+     * ([on], or [seen] by its name): without, its mints would be asked over
+     * that.
      */
-    fun onUplink(context: Context, there: Boolean): JSONObject? = session(context) ?: ended(context)?.takeIf { there }
+    internal fun onUplink(context: Context, on: Boolean, seen: LocalWifi.On?): JSONObject? = session(context)
+        ?: ended(context)?.takeIf {
+            val ssid = it.optString("ssid")
+            on || seen != null && (ssid.isEmpty() || ssid == seen.ssid)
+        }
 
     private fun ended(context: Context): JSONObject? =
         prefs(context).getString(KEY_ENDED, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -392,6 +397,10 @@ object SellStore {
 
     /** Whether the session that ended is collecting what buyers paid by channel: none is started meanwhile. */
     fun closing(status: JSONObject): Boolean = status.optBoolean("closing")
+
+    /** [closing], or about to: its time came, and the shim ends it within a look or two. Blocking, for a moment. */
+    fun ending(context: Context): Boolean =
+        status().let { closing(it) || it.optBoolean("selling") && session(context) == null }
 
     /**
      * What buyers paid by channel and is not in the selling wallet yet:

@@ -51,7 +51,9 @@ class SellActivity : AppCompatActivity() {
     @Volatile private var askHeld = true
     /** What buyers paid by channel and is not in it yet ([SellStore.owed]), told with [held]. */
     private var owed: JSONObject? = null
-    /** Of that, what the session under way does not collect. */
+    /** Whether a move brings back more than [held]: what the test of a mint, cut off, had locked. */
+    private var locked = false
+    /** Of [owed], what the session under way does not collect. */
     private var left: JSONObject? = null
     /** Whether that is being collected from here. */
     private var collecting = false
@@ -114,6 +116,7 @@ class SellActivity : AppCompatActivity() {
                     if (answer.has("held")) {
                         held = answer.optLong("held")
                         owed = answer.optJSONObject("owed")
+                        locked = answer.optBoolean("locked")
                     }
                     askHeld = selling || unread != null
                 }
@@ -235,11 +238,11 @@ class SellActivity : AppCompatActivity() {
         unread?.let { box.addView(text(getString(R.string.sell_earned_unread, it))) }
         showOwed(box)
         val sat = held ?: return
-        if (sat > 0 || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
+        if (sat > 0 || locked || showing == true) box.addView(text(getString(R.string.sell_earned, sat)))
         if (!WalletStore.built) return
         when {
             moving -> box.addView(text(getString(R.string.sell_moving)))
-            sat > 0 -> box.addView(row(button(getString(R.string.sell_move)) { move() }))
+            sat > 0 || locked -> box.addView(row(button(getString(R.string.sell_move)) { move() }))
         }
     }
 

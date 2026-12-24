@@ -496,7 +496,7 @@ class ShopActivity : AppCompatActivity() {
             a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += getString(R.string.shop_channel_not_heard, it) }
         }
         if (view?.optBoolean("paused") == true) lines += getString(R.string.shop_channel_paused)
-        else if (view != null && full(view)) lines += getString(R.string.shop_channel_full)
+        else if (view != null && full(view, ch)) lines += getString(R.string.shop_channel_full)
         if (a.optBoolean("keeping")) lines += getString(R.string.shop_channel_keeping)
         box.addView(line(lines.joinToString("\n")))
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -596,9 +596,9 @@ class ShopActivity : AppCompatActivity() {
         }
     }
 
-    /** Whether the exit, one that serves for a while, says it can be paid no more than it was. */
-    private fun full(view: JSONObject) =
-        !view.isNull("balance_most") && view.optLong("balance_most") <= view.optLong("balance")
+    /** Whether the exit, one that serves for a while, says it can be paid no more than it was, and the channel has more. */
+    private fun full(view: JSONObject, ch: JSONObject) =
+        view.optLong("balance") < ch.optLong("capacity") && !view.isNull("balance_most") && view.optLong("balance_most") <= view.optLong("balance")
 
     private fun askChannelPay(ch: JSONObject, view: JSONObject?) {
         var most = ch.optLong("capacity")
@@ -614,7 +614,7 @@ class ShopActivity : AppCompatActivity() {
             .setMessage(getString(R.string.shop_channel_pay_message, left))
             .setView(box)
             .setPositiveButton(R.string.shop_pay) { _, _ ->
-                val sat = field.text.toString().toLongOrNull()?.takeIf { it in 1..left } ?: return@setPositiveButton
+                val sat = field.text.toString().toLongOrNull() ?: return@setPositiveButton
                 busy = true
                 call("channel_pay", JSONObject().put("sat", sat)) { a ->
                     busy = false

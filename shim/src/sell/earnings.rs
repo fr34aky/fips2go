@@ -351,7 +351,9 @@ fn each_once(names: impl Iterator<Item = String>) -> Vec<String> {
 /// What the selling wallet in `dir` holds, with what is out of it on its
 /// way to the app's (`{"held": sat, "mints": […], "owed": …}`): at the
 /// session's mints while one is under way, or else at all; and what was paid
-/// by channel and is not in it yet ([`owed`]). No mint is asked. While a move
+/// by channel and is not in it yet ([`owed`]). `locked`: with no session,
+/// whether the test of a mint, cut off, left coins there that a move brings
+/// back ([`Till::sweep`]). No mint is asked. While a move
 /// or a start has the wallet, or a session is just ending, `{"moving":
 /// true}`: this does not wait.
 pub fn held(params: &Value) -> Result<Value, String> {
@@ -372,7 +374,8 @@ pub fn held(params: &Value) -> Result<Value, String> {
             mints.push(json!({ "mint": mint.name, "sat": sat }));
         }
     }
-    Ok(json!({ "held": all, "mints": mints, "owed": owed(&till.site.store, now())? }))
+    let locked = till._own.is_some() && !till.site.config.channel_mints.is_empty();
+    Ok(json!({ "held": all, "mints": mints, "owed": owed(&till.site.store, now())?, "locked": locked }))
 }
 
 /// How long after its expiry an open channel can still be closed, as long as
@@ -389,7 +392,7 @@ const ROUND: Duration = Duration::from_secs(10);
 /// from when on its payer can take it back: null where the mint closed them
 /// all, which are the phone's for good, and only to be collected.
 pub(super) fn owed(store: &Store, now: u64) -> Result<Value, String> {
-    Ok(summed(&unpaid(store, now)?))
+    Ok(summed(&unpaid(store, now)?, now))
 }
 
 /// The channels [`owed`] counts.
@@ -403,9 +406,12 @@ fn unpaid(store: &Store, now: u64) -> Result<Vec<Channel>, String> {
 }
 
 /// `open`, as [`owed`] says them.
-fn summed(open: &[Channel]) -> Value {
+fn summed(open: &[Channel], now: u64) -> Value {
     let sat = open.iter().fold(0u64, |all, channel| all.saturating_add(channel.balance));
-    let until = open.iter().filter(|channel| channel.state != CLOSED).map(|channel| channel.expiry).min();
+    // One the mint was asked to close, and that is away since, says nothing of
+    // the others once it is long past.
+    let open = open.iter().filter(|channel| channel.state != CLOSED && channel.expiry.saturating_add(LATE) > now);
+    let until = open.map(|channel| channel.expiry).min();
     json!({ "sat": sat, "until": until })
 }
 
@@ -415,7 +421,7 @@ fn summed(open: &[Channel]) -> Value {
 pub(super) fn closes_and_left(site: &Site, now: u64) -> (Option<u64>, Value) {
     let open = unpaid(&site.store, now).unwrap_or_default();
     let (here, left): (Vec<_>, Vec<_>) = open.into_iter().partition(|channel| site.config.mints.contains(&channel.mint));
-    (here.iter().map(|channel| channel.closes).min(), summed(&left))
+    (here.iter().map(|channel| channel.closes).min(), summed(&left, now))
 }
 
 /// [`owed`] of the selling wallet in `dir`, by its store alone: the wallet
@@ -553,6 +559,13 @@ pub fn collect(params: &Value) -> Result<Value, String> {
     }
     let away = till.reach(from.clone());
     till.sweep();
+    if till._own.is_some() {
+        for name in &till.site.config.channel_mints {
+            if till.site.store.channel_test(name).ok().flatten().is_some_and(|test| test.material.is_some()) {
+                why.push(format!("{name}: some coins are locked by its test for up to 10 minutes: move them then"));
+            }
+        }
+    }
     from.retain(|mint| away.iter().all(|(name, _)| *name != mint.name));
     why.extend(away.into_iter().map(|(name, e)| format!("{name}: {e}")));
     let mut tally = Tally { moved: 0, full: false, why, begun: Instant::now(), parts: 0 };

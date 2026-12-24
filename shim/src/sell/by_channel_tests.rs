@@ -178,6 +178,7 @@ fn slow_coins_of_a_test_cut_off_come_back() {
     }
     std::thread::sleep(Duration::from_secs(4));
     assert_eq!(act("stop", &json!({ "forget": true })), json!({}));
+    assert_eq!(sold.earned()["locked"], true);
     let held = sold.earned()["held"].as_u64().unwrap();
     assert!(cut() && held < 100, "nothing was locked: {held}");
     let words = crate::wallet::new_words().unwrap();
@@ -226,6 +227,7 @@ fn earnings_by_channel_not_collected_are_later() {
     let state = store.channels_live().unwrap()[0].state.clone();
     let late = earnings::owed(&store, now() + 5 * 86_400).unwrap();
     assert_eq!(late["sat"], if state == "open" { 0 } else { 60 }, "{state}");
+    assert!(late["until"].is_null(), "long past: {late}");
     drop(store);
     // A try makes way for a session that is to start, whose node is not there.
     let trying = {
