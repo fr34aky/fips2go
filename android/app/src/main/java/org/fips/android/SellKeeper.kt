@@ -61,17 +61,22 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
                 val status = runCatching { SellStore.keep(context) }.getOrNull()
                 val closing = status == null && runCatching { SellStore.closing(SellStore.status()) }.getOrDefault(false)
                 if (status != null) {
-                    // It collects by itself what one before it left.
-                    if (nextCollect != 0L || !sold) forget(context)
+                    // It collects by itself what one before it left, but not
+                    // at a mint that is not its own: told still.
+                    tell(context, status.optJSONObject("left") ?: JSONObject())
                     nextCollect = 0L
                 } else if (!closing) {
                     collect()
                 }
                 sold = status != null
+                // To be closed now, or soon on a phone that may sleep then.
+                val closes = status?.takeIf { !it.isNull("closes") }?.optLong("closes")
+                val due = closes != null && closes <= System.currentTimeMillis() / 1000
+                wakeFor(closes.takeIf { !due })
                 handler.post {
                     if (running) {
                         show(status)
-                        hold(closing || status != null && !status.optBoolean("paused") && status.optInt("connections") > 0)
+                        hold(closing || due || status != null && !status.optBoolean("paused") && status.optInt("connections") > 0)
                     }
                 }
             }
@@ -81,6 +86,18 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
 
     /** Whether something was sold at the last look. */
     @Volatile private var sold = false
+
+    /** The [wakeFor] asked for last. */
+    @Volatile private var wokenFor: Long? = null
+
+    /** Wake the phone at [unix] seconds, when a channel paid into is to be closed: nothing of the session runs while it sleeps. */
+    private fun wakeFor(unix: Long?) {
+        if (unix == wokenFor || !running) return
+        wokenFor = unix
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        if (unix == null) alarms.cancel(alarmIntent())
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, unix * 1000, alarmIntent())
+    }
 
     /** Held while a try to collect is under way, apart from [wake], which a tick lets go. */
     private val trying = context.getSystemService(PowerManager::class.java)
@@ -142,6 +159,7 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             context.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent())
         }
         running = false
+        wokenFor = null
         handler.removeCallbacks(tick)
         show(null)
         hold(false)
@@ -212,10 +230,15 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         /** What the owner was last told is owed: not told again every few minutes. */
         private var told: String? = null
 
+        /** Whether a notification an earlier run of the app left was looked for. */
+        private var looked = false
+
         /** Nothing is to be told any more: the notification goes. */
         @Synchronized
         private fun forget(context: Context) {
+            if (told == null && looked) return
             told = null
+            looked = true
             context.getSystemService(NotificationManager::class.java)?.cancel(OWED_ID)
         }
 
@@ -230,9 +253,7 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             if (owed.has("error")) return
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             val line = SellStore.owedLine(context, owed)
-            // The uplink is kept for it until its buyers can take it back.
-            val soon = !owed.isNull("until") && owed.optLong("until") * 1000 > System.currentTimeMillis()
-            if (line == null || !soon) SellStore.collected(context)
+            SellStore.collected(context, owed)
             if (line == null) return forget(context)
             if (line == told) return
             told = line

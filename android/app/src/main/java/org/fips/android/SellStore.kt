@@ -40,6 +40,10 @@ object SellStore {
     private const val NO_NODE = "the node is not running"
     /** Why the shim refused a start while a [move] is under way. */
     private const val MOVING = "what was earned is being moved to the wallet: try again in a moment"
+    /** Why it refused one while what buyers paid by channel is collected. */
+    private const val COLLECTING = "what buyers paid by channel is being collected: try again in a moment"
+    /** How long after a session's end its channels can still be collected. */
+    private const val LATE_S = 86_400L
     /** A mint on this phone itself (a test's, over USB), which alone may be asked over plain HTTP. */
     private val HERE = Regex("http://(127\\.0\\.0\\.1|localhost|\\[::1])([:/].*)?")
 
@@ -229,9 +233,11 @@ object SellStore {
     fun onUplink(context: Context): JSONObject? = session(context)
         ?: prefs(context).getString(KEY_ENDED, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
-    /** There is nothing more to collect, or no hurry to: the uplink is let go. */
-    fun collected(context: Context) {
+    /** What is [owed] still: where that is nothing, or no channel of that session can be collected any more, the uplink is let go. */
+    fun collected(context: Context, owed: JSONObject) {
         if (!prefs(context).contains(KEY_ENDED)) return
+        val until = onUplink(context)?.optLong("until") ?: 0
+        if (owed.optLong("sat") > 0 && System.currentTimeMillis() / 1000 < until + LATE_S) return
         prefs(context).edit().remove(KEY_ENDED).apply()
         onSession?.invoke()
     }
@@ -472,7 +478,7 @@ object SellStore {
             when {
                 error.isEmpty() -> Log.i(TAG, "the session kept goes on")
                 // For now: the session is kept, and tried again.
-                error == NO_NODE || error == MOVING -> {}
+                error == NO_NODE || error == MOVING || error == COLLECTING -> {}
                 else -> {
                     // Not to be tried every few seconds for ever: what was
                     // kept cannot start again.

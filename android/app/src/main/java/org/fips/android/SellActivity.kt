@@ -51,6 +51,8 @@ class SellActivity : AppCompatActivity() {
     @Volatile private var askHeld = true
     /** What buyers paid by channel and is not in it yet ([SellStore.owed]), told with [held]. */
     private var owed: JSONObject? = null
+    /** Of that, what the session under way does not collect. */
+    private var left: JSONObject? = null
     /** Whether that is being collected from here. */
     private var collecting = false
     /** Whether a move to the app's wallet was begun here and is under way. */
@@ -126,6 +128,7 @@ class SellActivity : AppCompatActivity() {
         if (selling) {
             keepForm()
             showing = true
+            left = status.optJSONObject("left")
             showSession(status)
         } else if (SellStore.closing(status)) {
             showing = null
@@ -244,7 +247,11 @@ class SellActivity : AppCompatActivity() {
     private fun showOwed(box: LinearLayout) {
         val line = SellStore.owedLine(this, owed) ?: return
         if (showing == true) {
-            box.addView(text(getString(R.string.sell_owed, owed?.optLong("sat") ?: 0)))
+            // What an earlier session is owed at a mint that is not this one's
+            // does not come by itself.
+            val rest = (owed?.optLong("sat") ?: 0) - (left?.optLong("sat") ?: 0)
+            if (rest > 0) box.addView(text(getString(R.string.sell_owed, rest)))
+            SellStore.owedLine(this, left)?.let { box.addView(text(it)) }
             return
         }
         box.addView(text(line))

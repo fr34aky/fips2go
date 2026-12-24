@@ -614,7 +614,7 @@ class ShopActivity : AppCompatActivity() {
             .setMessage(getString(R.string.shop_channel_pay_message, left))
             .setView(box)
             .setPositiveButton(R.string.shop_pay) { _, _ ->
-                val sat = field.text.toString().toLongOrNull() ?: return@setPositiveButton
+                val sat = field.text.toString().toLongOrNull()?.takeIf { it in 1..left } ?: return@setPositiveButton
                 busy = true
                 call("channel_pay", JSONObject().put("sat", sat)) { a ->
                     busy = false

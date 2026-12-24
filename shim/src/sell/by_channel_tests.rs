@@ -6,7 +6,7 @@ use std::io::{Read, Write};
 
 use fips_exit_payd::store::ChannelTest;
 
-use super::tests::NPUB;
+use super::tests::{NPUB, within};
 use super::*;
 use crate::channel::Payer;
 use crate::shop::{Answer, Failed, Kept, Shop};
@@ -138,6 +138,8 @@ fn earnings_by_channel_are_collected_as_a_session_ends() {
         assert_eq!(paid["view"]["balance"], 60, "{paid}");
         assert!(paid["view"]["balance_most"].as_u64() >= Some(60), "{paid}");
     });
+    let status = act("status", &Value::Null);
+    assert!(status["closes"].as_u64() > Some(now()) && status["left"]["sat"] == 0, "{status}");
     let before = sold.earned();
     assert_eq!((&before["held"], &before["owed"]["sat"]), (&json!(0), &json!(60)), "{before}");
     assert!(before["owed"]["until"].as_u64().unwrap() < now() + 3 * 3600);
@@ -172,7 +174,7 @@ fn earnings_by_channel_not_collected_are_later() {
     let dir = json!({ "dir": sold.sell() });
     assert_eq!(act("start", &json!({
         "dir": sold.sell(), "until": now() + 3600, "bytes": 1, "price_msat_per_gb": 1, "packages": "", "mints": [],
-    })), json!({ "error": MOVING }));
+    })), json!({ "error": COLLECTING }));
     assert_eq!(ends.join().unwrap(), json!({}));
     assert!(begun.elapsed() < Duration::from_secs(11), "{:?}", begun.elapsed());
     assert_eq!(act("status", &Value::Null), json!({ "selling": false }));
@@ -184,6 +186,19 @@ fn earnings_by_channel_not_collected_are_later() {
     let late = earnings::owed(&store, now() + 5 * 86_400).unwrap();
     assert_eq!(late["sat"], if state == "open" { 0 } else { 60 }, "{state}");
     drop(store);
+    // A try makes way for a session that is to start, whose node is not there.
+    let trying = {
+        let dir = dir.clone();
+        std::thread::spawn(move || act("close", &dir))
+    };
+    within("collecting", &|| COLLECTS.load(Ordering::SeqCst));
+    let begun = std::time::Instant::now();
+    let asked = json!({
+        "dir": sold.sell(), "until": now() + 3600, "bytes": 1, "price_msat_per_gb": 1, "packages": "", "mints": [],
+    });
+    assert_eq!(act("start", &asked), json!({ "error": "the node is not running" }));
+    assert!(begun.elapsed() < COLLECTS_WAIT, "{:?}", begun.elapsed());
+    assert_eq!(trying.join().unwrap()["sat"], 60);
     away.store(false, Ordering::SeqCst);
     assert_eq!(act("close", &dir), json!({ "sat": 0, "until": null }));
     assert!((55..=60).contains(&sold.earned()["held"].as_u64().unwrap()), "{}", sold.earned());

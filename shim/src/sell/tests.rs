@@ -416,7 +416,7 @@ fn a_start_that_fails_carried_nothing() {
 }
 
 /// Wait until `done`, for 10 seconds at the most.
-fn within(what: &str, done: &dyn Fn() -> bool) {
+pub(super) fn within(what: &str, done: &dyn Fn() -> bool) {
     let start = Instant::now();
     while !done() {
         assert!(start.elapsed() < Duration::from_secs(10), "{what}: not in 10 seconds");

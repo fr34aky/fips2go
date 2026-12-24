@@ -722,6 +722,21 @@ impl Payer<'_> {
     /// Sign over `sat` more to the exit, and send it: written down first.
     pub fn pay(&self, sat: u64) -> Result<Value, Stop> {
         let mut record = self.open_here()?;
+        // Never signed past what an exit that serves for a while says it can
+        // still carry: a signature is not taken back. One that says nothing,
+        // or is not heard, is paid as before.
+        if let Ok(view) = self.asked(&record)
+            && !paused(&view)
+            && let Some(most) = view["balance_most"].as_u64()
+        {
+            record = self.open_here()?;
+            let room = most.saturating_sub(record.balance);
+            if sat > room {
+                return Err(failed(format!(
+                    "the exit has room for {room} sat more just now: nothing was signed"
+                )));
+            }
+        }
         let view = self.pay_through(&mut record, sat)?;
         self.keep_package_key(&record, &view);
         let tokens = self.tokens_after(&record, &view);
@@ -1902,6 +1917,8 @@ mod tests {
             let sent = signatures(&exit);
             let step = payer.keep_step(100_000_000, None).unwrap();
             assert_eq!((step["full"].as_bool(), step["view"]["balance_most"].as_u64()), (Some(true), Some(7)));
+            let refused = payer.pay(1).unwrap_err();
+            assert!(refused.said.contains("room for 0 sat"), "{}", refused.said);
             assert_eq!(signatures(&exit), sent, "nothing signed past it");
             exit.most.set(Some(9));
             let _ = payer.keep_step(100_000_000, None);

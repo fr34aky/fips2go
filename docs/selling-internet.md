@@ -60,7 +60,8 @@ offered.
   the end, the mint away) is tried again every 5 minutes while the node
   runs (a sleeping phone is woken for it, less often), over the uplink the
   session had where it sold on a local Wi-Fi, by the next session, or from the Sell screen, and a notification
-  names the sum and until when: from its expiry on its payer can take it
+  names the sum and until when. A session at other mints does not collect
+  it, and the notification stays up meanwhile: from its expiry on its payer can take it
   back, and then the seller loses that pay, the buyer nothing.
   A mint is tested by fips-exit's service before a channel is taken there,
   which needs 64 sat of it in the selling wallet and 2 to 3 minutes, once

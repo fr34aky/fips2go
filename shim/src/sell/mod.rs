@@ -137,6 +137,16 @@ const TURN_WAIT: Duration = Duration::from_secs(5);
 /// tries again.
 const MOVING: &str = "what was earned is being moved to the wallet: try again in a moment";
 
+/// Set while what a session was paid by channel is collected without one
+/// ([`earnings::close`]), and how many starts wait for that: it makes way.
+static COLLECTS: AtomicBool = AtomicBool::new(false);
+static WAITING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// How long a start waits for it: one round of it, and a little.
+const COLLECTS_WAIT: Duration = Duration::from_secs(17);
+/// Why a session does not start then, or while one that ended is at it. The
+/// app compares it too.
+const COLLECTING: &str = "what buyers paid by channel is being collected: try again in a moment";
+
 /// What the bridge needs for each packet, while selling.
 struct Gate {
     ours: Ipv6Addr,
@@ -404,13 +414,20 @@ fn start(params: &Value) -> Result<Value, String> {
     let start: Start = serde_json::from_value(params.clone()).map_err(|e| format!("what was asked: {e}"))?;
     // Not waited for: the app tries again.
     if CLOSING.load(Ordering::SeqCst) {
-        return Err(MOVING.into());
+        return Err(COLLECTING.into());
     }
-    let _turn = lock_within(&TURN, TURN_WAIT).ok_or(MOVING)?;
+    let _turn = lock_within(&TURN, TURN_WAIT).ok_or(COLLECTING)?;
     if lock(&SELLING).is_some() {
         return Err("selling already".into());
     }
-    let _till = lock_within(&TILL, TILL_WAIT).ok_or(MOVING)?;
+    let (most, why) = match COLLECTS.load(Ordering::SeqCst) {
+        true => (COLLECTS_WAIT, COLLECTING),
+        false => (TILL_WAIT, MOVING),
+    };
+    WAITING.fetch_add(1, Ordering::SeqCst);
+    let till = lock_within(&TILL, most);
+    WAITING.fetch_sub(1, Ordering::SeqCst);
+    let _till = till.ok_or(why)?;
     let now = now();
     // The same session again, after the app was stopped in it, goes on
     // while it has time left; a new one is bounded.
@@ -760,8 +777,10 @@ fn forget_kept(dir: &Path) {
 /// was paid by channel is collected), or its end, its cap
 /// and what it carried, the packages held, the buyers' connections, the
 /// peers on the Wi-Fi, whether the phone is on the Wi-Fi sold on (`wifi`),
-/// whether it is paused and why (`paused_for`: [`Why`]), and whether it is
-/// announced.
+/// whether it is paused and why (`paused_for`: [`Why`]), whether it is
+/// announced, when the first channel paid into is to be closed (`closes`),
+/// and what an earlier session was paid by channel at a mint that is not
+/// this one's, which it does not collect (`left`: [`earnings::owed`]).
 fn status() -> Value {
     let selling = lock(&SELLING);
     let Some(selling) = selling.as_ref() else {
@@ -775,6 +794,7 @@ fn status() -> Value {
         return status;
     };
     let session = selling.seats.session();
+    let (closes, left) = earnings::closes_and_left(&selling.service.site, now());
     let peers = GATE.read().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map_or(0, |gate| gate.allowed.len());
     json!({
         "selling": true,
@@ -788,6 +808,8 @@ fn status() -> Value {
         "paused": selling.service.site.store.paused().ok().flatten().is_some(),
         "paused_for": *lock(&PAUSED_FOR),
         "announced": lock(&selling.announcer).announced(),
+        "closes": closes,
+        "left": left,
     })
 }
 

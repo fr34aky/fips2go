@@ -32,13 +32,13 @@ use cdk::nuts::{CurrencyUnit, State as ProofState};
 use cdk::types::ProofInfo;
 use cdk_sqlite::WalletSqliteDatabase;
 use fips_exit_payd::orders::Desk;
-use fips_exit_payd::store::{CLOSED, COLLECTED, OPEN, Store, Withdrawal};
+use fips_exit_payd::store::{CLOSED, COLLECTED, Channel, OPEN, Store, Withdrawal};
 use fips_exit_payd::wallet::{Inputs, MINT_TIME, Mint, TokenState, Wallets};
 use fips_exit_payd::{Config, Exit, Site, channels, payouts, sync};
 use serde_json::{Value, json};
 
 use super::carrier::{Seats, Session};
-use super::{ENDING, MOVING, SELLING, TILL, TILL_WAIT, lock, lock_within, now};
+use super::{COLLECTS, ENDING, MOVING, SELLING, TILL, TILL_WAIT, WAITING, lock, lock_within, now};
 
 /// Proofs in one token, at the most. The payment service describes a token
 /// of 64 (its `MAX_PROOFS`) and no more: a larger one it would list as out
@@ -360,20 +360,42 @@ pub fn held(params: &Value) -> Result<Value, String> {
 const LATE: u64 = 86_400;
 /// How long [`close`] tries.
 const CLOSES: Duration = Duration::from_secs(30);
+/// In rounds of so long, with 5 seconds more for what is on its way into the
+/// wallet: a session that is to start waits for no more than one.
+const ROUND: Duration = Duration::from_secs(10);
 
 /// What buyers paid by channel and is not in the wallet of `store` yet:
 /// `{"sat": …, "until": …}`, with when the first of those channels expires,
 /// from when on its payer can take it back: null where the mint closed them
 /// all, which are the phone's for good, and only to be collected.
 pub(super) fn owed(store: &Store, now: u64) -> Result<Value, String> {
+    Ok(summed(&unpaid(store, now)?))
+}
+
+/// The channels [`owed`] counts.
+fn unpaid(store: &Store, now: u64) -> Result<Vec<Channel>, String> {
     let mut open = store.channels_live().map_err(|e| e.to_string())?;
     open.retain(|channel| {
         let late = channel.state == OPEN && channel.expiry.saturating_add(LATE) <= now;
         channel.balance > 0 && channel.state != COLLECTED && !late
     });
+    Ok(open)
+}
+
+/// `open`, as [`owed`] says them.
+fn summed(open: &[Channel]) -> Value {
     let sat = open.iter().fold(0u64, |all, channel| all.saturating_add(channel.balance));
     let until = open.iter().filter(|channel| channel.state != CLOSED).map(|channel| channel.expiry).min();
-    Ok(json!({ "sat": sat, "until": until }))
+    json!({ "sat": sat, "until": until })
+}
+
+/// Of a session's `site`: when the first channel paid into at its mints is to
+/// be closed, null for none; and what is [`owed`] at others, which only
+/// [`close`] collects, or a session at them.
+pub(super) fn closes_and_left(site: &Site, now: u64) -> (Option<u64>, Value) {
+    let open = unpaid(&site.store, now).unwrap_or_default();
+    let (here, left): (Vec<_>, Vec<_>) = open.into_iter().partition(|channel| site.config.mints.contains(&channel.mint));
+    (here.iter().map(|channel| channel.closes).min(), summed(&left))
 }
 
 /// [`owed`] of the selling wallet in `dir`, by its store alone: the wallet
@@ -402,8 +424,17 @@ pub fn close(params: &Value) -> Result<Value, String> {
     let _till = lock_within(&TILL, TILL_WAIT).ok_or(MOVING)?;
     let Some(till) = Till::open(dir)? else { return still_owed(params) };
     if till._own.is_some() {
-        let site = till.site.clone();
-        till.run(async move { channels::close_all(&site, CLOSES).await })?;
+        COLLECTS.store(true, Ordering::SeqCst);
+        let begun = Instant::now();
+        let done = loop {
+            let site = till.site.clone();
+            match till.run(async move { channels::close_all(&site, ROUND).await }) {
+                Ok(1..) if begun.elapsed() < CLOSES && WAITING.load(Ordering::SeqCst) == 0 => {}
+                done => break done,
+            }
+        };
+        COLLECTS.store(false, Ordering::SeqCst);
+        done?;
     }
     owed(&till.site.store, now())
 }
