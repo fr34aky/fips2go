@@ -170,7 +170,12 @@ fn slow_coins_of_a_test_cut_off_come_back() {
     sold.start(3, false);
     let store = fips_exit_payd::store::Store::open(&sold.sell().join("payd.db")).unwrap();
     let cut = || store.channel_test(&url).unwrap().is_some_and(|test| test.material.is_some());
-    within("the test began", &cut);
+    // The service looks for a mint to test every minute or so.
+    let begun = std::time::Instant::now();
+    while !cut() {
+        assert!(begun.elapsed() < Duration::from_secs(100), "no test began");
+        std::thread::sleep(Duration::from_millis(100));
+    }
     std::thread::sleep(Duration::from_secs(4));
     assert_eq!(act("stop", &json!({ "forget": true })), json!({}));
     let held = sold.earned()["held"].as_u64().unwrap();
