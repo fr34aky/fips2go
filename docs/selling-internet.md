@@ -56,9 +56,10 @@ offered.
   phone closes each one when the session ends, while it still has its
   uplink: at its end or its cap, for a minute at the most; stopped by hand,
   half a minute; the node disconnected, 3 seconds. Nobody is carried
-  meanwhile, and no session starts. One it cannot close (the uplink lost at
+  meanwhile, nothing is sold, and no session starts. One it cannot close (the uplink lost at
   the end, the mint away) is tried again every 5 minutes while the node
-  runs, by the next session, or from the Sell screen, and a notification
+  runs (a sleeping phone is woken for it, less often), over the uplink the
+  session had where it sold on a local Wi-Fi, by the next session, or from the Sell screen, and a notification
   names the sum and until when: from its expiry on its payer can take it
   back, and then the seller loses that pay, the buyer nothing.
   A mint is tested by fips-exit's service before a channel is taken there,
@@ -471,7 +472,8 @@ In its Rust shim, behind a cargo feature first, as channels were:
       longer. Two buyers beside an upload of the phone's own apps, or on a
       path that itself got slower, are shared for some 10 seconds every two
       minutes only. To be tried on mobile data again.
-4. The offline Wi-Fi as the main one (built, tried on a phone); then
+4. The offline Wi-Fi as the main one (built; tried on a phone but
+   for its last fixes); then
    channels (built; to be tried on a phone); then the release. With the first, the Sell screen and the
    pauses name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not
    `!FIPS` alone (the user, 2026-12-22).

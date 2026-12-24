@@ -41,6 +41,7 @@
     <string name="sell_closing">Encaissement de ce que les acheteurs ont payé par canal…</string>
     <string name="sell_owed">Payé par canal : %1$d sat, encaissés à la fermeture du canal</string>
     <string name="sell_owed_left">Encore à encaisser, payé par canal : %1$d sat. À partir du %2$s, cela peut revenir aux acheteurs.</string>
+    <string name="sell_owed_safe">Encore à encaisser, payé par canal : %1$d sat.</string>
     <string name="sell_collect">Encaisser maintenant</string>
     <string name="sell_collect_failed">Tout n’a pas été encaissé : le mint n’a pas répondu à temps. Un nouvel essai a lieu tant que FIPS est connecté.</string>
     <string name="sell_moved">Déplacé vers le portefeuille : %1$d sat</string>

@@ -32,7 +32,7 @@ use cdk::nuts::{CurrencyUnit, State as ProofState};
 use cdk::types::ProofInfo;
 use cdk_sqlite::WalletSqliteDatabase;
 use fips_exit_payd::orders::Desk;
-use fips_exit_payd::store::{COLLECTED, Store, Withdrawal};
+use fips_exit_payd::store::{CLOSED, COLLECTED, OPEN, Store, Withdrawal};
 use fips_exit_payd::wallet::{Inputs, MINT_TIME, Mint, TokenState, Wallets};
 use fips_exit_payd::{Config, Exit, Site, channels, payouts, sync};
 use serde_json::{Value, json};
@@ -355,22 +355,25 @@ pub fn held(params: &Value) -> Result<Value, String> {
     Ok(json!({ "held": all, "mints": mints, "owed": owed(&till.site.store, now())? }))
 }
 
-/// How long after its expiry a channel can still be closed, as long as its
-/// payer did not take everything back (fips-exit's channels, `LATE`).
+/// How long after its expiry an open channel can still be closed, as long as
+/// its payer did not take everything back (fips-exit's channels, `LATE`).
 const LATE: u64 = 86_400;
 /// How long [`close`] tries.
 const CLOSES: Duration = Duration::from_secs(30);
 
 /// What buyers paid by channel and is not in the wallet of `store` yet:
 /// `{"sat": …, "until": …}`, with when the first of those channels expires,
-/// from when on its payer can take it back.
+/// from when on its payer can take it back: null where the mint closed them
+/// all, which are the phone's for good, and only to be collected.
 pub(super) fn owed(store: &Store, now: u64) -> Result<Value, String> {
     let mut open = store.channels_live().map_err(|e| e.to_string())?;
     open.retain(|channel| {
-        channel.balance > 0 && channel.state != COLLECTED && channel.expiry.saturating_add(LATE) > now
+        let late = channel.state == OPEN && channel.expiry.saturating_add(LATE) <= now;
+        channel.balance > 0 && channel.state != COLLECTED && !late
     });
     let sat = open.iter().fold(0u64, |all, channel| all.saturating_add(channel.balance));
-    Ok(json!({ "sat": sat, "until": open.iter().map(|channel| channel.expiry).min() }))
+    let until = open.iter().filter(|channel| channel.state != CLOSED).map(|channel| channel.expiry).min();
+    Ok(json!({ "sat": sat, "until": until }))
 }
 
 /// [`owed`] of the selling wallet in `dir`, by its store alone: the wallet

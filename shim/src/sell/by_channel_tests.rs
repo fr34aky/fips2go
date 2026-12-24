@@ -166,6 +166,8 @@ fn earnings_by_channel_not_collected_are_later() {
     let begun = std::time::Instant::now();
     let ends = std::thread::spawn(|| act("stop", &Value::Null));
     std::thread::sleep(Duration::from_millis(500));
+    let terms = sold.ask("GET", "/v1/terms", None).unwrap();
+    assert_eq!(terms.body["packages"].as_array().map_or(0, Vec::len), 0, "nothing sold as it ends: {}", terms.body);
     assert_eq!(act("status", &Value::Null), json!({ "selling": false, "closing": true }));
     let dir = json!({ "dir": sold.sell() });
     assert_eq!(act("start", &json!({
@@ -175,6 +177,13 @@ fn earnings_by_channel_not_collected_are_later() {
     assert!(begun.elapsed() < Duration::from_secs(11), "{:?}", begun.elapsed());
     assert_eq!(act("status", &Value::Null), json!({ "selling": false }));
     assert_eq!(act("owed", &dir)["sat"], 60);
+    // Days later an open channel is its payer's; one the mint was asked to
+    // close may be the phone's.
+    let store = fips_exit_payd::store::Store::open(&sold.sell().join("payd.db")).unwrap();
+    let state = store.channels_live().unwrap()[0].state.clone();
+    let late = earnings::owed(&store, now() + 5 * 86_400).unwrap();
+    assert_eq!(late["sat"], if state == "open" { 0 } else { 60 }, "{state}");
+    drop(store);
     away.store(false, Ordering::SeqCst);
     assert_eq!(act("close", &dir), json!({ "sat": 0, "until": null }));
     assert!((55..=60).contains(&sold.earned()["held"].as_u64().unwrap()), "{}", sold.earned());

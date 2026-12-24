@@ -41,6 +41,7 @@
     <string name="sell_closing">Alıcıların kanalla ödedikleri tahsil ediliyor…</string>
     <string name="sell_owed">Kanalla ödenen: %1$d sat, kanal kapanınca tahsil edilir</string>
     <string name="sell_owed_left">Henüz tahsil edilmedi, kanalla ödenen: %1$d sat. %2$s itibarıyla alıcılara geri dönebilir.</string>
+    <string name="sell_owed_safe">Henüz tahsil edilmedi, kanalla ödenen: %1$d sat.</string>
     <string name="sell_collect">Şimdi tahsil et</string>
     <string name="sell_collect_failed">Hepsi tahsil edilemedi: mint zamanında yanıt vermedi. FIPS bağlıyken yeniden denenir.</string>
     <string name="sell_moved">Cüzdana taşındı: %1$d sat</string>

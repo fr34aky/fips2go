@@ -41,6 +41,7 @@
     <string name="sell_closing">در حال دریافت آنچه خریداران از راه کانال پرداخته‌اند…</string>
     <string name="sell_owed">پرداخت‌شده از راه کانال: %1$d sat، هنگام بسته‌شدن کانال دریافت می‌شود</string>
     <string name="sell_owed_left">هنوز دریافت نشده، پرداخت‌شده از راه کانال: %1$d sat. از %2$s ممکن است به خریداران برگردد.</string>
+    <string name="sell_owed_safe">هنوز دریافت نشده، پرداخت‌شده از راه کانال: %1$d sat.</string>
     <string name="sell_collect">اکنون دریافت کن</string>
     <string name="sell_collect_failed">همه دریافت نشد: mint به‌موقع پاسخ نداد. تا وقتی FIPS متصل است دوباره تلاش می‌شود.</string>
     <string name="sell_moved">به کیف پول منتقل شد: %1$d sat</string>

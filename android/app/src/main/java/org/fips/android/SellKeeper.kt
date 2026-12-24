@@ -1,15 +1,20 @@
 package org.fips.android
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -26,7 +31,8 @@ import kotlin.concurrent.thread
  * performance) are held: the phone neither sleeps nor saves power on the
  * Wi-Fi under a buyer's traffic. So they are while a session that ended
  * collects what buyers paid by channel; what it could not collect is tried
- * again here every few minutes, and the owner told of it ([tell]).
+ * again here every few minutes, on a phone that sleeps too, and the owner
+ * told of it ([tell]).
  */
 internal class SellKeeper(private val context: Context, private val show: (JSONObject?) -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
@@ -54,7 +60,14 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             asking.execute {
                 val status = runCatching { SellStore.keep(context) }.getOrNull()
                 val closing = status == null && runCatching { SellStore.closing(SellStore.status()) }.getOrDefault(false)
-                if (status != null) nextCollect = 0L else if (!closing) collect()
+                if (status != null) {
+                    // It collects by itself what one before it left.
+                    if (nextCollect != 0L || !sold) forget(context)
+                    nextCollect = 0L
+                } else if (!closing) {
+                    collect()
+                }
+                sold = status != null
                 handler.post {
                     if (running) {
                         show(status)
@@ -66,6 +79,29 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         }
     }
 
+    /** Whether something was sold at the last look. */
+    @Volatile private var sold = false
+
+    /** Held while a try to collect is under way, apart from [wake], which a tick lets go. */
+    private val trying = context.getSystemService(PowerManager::class.java)
+        ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fips:collecting")
+        ?.apply { setReferenceCounted(false) }
+
+    /** The alarm of the next try: ticks do not come while the phone sleeps. */
+    private val alarm = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!running) return
+            runCatching { trying?.acquire(TRY_MS) }
+            handler.removeCallbacks(tick)
+            handler.post(tick)
+        }
+    }
+
+    private fun alarmIntent() = PendingIntent.getBroadcast(
+        context, OWED_ID, Intent(COLLECT).setPackage(context.packageName),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     /** When what buyers paid by channel is next looked for; 0 at once, as after a session. */
     @Volatile private var nextCollect = 0L
 
@@ -75,8 +111,19 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         if (now < nextCollect) return
         nextCollect = now + COLLECT_MS
         thread(name = "fips-sell-collect") {
-            val owed = SellStore.owed(context)
-            tell(context, if (owed.optLong("sat") > 0) SellStore.collect(context) else owed)
+            runCatching { trying?.acquire(TRY_MS) }
+            try {
+                val owed = SellStore.owed(context)
+                val left = if (owed.optLong("sat") > 0) SellStore.collect(context) else owed
+                // A session begun meanwhile collects it by itself.
+                if (!sold) tell(context, left)
+                if (running && (left.has("error") || left.optLong("sat") > 0)) {
+                    context.getSystemService(AlarmManager::class.java)
+                        ?.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextCollect, alarmIntent())
+                }
+            } finally {
+                runCatching { if (trying?.isHeld == true) trying.release() }
+            }
         }
     }
 
@@ -84,11 +131,16 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         if (!SellStore.built || running) return
         running = true
         synchronized(this) { halting = null }
+        ContextCompat.registerReceiver(context, alarm, IntentFilter(COLLECT), ContextCompat.RECEIVER_NOT_EXPORTED)
         handler.post(tick)
     }
 
     /** No more ticks, and the locks let go; the session itself is the service's to halt. */
     fun stop() {
+        if (running) {
+            runCatching { context.unregisterReceiver(alarm) }
+            context.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent())
+        }
         running = false
         handler.removeCallbacks(tick)
         show(null)
@@ -114,7 +166,8 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
 
     /**
      * The node is going: the session is halted ([SellStore.halt]), after
-     * whatever question is under way, never before it; asked once until it
+     * whatever question is under way, never before it, or one that is over
+     * waited for while it collects what it was paid; asked once until it
      * starts again, and a second call waits for the halt already asked
      * for. Blocking, for [waitS] seconds at the most: past that it is
      * halted all the same, but not waited for.
@@ -124,9 +177,15 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         val halt = synchronized(this) {
             halting ?: runCatching {
                 asking.submit {
-                    SellStore.halt(context)
-                    // Not tried again until the node runs: the owner can.
-                    tell(context, SellStore.owed(context))
+                    runCatching { trying?.acquire(LOCK_MS) }
+                    try {
+                        SellStore.halt(context)
+                        while (!running && SellStore.closing(SellStore.status())) Thread.sleep(200)
+                        // Not tried again until the node runs: the owner can.
+                        if (!running) tell(context, SellStore.owed(context))
+                    } finally {
+                        runCatching { if (trying?.isHeld == true) trying.release() }
+                    }
                 }
             }.getOrNull().also { halting = it }
         } ?: return // closed
@@ -146,16 +205,37 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         private const val COLLECT_MS = 5 * 60_000L
         private const val CHANNEL_ID = "fips_selling"
         private const val OWED_ID = 5170
+        private const val COLLECT = "org.fips.android.COLLECT"
+        /** One try takes half a minute and a little at the most. */
+        private const val TRY_MS = 60_000L
+
+        /** What the owner was last told is owed: not told again every few minutes. */
+        private var told: String? = null
+
+        /** Nothing is to be told any more: the notification goes. */
+        @Synchronized
+        private fun forget(context: Context) {
+            told = null
+            context.getSystemService(NotificationManager::class.java)?.cancel(OWED_ID)
+        }
 
         /**
          * A notification of what buyers paid by channel and is still [owed]
          * after a session, which opens the Sell screen; gone where nothing
-         * is. An answer that is an error changes nothing.
+         * is. Once for each sum: dismissed, it stays so. An answer that is an
+         * error changes nothing.
          */
+        @Synchronized
         fun tell(context: Context, owed: JSONObject) {
             if (owed.has("error")) return
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            val line = SellStore.owedLine(context, owed) ?: return manager.cancel(OWED_ID)
+            val line = SellStore.owedLine(context, owed)
+            // The uplink is kept for it until its buyers can take it back.
+            val soon = !owed.isNull("until") && owed.optLong("until") * 1000 > System.currentTimeMillis()
+            if (line == null || !soon) SellStore.collected(context)
+            if (line == null) return forget(context)
+            if (line == told) return
+            told = line
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, context.getString(R.string.sell_title), NotificationManager.IMPORTANCE_DEFAULT)
             )

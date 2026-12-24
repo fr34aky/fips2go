@@ -41,6 +41,7 @@
     <string name="sell_closing">جارٍ تحصيل ما دفعه المشترون عبر القنوات…</string>
     <string name="sell_owed">مدفوع عبر قناة: %1$d sat، يُحصَّل عند إغلاق القناة</string>
     <string name="sell_owed_left">لم يُحصَّل بعد، مدفوع عبر قناة: %1$d sat. ابتداءً من %2$s قد يعود إلى المشترين.</string>
+    <string name="sell_owed_safe">لم يُحصَّل بعد، مدفوع عبر قناة: %1$d sat.</string>
     <string name="sell_collect">حصّل الآن</string>
     <string name="sell_collect_failed">لم يُحصَّل كل شيء: لم يُجب الـ mint في الوقت المناسب. تُعاد المحاولة ما دام FIPS متصلًا.</string>
     <string name="sell_moved">نُقل إلى المحفظة: %1$d sat</string>

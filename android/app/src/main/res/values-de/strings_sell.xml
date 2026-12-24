@@ -41,6 +41,7 @@
     <string name="sell_closing">Per Kanal gezahlte Beträge werden eingezogen…</string>
     <string name="sell_owed">Per Kanal gezahlt: %1$d sat, eingezogen beim Schließen des Kanals</string>
     <string name="sell_owed_left">Noch einzuziehen, per Kanal gezahlt: %1$d sat. Ab %2$s können sie an die Käufer zurückgehen.</string>
+    <string name="sell_owed_safe">Noch einzuziehen, per Kanal gezahlt: %1$d sat.</string>
     <string name="sell_collect">Jetzt einziehen</string>
     <string name="sell_collect_failed">Nicht alles wurde eingezogen: Die Mint hat nicht rechtzeitig geantwortet. Es wird erneut versucht, solange FIPS verbunden ist.</string>
     <string name="sell_moved">In die Wallet verschoben: %1$d sat</string>

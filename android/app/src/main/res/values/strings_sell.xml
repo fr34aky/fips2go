@@ -85,6 +85,8 @@
     <string name="sell_owed">Paid by channel: %1$d sat, collected when the channel closes</string>
     <!-- After a session, on the Sell screen and as a notification: channels that could not be closed. %1$d: satoshi; %2$s: a date and time. -->
     <string name="sell_owed_left">Still to collect, paid by channel: %1$d sat. From %2$s on it can go back to the buyers.</string>
+    <!-- The same, where it can no longer go back to the buyers. %1$d: satoshi. -->
+    <string name="sell_owed_safe">Still to collect, paid by channel: %1$d sat.</string>
     <!-- Below that: a button that tries again. -->
     <string name="sell_collect">Collect now</string>
     <string name="sell_collect_failed">Not everything was collected: the mint did not answer in time. It is tried again while FIPS is connected.</string>
