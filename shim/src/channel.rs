@@ -83,6 +83,9 @@ pub struct Payer<'a> {
     pub journal: Journal,
 }
 
+/// The exit's word where it still carries less than a payment would buy.
+const NO_ROOM: &str = "no-room";
+
 /// The channel's terms, as the exit offers them now.
 struct Offer {
     receiver: PublicKey,
@@ -93,6 +96,9 @@ struct Offer {
     price: u64,
     /// It locks a channel itself, of a token worth more, and gives change.
     change: bool,
+    /// When it stops serving, where it serves for a while: a package that
+    /// ends later is not paid into.
+    until: Option<u64>,
 }
 
 /// A record, for a screen: nothing of its key or its proofs.
@@ -119,6 +125,7 @@ fn view_shown(view: &Value) -> Value {
     json!({
         "state": text(view, "state", 12),
         "balance": view["balance"].as_u64().unwrap_or(0),
+        "balance_most": view["balance_most"].as_u64(),
         "bytes": view["bytes"].as_u64().unwrap_or(0),
         "left": view["left"].as_u64().unwrap_or(0),
         "standing": text(view, "standing", 12),
@@ -216,6 +223,7 @@ impl Payer<'_> {
             life,
             price: terms["price_msat_per_gb"].as_u64().unwrap_or(0),
             change: terms["change"].as_bool() == Some(true),
+            until: offer["until"].as_u64(),
         })
     }
 
@@ -227,7 +235,9 @@ impl Payer<'_> {
             json!({
                 "mints": o.mints,
                 "capacity_most": o.capacity_most,
-                "hours": [o.life.0.div_ceil(3600), o.life.1 / 3600],
+                // About: with an exit that serves for a while, both can be
+                // within one hour.
+                "hours": [o.life.0 / 3600, o.life.1.div_ceil(3600)],
                 "price_msat_per_gb": o.price,
             })
         });
@@ -382,18 +392,31 @@ impl Payer<'_> {
             ));
         }
         let life = match hours {
-            Some(hours) => hours
-                .checked_mul(3600)
-                .filter(|life| (from..=to).contains(life))
+            // At the most: less where the exit takes no more.
+            Some(hours) => Some(hours.saturating_mul(3600).min(to))
+                .filter(|life| *life >= from)
                 .ok_or_else(|| {
                     failed(format!(
-                        "the exit takes channels that last {} to {} hours",
-                        from.div_ceil(3600),
-                        to / 3600
+                        "the exit takes no channel that lasts less than {} minutes",
+                        from.div_ceil(60)
                     ))
                 })?,
             None => (HOURS * 3600).clamp(from, to),
         };
+        // Known before anything is locked.
+        if let (Some(key), Some(ends)) = (&add, offer.until) {
+            let answer = (self.shop.ask)("POST", "/v1/package", Some(&json!({ "key": key })))
+                .map_err(|f| failed(f_said(&f)))?;
+            if answer.status != 200 {
+                return Err(failed(refusal(&answer)));
+            }
+            if answer.body["until"].as_u64().is_none_or(|until| until == 0 || until > ends) {
+                return Err(failed(
+                    "the exit stops serving before the package to add to ends: no channel pays into it. The token is \
+                     untouched",
+                ));
+            }
+        }
         let most = offer.capacity_most.min(sat.unwrap_or(u64::MAX));
         if most == 0 {
             return Err(failed("the exit names no amount a channel could be of"));
@@ -654,8 +677,27 @@ impl Payer<'_> {
             Ok(Ok(view)) if view["balance"].as_u64() != Some(record.balance) => Err(waiting(
                 format!("the exit has the channel at another balance than was sent. {kept}"),
             )),
-            Ok(Ok(view)) => Ok(view),
+            Ok(Ok(view)) => {
+                // Not kept: only another refusal could mistake it.
+                let _ = self.journal.channel_paid(self.npub(), &record.id(), record.balance);
+                Ok(view)
+            }
             Ok(Err(answer)) if answer.body["code"] == "closed" => Err(failed(CLOSED)),
+            // More than the exit still carries, one that serves for a while:
+            // not paid, and not sent again. The next payment goes on from
+            // what the exit has.
+            Ok(Err(answer)) if answer.body["code"] == NO_ROOM => {
+                let theirs = answer.body["balance"].as_u64().unwrap_or(record.balance);
+                self.journal
+                    .channel_refused(self.npub(), &record.id(), theirs)
+                    .map_err(failed)?;
+                Err(failed(format!(
+                    "{}. What was signed cannot be taken back: an exit that is not honest could still close the channel \
+                     at {} sat",
+                    refusal(&answer),
+                    record.balance
+                )))
+            }
             // Paused meanwhile: what was signed is sent again once it goes on.
             Ok(Err(answer)) if answer.body["code"] == "exit-down" => {
                 Err(waiting(format!("{}. {kept}", refusal(&answer))))
@@ -771,11 +813,30 @@ impl Payer<'_> {
                 &record,
             );
         }
+        // An exit that serves for a while says how far it can be paid: no
+        // more than that. Not for good: another's order that lapses makes
+        // room again, so it is looked at again till the exit closes it.
+        let full = |view: &Value, record: &Record| {
+            Ok(json!({ "view": view_shown(view), "channel": shown(record), "paid": 0, "full": true }))
+        };
+        let most = view["balance_most"].as_u64().unwrap_or(u64::MAX);
+        let room = room.min(most.saturating_sub(record.balance));
+        if room == 0 {
+            return full(&view, &record);
+        }
         let wanted = u128::from(ahead.saturating_mul(2).saturating_sub(left)) * u128::from(price);
         let sat = u64::try_from(wanted.div_ceil(1_000_000_000_000))
             .unwrap_or(u64::MAX)
             .clamp(1, room);
-        let paid = self.pay_through(&mut record, sat)?;
+        let paid = match self.pay_through(&mut record, sat) {
+            // The room went down since it was looked at: less is paid at the
+            // next look.
+            Err(stop) if !stop.waiting => match self.kept()? {
+                Some(kept) if kept.balance < record.balance => return full(&view, &kept),
+                _ => return Err(stop),
+            },
+            paid => paid?,
+        };
         self.keep_package_key(&record, &paid);
         self.tokens_after(&record, &paid);
         // Did it buy what the exit's price says, within a hundredth? And is
@@ -1655,6 +1716,9 @@ mod tests {
         paused: Cell<bool>,
         /// The balance it took.
         balance: Cell<u64>,
+        /// The most it takes, and whether its view says so.
+        most: Cell<Option<u64>>,
+        says_most: Cell<bool>,
         asked: RefCell<Vec<Value>>,
     }
 
@@ -1683,6 +1747,10 @@ mod tests {
                         let paused = "The exit is paused: it sells nothing until it goes on.";
                         return ok(503, json!({ "error": paused, "code": "exit-down" }));
                     }
+                    if exit.most.get().is_some_and(|most| balance > most) {
+                        let had = exit.balance.get();
+                        return ok(409, json!({ "error": "No room for more", "code": NO_ROOM, "balance": had }));
+                    }
                     exit.balance.set(exit.balance.get().max(balance));
                     let mut view = json!({ "channel": body["channel"], "state": "open", "balance": body["balance"] });
                     if exit.paused.get() {
@@ -1710,6 +1778,9 @@ mod tests {
             ("GET", channel) if channel.starts_with("/v1/channel/") => {
                 let id = &channel["/v1/channel/".len()..];
                 let mut view = json!({ "channel": id, "state": "open", "balance": exit.balance.get() });
+                if let Some(most) = exit.most.get().filter(|_| exit.says_most.get()) {
+                    view["balance_most"] = json!(most);
+                }
                 if exit.paused.get() {
                     view["paused"] = json!(true);
                 }
@@ -1797,6 +1868,44 @@ mod tests {
             let _ = payer.keep_step(1_000_000, None);
             let sent: Vec<u64> = exit.asked.borrow().iter().filter_map(|body| body["balance"].as_u64()).collect();
             assert!(sent.ends_with(&[10, 14]), "{sent:?}");
+        });
+    }
+
+    /// An exit that serves for a while: it is paid up to where it says; a
+    /// payment it has no room for is not sent again, and the next one goes
+    /// on from what it has.
+    #[test]
+    fn an_exit_with_no_room_is_paid_no_more_than_it_carries() {
+        let (at, npub) = (dir("channel-no-room"), "npub1channelnoroom");
+        let (mint, receiver) = (Signs::new(0), cashu::nuts::SecretKey::generate());
+        let exit = Exit { change: true, ..Exit::default() };
+        let ask = locking(npub, &mint, &receiver, &exit);
+        let keyset = serde_json::to_value(&mint.keyset).unwrap();
+        let token = mint.token(&[512]);
+        payer_at(&at, npub, &ask, &no_relay, |payer| {
+            payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap();
+            payer.pay(5).unwrap();
+            exit.most.set(Some(7));
+            let refused = payer.pay(10).unwrap_err();
+            assert!(!refused.waiting && refused.said.contains("at 15 sat"), "{}", refused.said);
+            let kept = payer.kept().unwrap().unwrap();
+            assert!(kept.balance == 5 && kept.signed.contains(&15), "{:?}", kept.signed);
+            // The room is less than what is wanted, and not said: looked at
+            // again, and nothing is over.
+            let step = payer.keep_step(100_000_000, None).unwrap();
+            assert_eq!((step["full"].as_bool(), step["paid"].as_u64()), (Some(true), Some(0)), "{step}");
+            assert!(step["done"].is_null() && payer.kept().unwrap().unwrap().balance == 5, "{step}");
+            // Said: paid up to it, and then waited for.
+            exit.says_most.set(true);
+            let _ = payer.keep_step(100_000_000, None);
+            assert_eq!((exit.balance.get(), payer.kept().unwrap().unwrap().balance), (7, 7));
+            let sent = signatures(&exit);
+            let step = payer.keep_step(100_000_000, None).unwrap();
+            assert_eq!((step["full"].as_bool(), step["view"]["balance_most"].as_u64()), (Some(true), Some(7)));
+            assert_eq!(signatures(&exit), sent, "nothing signed past it");
+            exit.most.set(Some(9));
+            let _ = payer.keep_step(100_000_000, None);
+            assert_eq!(exit.balance.get(), 9);
         });
     }
 

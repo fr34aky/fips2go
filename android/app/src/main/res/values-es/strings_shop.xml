@@ -213,4 +213,5 @@
     <string name="shop_order_title_term">%1$s: %2$s, %3$s, por %4$d sat</string>
     <string name="shop_paused">Este nodo de salida está en pausa: no vende nada ni da salida a nadie hasta que continúe. Un paquete que tenga termina más tarde, tanto como dure la pausa.</string>
     <string name="shop_channel_paused">El nodo de salida está en pausa: no se paga nada por adelantado hasta que continúe.</string>
+    <string name="shop_channel_full">El nodo de salida no tiene sitio para más ahora mismo: no se paga nada por adelantado hasta que lo tenga.</string>
 </resources>

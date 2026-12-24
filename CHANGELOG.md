@@ -67,6 +67,19 @@ on GitHub, which also say which APK to pick and what was checked.
   no internet of its own. The app keeps the phone on it for the session,
   sells on no other, and names it where it says how selling stands
   ([docs/selling-internet.md](docs/selling-internet.md), *Networks*).
+- Selling takes payment channels (in a build with `sell`): a buyer whose
+  client supports them pays as it goes, while the session has some two and a
+  half hours left, once the phone's service has tested the mint. As a
+  session ends, what was paid by channel is collected before the phone stops
+  serving; what a mint did not answer for is tried again, and the Sell
+  screen and a notification say how much it is and until when
+  ([docs/selling-internet.md](docs/selling-internet.md), *A session*).
+- Paying by channel an exit that serves for a while (in a build with
+  `channels`): never more than the exit says it can still carry, and a
+  payment it has no room for is not sent again; a package that ends after
+  the exit does is not paid into.
+- What was earned at a mint paid by channel alone is moved to the app's
+  wallet too.
 - Selling pauses by itself (in a build with `sell`), says why on the Sell
   screen and in the notification, and goes on once no reason holds: the
   phone off `!FIPS`; no internet, or only mobile data while roaming,
@@ -104,7 +117,7 @@ on GitHub, which also say which APK to pick and what was checked.
   goes on. Time the exit said a package was paused counts neither as served
   nor as unserved in its reputation here, and each session writes its
   pauses apart, as fips-exit's client does.
-- fips-exit's crates pinned at its aa86042, whose payment service can make
+- fips-exit's crates pinned at its 305d946, whose payment service can make
   its wallet's seed on Android, where links are refused, and which picks and
   exchanges the coins of the in-app wallet too.
 

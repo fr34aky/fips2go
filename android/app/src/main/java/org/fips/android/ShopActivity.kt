@@ -496,11 +496,12 @@ class ShopActivity : AppCompatActivity() {
             a.optString("view_not_had").takeIf { it.isNotEmpty() }?.let { lines += getString(R.string.shop_channel_not_heard, it) }
         }
         if (view?.optBoolean("paused") == true) lines += getString(R.string.shop_channel_paused)
+        else if (view != null && full(view)) lines += getString(R.string.shop_channel_full)
         if (a.optBoolean("keeping")) lines += getString(R.string.shop_channel_keeping)
         box.addView(line(lines.joinToString("\n")))
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         if (state == "open") {
-            buttons.addView(flat(getString(R.string.shop_channel_pay_more)) { askChannelPay(ch) })
+            buttons.addView(flat(getString(R.string.shop_channel_pay_more)) { askChannelPay(ch, view) })
             val keeping = a.optBoolean("keeping")
             buttons.addView(flat(getString(if (keeping) R.string.shop_channel_keep_stop else R.string.shop_channel_keep_start)) {
                 call("channel_keep", JSONObject().put("on", !keeping)) { k ->
@@ -595,8 +596,14 @@ class ShopActivity : AppCompatActivity() {
         }
     }
 
-    private fun askChannelPay(ch: JSONObject) {
-        val left = ch.optLong("capacity") - ch.optLong("balance")
+    /** Whether the exit, one that serves for a while, says it can be paid no more than it was. */
+    private fun full(view: JSONObject) =
+        !view.isNull("balance_most") && view.optLong("balance_most") <= view.optLong("balance")
+
+    private fun askChannelPay(ch: JSONObject, view: JSONObject?) {
+        var most = ch.optLong("capacity")
+        if (view != null && !view.isNull("balance_most")) most = minOf(most, view.optLong("balance_most"))
+        val left = maxOf(0, most - ch.optLong("balance"))
         val field = EditText(this).apply { hint = getString(R.string.shop_hint_sat); inputType = InputType.TYPE_CLASS_NUMBER }
         val box = LinearLayout(this).apply {
             setPadding(dp(20), dp(8), dp(20), 0)

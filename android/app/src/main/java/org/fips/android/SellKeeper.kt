@@ -1,14 +1,20 @@
 package org.fips.android
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Run by [FipsVpnService] while the node runs, in a build that sells
@@ -18,7 +24,9 @@ import java.util.concurrent.TimeUnit
  * one question at a time; [show] is called on it. While a buyer is active
  * (connections carried, not paused), a wake lock and a Wi-Fi lock (high
  * performance) are held: the phone neither sleeps nor saves power on the
- * Wi-Fi under a buyer's traffic.
+ * Wi-Fi under a buyer's traffic. So they are while a session that ended
+ * collects what buyers paid by channel; what it could not collect is tried
+ * again here every few minutes, and the owner told of it ([tell]).
  */
 internal class SellKeeper(private val context: Context, private val show: (JSONObject?) -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
@@ -45,14 +53,30 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
             if (!running) return
             asking.execute {
                 val status = runCatching { SellStore.keep(context) }.getOrNull()
+                val closing = status == null && runCatching { SellStore.closing(SellStore.status()) }.getOrDefault(false)
+                if (status != null) nextCollect = 0L else if (!closing) collect()
                 handler.post {
                     if (running) {
                         show(status)
-                        hold(status != null && !status.optBoolean("paused") && status.optInt("connections") > 0)
+                        hold(closing || status != null && !status.optBoolean("paused") && status.optInt("connections") > 0)
                     }
                 }
             }
             handler.postDelayed(this, TICK_MS)
+        }
+    }
+
+    /** When what buyers paid by channel is next looked for; 0 at once, as after a session. */
+    @Volatile private var nextCollect = 0L
+
+    /** While nothing is sold: collect what a session left, on a thread of its own, now and then. */
+    private fun collect() {
+        val now = SystemClock.elapsedRealtime()
+        if (now < nextCollect) return
+        nextCollect = now + COLLECT_MS
+        thread(name = "fips-sell-collect") {
+            val owed = SellStore.owed(context)
+            tell(context, if (owed.optLong("sat") > 0) SellStore.collect(context) else owed)
         }
     }
 
@@ -98,7 +122,13 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
     fun halt(waitS: Long = HALT_WAIT_S) {
         if (!SellStore.built) return
         val halt = synchronized(this) {
-            halting ?: runCatching { asking.submit { SellStore.halt(context) } }.getOrNull().also { halting = it }
+            halting ?: runCatching {
+                asking.submit {
+                    SellStore.halt(context)
+                    // Not tried again until the node runs: the owner can.
+                    tell(context, SellStore.owed(context))
+                }
+            }.getOrNull().also { halting = it }
         } ?: return // closed
         runCatching { halt.get(waitS, TimeUnit.SECONDS) }
     }
@@ -113,5 +143,35 @@ internal class SellKeeper(private val context: Context, private val show: (JSONO
         private const val TICK_MS = 5_000L
         private const val HALT_WAIT_S = 10L
         private const val LOCK_MS = 60_000L
+        private const val COLLECT_MS = 5 * 60_000L
+        private const val CHANNEL_ID = "fips_selling"
+        private const val OWED_ID = 5170
+
+        /**
+         * A notification of what buyers paid by channel and is still [owed]
+         * after a session, which opens the Sell screen; gone where nothing
+         * is. An answer that is an error changes nothing.
+         */
+        fun tell(context: Context, owed: JSONObject) {
+            if (owed.has("error")) return
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val line = SellStore.owedLine(context, owed) ?: return manager.cancel(OWED_ID)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, context.getString(R.string.sell_title), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+            val open = PendingIntent.getActivity(context, OWED_ID, SellActivity.intent(context), PendingIntent.FLAG_IMMUTABLE)
+            manager.notify(
+                OWED_ID,
+                Notification.Builder(context, CHANNEL_ID)
+                    .setContentTitle(context.getString(R.string.sell_title))
+                    .setContentText(line)
+                    .setStyle(Notification.BigTextStyle().bigText(line))
+                    .setSmallIcon(android.R.drawable.ic_lock_lock)
+                    .setContentIntent(open)
+                    .setOnlyAlertOnce(true)
+                    .setAutoCancel(true)
+                    .build(),
+            )
+        }
     }
 }

@@ -68,6 +68,14 @@ const COMES: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 30 });
 /// that dies between two writes comes back counting more than it carried,
 /// never less, by little, and writes once for every so many bytes.
 const KEPT_AHEAD: u64 = 32 << 20;
+/// How long the channels of a session that ends may take to be closed, each
+/// at its mint ([`Service::close_channels`], which takes 5 seconds more for
+/// what is on its way into the wallet then): one stopped by hand, which the
+/// owner sees; one that ends by itself; and one the node goes under, which
+/// the app waits 10 seconds for. No time, where nothing was paid by channel.
+const CLOSES: Duration = Duration::from_secs(30);
+const CLOSES_ITSELF: Duration = Duration::from_secs(60);
+const CLOSES_HALTED: Duration = Duration::from_secs(3);
 /// The shortest session: a package of 10 minutes, and the sale's margin.
 const LEAST_SESSION: u64 = 15 * 60;
 /// The longest: a day.
@@ -123,6 +131,8 @@ static ENDED_AT_CAP: AtomicBool = AtomicBool::new(false);
 /// and no longer: a node that goes does not wait for a mint.
 static TILL: Mutex<()> = Mutex::new(());
 const TILL_WAIT: Duration = if cfg!(test) { Duration::from_millis(200) } else { Duration::from_secs(2) };
+/// How long a start waits for a session that ends.
+const TURN_WAIT: Duration = Duration::from_secs(5);
 /// Why a session does not start then. The app compares it (`SellStore`), and
 /// tries again.
 const MOVING: &str = "what was earned is being moved to the wallet: try again in a moment";
@@ -164,6 +174,9 @@ static SELLING: Mutex<Option<Selling>> = Mutex::new(None);
 /// gone: its wallet is not opened by another meanwhile ([`earnings`]).
 static ENDING: AtomicBool = AtomicBool::new(false);
 static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Set while a session that ended collects what buyers paid by channel: what
+/// `status` says of it, and why none starts.
+static CLOSING: AtomicBool = AtomicBool::new(false);
 /// One start or stop at a time, whole: a session starts only once the one
 /// before has let go of its directory.
 static TURN: Mutex<()> = Mutex::new(());
@@ -365,6 +378,10 @@ fn config(start: &Start) -> Result<Config, String> {
         ("PRICE_MSAT_PER_GB", start.price_msat_per_gb.to_string()),
         ("PACKAGES", start.packages.clone()),
         ("MINTS", mints.join(" ")),
+        // By channel too, at each mint once the service found that it does
+        // what a channel rests on: it needs 64 sat there for that, so a
+        // phone that never sold begins with tokens alone.
+        ("CHANNEL_MINTS", mints.join(" ")),
         ("PAY_PORT", PAY_PORT.to_string()),
         ("FORGET_BUYERS", "on".to_string()),
         ("ADVERT_NAME", start.name.clone()),
@@ -385,7 +402,11 @@ fn config(start: &Start) -> Result<Config, String> {
 /// service answers on its address.
 fn start(params: &Value) -> Result<Value, String> {
     let start: Start = serde_json::from_value(params.clone()).map_err(|e| format!("what was asked: {e}"))?;
-    let _turn = lock(&TURN);
+    // Not waited for: the app tries again.
+    if CLOSING.load(Ordering::SeqCst) {
+        return Err(MOVING.into());
+    }
+    let _turn = lock_within(&TURN, TURN_WAIT).ok_or(MOVING)?;
     if lock(&SELLING).is_some() {
         return Err("selling already".into());
     }
@@ -514,7 +535,7 @@ async fn look_around(around: Around, mut mark: u64, networks: Arc<RwLock<Network
             }
             // Not on this runtime, which stopping shuts down.
             let _ = std::thread::Builder::new().name("fips-sell-end".into()).spawn(move || {
-                end(Some(id), None);
+                end(Some(id), None, CLOSES_ITSELF);
             });
             return;
         }
@@ -653,36 +674,43 @@ fn nat64(params: &Value) -> Result<Value, String> {
     Ok(json!({}))
 }
 
-/// End the session: the service stops, and what it carried is written
-/// down. Nothing, where none is under way. `forget` (stopped by hand: the
+/// End the session: what buyers paid by channel is collected
+/// ([`Service::close_channels`]), the service stops, and what it carried is
+/// written down. Nothing, where none is under way. `forget` (stopped by hand: the
 /// session is over): what it carried is taken away instead, so that one
 /// started with the same end is a new session, not this one going on;
 /// that of the session in `dir`, where none is under way.
 fn stop(forget: bool, dir: Option<&str>) -> Value {
-    end(None, forget.then_some(dir.map(PathBuf::from)));
+    end(None, forget.then_some(dir.map(PathBuf::from)), if forget { CLOSES } else { CLOSES_HALTED });
     ENDED_AT_CAP.store(false, Ordering::SeqCst);
     json!({})
 }
 
-/// While [`end`] is at it: [`ENDING`] is set no more once this is gone.
+/// While [`end`] is at it: [`ENDING`] and [`CLOSING`] are set no more once
+/// this is gone.
 struct Ending;
 
 impl Drop for Ending {
     fn drop(&mut self) {
+        CLOSING.store(false, Ordering::SeqCst);
         ENDING.store(false, Ordering::SeqCst);
     }
 }
 
 /// End the session under way, where it is `only` (or any): its end. With
 /// `forget`, what it carried is taken away rather than written down: the
-/// ended session's, or else that of the directory given.
-fn end(only: Option<u64>, forget: Option<Option<PathBuf>>) {
+/// ended session's, or else that of the directory given. Its channels have
+/// `closes` to be closed in ([`CLOSES`]): one that is not is tried again by
+/// the next session, and without one ([`earnings::close`]).
+fn end(only: Option<u64>, forget: Option<Option<PathBuf>>, closes: Duration) {
     let _turn = lock(&TURN);
     let taken = {
         let mut selling = lock(&SELLING);
         match selling.as_ref() {
             Some(under_way) if only.is_none_or(|id| id == under_way.id) => {
                 ENDING.store(true, Ordering::SeqCst);
+                let owed = earnings::owed(&under_way.service.site.store, now());
+                CLOSING.store(owed.is_ok_and(|owed| owed["sat"] != 0), Ordering::SeqCst);
                 selling.take()
             }
             _ => None,
@@ -690,9 +718,16 @@ fn end(only: Option<u64>, forget: Option<Option<PathBuf>>) {
     };
     let _ending = Ending;
     if let Some(Selling { runtime, service, seats, announcer, dir, .. }) = taken {
-        // The advert and the bridge first: nothing more for a stack that is
-        // going.
+        // Nothing more is sold, nor anybody carried. The service still
+        // answers: a payer asks what became of its channel.
         lock(&announcer).close();
+        seats.stop();
+        match runtime.block_on(service.close_channels(closes)) {
+            Ok(0) => {}
+            Ok(left) => tracing::warn!(left, "selling: channels paid into are not collected yet"),
+            Err(e) => tracing::warn!(error = %e, "selling: the channels could not be closed"),
+        }
+        // The bridge, before the stack goes: nothing more for that.
         ON.store(false, Ordering::SeqCst);
         *GATE.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
         drop(service);
@@ -721,7 +756,8 @@ fn forget_kept(dir: &Path) {
 }
 
 /// The session as it stands: `{"selling": false}` (with `"ended": "cap"`
-/// where the last one ended at its cap), or its end, its cap
+/// where the last one ended at its cap, and `"closing": true` while what it
+/// was paid by channel is collected), or its end, its cap
 /// and what it carried, the packages held, the buyers' connections, the
 /// peers on the Wi-Fi, whether the phone is on the Wi-Fi sold on (`wifi`),
 /// whether it is paused and why (`paused_for`: [`Why`]), and whether it is
@@ -729,11 +765,14 @@ fn forget_kept(dir: &Path) {
 fn status() -> Value {
     let selling = lock(&SELLING);
     let Some(selling) = selling.as_ref() else {
-        return if ENDED_AT_CAP.load(Ordering::SeqCst) {
-            json!({ "selling": false, "ended": "cap" })
-        } else {
-            json!({ "selling": false })
-        };
+        let mut status = json!({ "selling": false });
+        if ENDED_AT_CAP.load(Ordering::SeqCst) {
+            status["ended"] = json!("cap");
+        }
+        if CLOSING.load(Ordering::SeqCst) {
+            status["closing"] = json!(true);
+        }
+        return status;
     };
     let session = selling.seats.session();
     let peers = GATE.read().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map_or(0, |gate| gate.allowed.len());
@@ -782,7 +821,8 @@ fn command(line: &str) -> Result<Value, String> {
 /// `sell(action, params)` for the app: `start` ([`Start`]), `stop`
 /// (`{"forget"?, "dir"?}`: [`stop`]), `status`, `phone` ([`phone`]),
 /// `nat64` ([`nat64`]), `earnings` ([`earnings::held`]), `collect`
-/// ([`earnings::collect`]), or `command` (`{"line": …}`). An error is
+/// ([`earnings::collect`]), `owed` ([`earnings::still_owed`]), `close`
+/// ([`earnings::close`]), or `command` (`{"line": …}`). An error is
 /// `{"error": …}`.
 pub fn act(action: &str, params: &Value) -> Value {
     let done = match action {
@@ -793,6 +833,8 @@ pub fn act(action: &str, params: &Value) -> Value {
         "phone" => phone(params),
         "earnings" => earnings::held(params),
         "collect" => earnings::collect(params),
+        "owed" => earnings::still_owed(params),
+        "close" => earnings::close(params),
         "command" => match params["line"].as_str() {
             Some(line) => command(line),
             None => Err("no line".into()),
@@ -802,5 +844,7 @@ pub fn act(action: &str, params: &Value) -> Value {
     done.unwrap_or_else(|e| json!({ "error": e }))
 }
 
+#[cfg(all(test, feature = "channels"))]
+mod by_channel_tests;
 #[cfg(test)]
 mod tests;

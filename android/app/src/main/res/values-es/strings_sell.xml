@@ -38,6 +38,11 @@
     <string name="sell_earned_unread">Lo ganado no se puede leer ahora: %1$s</string>
     <string name="sell_move">Mover al monedero</string>
     <string name="sell_moving">Moviendo al monedero…</string>
+    <string name="sell_closing">Cobrando lo que los compradores pagaron por canal…</string>
+    <string name="sell_owed">Pagado por canal: %1$d sat, se cobran al cerrarse el canal</string>
+    <string name="sell_owed_left">Por cobrar, pagado por canal: %1$d sat. A partir de %2$s puede volver a los compradores.</string>
+    <string name="sell_collect">Cobrar ahora</string>
+    <string name="sell_collect_failed">No se cobró todo: el mint no respondió a tiempo. Se vuelve a intentar mientras FIPS esté conectado.</string>
     <string name="sell_moved">Movido al monedero: %1$d sat</string>
     <string name="sell_move_full">El monedero está lleno. Aún en el monedero de ventas: %1$d sat</string>
     <string name="sell_move_little">Muy poco para mover: la comisión del mint se lo llevaría.</string>

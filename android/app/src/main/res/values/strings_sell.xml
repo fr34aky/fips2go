@@ -79,6 +79,15 @@
     <string name="sell_move">Move to the wallet</string>
     <!-- In its place, while it is moved. -->
     <string name="sell_moving">Moving to the wallet…</string>
+    <!-- While a session that ended takes what buyers paid by payment channel to the mints. -->
+    <string name="sell_closing">Collecting what buyers paid by channel…</string>
+    <!-- While selling. %1$d: satoshi paid through channels still open. -->
+    <string name="sell_owed">Paid by channel: %1$d sat, collected when the channel closes</string>
+    <!-- After a session, on the Sell screen and as a notification: channels that could not be closed. %1$d: satoshi; %2$s: a date and time. -->
+    <string name="sell_owed_left">Still to collect, paid by channel: %1$d sat. From %2$s on it can go back to the buyers.</string>
+    <!-- Below that: a button that tries again. -->
+    <string name="sell_collect">Collect now</string>
+    <string name="sell_collect_failed">Not everything was collected: the mint did not answer in time. It is tried again while FIPS is connected.</string>
     <!-- What a move came to. %1$d: satoshi moved. -->
     <string name="sell_moved">Moved to the wallet: %1$d sat</string>
     <!-- The same, where the app's wallet can hold no more. %1$d: satoshi left. -->

@@ -200,11 +200,12 @@ object SellStore {
     /**
      * Stop the session by hand: it is over, not started again, and what it
      * carried is forgotten, so that one started with the same end is new.
-     * Blocking.
+     * Blocking, for half a minute and more where buyers paid by channel
+     * and a mint is slow ([closing]): nobody else is kept waiting.
      */
-    @Synchronized
     fun stop(context: Context) {
-        prefs(context).edit().remove(KEY_SESSION).apply()
+        // Not in the middle of a [keep], which would start it again.
+        synchronized(this) { prefs(context).edit().remove(KEY_SESSION).apply() }
         sell("stop", JSONObject().put("forget", true).put("dir", dir(context).absolutePath))
         onSession?.invoke()
     }
@@ -214,7 +215,8 @@ object SellStore {
 
     /**
      * The node is going: the session is paused, which holds its buyers'
-     * packages, and stopped, and kept to go on with ([keep]). Blocking.
+     * packages, and stopped, and kept to go on with ([keep]); what they
+     * paid by channel is collected first, for 3 seconds. Blocking.
      */
     @Synchronized
     fun halt(context: Context) {
@@ -353,6 +355,31 @@ object SellStore {
             .put("wallet_dir", WalletStore.dir(context).path)
             .put("words", words),
     )
+
+    /** Whether the session that ended is collecting what buyers paid by channel: none is started meanwhile. */
+    fun closing(status: JSONObject): Boolean = status.optBoolean("closing")
+
+    /**
+     * What buyers paid by channel and is not in the selling wallet yet:
+     * `{"sat": …, "until": …}`, with when the first of it can go back to
+     * its buyer. Blocking, for a moment.
+     */
+    fun owed(context: Context): JSONObject = sell("owed", JSONObject().put("dir", dir(context).path))
+
+    /** Collect that, without a session, for half a minute at the most: what is still [owed]. Blocking. */
+    fun collect(context: Context): JSONObject = sell("close", JSONObject().put("dir", dir(context).path))
+
+    /** What is still [owed] after a session, in words; null where nothing is. */
+    fun owedLine(context: Context, owed: JSONObject?): String? {
+        val sat = owed?.optLong("sat") ?: 0
+        if (owed == null || sat <= 0) return null
+        val until = android.text.format.DateUtils.formatDateTime(
+            context, owed.optLong("until") * 1000,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                android.text.format.DateUtils.FORMAT_ABBREV_ALL,
+        )
+        return context.getString(R.string.sell_owed_left, sat, until)
+    }
 
     /** Whether the last session ended because it carried its data: until one starts, or selling is stopped. */
     fun endedAtCap(status: JSONObject): Boolean = status.optString("ended") == "cap"

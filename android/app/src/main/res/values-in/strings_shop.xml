@@ -208,4 +208,5 @@
     <string name="shop_order_title_term">%1$s: %2$s, %3$s, seharga %4$d sat</string>
     <string name="shop_paused">Node keluar ini sedang dijeda: tidak menjual apa pun dan tidak meneruskan siapa pun sampai dilanjutkan. Paket yang ada padanya berakhir lebih lambat sepanjang jeda itu.</string>
     <string name="shop_channel_paused">Node keluar sedang dijeda: tidak ada yang dibayar di muka sampai dilanjutkan.</string>
+    <string name="shop_channel_full">Node keluar sedang tidak punya ruang lagi: tidak ada yang dibayar di muka sampai ada.</string>
 </resources>

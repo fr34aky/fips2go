@@ -38,6 +38,11 @@
     <string name="sell_earned_unread">暂时无法读取已赚取的金额：%1$s</string>
     <string name="sell_move">转到钱包</string>
     <string name="sell_moving">正在转到钱包…</string>
+    <string name="sell_closing">正在收取买家通过通道支付的款项…</string>
+    <string name="sell_owed">通过通道支付：%1$d sat，通道关闭时收取</string>
+    <string name="sell_owed_left">尚未收取的通道付款：%1$d sat。自 %2$s 起可能会退回给买家。</string>
+    <string name="sell_collect">立即收取</string>
+    <string name="sell_collect_failed">未能全部收取：mint 没有及时响应。FIPS 保持连接期间会再次尝试。</string>
     <string name="sell_moved">已转到钱包：%1$d sat</string>
     <string name="sell_move_full">钱包已满。仍在出售钱包中：%1$d sat</string>
     <string name="sell_move_little">金额太少，无法转移：会被 mint 的手续费用完。</string>

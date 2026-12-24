@@ -38,6 +38,11 @@
     <string name="sell_earned_unread">Заработанное сейчас не удаётся прочитать: %1$s</string>
     <string name="sell_move">Перевести в кошелёк</string>
     <string name="sell_moving">Перевод в кошелёк…</string>
+    <string name="sell_closing">Забираем то, что покупатели оплатили через канал…</string>
+    <string name="sell_owed">Оплачено через канал: %1$d sat, будет получено при закрытии канала</string>
+    <string name="sell_owed_left">Ещё не получено, оплачено через канал: %1$d sat. Начиная с %2$s это может вернуться покупателям.</string>
+    <string name="sell_collect">Получить сейчас</string>
+    <string name="sell_collect_failed">Получено не всё: минт не ответил вовремя. Попытки повторяются, пока FIPS подключён.</string>
     <string name="sell_moved">Переведено в кошелёк: %1$d sat</string>
     <string name="sell_move_full">Кошелёк полон. Ещё в кошельке продаж: %1$d sat</string>
     <string name="sell_move_little">Слишком мало для перевода: всё ушло бы на комиссию минта.</string>
