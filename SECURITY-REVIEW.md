@@ -191,7 +191,8 @@ Everything crosses JNI as JSON strings.
    hidden; nothing the exit says names a file (the kept file is named by
    the npub, an order's name goes into a path only as `o` and 16 hex
    digits). A pasted token goes to that exit only, read as the text it is,
-   24 KiB at the most. The app holds no money; a package's key, which
+   24 KiB at the most. Money is held only by the in-app wallet (12, 13);
+   a package's key, which
    manages the package, is kept in the app's private files
    (`files/shop/<npub>.json`) and shown when asked, as fips-exit-pay keeps
    it on a Linux node. The screen and its dialogs that show the key or a
@@ -280,6 +281,64 @@ Everything crosses JNI as JSON strings.
    and the sat paid into each package as the shop keeps them in its file
    of each exit (`bought`, the newest 100; `files/shop/<npub>.json`, the
    npub read as one first, so it names no other file).
+12. **Mints, from the in-app wallet** (only once the user made a wallet,
+   Overview → *Wallet*): a mint the user names for a top-up or a restore,
+   or one a pasted token names, answers over HTTPS (Mozilla's roots,
+   compiled in), each
+   request given up after 25 s, read by the wallet library (cdk, at the
+   version fips-exit's payment service pins) in `shim/src/wallet.rs`. A
+   mint is trusted with what it holds, as by any Cashu wallet; beyond that
+   the wallet checks: a top-up's invoice is for exactly the sum asked; the
+   cap (`CAP_SAT`, 100,000 sat, open invoices counted) before a top-up or
+   a token is taken in; change and restored coins are made the wallet's
+   only with the mint's DLEQ proofs (NUT-12), against keys of their id
+   (NUT-02). A pasted token is read as the text it is, 24 KiB at the most,
+   and its mint is kept among the wallet's only once a token of it was
+   taken. What moves money is written down before it is done: a token
+   (`wallet-out.json`), an exchange of coins (fips-exit's `payd/coins`),
+   the change to come (`wallet-change.json`); what was cut off is settled
+   by what the mint says (NUT-07, NUT-09), never by guessing. Keys an exit
+   passes on for change (`GET /v1/mints/keys`) are taken only if they are
+   of their id, unit and fee, and are not the mint's own till the mint
+   lists them. The words are handed in with each call and written nowhere
+   by the shim (*Identity handling* below).
+13. **A paid exit, paid by channel or with change** (from the purchase
+   screen, with a wallet): `shim/src/channel.rs` and the wallet's send with
+   no internet. The terms and the price are checked as in 10. A channel's
+   logic, its record and its journal are fips-exit's payer (`fips-exit-pay`,
+   pinned by rev), the draft revision the exit takes checked before
+   anything is locked. A balance is signed only up to what the user paid
+   by hand, or, paying as it is used, at the exit's own price and once
+   what was bought is checked to be what the price says; at an exit that
+   serves for a while (a phone), never past the room it says it has. A
+   channel the exit locks (`fund`) and the change of a token are counted
+   by the same rules at both ends (`fips_exit_proto::change`), and what is
+   locked and the change are checked by the mint's DLEQ proofs. A token
+   worth more than 10 times the price is not made. What the exit could do
+   with a token it was handed is what any exit can: keep it and not serve.
+14. **Peers on the Wi-Fi a phone sells on** (only in a session the owner
+   started on *Sell internet*, until its end): any fips peer on `!FIPS`,
+   or on the Wi-Fi without internet sold on, can send the phone packets.
+   Who is served is decided by sender, from the node's own view of its
+   peers (`shim/src/sell/local.rs`: a direct peer, with a live UDP path on
+   the transport bound to that Wi-Fi, from its subnet); fips writes the
+   source address itself, from the key its session proved. All of them
+   reach the payment service on port 5170 (`sell/listen.rs`, ended in a
+   user-space stack, `ipstack`): fips-exit's own code
+   (`fips_exit_payd`, pinned by rev), with its limits on requests, under
+   a carrier's room (`sell/carrier.rs`: nothing sold past the session's
+   end or its data, 64 accounts at the most). Paid buyers also reach DNS
+   on port 53 (`sell/dns.rs`: 64 queries in flight, 16 a buyer, a reply of
+   more than 1232 bytes truncated) and the internet through the phone
+   (`sell/forward.rs`, `sell/reach.rs`, `sell/ping.rs`): a packet of the
+   buyer's own inner address and family, whole, TCP, UDP or an echo
+   request only, no fragments; not to what fips-exit-net lists as not
+   public, nor to the networks the phone is on or its own addresses, nor
+   TCP port 25; 256 flows a buyer; each byte counted to its package. The
+   advert (`sell/advert.rs`) goes out by mDNS on that Wi-Fi alone, signed
+   with the node's key. What buyers paid is held by the payment service's
+   own wallet (`files/sell`) and moved to the app's by tokens written down
+   first (`sell/earnings.rs`).
 
 ## Things that would be serious in this codebase
 
@@ -326,6 +385,18 @@ Everything crosses JNI as JSON strings.
   under it. A broken key is deleted and made anew before anything is sealed
   again; the wallet's words, sealed by the same key, are unreadable by then
   already, and `WalletStore` asks for them and keeps their old copy aside.
+- **Selling leaks.** A peer off the Wi-Fi sold on, or one that has not
+  paid, carried; a buyer reaching the phone itself (but its DNS and the
+  payment service), the subnet of the Wi-Fi sold on, the mobile network's
+  addresses, or anything fips-exit-net lists as not public; a buyer's
+  traffic not counted to its package, or carried past the session's end or
+  its data; the advert on the uplink or on Nostr; selling going on after
+  the owner stopped it.
+- **The wallet's money.** The words written in plaintext, logged, or put
+  in an Intent; a token or an exchange made before it is written down;
+  coins counted twice, or spent ones counted as the wallet's; the cap
+  passed; change or restored coins taken without the mint's proof; a
+  channel signed past what was paid, or past an exit's room.
 - **Tunnel leaks.** The node's underlay must never route into its own
   tunnel. What guarantees that is that the app's own UID is never captured
   with a default route: outside the tunnel when mesh apps are selected,
@@ -422,6 +493,27 @@ Everything crosses JNI as JSON strings.
   tells them this address is looking for an exit, and asks on the local
   network (mDNS), which tells that network the same. It runs only when the
   user presses Search, and the screen says so.
+- A phone that sells is its buyers' exit: their traffic leaves from the
+  owner's connection and is attributed to it, as with any exit. The first
+  start says so, and that many contracts forbid it, and asks to confirm.
+  A buyer may share what it bought with others behind it; its package's
+  limits still hold.
+- The payment service's own wallet, on a phone that sells, has a seed
+  nobody is shown: what buyers paid is lost with the app's data until it
+  is moved to the app's wallet, which is by hand, since each move costs
+  the mint's fee. A session's data and its end are the owner's to choose.
+- The advert of a phone that sells tells everyone on that Wi-Fi the
+  phone's npub, and that it sells; it is put on that Wi-Fi alone, never on
+  Nostr, and only while something can be bought.
+- The in-app wallet trusts Mozilla's compiled-in roots, not Android's, as
+  the wallet library's TLS does; a mint sees the phone's address, as with
+  any wallet app. The wallet is a hot wallet, kept safe by being small.
+- A mint over plain `http://` is taken only on the phone itself
+  (`127.0.0.1`, `localhost`, `[::1]`; `wallet::mint_of`), in release builds
+  too: the checks on a phone use a test mint there, behind `adb reverse`.
+  Another app on the phone serving one is a mint the user chose, or whose
+  token they pasted, and can do no more than any untrusted mint over
+  HTTPS: its coins are worth what it is worth.
 - An advert saying "open" is not verified. Selecting an exit that will not
   serve this phone blocks its mesh apps' internet (as any unreachable exit
   does) until the user switches back; nothing is leaked.

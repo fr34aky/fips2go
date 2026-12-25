@@ -1,7 +1,7 @@
 //! A Cashu wallet in the phone (stage 8 of fips-exit's `docs/paid-exit.md`,
-//! *The phone*). Only with the `wallet` feature, which no release builds
-//! yet; `docs/wallet.md` says what it is, `docs/wallet-trial.md` why this
-//! library.
+//! *The phone*). Only with the `wallet` feature, which releases build from
+//! 0.22.0 on (a default feature); `docs/wallet.md` says what it is,
+//! `docs/wallet-trial.md` why this library.
 //!
 //! The library is the one fips-exit's payment service runs (`cdk`, with its
 //! SQLite store): it does the Cashu, and keeps what it holds in

@@ -10,132 +10,102 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-26
+
+Ecash in the phone, and the phone as an exit. An in-app wallet holds a
+little money in Cashu and pays exits with it, by token or as it goes, by a
+payment channel, also where the phone has no internet: an exit on
+fips-exit 0.19.0 swaps the coins at its mint and gives the change back.
+And a phone with mobile data can sell it, for a session, to the fips peers
+on the Wi-Fi it is on (the FIPS Hotspot's `!FIPS`, or a Wi-Fi with no
+internet of its own), and nobody else, paid into that wallet.
+
+The APK is larger for it, some 51 MB for arm64 from 32, as the wallet
+library and fips-exit's payment service are in it. The app holds one more
+permission, to keep the phone awake while it carries buyers (`WAKE_LOCK`,
+given at install). Paying with no internet, packages for hours and paused
+exits need an exit on fips-exit 0.19.0; one before it is paid and listed
+as before.
+
 ### Added
 
+- **The in-app wallet** ([docs/wallet.md](docs/wallet.md)), opened from
+  Overview: twelve words of its own, not the node's key, sealed on the
+  phone; 100,000 sat at the most; topped up by Lightning at a mint; pays a
+  package with a token on the purchase screen (*Wallet*), gives tokens out
+  and takes them in, and finds its money again from its words at a mint. A
+  request to a mint that was cut off is finished or undone there before the
+  next; coins a mint exchanged for a token whose answer was lost are not
+  counted twice; and what it made after a restore is found from its words
+  again
+  ([#206](https://github.com/fr34aky/fips2go/pull/206),
+  [#207](https://github.com/fr34aky/fips2go/pull/207),
+  [#210](https://github.com/fr34aky/fips2go/pull/210)).
+- **Paying with no internet**: where the exit gives change and Android says
+  the phone has no internet, or the mint does not answer, the wallet pays
+  with a token of coins it holds, worth more than the price, and gets the
+  rest back as coins of its own, from outputs that follow from its words.
+  An answer that never came is found at the mint when it is next reached
+  ([docs/wallet.md](docs/wallet.md), *Paying with no internet*;
+  [#195](https://github.com/fr34aky/fips2go/pull/195)).
+- **Paying by channel** ([docs/channels.md](docs/channels.md)): where the
+  exit takes channels, *Pay as you go* on the purchase screen opens one at
+  the mint, pays more by hand or as the package is used, and brings home
+  what is left at its end. With no internet, the exit locks it and gives
+  the change ([#196](https://github.com/fr34aky/fips2go/pull/196)). An exit
+  that serves for a while, as a phone, is never paid past what it says it
+  can still carry, nor a package that ends after it does
+  ([#215](https://github.com/fr34aky/fips2go/pull/215)).
+- **Sell internet** ([docs/selling-internet.md](docs/selling-internet.md)),
+  from a card on Overview: for a session, until a time and within so much
+  mobile data, the phone runs fips-exit's payment service on its fips
+  address and sells packages to the fips peers on `!FIPS`, or on the Wi-Fi
+  it is on where that has no internet, and to nobody else. What it offers
+  is announced on that Wi-Fi alone, by mDNS, signed with the node's key,
+  never on Nostr. Buyers pay by token or, once its mint was tested, by
+  channel. Those who paid are carried out of the phone's uplink to the
+  public internet alone, not to TCP port 25, over IPv4 and, where the
+  uplink has it, IPv6, with their names resolved on the phone, and where
+  the uplink is full each has an equal share of it. Selling pauses by
+  itself off that Wi-Fi, with no internet, roaming (unless the owner allows
+  it), on a low battery or when the phone is hot, says why on the Sell
+  screen and in the notification, and goes on after. As a session ends,
+  what was paid by channel is collected; what a mint did not answer for is
+  tried again, and the screen says so. *Move to the wallet* moves what
+  buyers paid into the app's wallet. The session goes on after the app or
+  the node was stopped in it
+  ([#199](https://github.com/fr34aky/fips2go/pull/199)–[#205](https://github.com/fr34aky/fips2go/pull/205),
+  [#208](https://github.com/fr34aky/fips2go/pull/208),
+  [#209](https://github.com/fr34aky/fips2go/pull/209),
+  [#211](https://github.com/fr34aky/fips2go/pull/211)–[#216](https://github.com/fr34aky/fips2go/pull/216)).
+- Packages sold for hours, *3 h* or *1 h 30 min*, shown and bought as
+  packages in days are; and a paused exit, shown as paused with nothing to
+  buy. Time an exit said a package was paused counts neither as served nor
+  as unserved in its reputation here
+  ([#197](https://github.com/fr34aky/fips2go/pull/197)).
 - The balloon behind a found exit's (i) shows, under *Self-reported,
   unverified*, how many packages bought there are live, where a paid exit
-  says it (fips-exit 0.18.0 and later): *Active packages: at least 25*.
-  The exit says the band the count is in, never the count, and nothing under
-  5, so that one purchase does not show.
-- The in-app wallet pays with no internet (in a build with the `wallet`
-  feature; no release has it): where the exit gives change (fips-exit
-  after 0.18.0) and Android says the phone has no internet, or the mint
-  does not answer, it pays with a token of coins it holds, worth more than
-  the price, and gets the rest back as coins of its own, from outputs that
-  follow from its words. An answer that never came is found at the mint
-  when it is next reached ([docs/wallet.md](docs/wallet.md), *Paying with
-  no internet*).
-- A payment channel opens with no internet (in a build with `channels`):
-  the exit locks it (`fund`), with a token the wallet makes of coins it
-  holds, and gives the change, which comes home with what is left of the
-  channel ([docs/channels.md](docs/channels.md), *With no internet*).
-- Packages sold for hours (fips-exit after 0.18.0, `packages_seconds`; an
-  exit on a phone sells them): shown with their term, *3 h*, *1 h 30 min*,
-  on the shop's cards, its order and the found exit's line, and bought only
-  as shown, as packages in days are.
-- Selling internet on a local network, its first parts (in a build with the
-  `sell` feature; no release has it, and nothing in the app starts it
-  yet): fips-exit's payment service runs in the phone for a session,
-  until a time and within so many bytes, on its fips address, port 5170,
-  to the peers on the FIPS Hotspot's `!FIPS` alone. It sells only
-  packages that end by the session's end and fit in its data, is paid by
-  token, forgets its buyers a week after their packages end, and stops at
-  the session's end. The buyers who paid are carried out of the phone's
-  uplink, their pings too, to the public internet alone and not to TCP
-  port 25, counted to their packages, with 256 connections each and
-  segments of a size their tunnel carries, over IPv4 and, where the
-  uplink has it, IPv6, and have their names resolved on the phone's address. Where the uplink is full,
-  each has an equal share of it, however many connections it opens; what
-  one does not use, the others may. What it offers is announced on
-  `!FIPS` by mDNS, as fips-exit's exits announce themselves there, signed
-  with the node's key, and taken away while nothing can be bought (paused,
-  no mint reached, no package fitting). A Sell internet screen, from a card
-  on Overview, starts a session (until when, the mobile data, three
-  packages whose term, data and price can be changed, the mints, the name
-  buyers see; the first time, after a confirmation of what selling means
-  for the owner), shows how it stands and what the selling wallet holds,
-  and stops it, which ends it: one started again with the same end is new.
-  What is typed into the form is kept when the screen is left, not only once
-  a session is started with it.
-  The session goes on after the app or the node was stopped in it, a
-  disconnect taking its advert away before the hotspot goes, and the
-  notification says how selling stands; a start that fails counts nothing
-  as carried ([docs/selling-internet.md](docs/selling-internet.md),
-  *Phases*).
-- Selling on a local Wi-Fi (in a build with `sell`): the Sell screen asks
-  whether to sell on `!FIPS` or on the Wi-Fi the phone is on, while that has
-  no internet of its own. The app keeps the phone on it for the session,
-  sells on no other, and names it where it says how selling stands
-  ([docs/selling-internet.md](docs/selling-internet.md), *Networks*).
-- Selling takes payment channels (in a build with `sell`): a buyer whose
-  client supports them pays as it goes, while the session has some two and a
-  half hours left, once the phone's service has tested the mint. As a
-  session ends, what was paid by channel is collected before the phone stops
-  serving; what a mint did not answer for is tried again, and the Sell
-  screen and a notification say how much it is and until when
-  ([docs/selling-internet.md](docs/selling-internet.md), *A session*).
-- Paying by channel an exit that serves for a while (in a build with
-  `channels`): never more than the exit says it can still carry, and a
-  payment it has no room for is not sent again; a package that ends after
-  the exit does is not paid into.
-- What was earned at a mint paid by channel alone is moved to the app's
-  wallet too.
-- Selling pauses by itself (in a build with `sell`), says why on the Sell
-  screen and in the notification, and goes on once no reason holds: the
-  phone off `!FIPS`; no internet, or only mobile data while roaming,
-  unless the owner allows it; the battery below the owner's level (30% to
-  start with) and not charging; the phone severely hot, until it cools. A
-  reason pauses once it has held for 10 seconds. A session that carried
-  its mobile data ends, and the form says so. While buyers are carried
-  the phone holds a wake lock and a Wi-Fi lock, and the carrier's NAT64
-  prefix as Android has it is refused with those the phone's resolvers
-  give ([docs/selling-internet.md](docs/selling-internet.md), *Pauses*).
-- What was earned by selling goes to the app's wallet (in a build with
-  `sell`): *Move to the wallet*, on the Sell screen, moves what buyers
-  paid out of the payment service's own wallet, which has no words to
-  restore it by, with a session under way or without. A move cut off
-  loses nothing: the next one takes in what was on its way. What the
-  wallet has no room for (100,000 sat at the most) stays, and the screen
-  says so ([docs/selling-internet.md](docs/selling-internet.md),
-  *Phases*).
-- The in-app wallet's screen (in a build with the `wallet` feature) has the
-  balance on a card with *Top up*, *Receive* and *Send* below it, the mints
-  as a table, and the tokens given out folded away where there are more
-  than two. It is opened from Overview, no longer from *Internet route*,
-  and the wallet holds 100,000 sat at the most (20,000 before).
-- The in-app wallet (in a build with the `wallet` feature) no longer counts
-  coins as its own that a mint exchanged for a token when the mint's
-  answer was lost: the balance was too high then, and a token with such a
-  coin in it was refused whole ([docs/wallet.md](docs/wallet.md)). Coins in
-  a token that is out stay the token's when the wallet is restored, and
-  where its words were used for more than it knows of, it says that it is
-  to be restored at that mint. What it makes after it was restored in use is
-  found from its words again: the restore before counted on too far.
-- A paused exit (fips-exit after 0.18.0, *Pauses*) is shown as paused, with
-  nothing to buy; paying a channel as it is used pays nothing ahead while
-  it is, and a payment turned away for the pause is kept and sent when it
-  goes on. Time the exit said a package was paused counts neither as served
-  nor as unserved in its reputation here, and each session writes its
-  pauses apart, as fips-exit's client does.
-- fips-exit's crates pinned at its 305d946, whose payment service can make
-  its wallet's seed on Android, where links are refused, and which picks and
-  exchanges the coins of the in-app wallet too.
+  says it (fips-exit 0.18.0 and later): *Active packages: at least 25*. The
+  exit says the band the count is in, never the count, and nothing under 5
+  ([#193](https://github.com/fr34aky/fips2go/pull/193)).
 
 ### Changed
 
-- RELEASING.md names the signing keystore where it is,
-  `~/.android-keys/`.
 - *Find exit nodes* listens for exits announced on every Wi-Fi the phone
-  is on, not only its main one: an exit on the FIPS Hotspot's `!FIPS` is
-  found while the phone is on another Wi-Fi too. Two exits of the same
-  name, each on a network of its own, are both listed.
+  is on, not only its main one: an exit on `!FIPS` is found while the phone
+  is on another Wi-Fi too. Two exits of the same name, each on a network of
+  its own, are both listed
+  ([#198](https://github.com/fr34aky/fips2go/pull/198)).
+- fips-exit at 0.19.0.
+- RELEASING.md names the signing keystore where it is,
+  `~/.android-keys/` ([#193](https://github.com/fr34aky/fips2go/pull/193)).
 
 ### Fixed
 
 - What an app uploads while there is no exit waits for the network: what
-  came faster than that was sent was kept in memory, without limit
+  came faster than it was sent was kept in memory, without limit
   (`ipstack` 1.1.1, which also sends the end of a connection again till the
-  app has it).
+  app has it) ([#211](https://github.com/fr34aky/fips2go/pull/211)).
 
 ## [0.21.0] - 2026-12-14
 
@@ -966,7 +936,8 @@ daemon in an Android VPN app. The apps you select reach the mesh over
   be exported.
 - A battery saver that relaxes the node's timers.
 
-[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.21.0...main
+[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.22.0...main
+[0.22.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.20.0
 [0.19.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.19.0

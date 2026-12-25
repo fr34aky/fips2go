@@ -120,11 +120,9 @@ Details, single-ABI builds and the emulator:
 - [Security review](SECURITY-REVIEW.md): trust boundaries and deliberate
   choices.
 - [Privacy: why fips2go is not Tor](docs/privacy.md): who sees what.
-- Behind build features, not in releases: an
-  [in-app wallet](docs/wallet.md) and
-  [paying an exit by channel](docs/channels.md).
-- [Selling internet on a local network](docs/selling-internet.md): design,
-  not built yet.
+- From 0.22.0: an [in-app wallet](docs/wallet.md),
+  [paying an exit by channel](docs/channels.md), and
+  [selling internet on a local network](docs/selling-internet.md).
 
 ## License
 

@@ -1,6 +1,7 @@
 //! Paying an exit as it goes, by a payment channel (stage 9 of fips-exit's
 //! `docs/paid-exit.md`, *The phone*; `docs/channels.md` here). Only with the
-//! `channels` feature, which has the wallet too, and which no release builds.
+//! `channels` feature, which has the wallet too, and which releases build
+//! from 0.22.0 on (a default feature).
 //!
 //! A channel is ecash locked at a mint so that the exit and this phone spend
 //! it only together, until it expires. Paying is signing over a little more

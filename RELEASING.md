@@ -121,8 +121,9 @@ that order (the C locale's: `anstyle` before `anstyle-parse`, `0.10` before
 itself, keep the git dependencies (fips, fips-pub-domains, fips-exit) in
 their own sections with their pinned rev rather than in the crates.io
 table. That is the tree of the default features, which is what a release
-builds: `release-build.sh` refuses `SHIM_FEATURES` (the wallet, channels),
-since a rebuild could not tell which features a release had.
+builds (the wallet, channels and selling, from 0.22.0): `release-build.sh`
+refuses `SHIM_FEATURES`, since a rebuild could not tell which features a
+release had.
 Otherwise attach the existing one.
 
 ## 3. Publish the GitHub release

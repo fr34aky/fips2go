@@ -1,6 +1,6 @@
 # Selling internet on a local network
 
-Design, being built (*Phases*, 3). A phone running fips2go sells internet
+Built, and in releases from 0.22.0 on (*Phases*). A phone running fips2go sells internet
 to the fips peers on the Wi-Fi it is on, when that Wi-Fi has none of its
 own. It is a paid exit, like a fips-exit box, but local: it is found by
 mDNS only and serves only the peers on that Wi-Fi, for the few hours it
@@ -320,7 +320,7 @@ In its Rust shim, behind a cargo feature first, as channels were:
    Wi-Fi the phone is on, the `!FIPS` one included (it listened on one
    before, so a seller on `!FIPS` went unheard by a buyer whose main Wi-Fi
    is another one; `ExitsActivity.lanInterfaces` now names them all).
-3. **fips2go selling**, behind a feature: `!FIPS` as a second Wi-Fi,
+3. **fips2go selling**, the `sell` feature: `!FIPS` as a second Wi-Fi,
    packages only, everything above but the offline main Wi-Fi. In parts:
    1. *The payment service* (`shim/src/sell`, the `sell` feature, done):
       fips-exit's, linked without BIP-353 names and with `FORGET_BUYERS`
@@ -475,15 +475,22 @@ In its Rust shim, behind a cargo feature first, as channels were:
       so. On a slow download it takes 10 to 20 seconds, and at times
       longer. Two buyers beside an upload of the phone's own apps, or on a
       path that itself got slower, are shared for some 10 seconds every two
-      minutes only. To be tried on mobile data again.
-4. The offline Wi-Fi as the main one (built; tried on a phone but
-   for its last fixes); then
-   channels (built; to be tried on a phone); then the release. With the first, the Sell screen and the
-   pauses name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not
-   `!FIPS` alone (the user, 2026-12-22).
+      minutes only. Tried on mobile data again (2026-12-24, some 1.2
+      Mbit/s and jumpy): two buyers' uploads were equal in the end
+      (0.57 and 0.57 Mbit/s, 2.28 and 0.07 before), after 0 to 45
+      seconds; downloads 1.12 and 1.02 at best, though in one run the
+      second buyer got nothing for 40 seconds, why is not known.
+4. The offline Wi-Fi as the main one (built, and tried on a phone with a
+   hotspot that had no internet, 2026-12-24); then channels (built, and
+   tried on a phone: taken, paid, collected at a stop by hand, at the
+   session's end and at a disconnect, tried again where the mint was away,
+   and in deep idle, 2026-12-24 and 25); then the release, 0.22.0, with
+   the wallet and channels. With the first, the Sell screen and the pauses
+   name the Wi-Fi sold on as `!FIPS` or the local Wi-Fi picked, not `!FIPS`
+   alone (the user, 2026-12-22).
 
-Each phase is a release of its own, and none of fips2go's changes is in a
-release build before phase 3 is tried on phones.
+None of fips2go's changes was in a release build before phase 3 was tried
+on phones; phases 2 to 4 are in 0.22.0 together.
 
 ## Open questions
 
