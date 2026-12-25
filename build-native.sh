@@ -5,8 +5,11 @@
 #   ./build-native.sh                 # all supported ABIs
 #   ./build-native.sh arm64-v8a       # just one (any of: arm64-v8a,
 #                                     #   armeabi-v7a, x86_64)
-#   SHIM_FEATURES=wallet ./build-native.sh   # with the in-app wallet
-#                                     #   (docs/wallet.md; no release has it)
+#
+# The shim's default features are what a release builds: the in-app
+# wallet, paying by channel and selling (docs/wallet.md, docs/channels.md,
+# docs/selling-internet.md). SHIM_FEATURES names more, for a build of your
+# own; release-build.sh refuses it.
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./android-env.sh

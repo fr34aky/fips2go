@@ -1,12 +1,9 @@
 # Paying an exit as it goes, by a channel
 
 Stage 9 of the phone's part in paid exits (fips-exit, `docs/paid-exit.md`,
-*The phone*, and *Channels* there). Only in a build with the shim's cargo
-feature `channels`, which has the wallet too (`docs/wallet.md`):
-
-    SHIM_FEATURES=channels ./build-native.sh
-
-No release has it.
+*The phone*, and *Channels* there). In releases from 0.22.0 on: the shim's
+cargo feature `channels`, which has the wallet too (`docs/wallet.md`) and
+which its default features have.
 
 ## What it is
 
@@ -132,7 +129,7 @@ Host tests do not cover this module, but for its report tokens and a
 channel the exit locks: its parts are fips-exit's, tested there against a
 real mint; what is the phone's own is the conversation, seen whole above.
 The report tokens are tested on the host against an exit the tests script
-(`cargo test --features channels channel::`), and so is a channel the exit
+(`cargo test channel::`), and so is a channel the exit
 locks, with a mint whose keys are the test's: locked as its own outputs
 say, with and without a fee, its change checked and kept, the first
 signature sent, and sent again where it was lost; one turned away before
@@ -142,8 +139,11 @@ again. So is the wallet's token for it: no change of the wallet's, and
 coins of the keys the mint signs with now only, those of older keys held
 out of the library's pick, and let go after, or when the wallet is next
 opened.
-CI checks that the feature builds. A channel the exit locks has not been
-opened on a phone yet: that takes an exit on fips-exit's `main`.
+CI checks that the feature builds and passes its tests. A phone that sells
+took channels and collected them (2026-12-24 and 25,
+`docs/selling-internet.md`, *Phases*); a channel the exit locks, opened by
+a phone with no internet, is to be tried with a release build, against an
+exit on fips-exit 0.19.0.
 
 ## Not settled yet
 

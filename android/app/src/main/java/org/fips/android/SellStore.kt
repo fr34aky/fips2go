@@ -17,7 +17,7 @@ import java.io.File
 
 /**
  * Selling internet on a local network (`docs/selling-internet.md`; the
- * shim's `sell` feature, which no release has): the session the owner
+ * shim's `sell` feature, a default one): the session the owner
  * started, kept so that it goes on after the app or the node was stopped in
  * it, and the answers [SellActivity] offers again.
  *

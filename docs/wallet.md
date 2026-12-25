@@ -1,13 +1,11 @@
 # The in-app wallet
 
 Stage 8 of the phone's part in paid exits (fips-exit, `docs/paid-exit.md`,
-*The phone*). Only in a build with the shim's cargo feature `wallet`:
-
-    SHIM_FEATURES=wallet ./build-native.sh
-
-No release has it yet. Without it nothing changes: an exit is paid with a
-token pasted from another wallet, or an invoice or an address paid from
-one. `docs/wallet-trial.md` says why this library (`cdk`, the one
+*The phone*). In releases from 0.22.0 on: the shim's cargo feature
+`wallet`, which its default features have. A build without it
+(`--no-default-features`, as releases before) has no wallet: an exit is
+paid with a token pasted from another wallet, or an invoice or an address
+paid from one. `docs/wallet-trial.md` says why this library (`cdk`, the one
 fips-exit's payment service runs) and what it costs.
 
 ## What it does
@@ -173,7 +171,7 @@ A payment channel, with no internet, is locked by the exit: [channels.md](channe
 
 ## Tested
 
-- Host tests (`cargo test --features wallet wallet::`, in CI): the words
+- Host tests (`cargo test`, in CI): the words
   and their checksum, the seed against BIP-39's own vector, a mint's
   address, what is written down.
 - Against a mint: `a_wallet_at_a_mint`, ignored unless asked for, with
@@ -181,7 +179,7 @@ A payment channel, with no internet, is locked by the exit: [channels.md](channe
 
       fips-exit-test-mint serve 127.0.0.1:3339 &
       FIPS_TEST_MINT=http://127.0.0.1:3339 FIPS_TEST_MINT_BIN=$(which fips-exit-test-mint) \
-          cargo test --features wallet -- --ignored a_wallet_at_a_mint
+          cargo test -- --ignored a_wallet_at_a_mint
 
   A top-up refused over the cap; one waiting, paid, minted; a token for an
   exit written down, read again, taken back; one redeemed by another

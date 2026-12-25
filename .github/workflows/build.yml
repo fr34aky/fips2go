@@ -96,27 +96,25 @@ jobs:
         with:
           workspaces: shim -> target
 
-      - name: Host tests (engine, DNS, packet codecs, filter, config)
+      - name: Host tests (engine, DNS, packet codecs, filter, config, wallet, channels, selling)
         run: |
           set -euo pipefail
           export FIPS_LIBCLANG_PATH=$(llvm-config --libdir 2>/dev/null || echo /usr/lib/llvm-18/lib)
           source ./android-env.sh
-          cd shim && cargo test --locked
-          # The wallet (docs/wallet.md), which no release builds yet: that it
-          # still builds, and its own tests. Its test against a mint needs
-          # fips-exit's test mint, and is run by hand (docs/wallet.md).
-          cargo test --locked --features wallet wallet::
-          # Paying by channel (docs/channels.md): that it still builds, and
-          # the tests of its report tokens.
-          cargo test --locked --features channels channel::
-          # Selling internet (docs/selling-internet.md), which no release
-          # builds yet: fips-exit's payment service linked, the phone's
-          # carrier, who is served, and a buyer reaching the service. Its
-          # buyers' pings need ping sockets, which Android lets every app
-          # open and this runner only the groups named here.
+          # Selling's buyers' pings need ping sockets, which Android lets
+          # every app open and this runner only the groups named here.
           sysctl net.ipv4.ping_group_range
           sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
-          cargo test --locked --features sell sell::
+          # With the default features, as a release builds: the wallet
+          # (docs/wallet.md; its test against a mint needs fips-exit's test
+          # mint, and is run by hand), paying by channel (docs/channels.md)
+          # and selling (docs/selling-internet.md: fips-exit's payment
+          # service linked, the phone's carrier, who is served, a buyer
+          # reaching the service).
+          cd shim && cargo test --locked
+          # Without them, as releases before 0.22.0 were built: that the app
+          # still builds so, and its tests.
+          cargo test --locked --no-default-features
 
   # The slow one: cross-compile every ABI, then package them into the APK.
   android:
@@ -155,22 +153,13 @@ jobs:
         with:
           workspaces: shim -> target
 
-      # Builds all three ABIs and drops the .so files into jniLibs. armeabi-v7a
+      # Builds all three ABIs, with the default features (the wallet, with
+      # its bundled SQLite compiled by the NDK, channels and selling), and
+      # drops the .so files into jniLibs. armeabi-v7a
       # is the point of the exercise: it is 32-bit and breaks on pointer-width
       # casts that the 64-bit targets accept.
       - name: Build the shim for every ABI
         run: ./build-native.sh
-
-      # The wallet (docs/wallet.md), which no release builds yet: that
-      # it still builds for the phone, on the ABI most likely to break, with
-      # its bundled SQLite compiled by the NDK.
-      - name: The wallet and selling features still build for armeabi-v7a
-        run: |
-          set -euo pipefail
-          source ./android-env.sh
-          cd shim && cargo check --locked --release --features wallet --target armv7-linux-androideabi
-          # And selling, with fips-exit's payment service in it.
-          cargo check --locked --release --features sell --target armv7-linux-androideabi
 
       - name: Verify page alignment per ABI
         run: |

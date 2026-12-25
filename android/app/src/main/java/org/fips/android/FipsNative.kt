@@ -159,7 +159,8 @@ object FipsNative {
      * sat, npub?, package?}`; `token` `{id}`; `settled` `{id}`; `take_back`
      * `{id}`; `receive` `{token}`; `restore` `{mint}`. Returns the action's
      * JSON, or `{"error": "..."}`. Exported only by a build with the shim's
-     * `wallet` feature, which no release has: ask [features] first. Blocking.
+     * `wallet` feature (a default one; not in a `--no-default-features`
+     * build): ask [features] first. Blocking.
      */
     external fun wallet(action: String, paramsJson: String, dir: String, words: String): String
 

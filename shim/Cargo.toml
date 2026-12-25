@@ -14,10 +14,15 @@ name = "fips_android"
 crate-type = ["cdylib", "lib"]
 
 [features]
+# What a release builds (release-build.sh takes no other): the wallet,
+# paying by channel and selling, from 0.22.0 on. `--no-default-features`
+# builds the app without them, as releases before were; CI checks that it
+# still builds and passes its tests.
+default = ["sell", "channels"]
 # A Cashu wallet in the phone (fips-exit, docs/paid-exit.md, *The phone*,
-# stages 7 and 8): off unless asked for. Stage 7 is its trial: does the
-# wallet library build for the three ABIs, how large is it, under which
-# licences (docs/wallet-trial.md).
+# stages 7 and 8). Stage 7 was its trial: does the wallet library build for
+# the three ABIs, how large is it, under which licences
+# (docs/wallet-trial.md).
 wallet = ["dep:cdk", "dep:cdk-sqlite", "dep:fips-exit-coins", "dep:getrandom", "dep:bip39", "dep:sha2"]
 # Paying an exit as it goes, by a payment channel (docs/channels.md): with
 # the wallet, whose ecash it locks.
