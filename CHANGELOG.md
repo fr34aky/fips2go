@@ -10,7 +10,7 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
-## [0.22.0] - 2026-12-25
+## [0.22.0] - 2026-12-26
 
 Ecash in the phone, and the phone as an exit. An in-app wallet holds a
 little money in Cashu and pays exits with it, by token or as it goes, by a
