@@ -109,7 +109,11 @@ Each one made here is **written down before it is made**
 user), and the library keeps the token itself until it is redeemed.
 
 - **Paid**: the exit redeems the token before it answers; the wallet asks
-  the mint, and strikes it off.
+  the mint, and strikes it off. Where the mint cannot be asked (with no
+  internet), the exit's word that it arrived is written down with it, and
+  the exit's screen no more offers to send it again; it is struck off once
+  a mint is reached and the library knows it was redeemed (each look at
+  the balance has every mint finish what was cut off).
 - **Refused** by the exit: taken back into the wallet at once.
 - **Not known** (the exit not heard, the app stopped): kept. The exit's
   screen offers to send it again (the same token is the same purchase, and
@@ -183,8 +187,9 @@ A payment channel, with no internet, is locked by the exit: [channels.md](channe
 
   A top-up refused over the cap; one waiting, paid, minted; a token for an
   exit written down, read again, taken back; one redeemed by another
-  wallet, which cannot be taken back; and the money found again from the
-  words in an empty directory.
+  wallet, which cannot be taken back; the money found again from the
+  words in an empty directory; and one the exit said arrived, struck off
+  by the next balance once it is redeemed.
 - Paying with no internet, on the host (in CI): the change's outputs
   follow from the words and the counter, and are made into coins only with
   the mint's DLEQ proofs, in their order; keys passed on are taken only if

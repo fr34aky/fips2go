@@ -47,12 +47,17 @@ as before.
   rest back as coins of its own, from outputs that follow from its words.
   An answer that never came is found at the mint when it is next reached
   ([docs/wallet.md](docs/wallet.md), *Paying with no internet*;
-  [#195](https://github.com/fr34aky/fips2go/pull/195)).
+  [#195](https://github.com/fr34aky/fips2go/pull/195)). A token the exit
+  said arrived is not offered to be sent again, and is struck off once the
+  mint is reached ([#218](https://github.com/fr34aky/fips2go/pull/218)).
 - **Paying by channel** ([docs/channels.md](docs/channels.md)): where the
   exit takes channels, *Pay as you go* on the purchase screen opens one at
   the mint, pays more by hand or as the package is used, and brings home
   what is left at its end. With no internet, the exit locks it and gives
-  the change ([#196](https://github.com/fr34aky/fips2go/pull/196)). An exit
+  the change ([#196](https://github.com/fr34aky/fips2go/pull/196)); one
+  closed with no internet brings what is left home once the mint answers,
+  and is not offered to be set aside
+  ([#218](https://github.com/fr34aky/fips2go/pull/218)). An exit
   that serves for a while, as a phone, is never paid past what it says it
   can still carry, nor a package that ends after it does
   ([#215](https://github.com/fr34aky/fips2go/pull/215)).

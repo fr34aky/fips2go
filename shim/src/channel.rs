@@ -998,7 +998,10 @@ impl Payer<'_> {
         if record != before {
             self.keep_record(&record)?;
         }
-        match came.map_err(failed)? {
+        let came = came.map_err(|why| {
+            not_back(why, answers(&record.params.mint), said.as_ref(), record.params.capacity)
+        })?;
+        match came {
             Back::Home(proofs, how) => self.home(&record, proofs, how),
             // Nothing is locked, the mint says. The key is set aside and not
             // thrown away: a swap that was sent and never answered may not
@@ -1448,6 +1451,28 @@ fn relays_again(npub: &str) -> u64 {
 fn relays_again_at(npub: &str, at: u64) {
     let mut read = RELAYS_READ.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     read.get_or_insert_with(HashMap::new).insert(npub.to_string(), at);
+}
+
+/// Whether the mint `url` answers at all: asked for its keysets, by a
+/// [`Mint`] of its own, which has nothing of an earlier answer.
+fn answers(url: &str) -> bool {
+    Mint::at(url).and_then(|mint| mint.keysets()).is_ok()
+}
+
+/// What closing says where what is left did not come home (`why`).
+/// Where the mint does not answer at all (with no internet), it is the
+/// payer's still, kept, and comes home when it answers: the channel waits,
+/// and is not offered to be set aside, which would leave it there.
+fn not_back(why: String, answers: bool, said: Option<&Said>, capacity: u64) -> Stop {
+    if answers {
+        return failed(why);
+    }
+    let closed = said
+        .map(|(balance, _)| format!("the exit says it closed the channel, at {balance} of {capacity} sat; "))
+        .unwrap_or_default();
+    waiting(format!(
+        "{closed}what is left of it comes home once the mint answers: close it again then ({why})"
+    ))
 }
 
 /// The payer's signature on `balance` of channel `record`, where it signed
@@ -2163,6 +2188,27 @@ mod tests {
         assert_eq!(read.get(), 1);
         assert!(Kept::at(&at, npub).reports().is_empty());
         assert_eq!(relays_again(npub), NOW + RELAYS_AGAIN);
+    }
+
+    /// What is left not brought home where the mint does not answer (with
+    /// no internet): the channel waits, and says what the exit closed it
+    /// at; where the mint answers, the failure stands, and the channel may
+    /// be set aside.
+    #[test]
+    fn a_close_with_no_mint_waits_and_one_the_mint_refuses_fails() {
+        let why = || "the mint https://mint.example.org was not asked, or did not answer: io: no address".to_string();
+        let said: Said = (5, Vec::new());
+        let away = not_back(why(), false, Some(&said), 43);
+        assert!(away.waiting, "{}", away.said);
+        assert!(away.said.starts_with("the exit says it closed the channel, at 5 of 43 sat; what is left"), "{}", away.said);
+        assert!(away.said.ends_with(&format!("({})", why())), "{}", away.said);
+        let unsaid = not_back(why(), false, None, 43);
+        assert!(unsaid.waiting && unsaid.said.starts_with("what is left of it comes home"), "{}", unsaid.said);
+        let refused = not_back("the token is spent at the mint".into(), true, Some(&said), 43);
+        assert!(!refused.waiting);
+        assert_eq!(refused.said, "the token is spent at the mint");
+        // A mint of no address that answers: none, at once.
+        assert!(!answers("https://127.0.0.1:9"));
     }
 
     #[test]

@@ -52,7 +52,10 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
   turned on again on the screen.
 - **Close**: the exit is asked to close it, and what is left comes home as
   a token, kept in what is written down of the channel, and taken into the
-  wallet whenever the screen is opened, once.
+  wallet whenever the screen is opened, once. Where the mint does not
+  answer (with no internet), what is left stays kept, and closing it again
+  once the mint answers brings it home: the channel is not offered to be
+  set aside for that.
 
 ## With no internet
 

@@ -190,6 +190,12 @@ pub struct Out {
     pub npub: Option<String>,
     pub package: Option<String>,
     pub at: u64,
+    /// When the exit it is for said it arrived: the purchase paid, or the
+    /// channel locked. With no internet the mint cannot say so, and the
+    /// exit's screen offers no more to send it again; it is struck off once
+    /// the mint is reached and says it was redeemed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arrived: Option<u64>,
 }
 
 /// What was given out and is not known to be redeemed.
@@ -240,6 +246,19 @@ impl Ledger {
 
     pub fn get(&self, id: &str) -> Option<Out> {
         self.read().into_iter().find(|o| o.id == id)
+    }
+
+    /// The exit's word that `id` arrived, at `now`: kept as the first time.
+    pub fn arrived(&self, id: &str, now: u64) -> Result<(), String> {
+        let mut outs = self.read();
+        let Some(out) = outs.iter_mut().find(|o| o.id == id) else {
+            return Ok(());
+        };
+        if out.arrived.is_some() {
+            return Ok(());
+        }
+        out.arrived = Some(now);
+        self.write(&outs)
     }
 }
 
@@ -734,6 +753,14 @@ impl Purse {
                 Err(_) => unheard.push(mint.to_string()),
             }
         }
+        // What the library has nothing of any more was redeemed (a mint
+        // reached just now said so, finishing what was cut off), or taken
+        // back: it is out no more, as asking about it would say.
+        for out in self.ledger.read() {
+            if matches!(self.kept(&out.id).await, Ok(Kept::Gone)) {
+                self.ledger.strike(&out.id)?;
+            }
+        }
         let held = self.held().await?;
         let total: u64 = held.values().sum();
         let these: Vec<String> = these
@@ -921,6 +948,7 @@ impl Purse {
                 npub: npub.map(str::to_string),
                 package: package.map(str::to_string),
                 at: now,
+                arrived: None,
             };
             if let Err(e) = self.ledger.add(out) {
                 let _ = prepared.cancel().await;
@@ -987,7 +1015,12 @@ impl Purse {
     }
 
     /// Ask the mint whether token `id` was redeemed: if so, it is struck off.
-    pub async fn settled(&self, id: &str) -> Result<Value, String> {
+    /// `arrived`: the exit it was for said it arrived, which is written down
+    /// first, as it holds where the mint cannot be asked.
+    pub async fn settled(&self, id: &str, arrived: bool, now: u64) -> Result<Value, String> {
+        if arrived {
+            self.ledger.arrived(id, now)?;
+        }
         let (_, wallet) = self.out_at(id).await?;
         let state = match self.kept(id).await? {
             // The library has nothing of it any more: it was redeemed, and
@@ -1263,7 +1296,11 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                     .await
             }
             "change_came" => purse.change_came(&s("id"), &params["change"]).await,
-            "settled" => purse.settled(&s("id")).await,
+            "settled" => {
+                purse
+                    .settled(&s("id"), params["arrived"].as_bool() == Some(true), now)
+                    .await
+            }
             "take_back" => purse.take_back(&s("id")).await,
             // How much more it may hold; no mint is asked.
             "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
@@ -1358,6 +1395,7 @@ mod tests {
             npub: Some("npub1exit".into()),
             package: Some("small".into()),
             at: 1,
+            arrived: None,
         }
     }
 
@@ -1381,6 +1419,20 @@ mod tests {
         ledger.strike("b").unwrap();
         ledger.strike("nothing").unwrap();
         assert_eq!(ledger.read(), vec![out("a")]);
+        // The exit's word that it arrived: kept as the first time, and
+        // written only where it is said.
+        ledger.arrived("a", 7).unwrap();
+        ledger.arrived("a", 9).unwrap();
+        ledger.arrived("nothing", 9).unwrap();
+        assert_eq!(Ledger::at(dir.path()).get("a").unwrap().arrived, Some(7));
+        let written = std::fs::read_to_string(dir.path().join("wallet-out.json")).unwrap();
+        ledger.add(out("c")).unwrap();
+        assert!(written.contains("\"arrived\":7"));
+        let again = std::fs::read_to_string(dir.path().join("wallet-out.json")).unwrap();
+        assert_eq!(again.matches("arrived").count(), 1, "{again}");
+        // As written before there was such a word.
+        std::fs::write(dir.path().join("wallet-out.json"), r#"[{"id":"x","mint":"https://m","sat":1,"npub":null,"package":null,"at":1}]"#).unwrap();
+        assert_eq!(ledger.get("x").map(|o| o.arrived), Some(None));
     }
 
     #[test]
@@ -2102,5 +2154,20 @@ mod tests {
         let again = Scratch::new();
         let found = super::act(again.path(), &words, "restore", &json!({ "mint": mint }), 1);
         assert!(found["unspent"].as_u64().unwrap() >= 460, "{found}");
+
+        // The exit's word that a token arrived, the mint not asked about it
+        // yet: written down; once redeemed, the next balance strikes it off
+        // without its being asked about.
+        let sent = act(
+            "send",
+            json!({ "mints": [mint], "sat": 30, "npub": "npub1exit", "package": "small" }),
+        );
+        let id = sent["id"].as_str().unwrap();
+        assert_eq!(act("settled", json!({ "id": id, "arrived": true }))["state"], "out");
+        let out = act("balance", json!({}))["out"].clone();
+        assert_eq!((&out[0]["id"], &out[0]["arrived"]), (&json!(id), &json!(1)), "{out}");
+        let got = super::act(other.path(), &theirs, "receive", &json!({ "token": sent["token"] }), 1);
+        assert!(got["sat"].as_u64().unwrap() > 0, "{got}");
+        assert_eq!(act("balance", json!({}))["out"], json!([]));
     }
 }

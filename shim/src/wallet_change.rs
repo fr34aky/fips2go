@@ -317,6 +317,7 @@ impl Purse {
             npub: npub.map(str::to_string),
             package: package.map(str::to_string),
             at: now,
+            arrived: None,
         };
         let kept = match sat {
             0 => Ok(()),
@@ -1022,10 +1023,12 @@ mod tests {
         let refused_value = refused["sat"].as_u64().unwrap();
         let expected = 513 - value + change - lost_value + lost["change_sat"].as_u64().unwrap() - refused_value;
         assert_eq!(balance["total"], expected, "{balance}");
-        // Swapped by the exit: settled, if the mint's answer did not finish it
-        // already.
-        let state = ok("settled", json!({ "id": id }))["state"].clone();
-        assert!(state == "redeemed" || state == "gone", "{state}");
+        // Swapped by the exit, the answer to it lost or not: struck off by
+        // the balance, as the mint, reached, finished them. The token never
+        // swapped is out still.
+        let out: Vec<&Value> = balance["out"].as_array().unwrap().iter().map(|o| &o["id"]).collect();
+        assert_eq!(out, [&refused["id"]], "{balance}");
+        assert!(call("settled", json!({ "id": id }))["error"].is_string());
         // Back, less the mint's fee to swap it.
         let back = ok("take_back", json!({ "id": refused["id"] }))["sat"].as_u64().unwrap();
         assert_eq!(back, refused_value - fee(&refused["token"]));
