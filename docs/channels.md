@@ -55,7 +55,9 @@ Where the exit takes channels, and the app has a wallet: *Pay as you go*.
   wallet whenever the screen is opened, once. Where the mint does not
   answer (with no internet), what is left stays kept, and closing it again
   once the mint answers brings it home: the channel is not offered to be
-  set aside for that.
+  set aside for that, till a day past its expiry (a mint that never
+  answers again would stand in the way of every other channel at the
+  exit).
 
 ## With no internet
 
