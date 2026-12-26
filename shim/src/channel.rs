@@ -46,6 +46,11 @@ const EDGE: u64 = 600;
 /// Paying as it is used keeps this much paid ahead at the least, in MB,
 /// and pays up to twice that.
 pub const AHEAD_MB: u64 = 50;
+/// How long past a channel's expiry a mint that does not answer is waited
+/// for, in seconds, as one does with no internet: after that the channel
+/// may be set aside, or one whose mint never answers again would stand in
+/// the way of every other at its exit.
+const AWAY: u64 = 24 * 3600;
 /// How often the exit is asked whether it has closed a channel it was
 /// asked to close.
 const CLOSING: u32 = 24;
@@ -998,7 +1003,11 @@ impl Payer<'_> {
         if record != before {
             self.keep_record(&record)?;
         }
-        match came.map_err(failed)? {
+        let came = came.map_err(|why| {
+            let away = mint_away(&record.params.mint, self.now(), record.params.expiry);
+            not_back(why, away, said.as_ref(), record.params.capacity)
+        })?;
+        match came {
             Back::Home(proofs, how) => self.home(&record, proofs, how),
             // Nothing is locked, the mint says. The key is set aside and not
             // thrown away: a swap that was sent and never answered may not
@@ -1448,6 +1457,30 @@ fn relays_again(npub: &str) -> u64 {
 fn relays_again_at(npub: &str, at: u64) {
     let mut read = RELAYS_READ.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     read.get_or_insert_with(HashMap::new).insert(npub.to_string(), at);
+}
+
+/// Whether the mint `url` of a channel that expires at `expiry` is to be
+/// waited for: it does not answer at all (asked for its keysets, by a
+/// [`Mint`] of its own, which has nothing of an earlier answer), and it is
+/// not yet [`AWAY`] past the expiry.
+fn mint_away(url: &str, now: u64, expiry: u64) -> bool {
+    now <= expiry.saturating_add(AWAY) && Mint::at(url).and_then(|mint| mint.keysets()).is_err()
+}
+
+/// What closing says where what is left did not come home (`why`).
+/// Where the mint does not answer at all (`away`: with no internet), it is
+/// the payer's still, kept, and comes home when it answers: the channel
+/// waits, and is not offered to be set aside, which would leave it there.
+fn not_back(why: String, away: bool, said: Option<&Said>, capacity: u64) -> Stop {
+    if !away {
+        return failed(why);
+    }
+    let closed = said
+        .map(|(balance, _)| format!("the exit says it closed the channel, at {balance} of {capacity} sat; "))
+        .unwrap_or_default();
+    waiting(format!(
+        "{closed}what is left of it comes home once the mint answers: close it again then ({why})"
+    ))
 }
 
 /// The payer's signature on `balance` of channel `record`, where it signed
@@ -2163,6 +2196,32 @@ mod tests {
         assert_eq!(read.get(), 1);
         assert!(Kept::at(&at, npub).reports().is_empty());
         assert_eq!(relays_again(npub), NOW + RELAYS_AGAIN);
+    }
+
+    /// What is left not brought home where the mint does not answer (with
+    /// no internet): the channel waits, and says what the exit says it
+    /// closed it at; where the mint answers, or has not for a day past the
+    /// channel's expiry, the failure stands, and the channel may be set
+    /// aside.
+    #[test]
+    fn a_close_with_no_mint_waits_and_one_the_mint_refuses_fails() {
+        let why = || "the mint https://mint.example.org was not asked, or did not answer: io: no address".to_string();
+        let said: Said = (5, Vec::new());
+        let away = not_back(why(), true, Some(&said), 43);
+        assert!(away.waiting, "{}", away.said);
+        assert!(away.said.starts_with("the exit says it closed the channel, at 5 of 43 sat; what is left"), "{}", away.said);
+        assert!(away.said.ends_with(&format!("({})", why())), "{}", away.said);
+        let unsaid = not_back(why(), true, None, 43);
+        assert!(unsaid.waiting && unsaid.said.starts_with("what is left of it comes home"), "{}", unsaid.said);
+        let refused = not_back("the token is spent at the mint".into(), false, Some(&said), 43);
+        assert!(!refused.waiting);
+        assert_eq!(refused.said, "the token is spent at the mint");
+        // A mint that does not answer (none is at that address) is waited
+        // for till a day past the channel's expiry, and no more.
+        let silent = "https://127.0.0.1:9";
+        assert!(mint_away(silent, NOW, NOW + 3600));
+        assert!(mint_away(silent, NOW + 3600 + AWAY, NOW + 3600));
+        assert!(!mint_away(silent, NOW + 3601 + AWAY, NOW + 3600));
     }
 
     #[test]

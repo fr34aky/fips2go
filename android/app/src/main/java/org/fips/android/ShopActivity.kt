@@ -590,7 +590,9 @@ class ShopActivity : AppCompatActivity() {
                 status(answer.optString("error"))
             } else {
                 status(getString(R.string.shop_channel_opened))
-                tokenId?.let { id -> thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id)) } }
+                tokenId?.let { id ->
+                    thread(name = "fips-wallet") { WalletStore.call(this, "settled", JSONObject().put("id", id).put("arrived", true)) }
+                }
             }
             loadTermsQuietly()
         }
@@ -808,8 +810,9 @@ class ShopActivity : AppCompatActivity() {
                 for (i in 0 until (out?.length() ?: 0)) {
                     val o = out!!.optJSONObject(i) ?: continue
                     // A channel's token is the channel's to lock: not sent
-                    // again as a purchase.
-                    if (o.optString("npub") != npub || o.optString("package") == WalletStore.FOR_CHANNEL) continue
+                    // again as a purchase. Nor one the exit said arrived,
+                    // which the mint is to strike off when it is reached.
+                    if (o.optString("npub") != npub || o.optString("package") == WalletStore.FOR_CHANNEL || o.has("arrived")) continue
                     box.addView(TextView(this).apply {
                         text = getString(R.string.shop_wallet_token_unknown, o.optLong("sat"), o.optString("package"))
                     })
@@ -981,7 +984,9 @@ class ShopActivity : AppCompatActivity() {
                     }
                     runOnUiThread { if (!isFinishing && !isDestroyed) status(Ui.sentences(this, listOf(paid, note))) }
                 }
-                WalletStore.call(this, "settled", JSONObject().put("id", id))
+                // The exit's word that it arrived, written down where the
+                // mint cannot be asked (with no internet).
+                WalletStore.call(this, "settled", JSONObject().put("id", id).put("arrived", true))
             }
             loadTermsQuietly()
         }
