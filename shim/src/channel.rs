@@ -518,6 +518,9 @@ impl Payer<'_> {
     /// stays, as the exit may have taken the token to the mint.
     fn fund(&self, record: &mut Record, fresh: bool) -> Result<Value, Stop> {
         let again = "go on with the channel again; or close it, which asks the mint what became of it";
+        // One begun by 0.22.0 was written down with what says how its coins
+        // were blinded. The exit knows a channel by its parameters.
+        record.token = bare_text(&record.token);
         let asked = match payer::fund_asked(record) {
             Ok(asked) => asked,
             Err(why) if fresh => {
@@ -2054,11 +2057,17 @@ mod tests {
         payer_at(&at, npub, &ask, &no_relay, |payer| {
             let waiting = payer.open(Some(&token), Some(300), None, false, Some(&keyset)).unwrap_err();
             assert!(waiting.waiting, "{}", waiting.said);
-            assert_eq!(payer.kept().unwrap().unwrap().state, State::Locking);
+            let mut kept = payer.kept().unwrap().unwrap();
+            assert_eq!(kept.state, State::Locking);
+            // As 0.22.0 wrote it down: the token as it was given.
+            assert_ne!(kept.token, token);
+            kept.token = token.clone();
+            payer.keep_record(&kept).unwrap();
             let opened = payer.open(None, None, None, false, None).unwrap();
             assert_eq!(opened["channel"]["state"], "open", "{opened}");
         });
         let asked = exit.asked.borrow();
+        assert_eq!(asked[0]["fund"]["token"], json!(bare_text(&token)));
         assert!(asked.iter().filter(|body| body.get("fund").is_some()).all(|body| *body == asked[0]));
     }
 

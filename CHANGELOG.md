@@ -10,6 +10,8 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-28
+
 ### Fixed
 
 - Ecash the app gives out or sends, a pasted token included, no longer
@@ -948,7 +950,8 @@ daemon in an Android VPN app. The apps you select reach the mesh over
   be exported.
 - A battery saver that relaxes the node's timers.
 
-[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.22.0...main
+[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.22.1...main
+[0.22.1]: https://github.com/fr34aky/fips2go/releases/tag/v0.22.1
 [0.22.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.21.0
 [0.20.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.20.0
