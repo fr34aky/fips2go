@@ -186,6 +186,9 @@ class ShopActivity : AppCompatActivity() {
         }
     }
 
+    /** A private session's: paid from the wallet alone, and with nothing of the lasting identity's shown. */
+    private val inSession get() = SessionStore.active(this)
+
     private fun renderTerms(t: JSONObject) {
         // Reading the terms asks again for tokens not signed yet.
         loadReports()
@@ -236,17 +239,20 @@ class ShopActivity : AppCompatActivity() {
         list.removeAllViews()
         val methods = t.optJSONArray("methods")
         // A channel is no way to buy a package: it has a section of its own.
-        val ways = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }.filter { it != "channel" }
+        val session = inSession
+        val ways = (0 until (methods?.length() ?: 0)).map { methods!!.optString(it) }
+            .filter { if (session) it == "cashu" else it != "channel" }
         val packages = t.optJSONArray("packages")
         // A channel can be closed, and what came home of one taken in,
         // whatever the exit sells just now.
-        val channels = WalletStore.channels && WalletStore.state(this) is WalletStore.State.Ready
+        val channels = !session && WalletStore.channels && WalletStore.state(this) is WalletStore.State.Ready
         if (packages == null || packages.length() == 0 || ways.isEmpty()) {
             list.addView(TextView(this).apply {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 text = getString(
                     when {
                         t.optBoolean("paused") -> R.string.shop_paused
+                        session && ways.isEmpty() && (methods?.length() ?: 0) > 0 -> R.string.session_no_cash
                         ways.isEmpty() -> R.string.shop_sells_nothing_now
                         else -> R.string.shop_sells_nothing
                     },
@@ -263,7 +269,11 @@ class ShopActivity : AppCompatActivity() {
             val p = packages.optJSONObject(i) ?: continue
             val id = p.optString("id")
             val offer = Shown(p.optLong("sat"), p.optLong("bytes"), p.optLong("days"), p.optLong("seconds").takeIf { p.has("seconds") })
-            list.addView(packageCard(id, offer, perGb) { choosePay(id, offer, ways, fromWallet, hasKey) })
+            list.addView(
+                packageCard(id, offer, perGb) {
+                    if (session) buy(id, "wallet", hasKey, offer) else choosePay(id, offer, ways, fromWallet, hasKey)
+                },
+            )
         }
         if (channels) list.addView(channelRow())
     }
@@ -836,11 +846,64 @@ class ShopActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun payFromWallet(pkg: String, shown: Shown, add: Boolean) {
+    private fun payFromWallet(pkg: String, shown: Shown, add: Boolean, anyway: Boolean = false) {
+        val from = SessionStore.payFrom(this)
+        if (inSession && !anyway && from != null) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.session_pay_wait_title)
+                .setMessage(getString(R.string.session_pay_wait_text, Ui.clock(this, from)))
+                .setPositiveButton(R.string.shop_cancel, null)
+                .setNegativeButton(R.string.session_pay_anyway) { _, _ -> payFromWallet(pkg, shown, add, anyway = true) }
+                .show()
+            return
+        }
         val mints = terms?.optJSONArray("mints") ?: org.json.JSONArray()
         val params = JSONObject().put("mints", mints).put("sat", shown.sat).put("npub", npub).put("package", pkg)
+        if (inSession) {
+            unsplit = {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.session_pay_split_title)
+                    .setMessage(getString(R.string.session_pay_split_text, shown.sat))
+                    .setPositiveButton(R.string.session_pay_split_now) { _, _ -> splitCoins() }
+                    .setNegativeButton(R.string.session_pay_anyway) { _, _ ->
+                        makeToken(params.put("split_now", true), forChannel = false) { made ->
+                            sendToken(pkg, add, made.optString("id"), made.optString("token"), shown)
+                        }
+                    }
+                    .setNeutralButton(R.string.shop_cancel, null)
+                    .show()
+            }
+        }
         makeToken(params, forChannel = false) { made ->
             sendToken(pkg, add, made.optString("id"), made.optString("token"), shown, made.optJSONObject("change"))
+        }
+    }
+
+    /** Asks what to do where a session's coins would have to be split for a price ([makeToken]). */
+    private var unsplit: (() -> Unit)? = null
+
+    /** Have the mint split the wallet's coins, to be paid with later in this session. */
+    private fun splitCoins() {
+        if (busy) return
+        busy = true
+        status(getString(R.string.session_coins_checking))
+        val app = applicationContext
+        thread(name = "fips-wallet") {
+            val done = WalletStore.call(app, "split")
+            if (done.optBoolean("split")) SessionStore.noteSplit(app)
+            runOnUiThread {
+                busy = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val why = done.optString("error").ifEmpty { if (done.isNull("why")) "" else done.optString("why") }
+                val from = SessionStore.payFrom(this)
+                status(
+                    when {
+                        why.isNotEmpty() -> getString(R.string.session_coins_failed, why)
+                        from != null -> getString(R.string.session_coins_split, Ui.clock(this, from))
+                        else -> getString(R.string.session_coins_ready)
+                    },
+                )
+            }
         }
     }
 
@@ -854,7 +917,8 @@ class ShopActivity : AppCompatActivity() {
      * made at the mint, exact, as ever.
      */
     private fun makeToken(params: JSONObject, forChannel: Boolean, then: (JSONObject) -> Unit) {
-        val change = terms?.optBoolean("change") == true
+        // A session pays exactly, or not.
+        val change = !inSession && terms?.optBoolean("change") == true
         val offline = change && terms?.optBoolean("online", true) == false
         busy = true
         status(getString(if (offline) R.string.shop_making_token_offline else R.string.shop_making_token))
@@ -883,6 +947,11 @@ class ShopActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (made.has("error")) {
                     busy = false
+                    val ask = unsplit
+                    if (made.optBoolean("unsplit") && ask != null) {
+                        status(null)
+                        return@runOnUiThread ask()
+                    }
                     return@runOnUiThread status(made.optString("error"))
                 }
                 then(made)
@@ -952,7 +1021,7 @@ class ShopActivity : AppCompatActivity() {
             if (answer.has("error")) {
                 if (answer.optBoolean("waiting") || shown == null) {
                     busy = false
-                    status(getString(R.string.shop_token_kept, answer.optString("error")))
+                    status(getString(R.string.shop_token_kept, refused(answer)))
                     loadTermsQuietly()
                     return@call
                 }
@@ -962,9 +1031,9 @@ class ShopActivity : AppCompatActivity() {
                         busy = false
                         status(
                             if (back.has("error")) {
-                                getString(R.string.shop_refused_not_taken_back, answer.optString("error"), back.optString("error"))
+                                getString(R.string.shop_refused_not_taken_back, refused(answer), back.optString("error"))
                             } else {
-                                getString(R.string.shop_refused_taken_back, answer.optString("error"), back.optLong("sat"))
+                                getString(R.string.shop_refused_taken_back, refused(answer), back.optLong("sat"))
                             },
                         )
                         loadTermsQuietly()
@@ -992,6 +1061,12 @@ class ShopActivity : AppCompatActivity() {
             }
             loadTermsQuietly()
         }
+    }
+
+    /** Why the exit refused; and in a session whose address it cannot carry, what helps: another key. */
+    private fun refused(answer: JSONObject): String {
+        val why = answer.optString("error")
+        return if (inSession && "(no-ipv4)" in why) Ui.sentences(this, listOf(why, getString(R.string.session_no_ipv4))) else why
     }
 
     /**
@@ -1205,6 +1280,7 @@ class ShopActivity : AppCompatActivity() {
             })
             row.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
                 text = getString(R.string.shop_remove)
+                visibility = if (inSession) View.GONE else View.VISIBLE
                 setOnClickListener {
                     call("members", JSONObject().put("remove", org.json.JSONArray().put(m.optString("address")))) { a ->
                         if (a.has("error")) status(a.optString("error")) else loadTermsQuietly()
@@ -1214,6 +1290,7 @@ class ShopActivity : AppCompatActivity() {
             members.addView(row)
         }
         val join = findViewById<MaterialButton>(R.id.shop_join)
+        join.visibility = if (inSession) View.GONE else View.VISIBLE // bought from its address, it is in it
         val inIt = p.optBoolean("you")
         join.text = getString(if (inIt) R.string.shop_take_phone_out else R.string.shop_use_on_this_phone)
         join.setOnClickListener { act(if (inIt) "leave" else "join") }
@@ -1227,6 +1304,7 @@ class ShopActivity : AppCompatActivity() {
      * files alone, so it is shown whatever the exit answers.
      */
     private fun loadReports() {
+        if (inSession) return // these are the lasting identity's
         val app = applicationContext
         thread(name = "fips-reports") {
             val listed = ReportJob.call(app, "list", JSONObject().put("npub", npub))

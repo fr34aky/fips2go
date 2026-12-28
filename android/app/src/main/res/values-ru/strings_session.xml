@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Приватный сеанс</string>
+    <string name="session_summary_off">Интернет через выходной узел под новым ключом</string>
+    <string name="session_summary_on">Идёт, через %1$s</string>
+    <string name="session_about">Телефон входит в mesh-сеть с новым ключом и покупает у одного выходного узла за ecash из своего кошелька. Узел видит нового покупателя. Серверы, с которыми соединяется телефон, по-прежнему видят его IP-адрес, а сайт, на который вы входите, по-прежнему знает вас.</string>
+    <string name="session_warning">Пока он идёт, никто не может связаться с телефоном по его обычному npub, и телефон не может продавать. Соединения обрываются в начале и в конце сеанса.</string>
+    <string name="session_header_exit">Выходной узел</string>
+    <string name="session_exit_random">Любой из них, случайно</string>
+    <string name="session_exit_yours">Ваш выход в интернет: не для сеанса</string>
+    <string name="session_exit_barred">Использован под обычным npub: свободен с %1$s</string>
+    <string name="session_exits_none">Нет выходного узла, свободного для сеанса. Добавьте в разделе «Выход в интернет» узел, который вы не используете, или подождите: узел свободен через шесть часов после использования.</string>
+    <string name="session_wallet_none">Сеанс оплачивается из кошелька приложения. Сначала создайте кошелёк и положите в него немного ecash.</string>
+    <string name="session_wallet_open">Открыть кошелёк</string>
+    <string name="session_coins_checking">Проверка монет в кошельке…</string>
+    <string name="session_coins_ready">Монеты в кошельке готовы.</string>
+    <string name="session_coins_split">Монетный двор разделил монеты кошелька для сеанса. Подождите с оплатой до %1$s, чтобы одно не связали с другим.</string>
+    <string name="session_coins_failed">Не удалось подготовить монеты в кошельке: %1$s</string>
+    <string name="session_coins_empty">В кошельке пока нет ecash.</string>
+    <string name="session_start">Начать</string>
+    <string name="session_start_title">Начать приватный сеанс?</string>
+    <string name="session_not_started">Сеанс не начат: не удалось сохранить его ключ. Попробуйте ещё раз.</string>
+    <string name="session_selling">Телефон продаёт интернет. Сначала остановите продажу.</string>
+    <string name="session_via">Через %1$s</string>
+    <string name="session_state_off">Нет подключения. Подключитесь на первом экране или завершите сеанс.</string>
+    <string name="session_state_joining">Вход в mesh-сеть…</string>
+    <string name="session_state_on">В mesh-сети, под ключом сеанса</string>
+    <string name="session_shop">Купить у этого узла</string>
+    <string name="session_end">Завершить сеанс</string>
+    <string name="session_end_title">Завершить сеанс?</string>
+    <string name="session_end_text">Его ключ будет забыт, а остаток пакета пропадёт. Телефон вернётся к обычному npub.</string>
+    <string name="session_end_open">Неизвестно, дошла ли покупка, а выходной узел отвечает только этому сеансу. Отправьте токен узлу снова или заберите его обратно в кошелёк, а затем завершите сеанс.</string>
+    <string name="session_no_apps">Приложения mesh не выбраны, поэтому сеансом не пользуется ни одно приложение.</string>
+    <string name="session_route_barred">Через этот выходной узел шёл приватный сеанс. Под обычным npub он мог бы понять, что сеанс был вашим. Выбрать его можно с %1$s.</string>
+    <string name="session_pay_split_title">Сначала разделить монеты?</string>
+    <string name="session_pay_split_text">В кошельке нет монет ровно на %1$d sat. Монетный двор может их разделить, но прямо перед покупкой он мог бы понять, что одно связано с другим. Лучше разделить их сейчас и заплатить через десять минут.</string>
+    <string name="session_pay_split_now">Разделить сейчас</string>
+    <string name="session_pay_anyway">Всё равно заплатить</string>
+    <string name="session_pay_wait_title">Платить уже сейчас?</string>
+    <string name="session_pay_wait_text">Монетный двор только что разделил монеты кошелька. Лучше подождать до %1$s.</string>
+    <string name="session_no_cash">Этот выходной узел не принимает ecash, а сеанс ничем другим не оплачивается.</string>
+    <string name="session_no_ipv4">Выходной узел не может обслуживать адрес этого сеанса. Завершите сеанс и начните другой.</string>
+</resources>

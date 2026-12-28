@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A private session: started, looked at and ended (SessionActivity). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/exits_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/session_title" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- What a session costs the user, seen before one is started
+                 (CLAUDE.md, UI conventions). -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_field"
+                android:orientation="vertical"
+                android:paddingVertical="4dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/session_warning"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    style="@style/Widget.Fips.Summary.Info"
+                    android:text="@string/session_about" />
+            </LinearLayout>
+
+            <!-- While none is under way. -->
+            <LinearLayout
+                android:id="@+id/session_new"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/SettingsHeader"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/session_header_exit" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Fips.Card">
+
+                    <LinearLayout
+                        android:id="@+id/session_exits"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/session_exits_none"
+                    style="@style/Widget.Fips.Summary"
+                    android:text="@string/session_exits_none"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/session_coins"
+                    style="@style/Widget.Fips.Summary"
+                    android:layout_marginTop="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/session_wallet"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/session_wallet_open" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/session_start"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/session_start" />
+            </LinearLayout>
+
+            <!-- While one is. -->
+            <LinearLayout
+                android:id="@+id/session_running"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/session_via"
+                    style="@style/Widget.Fips.CardTitle"
+                    android:layout_marginTop="16dp" />
+
+                <TextView
+                    android:id="@+id/session_state"
+                    style="@style/Widget.Fips.Summary" />
+
+                <TextView
+                    android:id="@+id/session_no_apps"
+                    style="@style/Widget.Fips.Summary"
+                    android:text="@string/session_no_apps"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/session_shop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/session_shop" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/session_end"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/session_end" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

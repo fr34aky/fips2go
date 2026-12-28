@@ -133,6 +133,13 @@ object FipsNative {
         action: String, npub: String, port: Int, paramsJson: String, dir: String, timeoutMs: Int,
     ): String
 
+    /**
+     * The exits a private session ([session]) or the lasting identity is not
+     * to use now, each with until when (unix seconds), as the file at [path]
+     * has it (`shim/src/exitsused.rs`): `{"npub1…": 1800000000}`.
+     */
+    external fun exitsBarred(path: String, session: Boolean): String
+
     /** What this build has: `{"wallet": bool, "channels": bool, "sell": bool}`. In every build. */
     external fun features(): String
 

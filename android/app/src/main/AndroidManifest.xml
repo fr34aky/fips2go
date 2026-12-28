@@ -88,6 +88,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".SessionActivity"
+            android:exported="false"
+            android:label="@string/session_title" />
+
+        <activity
             android:name=".ShopActivity"
             android:exported="false"
             android:label="@string/title_buy_access"

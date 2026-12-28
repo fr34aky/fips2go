@@ -119,7 +119,9 @@ class OverviewFragment : Fragment() {
         }
         view.findViewById<View>(R.id.mesh_apps_card).setOnClickListener(pickApps)
         view.findViewById<View>(R.id.internet_route_card).setOnClickListener {
-            startActivity(Intent(requireContext(), ExitsActivity::class.java))
+            // In a private session the route is its exit, and not changed.
+            val screen = if (SessionStore.active(requireContext())) SessionActivity::class.java else ExitsActivity::class.java
+            startActivity(Intent(requireContext(), screen))
         }
         if (SellStore.built) {
             view.findViewById<View>(R.id.sell_card).apply {
@@ -128,6 +130,10 @@ class OverviewFragment : Fragment() {
             }
         }
         if (WalletStore.built) {
+            view.findViewById<View>(R.id.session_card).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { startActivity(Intent(requireContext(), SessionActivity::class.java)) }
+            }
             view.findViewById<View>(R.id.wallet_card).apply {
                 visibility = View.VISIBLE
                 setOnClickListener { startActivity(WalletActivity.intent(requireContext())) }
@@ -452,7 +458,11 @@ class OverviewFragment : Fragment() {
 
     private fun updateInternetRoute(status: JSONObject) {
         val ctx = context ?: return
-        val stored = ConfigStore.selectedExit(ctx)
+        val session = SessionStore.active(ctx)
+        val stored = if (session) SessionStore.exit(ctx) else ConfigStore.selectedExit(ctx)
+        view?.findViewById<TextView>(R.id.session_summary)?.text =
+            if (session && stored != null) ctx.getString(R.string.session_summary_on, ConfigStore.exitLabel(stored))
+            else ctx.getString(R.string.session_summary_off)
         val running = status.optBoolean("running")
         val live = if (running) {
             status.optJSONObject("exit")?.optString("npub")?.takeIf { it.isNotEmpty() }

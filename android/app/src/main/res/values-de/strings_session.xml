@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Private Sitzung</string>
+    <string name="session_summary_off">Das Internet über einen Exit-Knoten unter einem neuen Schlüssel nutzen</string>
+    <string name="session_summary_on">Läuft, über %1$s</string>
+    <string name="session_about">Dieses Telefon tritt dem Mesh mit einem neuen Schlüssel bei und kauft bei einem Exit-Knoten mit Ecash aus seiner Wallet. Der Exit-Knoten sieht einen neuen Käufer. Die Server, mit denen sich dieses Telefon verbindet, sehen weiterhin seine IP-Adresse, und eine Website, bei der du dich anmeldest, kennt dich weiterhin.</string>
+    <string name="session_warning">Solange sie läuft, erreicht niemand dieses Telefon unter seinem üblichen npub, und es kann nicht verkaufen. Verbindungen brechen ab, wenn sie beginnt und wenn sie endet.</string>
+    <string name="session_header_exit">Exit-Knoten</string>
+    <string name="session_exit_random">Einer von diesen, zufällig</string>
+    <string name="session_exit_yours">Deine Internet-Route: nicht für eine Sitzung</string>
+    <string name="session_exit_barred">Unter deinem üblichen npub benutzt: frei ab %1$s</string>
+    <string name="session_exits_none">Kein Exit-Knoten ist für eine Sitzung frei. Füge unter Internet-Route einen hinzu, der nicht deine Route ist, oder warte: Sechs Stunden nach der Nutzung ist ein Exit-Knoten wieder frei.</string>
+    <string name="session_wallet_none">Eine Sitzung wird aus der Wallet dieser App bezahlt. Erstelle zuerst eine und lade etwas Ecash hinein.</string>
+    <string name="session_wallet_open">Wallet öffnen</string>
+    <string name="session_coins_checking">Die Münzen der Wallet werden geprüft…</string>
+    <string name="session_coins_ready">Die Münzen der Wallet sind bereit.</string>
+    <string name="session_coins_split">Die Mint hat die Münzen der Wallet für eine Sitzung aufgeteilt. Warte mit dem Bezahlen bis %1$s, damit beides nicht zusammen gesehen wird.</string>
+    <string name="session_coins_failed">Die Münzen der Wallet konnten nicht vorbereitet werden: %1$s</string>
+    <string name="session_coins_empty">Die Wallet enthält noch kein Ecash.</string>
+    <string name="session_start">Starten</string>
+    <string name="session_start_title">Private Sitzung starten?</string>
+    <string name="session_not_started">Es wurde keine Sitzung gestartet: Ihr Schlüssel konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="session_selling">Dieses Telefon verkauft Internet. Beende das zuerst.</string>
+    <string name="session_via">Über %1$s</string>
+    <string name="session_state_off">Nicht verbunden. Verbinde dich auf dem ersten Bildschirm oder beende die Sitzung.</string>
+    <string name="session_state_joining">Tritt dem Mesh bei…</string>
+    <string name="session_state_on">Im Mesh, unter dem Schlüssel der Sitzung</string>
+    <string name="session_shop">Bei diesem Exit-Knoten kaufen</string>
+    <string name="session_end">Sitzung beenden</string>
+    <string name="session_end_title">Die Sitzung beenden?</string>
+    <string name="session_end_text">Ihr Schlüssel wird vergessen, und was von ihrem Paket übrig ist, geht verloren. Dieses Telefon kehrt zu seinem üblichen npub zurück.</string>
+    <string name="session_end_open">Es ist nicht bekannt, ob ein Kauf angekommen ist, und der Exit-Knoten antwortet nur dieser Sitzung. Sende das Token beim Exit-Knoten erneut oder hole es in der Wallet zurück, und beende dann die Sitzung.</string>
+    <string name="session_no_apps">Es sind keine Mesh-Apps ausgewählt, daher nutzt keine App die Sitzung.</string>
+    <string name="session_route_barred">Dieser Exit-Knoten hat eine private Sitzung getragen. Unter deinem üblichen npub könnte er erkennen, dass die Sitzung deine war. Du kannst ihn ab %1$s auswählen.</string>
+    <string name="session_pay_split_title">Münzen zuerst aufteilen?</string>
+    <string name="session_pay_split_text">Die Wallet hat keine Münzen, die genau %1$d sat ergeben. Die Mint kann sie aufteilen, könnte aber direkt vor einem Kauf erkennen, dass beides zusammengehört. Besser jetzt aufteilen und zehn Minuten später bezahlen.</string>
+    <string name="session_pay_split_now">Jetzt aufteilen</string>
+    <string name="session_pay_anyway">Trotzdem bezahlen</string>
+    <string name="session_pay_wait_title">Schon bezahlen?</string>
+    <string name="session_pay_wait_text">Die Mint hat die Münzen der Wallet gerade erst aufgeteilt. Warte besser bis %1$s.</string>
+    <string name="session_no_cash">Dieser Exit-Knoten nimmt kein Ecash, und eine Sitzung wird mit nichts anderem bezahlt.</string>
+    <string name="session_no_ipv4">Der Exit-Knoten kann die Adresse dieser Sitzung nicht bedienen. Beende die Sitzung und starte eine andere.</string>
+</resources>

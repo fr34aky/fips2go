@@ -67,6 +67,18 @@ class FipsVpnService : VpnService() {
         const val ACTION_CONFIG_CHANGED = "org.fips.android.CONFIG_CHANGED"
 
         /**
+         * Take the tunnel that is up down, and with [up] connect again, with
+         * the key [SessionStore] has now: a connect that comes while one is
+         * taken down is served once that is done. From the app in front, with
+         * the VPN allowed already.
+         */
+        fun reconnect(context: Context, up: Boolean) {
+            val service = Intent(context, FipsVpnService::class.java)
+            if (tunnelActive) context.startService(Intent(service).setAction(ACTION_DISCONNECT))
+            if (up) context.startForegroundService(Intent(service).setAction(ACTION_CONNECT))
+        }
+
+        /**
          * Ask a live tunnel to pick up changed settings. A no-op while
          * disconnected — the next connect reads them itself — so callers need
          * not check. Must be called while the app is in the foreground.

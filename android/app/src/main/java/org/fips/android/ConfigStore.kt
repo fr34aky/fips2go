@@ -806,6 +806,8 @@ object ConfigStore {
             // The history of this phone's sessions through exits, which the
             // list of exits reads (shim/src/history.rs): app-private.
             .put("exit_history_path", java.io.File(context.filesDir, "exit-history").absolutePath)
+            // Which exits were used of late, by which kind of key.
+            .put("exits_used_path", SessionStore.exitsUsed(context).absolutePath)
 
         // Asked only when looking for exits, names on or off.
         exitMeshRelays(context).takeIf { it.isNotEmpty() }?.let {
@@ -849,8 +851,9 @@ object ConfigStore {
         // the phone's connection. Blocks when the exit is unreachable; the
         // mesh itself is unaffected. A change while connected switches the
         // exit in the running node (the shim compares configs without it).
-        // A session does not use the lasting identity's exit.
-        if (!session) selectedExit(context)?.let { config.put("exit_node", it.npub) }
+        // A session has an exit of its own, and never the lasting identity's.
+        (if (session) SessionStore.exit(context) else selectedExit(context))
+            ?.let { config.put("exit_node", it.npub) }
 
         val inboundPorts = JSONArray()
         // Persian and Chinese keyboards type their own commas (، ， 、) and

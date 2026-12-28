@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">私密会话</string>
+    <string name="session_summary_off">用新密钥经由出口节点上网</string>
+    <string name="session_summary_on">进行中，经由 %1$s</string>
+    <string name="session_about">这部手机用新密钥加入网状网络，并用钱包中的 ecash 在一个出口节点购买流量。出口节点看到的是一位新买家。这部手机所连接的服务器仍能看到它的 IP 地址，你登录的网站仍然认识你。</string>
+    <string name="session_warning">会话期间，没有人能通过平常的 npub 联系到这部手机，它也不能出售流量。会话开始和结束时，连接会中断。</string>
+    <string name="session_header_exit">出口节点</string>
+    <string name="session_exit_random">随机选用其中一个</string>
+    <string name="session_exit_yours">你的上网线路：不能用于会话</string>
+    <string name="session_exit_barred">曾以平常的 npub 使用：%1$s 起可用</string>
+    <string name="session_exits_none">没有可用于会话的出口节点。请在“上网线路”中添加一个不是你当前线路的节点，或者等待：出口节点在你使用六小时后可用。</string>
+    <string name="session_wallet_none">会话由本应用的钱包付款。请先创建钱包，并存入一些 ecash。</string>
+    <string name="session_wallet_open">打开钱包</string>
+    <string name="session_coins_checking">正在查看钱包中的硬币…</string>
+    <string name="session_coins_ready">钱包中的硬币已就绪。</string>
+    <string name="session_coins_split">铸币厂已为会话拆分钱包中的硬币。请等到 %1$s 再付款，以免两者被联系起来。</string>
+    <string name="session_coins_failed">无法准备钱包中的硬币：%1$s</string>
+    <string name="session_coins_empty">钱包中还没有 ecash。</string>
+    <string name="session_start">开始</string>
+    <string name="session_start_title">开始私密会话？</string>
+    <string name="session_not_started">会话未开始：无法保存它的密钥。请重试。</string>
+    <string name="session_selling">这部手机正在出售流量。请先停止出售。</string>
+    <string name="session_via">经由 %1$s</string>
+    <string name="session_state_off">未连接。请在首页连接，或结束会话。</string>
+    <string name="session_state_joining">正在加入网状网络…</string>
+    <string name="session_state_on">已在网状网络中，使用会话的密钥</string>
+    <string name="session_shop">在此出口节点购买</string>
+    <string name="session_end">结束会话</string>
+    <string name="session_end_title">结束会话？</string>
+    <string name="session_end_text">它的密钥会被忘记，套餐中剩余的部分会丢失。这部手机将恢复平常的 npub。</string>
+    <string name="session_end_open">不清楚某次购买是否已送达，而出口节点只回应此会话。请在出口节点再次发送代币，或在钱包中收回，然后结束会话。</string>
+    <string name="session_no_apps">未选择任何网状网络应用，因此没有应用使用此会话。</string>
+    <string name="session_route_barred">此出口节点承载过一次私密会话。若使用平常的 npub，它可能会知道那次会话是你的。%1$s 起可以选择它。</string>
+    <string name="session_pay_split_title">先拆分硬币？</string>
+    <string name="session_pay_split_text">钱包中没有正好凑成 %1$d sat 的硬币。铸币厂可以拆分，但如果紧接着就购买，它可能会知道两者有关。最好现在拆分，十分钟后再付款。</string>
+    <string name="session_pay_split_now">现在拆分</string>
+    <string name="session_pay_anyway">仍然付款</string>
+    <string name="session_pay_wait_title">现在就付款？</string>
+    <string name="session_pay_wait_text">铸币厂刚刚拆分了钱包中的硬币。最好等到 %1$s。</string>
+    <string name="session_no_cash">此出口节点不接受 ecash，而会话只能用它付款。</string>
+    <string name="session_no_ipv4">出口节点无法承载此会话的地址。请结束会话，再开始另一次。</string>
+</resources>

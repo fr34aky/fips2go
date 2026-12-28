@@ -10,6 +10,15 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+### Added
+
+- Private sessions: the internet through an exit under a key made for that
+  one session, paid for with ecash from the app's wallet, so that the exit
+  sees a new buyer. While one lasts, the phone is not reached under its
+  usual npub and cannot sell. The usual npub and a session do not use the
+  same exit within six hours of each other. Servers the phone links to
+  still see its IP address.
+
 ## [0.22.1] - 2026-12-28
 
 ### Fixed

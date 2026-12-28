@@ -144,6 +144,13 @@ object Ui {
         return ctx.resources.getQuantityString(R.plurals.ui_bytes, n.toInt(), n)
     }
 
+    /** The time of day at [unix], and the date where that is another day. */
+    fun clock(ctx: Context, unix: Long): String {
+        val flags = android.text.format.DateUtils.FORMAT_SHOW_TIME or
+            (if (android.text.format.DateUtils.isToday(unix * 1000)) 0 else android.text.format.DateUtils.FORMAT_SHOW_DATE)
+        return android.text.format.DateUtils.formatDateTime(ctx, unix * 1000, flags)
+    }
+
     /**
      * A package's term as the shim shows it (`shop.rs`, `terms`; `exitfind.rs`):
      * `seconds` where it is sold for hours (an exit on a phone), else `days`;

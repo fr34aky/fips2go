@@ -1,0 +1,181 @@
+//! When each exit was last used, and under which kind of key (fips-exit,
+//! docs/private-sessions.md, *A session*). The same apps going on to the
+//! same places at one exit, first under one npub and then under another,
+//! show it that the two are one. So an exit the lasting identity used takes
+//! no private session for [`QUIET`], nor one that had a session the lasting
+//! identity: neither its traffic nor a word with its shop.
+//!
+//! Kept in the app's own files (`exits_used_path`): the times alone, and
+//! those only for as long as they count. Written as an exit is taken, every
+//! [`EVERY`] while it is, and as it is left, so that an app that is killed
+//! is wrong by that much at most.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+/// How long an exit used under one kind of key is left alone by the other.
+pub const QUIET: u64 = 6 * 60 * 60;
+const EVERY: Duration = Duration::from_secs(300);
+
+/// One change of the file at a time.
+static ONE: Mutex<()> = Mutex::new(());
+
+/// When an exit was last used (unix seconds): by the lasting identity, and
+/// by a private session.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Last {
+    #[serde(default)]
+    lasting: u64,
+    #[serde(default)]
+    session: u64,
+}
+
+pub struct Used {
+    file: PathBuf,
+}
+
+impl Used {
+    pub fn at(file: &Path) -> Used {
+        Used { file: file.to_path_buf() }
+    }
+
+    /// As it counts at `now`. A time that is still to come was written under
+    /// a clock that was wrong: it counts as now.
+    fn read(&self, now: u64) -> BTreeMap<String, Last> {
+        let mut all: BTreeMap<String, Last> =
+            std::fs::read(&self.file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        for last in all.values_mut() {
+            for at in [&mut last.lasting, &mut last.session] {
+                *at = (*at).min(now);
+                if at.saturating_add(QUIET) <= now {
+                    *at = 0;
+                }
+            }
+        }
+        all.retain(|_, last| *last != Last::default());
+        all
+    }
+
+    /// `exit` is in use at `now`, by a session or not.
+    pub fn note(&self, exit: &str, session: bool, now: u64) -> Result<(), String> {
+        let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut all = self.read(now);
+        let last = all.entry(exit.to_string()).or_default();
+        match session {
+            true => last.session = now,
+            false => last.lasting = now,
+        }
+        let new = self.file.with_extension("new");
+        let written = (|| {
+            use std::io::Write;
+            let mut out = std::fs::File::create(&new)?;
+            out.write_all(&serde_json::to_vec(&all)?)?;
+            out.sync_all()?;
+            std::fs::rename(&new, &self.file)
+        })();
+        written.map_err(|e| format!("which exits were used could not be written down: {e}"))
+    }
+
+    /// The exits a session (or, without `session`, the lasting identity) is
+    /// not to use at `now`, and until when.
+    pub fn barred(&self, session: bool, now: u64) -> BTreeMap<String, u64> {
+        self.read(now)
+            .into_iter()
+            .map(|(exit, last)| (exit, if session { last.lasting } else { last.session }))
+            .filter(|(_, at)| *at > 0)
+            .map(|(exit, at)| (exit, at.saturating_add(QUIET)))
+            .collect()
+    }
+
+    /// `exit` is to be used now: refused where the other kind of key was
+    /// there of late, or, for a session, where it cannot be written down
+    /// (a full disk is no reason to take the lasting identity's exit away).
+    pub fn take(&self, exit: &str, session: bool, now: u64) -> Result<(), String> {
+        if self.barred(session, now).contains_key(exit) {
+            return Err(match session {
+                true => "this exit was used under the phone's usual npub of late: it takes no private session yet",
+                false => "this exit carried a private session of late: under the usual npub it would know the two as one",
+            }
+            .into());
+        }
+        match self.note(exit, session, now) {
+            Err(e) if !session => {
+                tracing::warn!("{e}");
+                Ok(())
+            }
+            noted => noted,
+        }
+    }
+}
+
+/// Write down, till `running` is off, that the exit `selected` says is in
+/// use: woken (`unpark`) when either changes.
+pub fn spawn(
+    used: Used,
+    session: bool,
+    selected: impl Fn() -> Option<String> + Send + 'static,
+    running: Arc<AtomicBool>,
+) -> std::io::Result<std::thread::JoinHandle<()>> {
+    std::thread::Builder::new().name("fips-exits-used".into()).spawn(move || {
+        loop {
+            if let Some(exit) = selected()
+                && let Err(e) = used.note(&exit, session, crate::history::unix_now())
+            {
+                tracing::warn!("{e}");
+            }
+            if !running.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::park_timeout(EVERY);
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: u64 = 1_800_000_000;
+
+    fn used(name: &str) -> Used {
+        let file = std::env::temp_dir().join(format!("fips2go-exits-used-{}-{name}.json", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        Used::at(&file)
+    }
+
+    #[test]
+    fn an_exit_is_left_alone_by_the_other_kind_of_key() {
+        let used = used("kinds");
+        used.take("a", false, NOW).unwrap();
+        used.take("a", false, NOW + 60).unwrap();
+        assert!(used.take("a", true, NOW + 61).is_err());
+        used.take("b", true, NOW + 61).unwrap();
+        assert!(used.take("b", false, NOW + 62).is_err());
+        assert_eq!(used.barred(true, NOW + 62), BTreeMap::from([("a".into(), NOW + 60 + QUIET)]));
+        assert_eq!(used.barred(false, NOW + 62), BTreeMap::from([("b".into(), NOW + 61 + QUIET)]));
+        // A refusal is no use of it; and the time runs from the last use.
+        assert!(used.take("a", true, NOW + 59 + QUIET).is_err());
+        used.take("a", true, NOW + 60 + QUIET).unwrap();
+        // What counts no more is not kept.
+        used.note("c", true, NOW + 9 * QUIET).unwrap();
+        let kept = std::fs::read_to_string(&used.file).unwrap();
+        assert!(!kept.contains("\"a\"") && !kept.contains("\"b\""), "{kept}");
+        let _ = std::fs::remove_file(&used.file);
+    }
+
+    /// Written under a clock that was years ahead, it does not bar the exit
+    /// for years.
+    #[test]
+    fn a_wrong_clock_bars_no_exit_for_good() {
+        let used = used("clock");
+        used.note("a", false, NOW * 2).unwrap();
+        assert_eq!(used.barred(true, NOW)["a"], NOW + QUIET);
+        used.note("b", false, NOW).unwrap();
+        used.take("a", true, NOW + QUIET).unwrap();
+        let _ = std::fs::remove_file(&used.file);
+    }
+}

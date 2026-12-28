@@ -411,11 +411,28 @@ pub extern "system" fn Java_org_fips_android_FipsNative_reports(
         if dir.is_empty() {
             return serde_json::json!({ "error": "no directory", "code": "failed" }).to_string();
         }
+        // Reports go out from the lasting identity's node, or with none up.
+        if action == "send" && crate::session::tag().is_some() {
+            return serde_json::json!({ "error": crate::engine::NOT_IN_A_SESSION, "code": "failed" }).to_string();
+        }
         let params: serde_json::Value = serde_json::from_str(&params).unwrap_or_else(|_| serde_json::json!({}));
         let now = crate::history::unix_now();
         crate::report::json(&action, &params, std::path::Path::new(&dir), now).to_string()
     })
     .unwrap_or_else(|_| serde_json::json!({ "error": "panic in reports", "code": "failed" }).to_string());
+    to_jstring(&env, &json)
+}
+
+/// `exitsBarred(path, session)` → see [`crate::engine::exits_barred_json`].
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fips_android_FipsNative_exitsBarred(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    session: jboolean,
+) -> jstring {
+    let path = from_jstring(&mut env, &path);
+    let json = guarded(|| "{}".to_string(), || crate::engine::exits_barred_json(&path, session != 0));
     to_jstring(&env, &json)
 }
 

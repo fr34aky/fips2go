@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Sessão privada</string>
+    <string name="session_summary_off">Use a internet por uma saída com uma chave nova</string>
+    <string name="session_summary_on">Em andamento, por %1$s</string>
+    <string name="session_about">Este telefone entra na malha com uma chave nova e compra em uma saída com ecash da sua carteira. A saída vê um comprador novo. Os servidores aos quais este telefone se conecta ainda veem o endereço IP dele, e um site em que você faz login ainda conhece você.</string>
+    <string name="session_warning">Enquanto ela dura, ninguém alcança este telefone pelo npub habitual, e ele não pode vender. As conexões caem quando ela começa e quando ela termina.</string>
+    <string name="session_header_exit">Saída</string>
+    <string name="session_exit_random">Qualquer uma destas, ao acaso</string>
+    <string name="session_exit_yours">Sua rota para a internet: não serve para uma sessão</string>
+    <string name="session_exit_barred">Usada com seu npub habitual: livre a partir de %1$s</string>
+    <string name="session_exits_none">Nenhuma saída está livre para uma sessão. Adicione em Rota para a internet uma que não seja a sua rota, ou espere: uma saída fica livre seis horas depois de você usá-la.</string>
+    <string name="session_wallet_none">Uma sessão é paga com a carteira deste app. Crie uma primeiro e coloque um pouco de ecash nela.</string>
+    <string name="session_wallet_open">Abrir a carteira</string>
+    <string name="session_coins_checking">Verificando as moedas da carteira…</string>
+    <string name="session_coins_ready">As moedas da carteira estão prontas.</string>
+    <string name="session_coins_split">O mint dividiu as moedas da carteira para uma sessão. Espere até %1$s antes de pagar, para que as duas coisas não sejam vistas juntas.</string>
+    <string name="session_coins_failed">Não foi possível preparar as moedas da carteira: %1$s</string>
+    <string name="session_coins_empty">A carteira ainda não tem ecash.</string>
+    <string name="session_start">Iniciar</string>
+    <string name="session_start_title">Iniciar uma sessão privada?</string>
+    <string name="session_not_started">Nenhuma sessão foi iniciada: não foi possível guardar a chave dela. Tente de novo.</string>
+    <string name="session_selling">Este telefone está vendendo internet. Pare isso primeiro.</string>
+    <string name="session_via">Por %1$s</string>
+    <string name="session_state_off">Desconectado. Conecte-se na primeira tela ou encerre a sessão.</string>
+    <string name="session_state_joining">Entrando na malha…</string>
+    <string name="session_state_on">Na malha, com a chave da sessão</string>
+    <string name="session_shop">Comprar nesta saída</string>
+    <string name="session_end">Encerrar sessão</string>
+    <string name="session_end_title">Encerrar a sessão?</string>
+    <string name="session_end_text">A chave dela é esquecida, e o que resta do pacote se perde. Este telefone volta ao npub habitual.</string>
+    <string name="session_end_open">Não se sabe se uma compra chegou, e a saída só responde a esta sessão. Envie o token de novo na saída, ou recupere-o na carteira, e depois encerre a sessão.</string>
+    <string name="session_no_apps">Nenhum app da malha está selecionado, então nenhum app usa a sessão.</string>
+    <string name="session_route_barred">Esta saída levou uma sessão privada. Com seu npub habitual, ela poderia saber que a sessão era sua. Você pode escolhê-la a partir de %1$s.</string>
+    <string name="session_pay_split_title">Dividir as moedas primeiro?</string>
+    <string name="session_pay_split_text">A carteira não tem moedas que somem exatamente %1$d sat. O mint pode dividi-las, mas logo antes de uma compra ele poderia saber que as duas coisas andam juntas. É melhor dividi-las agora e pagar dez minutos depois.</string>
+    <string name="session_pay_split_now">Dividir agora</string>
+    <string name="session_pay_anyway">Pagar mesmo assim</string>
+    <string name="session_pay_wait_title">Pagar já?</string>
+    <string name="session_pay_wait_text">O mint acabou de dividir as moedas da carteira. É melhor esperar até %1$s.</string>
+    <string name="session_no_cash">Esta saída não aceita ecash, e uma sessão não é paga com mais nada.</string>
+    <string name="session_no_ipv4">A saída não consegue levar o endereço desta sessão. Encerre a sessão e inicie outra.</string>
+</resources>

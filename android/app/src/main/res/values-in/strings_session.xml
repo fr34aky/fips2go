@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Sesi privat</string>
+    <string name="session_summary_off">Pakai internet melalui node keluar dengan kunci baru</string>
+    <string name="session_summary_on">Sedang berjalan, melalui %1$s</string>
+    <string name="session_about">Ponsel ini bergabung ke mesh dengan kunci baru dan membeli di satu node keluar dengan ecash dari dompetnya. Node keluar melihat pembeli baru. Server yang terhubung dengan ponsel ini tetap melihat alamat IP-nya, dan situs tempat Anda masuk tetap mengenal Anda.</string>
+    <string name="session_warning">Selama sesi berlangsung, tidak ada yang dapat menjangkau ponsel ini lewat npub biasanya, dan ponsel ini tidak dapat menjual. Koneksi terputus saat sesi dimulai dan saat berakhir.</string>
+    <string name="session_header_exit">Node keluar</string>
+    <string name="session_exit_random">Yang mana saja, secara acak</string>
+    <string name="session_exit_yours">Rute internet Anda: bukan untuk sesi</string>
+    <string name="session_exit_barred">Dipakai dengan npub biasa Anda: bebas mulai %1$s</string>
+    <string name="session_exits_none">Tidak ada node keluar yang bebas untuk sesi. Tambahkan di Rute internet satu yang bukan rute Anda, atau tunggu: node keluar bebas lagi enam jam setelah Anda pakai.</string>
+    <string name="session_wallet_none">Sesi dibayar dari dompet aplikasi ini. Buat dulu dompetnya dan isi dengan sedikit ecash.</string>
+    <string name="session_wallet_open">Buka dompet</string>
+    <string name="session_coins_checking">Memeriksa koin di dompet…</string>
+    <string name="session_coins_ready">Koin di dompet sudah siap.</string>
+    <string name="session_coins_split">Mint telah memecah koin di dompet untuk sesi. Tunggu sampai %1$s sebelum membayar, agar keduanya tidak terlihat bersama.</string>
+    <string name="session_coins_failed">Koin di dompet tidak dapat disiapkan: %1$s</string>
+    <string name="session_coins_empty">Dompet belum berisi ecash.</string>
+    <string name="session_start">Mulai</string>
+    <string name="session_start_title">Mulai sesi privat?</string>
+    <string name="session_not_started">Sesi tidak dimulai: kuncinya tidak dapat disimpan. Coba lagi.</string>
+    <string name="session_selling">Ponsel ini sedang menjual internet. Hentikan itu dulu.</string>
+    <string name="session_via">Melalui %1$s</string>
+    <string name="session_state_off">Tidak terhubung. Hubungkan di layar pertama, atau akhiri sesi.</string>
+    <string name="session_state_joining">Bergabung ke mesh…</string>
+    <string name="session_state_on">Di mesh, dengan kunci sesi</string>
+    <string name="session_shop">Beli di node keluar ini</string>
+    <string name="session_end">Akhiri sesi</string>
+    <string name="session_end_title">Akhiri sesi ini?</string>
+    <string name="session_end_text">Kuncinya dilupakan, dan sisa paketnya hilang. Ponsel ini kembali ke npub biasanya.</string>
+    <string name="session_end_open">Tidak diketahui apakah suatu pembelian sudah sampai, dan node keluar hanya menjawab sesi ini. Kirim lagi tokennya di node keluar, atau tarik kembali di dompet, lalu akhiri sesi.</string>
+    <string name="session_no_apps">Tidak ada aplikasi mesh yang dipilih, jadi tidak ada aplikasi yang memakai sesi ini.</string>
+    <string name="session_route_barred">Node keluar ini pernah membawa sesi privat. Dengan npub biasa Anda, ia bisa mengetahui bahwa sesi itu milik Anda. Anda dapat memilihnya mulai %1$s.</string>
+    <string name="session_pay_split_title">Pecah koin dulu?</string>
+    <string name="session_pay_split_text">Dompet tidak punya koin yang jumlahnya tepat %1$d sat. Mint dapat memecahnya, tetapi tepat sebelum pembelian ia bisa mengetahui bahwa keduanya berkaitan. Lebih baik pecah sekarang dan bayar sepuluh menit kemudian.</string>
+    <string name="session_pay_split_now">Pecah sekarang</string>
+    <string name="session_pay_anyway">Tetap bayar</string>
+    <string name="session_pay_wait_title">Bayar sekarang?</string>
+    <string name="session_pay_wait_text">Mint baru saja memecah koin di dompet. Lebih baik tunggu sampai %1$s.</string>
+    <string name="session_no_cash">Node keluar ini tidak menerima ecash, dan sesi tidak dibayar dengan yang lain.</string>
+    <string name="session_no_ipv4">Node keluar tidak dapat membawa alamat sesi ini. Akhiri sesi dan mulai yang lain.</string>
+</resources>

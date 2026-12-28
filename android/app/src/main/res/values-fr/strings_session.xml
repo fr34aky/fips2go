@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Session privée</string>
+    <string name="session_summary_off">Utiliser Internet via une sortie sous une nouvelle clé</string>
+    <string name="session_summary_on">En cours, via %1$s</string>
+    <string name="session_about">Ce téléphone rejoint le maillage avec une nouvelle clé et achète auprès d’une sortie avec de l’ecash de son portefeuille. La sortie voit un nouvel acheteur. Les serveurs auxquels ce téléphone se relie voient toujours son adresse IP, et un site où vous vous connectez vous reconnaît toujours.</string>
+    <string name="session_warning">Tant qu’elle dure, personne ne joint ce téléphone sous son npub habituel, et il ne peut pas vendre. Les connexions sont coupées quand elle commence et quand elle se termine.</string>
+    <string name="session_header_exit">Sortie</string>
+    <string name="session_exit_random">L’une d’elles, au hasard</string>
+    <string name="session_exit_yours">Votre accès Internet : pas pour une session</string>
+    <string name="session_exit_barred">Utilisée sous votre npub habituel : libre à partir de %1$s</string>
+    <string name="session_exits_none">Aucune sortie n’est libre pour une session. Ajoutez-en une dans Accès Internet qui ne soit pas la vôtre, ou attendez : une sortie est libre six heures après son utilisation.</string>
+    <string name="session_wallet_none">Une session se paie avec le portefeuille de cette appli. Créez-en un d’abord et mettez-y un peu d’ecash.</string>
+    <string name="session_wallet_open">Ouvrir le portefeuille</string>
+    <string name="session_coins_checking">Examen des pièces du portefeuille…</string>
+    <string name="session_coins_ready">Les pièces du portefeuille sont prêtes.</string>
+    <string name="session_coins_split">Le mint a divisé les pièces du portefeuille pour une session. Attendez %1$s avant de payer, pour que les deux ne soient pas vus ensemble.</string>
+    <string name="session_coins_failed">Les pièces du portefeuille n’ont pas pu être préparées : %1$s</string>
+    <string name="session_coins_empty">Le portefeuille ne contient pas encore d’ecash.</string>
+    <string name="session_start">Démarrer</string>
+    <string name="session_start_title">Démarrer une session privée ?</string>
+    <string name="session_not_started">Aucune session n’a démarré : sa clé n’a pas pu être conservée. Réessayez.</string>
+    <string name="session_selling">Ce téléphone vend de l’internet. Arrêtez d’abord la vente.</string>
+    <string name="session_via">Via %1$s</string>
+    <string name="session_state_off">Non connecté. Connectez-vous sur le premier écran, ou terminez la session.</string>
+    <string name="session_state_joining">Connexion au maillage…</string>
+    <string name="session_state_on">Sur le maillage, sous la clé de la session</string>
+    <string name="session_shop">Acheter auprès de cette sortie</string>
+    <string name="session_end">Terminer la session</string>
+    <string name="session_end_title">Terminer la session ?</string>
+    <string name="session_end_text">Sa clé est oubliée, et ce qui reste de son forfait est perdu. Ce téléphone reprend son npub habituel.</string>
+    <string name="session_end_open">On ne sait pas si un achat est arrivé, et la sortie ne répond qu’à cette session. Renvoyez le jeton auprès de la sortie, ou reprenez-le dans le portefeuille, puis terminez la session.</string>
+    <string name="session_no_apps">Aucune appli du maillage n’est sélectionnée : aucune appli n’utilise la session.</string>
+    <string name="session_route_barred">Cette sortie a porté une session privée. Sous votre npub habituel, elle pourrait savoir que la session était la vôtre. Vous pourrez la choisir à partir de %1$s.</string>
+    <string name="session_pay_split_title">Diviser d’abord les pièces ?</string>
+    <string name="session_pay_split_text">Le portefeuille n’a pas de pièces qui fassent exactement %1$d sat. Le mint peut les diviser, mais juste avant un achat il pourrait savoir que les deux vont ensemble. Mieux vaut les diviser maintenant et payer dix minutes plus tard.</string>
+    <string name="session_pay_split_now">Diviser maintenant</string>
+    <string name="session_pay_anyway">Payer quand même</string>
+    <string name="session_pay_wait_title">Payer déjà ?</string>
+    <string name="session_pay_wait_text">Le mint vient de diviser les pièces du portefeuille. Mieux vaut attendre %1$s.</string>
+    <string name="session_no_cash">Cette sortie n’accepte pas l’ecash, et une session ne se paie avec rien d’autre.</string>
+    <string name="session_no_ipv4">La sortie ne peut pas porter l’adresse de cette session. Terminez la session et démarrez-en une autre.</string>
+</resources>

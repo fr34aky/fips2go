@@ -147,6 +147,11 @@ pub struct ShimConfig {
     /// list of exits reads. Unset, none is kept.
     #[serde(default)]
     pub exit_history_path: Option<String>,
+    /// Where it is kept which exits were used of late, and by which kind of
+    /// key ([`crate::exitsused`]): read and written in a private session
+    /// too, which is kept from an exit by it. Unset, nothing is kept.
+    #[serde(default)]
+    pub exits_used_path: Option<String>,
     /// Public domain names over fips (`names.rs`): the app-private pin file
     /// (`domain → server npub`, JSON, same schema as the desktop daemon's).
     /// Set = the feature is on; the file is created on the first verified

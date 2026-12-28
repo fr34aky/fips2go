@@ -21,6 +21,14 @@ import java.io.File
 object SessionStore {
     private const val PREFS = "session"
     private const val KEY_NSEC_ENC = "nsec_enc"
+    private const val KEY_EXIT = "exit"
+    private const val KEY_EXIT_NAME = "exit_name"
+    private const val KEY_WAS_UP = "was_up"
+    /** Kept beyond a session: when the mint last split the wallet's coins (unix seconds). */
+    private const val PREFS_COINS = "session_coins"
+    private const val KEY_SPLIT_AT = "split_at"
+    /** How long after that a session had better not pay. */
+    private const val WAIT_S = 10 * 60L
     private const val TAG = "SessionStore"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -28,16 +36,68 @@ object SessionStore {
     /** Is a session under way? Its key may still fail to open ([nsec]). */
     fun active(context: Context): Boolean = prefs(context).contains(KEY_NSEC_ENC)
 
+    /** The session's exit, the same for all of it. */
+    fun exit(context: Context): ConfigStore.ExitNode? {
+        val prefs = prefs(context)
+        val npub = prefs.getString(KEY_EXIT, null) ?: return null
+        return ConfigStore.ExitNode(prefs.getString(KEY_EXIT_NAME, "") ?: "", npub)
+    }
+
+    /** Was the phone connected when it began: it is again once it ends. */
+    fun wasUp(context: Context): Boolean = prefs(context).getBoolean(KEY_WAS_UP, true)
+
+    /** Where the shim keeps which exits were used of late (`exitsused.rs`). */
+    fun exitsUsed(context: Context) = File(context.filesDir, "exits-used.json")
+
     /**
-     * Make a key for a new session. False where one is under way already,
-     * or the Keystore fails just now: nothing is changed then.
+     * The exits a session (or, without [session], the lasting identity) is
+     * not to use now, each with until when (unix seconds): the other was
+     * there of late, and the two would be known as one.
+     */
+    fun barredExits(context: Context, session: Boolean): Map<String, Long> = try {
+        val all = JSONObject(FipsNative.exitsBarred(exitsUsed(context).path, session))
+        all.keys().asSequence().associateWith { all.getLong(it) }
+    } catch (e: Exception) {
+        Log.w(TAG, "which exits were used could not be read", e)
+        emptyMap() // the shim refuses such an exit all the same
+    }
+
+    /** The user's exits that are free for a session: not the one their internet goes through, nor one of late. */
+    fun freeExits(context: Context): List<ConfigStore.ExitNode> {
+        val route = ConfigStore.selectedExit(context)?.npub
+        val barred = barredExits(context, session = true)
+        return ConfigStore.exitNodes(context).filter { it.npub != route && it.npub !in barred }
+    }
+
+    /** The mint split the wallet's coins just now. */
+    fun noteSplit(context: Context) {
+        context.getSharedPreferences(PREFS_COINS, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_SPLIT_AT, System.currentTimeMillis() / 1000).apply()
+    }
+
+    /** From when (unix seconds) a session had better pay, or null: now. */
+    fun payFrom(context: Context): Long? {
+        val at = context.getSharedPreferences(PREFS_COINS, Context.MODE_PRIVATE).getLong(KEY_SPLIT_AT, 0)
+        val now = System.currentTimeMillis() / 1000
+        return (at + WAIT_S).takeIf { at <= now && it > now }
+    }
+
+    /**
+     * Make a key for a new session at [exit]; [up]: the phone is connected
+     * now. False where one is under way already, or the Keystore fails just
+     * now: nothing is changed then.
      */
     @Synchronized
-    fun begin(context: Context): Boolean {
+    fun begin(context: Context, exit: ConfigStore.ExitNode, up: Boolean): Boolean {
         if (active(context)) return false
         return try {
             val nsec = JSONObject(FipsNative.generateIdentity()).getString("nsec")
-            prefs(context).edit().putString(KEY_NSEC_ENC, SecureStore.encrypt(nsec)).commit()
+            prefs(context).edit()
+                .putString(KEY_NSEC_ENC, SecureStore.encrypt(nsec))
+                .putString(KEY_EXIT, exit.npub)
+                .putString(KEY_EXIT_NAME, exit.name)
+                .putBoolean(KEY_WAS_UP, up)
+                .commit()
         } catch (e: Exception) {
             Log.w(TAG, "no session begun", e)
             false
