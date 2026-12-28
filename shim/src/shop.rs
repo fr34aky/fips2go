@@ -892,10 +892,33 @@ impl Shop<'_> {
         let plan = self.plan(&terms, price, token.as_deref(), &mut order);
         match token {
             Some(token) => {
-                order["token"] = json!(token);
-                self.buy_with_token(&order, &plan, price)
+                // Known by the text that was given, and sent without what
+                // says how its coins were blinded.
+                let id = tokens::token_id(&token);
+                order["token"] = json!(sent_as(token));
+                self.buy_with_token(&order, &id, &plan, price)
             }
             None => self.buy_by_order(&order, price, method, package, &plan),
+        }
+    }
+
+    /// A purchase kept under the name `was` is of `token`: an app up to
+    /// 0.22.0 named it by the token's text with its coins' DLEQ proofs,
+    /// which the wallet leaves off now. Not found by its token, it would be
+    /// taken for a new one, and the exit's signatures, of what was asked
+    /// first, for wrong ones.
+    pub fn renamed(&self, was: &str, token: &str) {
+        let id = tokens::token_id(token);
+        if was.is_empty() || was == id || !self.kept.reports().iter().any(|kept| kept["token"] == was) {
+            return;
+        }
+        let done = self.kept.change_reports(self.now, |reports| {
+            for kept in reports.iter_mut().filter(|kept| kept["token"] == was) {
+                kept["token"] = json!(id);
+            }
+        });
+        if let Err(why) = done {
+            tracing::warn!(error = %why, "a purchase sent again is not found by its token");
         }
     }
 
@@ -1104,7 +1127,7 @@ impl Shop<'_> {
     /// the tokens themselves (other keys, by now) says the token is untouched
     /// too: what was kept for them is dropped then, and the same again asks
     /// for new ones.
-    fn buy_with_token(&self, order: &Value, plan: &Plan, price: u64) -> Result<Value, Stop> {
+    fn buy_with_token(&self, order: &Value, token: &str, plan: &Plan, price: u64) -> Result<Value, Stop> {
         let mut why = String::new();
         // Whether an attempt may have reached the exit's wallet, as far as
         // this app can tell.
@@ -1132,12 +1155,11 @@ impl Shop<'_> {
             };
             if answer.status == 200 {
                 let mut shown = self.bought(&answer.body);
-                let token = tokens::token_id(order["token"].as_str().unwrap_or_default());
                 let made = text(&answer.body, "order", 20);
                 let package = text(&answer.body["package"], "id", 20);
-                self.made_without(plan, ("token", &token), price);
+                self.made_without(plan, ("token", token), price);
                 if !matches!(plan, Plan::Unasked)
-                    && let Some(tokens) = self.tokens_came(("token", &token), &made, &package, &answer.body, false)
+                    && let Some(tokens) = self.tokens_came(("token", token), &made, &package, &answer.body, false)
                 {
                     shown["tokens"] = tokens;
                 }
@@ -1493,6 +1515,19 @@ impl Shop<'_> {
         }
         Ok(json!({ "left": answer.body["left"].as_str().map(|id| proto::tidy(id, 20)) }))
     }
+}
+
+/// `token` as the exit gets it: without its coins' DLEQ proofs, whichever
+/// wallet it is of (`wallet::bare`).
+#[cfg(feature = "wallet")]
+fn sent_as(token: String) -> String {
+    crate::wallet::bare_text(&token)
+}
+
+/// A build without the wallet reads no tokens.
+#[cfg(not(feature = "wallet"))]
+fn sent_as(token: String) -> String {
+    token
 }
 
 /// A token as it is sent: one word that begins as one does, and no longer
@@ -2612,6 +2647,68 @@ pub(crate) mod tests {
         let ask = |m: &str, p: &str, b: Option<&Value>| exit.ask(m, p, b);
         shop_at(&at, &ask, vec![], 0, |shop| shop.terms(&|| None)).unwrap();
         assert!(Kept::at(&at, NPUB).reports().is_empty());
+    }
+
+    /// A token sent with its DLEQ proofs, as an app up to 0.22.0 did, whose
+    /// answer was lost, and sent again without them: the same purchase, with
+    /// the blinded messages it first asked with.
+    #[cfg(feature = "wallet")]
+    #[test]
+    fn a_token_sent_again_without_its_proofs_is_the_same_purchase() {
+        use cdk::nuts::{CurrencyUnit, Id, Proof, ProofDleq, SecretKey, Token};
+        let factor = SecretKey::generate();
+        let mut coin = Proof::new(
+            1500.into(),
+            "009a1f293253e41e".parse::<Id>().unwrap(),
+            cdk::secret::Secret::generate(),
+            factor.public_key(),
+        );
+        coin.dleq = Some(ProofDleq::new(factor.clone(), factor.clone(), factor.clone()));
+        let mint = "https://mint.example".parse().unwrap();
+        let full = Token::new(mint, vec![coin], None, CurrencyUnit::Sat).to_string();
+        let bare = crate::wallet::bare_text(&full);
+        assert!(bare.len() < full.len());
+
+        let at = dir("tokens-renamed");
+        let lost = std::cell::RefCell::new(None);
+        let ask = |m: &str, p: &str, b: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, terms_with_tokens()),
+            ("POST", "/v1/orders") => {
+                *lost.borrow_mut() = b.cloned();
+                Err(Failed::NotKnown("no answer".into()))
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        let stop = shop_at(&at, &ask, relays_with_tokens(), 1, |shop| {
+            shop.buy("1gb", "cashu", Some(&full), false, GB).unwrap_err()
+        });
+        assert!(stop.waiting, "{stop:?}");
+        let first = lost.into_inner().unwrap();
+        // Pasted, it goes without them too.
+        assert_eq!(first["token"], bare);
+        assert_eq!(Kept::at(&at, NPUB).reports()[0]["token"], crate::tokens::token_id(&full));
+
+        let ask = |m: &str, p: &str, b: Option<&Value>| match (m, p) {
+            ("GET", "/v1/terms") => ok(200, terms_with_tokens()),
+            ("POST", "/v1/orders") => {
+                assert_eq!(b.unwrap()["tokens"], first["tokens"], "what it asked first");
+                ok(
+                    200,
+                    json!({
+                        "order": ORDER, "paid_sat": 1500, "again": true, "package": { "id": PACKAGE },
+                        "tokens": signed_for(&first["tokens"], 1500),
+                    }),
+                )
+            }
+            _ => panic!("asked {m} {p}"),
+        };
+        let shown = shop_at(&at, &ask, vec![], 0, |shop| {
+            shop.renamed(&crate::tokens::token_id(&full), &bare);
+            shop.buy("1gb", "cashu", Some(&bare), false, Shown::Again).unwrap()
+        });
+        assert_eq!(shown["tokens"]["state"], "given", "{shown}");
+        let kept = Kept::at(&at, NPUB).reports();
+        assert_eq!((kept.len(), &kept[0]["order"]), (1, &json!(ORDER)));
     }
 
     #[test]

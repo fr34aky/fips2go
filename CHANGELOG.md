@@ -10,6 +10,13 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+### Fixed
+
+- Ecash the app gives out or sends, a pasted token included, no longer
+  carries the proofs that say how its coins were blinded. An exit that gave
+  change could tell by them that a later purchase was paid with that change,
+  and so that both were one buyer's, under whatever npub.
+
 ## [0.22.0] - 2026-12-26
 
 Ecash in the phone, and the phone as an exit. An in-app wallet holds a
