@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">Darphane cüzdandaki paraları az önce böldü. Şu saate kadar beklemek daha iyidir: %1$s.</string>
     <string name="session_no_cash">Bu çıkış ecash kabul etmiyor ve oturum başka bir şeyle ödenmez.</string>
     <string name="session_no_ipv4">Çıkış bu oturumun adresini taşıyamıyor. Oturumu bitirin ve başka bir oturum başlatın.</string>
+    <string name="session_relays_unused">Özel oturum sürdükçe kullanılmaz.</string>
+    <string name="session_identity_usual">Bu, her zamanki npub’dır. Süren özel oturumun kendi anahtarı var: oturum bitene kadar kimse bu telefona buradan ulaşamaz.</string>
 </resources>

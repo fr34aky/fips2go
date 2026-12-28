@@ -537,6 +537,13 @@
                     android:text="@string/identity_summary" />
 
                 <TextView
+                    android:id="@+id/identity_session"
+                    style="@style/Widget.Fips.Summary"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/session_identity_usual"
+                    android:visibility="gone" />
+
+                <TextView
                     style="@style/Widget.Fips.Label"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="6dp"

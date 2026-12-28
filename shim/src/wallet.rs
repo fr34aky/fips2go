@@ -37,7 +37,7 @@ use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
 use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
-use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, WalletSaga, WalletSagaState};
+use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, TransactionDirection, WalletSaga, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
 use fips_exit_coins::{Done, Looked};
@@ -851,7 +851,9 @@ impl Purse {
     }
 
     /// What became of top-up `quote` at `mint`: paid, it is minted here.
-    /// `minted`: by this call; `issued`: before, as the mint says.
+    /// `minted`: by this call; `issued`: before, as the mint says, and
+    /// `here` where this wallet's own record has it too ([`Purse::balance`]
+    /// mints what was paid, and may be first).
     pub async fn top_up_state(&self, mint: &str, quote: &str) -> Result<Value, String> {
         let mint = mint_of(mint)?;
         let wallet = self.at(&mint)?;
@@ -862,7 +864,9 @@ impl Purse {
         Ok(match now.state {
             MintQuoteState::Unpaid => json!({ "state": "waiting" }),
             MintQuoteState::Issued => {
-                json!({ "state": "issued", "sat": now.amount_issued.to_u64() })
+                let had = wallet.list_transactions(Some(TransactionDirection::Incoming)).await.map_err(said)?;
+                let here = had.iter().any(|t| t.quote_id.as_deref() == Some(quote));
+                json!({ "state": "issued", "sat": now.amount_issued.to_u64(), "here": here })
             }
             MintQuoteState::Paid => {
                 let proofs = within(wallet.mint(quote, SplitTarget::default(), None)).await?;
@@ -2489,7 +2493,7 @@ mod tests {
             "top_up_state",
             json!({ "mint": mint, "quote": quote["quote"] }),
         );
-        assert_eq!(again, json!({ "state": "issued", "sat": 500 }));
+        assert_eq!(again, json!({ "state": "issued", "sat": 500, "here": true }));
 
         // An invoice paid while nobody looked: minted when the wallet is
         // next opened.
@@ -2501,6 +2505,8 @@ mod tests {
         assert!(paid.success());
         let balance = act("balance", json!({ "mints": [format!("{mint}/")] }));
         assert_eq!(balance["minted"], 20, "{balance}");
+        let seen = act("top_up_state", json!({ "mint": mint, "quote": unseen["quote"] }));
+        assert_eq!(seen, json!({ "state": "issued", "sat": 20, "here": true }));
         assert_eq!(balance["total"], 520);
         assert_eq!(balance["at_these"], 520);
 

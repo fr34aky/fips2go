@@ -497,7 +497,9 @@ class WalletActivity : AppCompatActivity() {
                     state?.text = getString(R.string.wallet_mint_not_heard_retry, a.optString("error"))
                     schedule(POLL_MS)
                 }
-                a.optString("state") == "minted" -> {
+                // Made into money by this question, or by the wallet as it
+                // opened, a moment before it.
+                a.optString("state") == "minted" || a.optBoolean("here") -> {
                     forgetTopUp()
                     status(getString(R.string.wallet_topped_up, a.optLong("sat")))
                     refresh()

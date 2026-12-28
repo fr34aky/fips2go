@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">Монетний двір щойно розділив монети гаманця. Краще зачекати до %1$s.</string>
     <string name="session_no_cash">Цей вихідний вузол не приймає ecash, а сеанс нічим іншим не оплачується.</string>
     <string name="session_no_ipv4">Вихідний вузол не може обслуговувати адресу цього сеансу. Завершіть сеанс і почніть інший.</string>
+    <string name="session_relays_unused">Не використовуються, поки триває приватний сеанс.</string>
+    <string name="session_identity_usual">Це звичайний npub. Поточний приватний сеанс має власний ключ: поки він не закінчиться, ніхто не може зв’язатися з телефоном за цим npub.</string>
 </resources>

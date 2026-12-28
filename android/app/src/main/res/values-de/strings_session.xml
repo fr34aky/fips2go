@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">Die Mint hat die Münzen der Wallet gerade erst aufgeteilt. Warte besser bis %1$s.</string>
     <string name="session_no_cash">Dieser Exit-Knoten nimmt kein Ecash, und eine Sitzung wird mit nichts anderem bezahlt.</string>
     <string name="session_no_ipv4">Der Exit-Knoten kann die Adresse dieser Sitzung nicht bedienen. Beende die Sitzung und starte eine andere.</string>
+    <string name="session_relays_unused">Während einer privaten Sitzung nicht benutzt.</string>
+    <string name="session_identity_usual">Das ist der übliche npub. Die laufende private Sitzung hat einen eigenen Schlüssel: Bis sie endet, erreicht niemand dieses Telefon hierüber.</string>
 </resources>

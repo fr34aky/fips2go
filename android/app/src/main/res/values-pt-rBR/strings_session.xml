@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">O mint acabou de dividir as moedas da carteira. É melhor esperar até %1$s.</string>
     <string name="session_no_cash">Esta saída não aceita ecash, e uma sessão não é paga com mais nada.</string>
     <string name="session_no_ipv4">A saída não consegue levar o endereço desta sessão. Encerre a sessão e inicie outra.</string>
+    <string name="session_relays_unused">Não são usados enquanto dura uma sessão privada.</string>
+    <string name="session_identity_usual">Este é o npub habitual. A sessão privada em andamento tem uma chave própria: até ela terminar, ninguém alcança este telefone por aqui.</string>
 </resources>

@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">铸币厂刚刚拆分了钱包中的硬币。最好等到 %1$s。</string>
     <string name="session_no_cash">此出口节点不接受 ecash，而会话只能用它付款。</string>
     <string name="session_no_ipv4">出口节点无法承载此会话的地址。请结束会话，再开始另一次。</string>
+    <string name="session_relays_unused">私密会话期间不使用。</string>
+    <string name="session_identity_usual">这是平常的 npub。正在进行的私密会话使用自己的密钥：在它结束之前，没有人能通过这里联系到这部手机。</string>
 </resources>

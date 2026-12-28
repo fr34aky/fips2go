@@ -204,6 +204,9 @@ class OverviewFragment : Fragment() {
      * Keystore that failed is tried again.
      */
     private fun showIdentity() {
+        // The key shown is the lasting one: in a private session, not the one in use.
+        view?.findViewById<View>(R.id.identity_session)?.visibility =
+            if (SessionStore.active(requireContext())) View.VISIBLE else View.GONE
         val nsec = try {
             IdentityStore.getOrCreate(requireContext())
         } catch (e: IdentityStore.Unavailable) {
@@ -713,13 +716,15 @@ class OverviewFragment : Fragment() {
      */
     private fun renderRelays(status: JSONObject) {
         val running = status.optBoolean("running")
-        val relays = status.optJSONArray("relays") ?: JSONArray()
+        // A private session's node has no relays, nor will the next one it connects with.
+        val session = SessionStore.active(requireContext())
+        val relays = status.optJSONArray("relays")?.takeUnless { session } ?: JSONArray()
         var connected = 0
         val rows = ArrayList<Triple<String, String, Boolean>>()
         // Not running: there is no pool to report, so show the CONFIGURED
         // relays, stateless, rather than an empty card — it is what the next
         // connect will use, and where an edit in the relay editor shows up.
-        if (!running) {
+        if (!running && !session) {
             for (url in ConfigStore.effectiveRelays(requireContext())) {
                 rows.add(Triple(url.removePrefix("wss://").removePrefix("ws://"), "", false))
             }
@@ -741,6 +746,7 @@ class OverviewFragment : Fragment() {
         relaysCount.text = getString(R.string.overview_relays_count, connected, rows.size)
         relaysSummary.text = getString(
             when {
+                session -> R.string.session_relays_unused
                 !running -> R.string.overview_relays_not_running
                 rows.isEmpty() -> R.string.overview_relays_connecting
                 connected == 0 -> R.string.overview_relays_none_connected

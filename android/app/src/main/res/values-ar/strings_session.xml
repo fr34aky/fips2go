@@ -41,4 +41,6 @@
     <string name="session_pay_wait_text">قسّمت دار السكّ عملات المحفظة قبل قليل. الأفضل الانتظار حتى %1$s.</string>
     <string name="session_no_cash">لا تقبل عقدة الخروج هذه ecash، ولا تُدفع الجلسة بغيرها.</string>
     <string name="session_no_ipv4">لا تستطيع عقدة الخروج حمل عنوان هذه الجلسة. أنهِ الجلسة وابدأ أخرى.</string>
+    <string name="session_relays_unused">لا تُستخدم ما دامت الجلسة الخاصة جارية.</string>
+    <string name="session_identity_usual">هذا هو npub المعتاد. للجلسة الخاصة الجارية مفتاح خاص بها: لا يصل أحد إلى هذا الهاتف من هنا حتى تنتهي.</string>
 </resources>
