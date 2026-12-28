@@ -329,7 +329,7 @@ impl Purse {
             return Err(format!("what is given out could not be written down, so nothing is: {e}"));
         }
         let token = match prepared.confirm(None).await {
-            Ok(token) => token.to_string(),
+            Ok(token) => super::bare(token).to_string(),
             Err(e) => return Err(format!("the token was not made: {e}")),
         };
         let mut sent = json!({ "id": id, "mint": url.to_string(), "sat": value, "token": token, "change_sat": sat });
@@ -878,6 +878,50 @@ mod tests {
         let next = call("send_offline", json!({ "mints": [url], "sat": 100, "keys": keys }));
         let first: Vec<BlindedMessage> = serde_json::from_value(next["change"]["outputs"].clone()).unwrap();
         assert!(first.iter().all(|o| !outputs.iter().any(|p| p.blinded_secret == o.blinded_secret)), "{next}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An exit passed the wallet's change on to the mint, so it has seen the
+    /// blinded messages. Paid with those very coins later, it must not be
+    /// able to tell them by their blinding factors: that would tie the two
+    /// purchases together, whoever makes the second.
+    #[test]
+    fn a_coin_that_was_change_does_not_say_so_when_it_is_spent() {
+        let dir = std::env::temp_dir().join(format!("fips-wallet-unlinked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let words = new_words().unwrap();
+        let url = "http://127.0.0.1:9";
+        let mint = Signer::new(400);
+        holding(&dir, &words, url, &mint, &[512]);
+        let keys = json!({ url: mint.keyset });
+        let call = |action: &str, params: Value| act(&dir, &words, action, &params, 1);
+        let first = call("send_offline", json!({ "mints": [url], "sat": 99, "keys": keys }));
+        let outputs: Vec<BlindedMessage> = serde_json::from_value(first["change"]["outputs"].clone()).unwrap();
+        let given = json!({ "outputs": outputs, "signatures": mint.sign(&outputs) });
+        assert_eq!(call("change_came", json!({ "id": first["id"], "change": given }))["sat"], 412);
+
+        // All it holds now is that change.
+        let second = call("send_offline", json!({ "mints": [url], "sat": 100, "keys": keys }));
+        let again = call("token", json!({ "id": second["id"] }));
+        let info = KeySetInfo {
+            id: mint.keyset.id,
+            unit: CurrencyUnit::Sat,
+            active: true,
+            input_fee_ppk: 400,
+            final_expiry: None,
+        };
+        for token in [&second["token"], &again["token"]] {
+            let token = Token::from_str(token.as_str().unwrap_or_else(|| panic!("{second} {again}"))).unwrap();
+            let proofs = token.proofs(std::slice::from_ref(&info)).unwrap();
+            assert!(!proofs.is_empty());
+            for proof in proofs {
+                let told = proof.dleq.is_some_and(|dleq| {
+                    let (blinded, _) = blind_message(proof.secret.as_bytes(), Some(dleq.r)).unwrap();
+                    outputs.iter().any(|output| output.blinded_secret == blinded)
+                });
+                assert!(!told, "the coin names the purchase it was change of");
+            }
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

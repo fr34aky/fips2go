@@ -148,6 +148,11 @@ rest back from the exit.
   (the exit would not take it): the wallet's coins are chosen by the
   library, the least it has over the price, and then over the price and
   its fee.
+- **A token says nothing of where its coins came from.** The wallet takes
+  the DLEQ proofs off every token it gives out, with internet or without:
+  they carry each coin's blinding factor, by which an exit that passed the
+  change on could tell it when it is spent there again. Whoever takes a
+  token in can check it by the mint alone.
 - **The keys are the exit's word, till the mint is reached.** The mint may
   sign with keys the wallet has not seen; the exit passes on the ones it
   signs with now (`GET /v1/mints/keys`, as the mint gave them at most 15
