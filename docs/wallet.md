@@ -151,7 +151,8 @@ rest back from the exit.
 - **A token says nothing of where its coins came from.** The wallet takes
   the DLEQ proofs off every token it gives out, with internet or without:
   they carry each coin's blinding factor, by which an exit that passed the
-  change on could tell it when it is spent there again. Whoever takes a
+  change on could tell it when it is spent there again. The purchase
+  screen takes them off a token pasted there as well. Whoever takes a
   token in can check it by the mint alone.
 - **The keys are the exit's word, till the mint is reached.** The mint may
   sign with keys the wallet has not seen; the exit passes on the ones it

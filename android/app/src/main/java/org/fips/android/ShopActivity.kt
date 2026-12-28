@@ -915,7 +915,7 @@ class ShopActivity : AppCompatActivity() {
                     }
                     // The same purchase: held to nothing shown since, with
                     // the same outputs for its change, if it asked for any.
-                    sendToken(pkg, add, id, token.optString("token"), null, token.optJSONObject("change"))
+                    sendToken(pkg, add, id, token.optString("token"), null, token.optJSONObject("change"), token.optString("was"))
                 }
             }
             Unit
@@ -939,13 +939,15 @@ class ShopActivity : AppCompatActivity() {
      * With [change], the outputs for what the token is worth over the price:
      * the mint's signatures on them, in the answer, are made into the
      * wallet's coins; where they are not in it, the wallet finds them at the
-     * mint when it is next reached.
+     * mint when it is next reached. [was]: the name an app up to 0.22.0 kept
+     * the purchase under, for one sent again.
      */
-    private fun sendToken(pkg: String, add: Boolean, id: String, token: String, shown: Shown?, change: JSONObject? = null) {
+    private fun sendToken(pkg: String, add: Boolean, id: String, token: String, shown: Shown?, change: JSONObject? = null, was: String = "") {
         status(getString(R.string.shop_paying_wallet_token))
         val params = JSONObject().put("package", pkg).put("method", "cashu").put("token", token).put("add", add)
         if (shown == null) params.put("again", true) else shown.into(params)
         change?.let { params.put("change", it) }
+        if (was.isNotEmpty()) params.put("was", was)
         call("buy", params) { answer ->
             if (answer.has("error")) {
                 if (answer.optBoolean("waiting") || shown == null) {

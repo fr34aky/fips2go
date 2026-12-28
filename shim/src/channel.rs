@@ -36,6 +36,7 @@ use serde_json::{Value, json};
 
 use crate::shop::{Answer, Failed, Shop, Stop, TRIES, code_of, failed, refusal, text, tokens_shown, waiting};
 use crate::tokens;
+use crate::wallet::bare_text;
 
 /// How long a channel lasts where nothing else is said, in hours: the exit
 /// closes one at half its life, twelve hours at the most.
@@ -309,7 +310,7 @@ impl Payer<'_> {
             false => None,
         };
         let (mut record, mint, fresh) = match (self.kept()?, token) {
-            (Some(record), Some(given)) if given.trim() != record.token => {
+            (Some(record), Some(given)) if bare_text(given) != bare_text(&record.token) => {
                 return Err(failed(
                     "a channel is under way at this exit already, of another token: go on with it, or close it. The \
                      token that was given is untouched",
@@ -333,7 +334,7 @@ impl Payer<'_> {
             }
             (None, None) => return Err(failed("of which token?")),
             (None, Some(token)) => {
-                let (record, mint) = self.planned(token.trim(), sat, hours, key, keyset)?;
+                let (record, mint) = self.planned(&bare_text(token), sat, hours, key, keyset)?;
                 (record, mint, true)
             }
         };
@@ -1876,7 +1877,9 @@ mod tests {
             assert_eq!(opened["channel"]["state"], "open", "{opened}");
             let asked = exit.asked.borrow();
             assert_eq!(asked.len(), 2, "{asked:?}");
-            assert_eq!(asked[0]["fund"]["token"], json!(token));
+            // Without what says how its coins were blinded.
+            assert_eq!(asked[0]["fund"]["token"], json!(bare_text(&token)));
+            assert_ne!(bare_text(&token), token);
             assert_eq!((asked[1]["balance"].as_u64(), asked[1]["signature"].is_string()), (Some(0), true));
             let journal = Journal::at(Some(&at.join("channels").display().to_string()), &|_| None);
             let record = Record::read(&journal.channel(npub).unwrap()).unwrap();

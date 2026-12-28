@@ -1412,28 +1412,35 @@ pub fn shop_json(
                 terms
             })
         }
-        "buy" => shop.buy_giving(
-            &string("package"),
-            &string("method"),
-            params["token"].as_str(),
-            params["add"].as_bool() == Some(true),
-            match params["again"].as_bool() == Some(true) {
-                true => crate::shop::Shown::Again,
-                false => crate::shop::Shown::Offer {
-                    sat: params["sat"].as_u64().unwrap_or(0),
-                    bytes: params["bytes"].as_u64().unwrap_or(0),
-                    // A package whose term is in seconds says `seconds`.
-                    term: {
-                        let number = |key: &str| params[key].as_u64().map(|n| u32::try_from(n).unwrap_or(u32::MAX));
-                        match number("seconds") {
-                            Some(seconds) => fips_exit_proto::Term::Seconds(seconds),
-                            None => fips_exit_proto::Term::Days(number("days").unwrap_or(0)),
-                        }
+        "buy" => {
+            // A token of the wallet's, sent again: what an app up to 0.22.0
+            // kept its purchase under.
+            if let (Some(was), Some(token)) = (params["was"].as_str(), params["token"].as_str()) {
+                shop.renamed(was, token);
+            }
+            shop.buy_giving(
+                &string("package"),
+                &string("method"),
+                params["token"].as_str(),
+                params["add"].as_bool() == Some(true),
+                match params["again"].as_bool() == Some(true) {
+                    true => crate::shop::Shown::Again,
+                    false => crate::shop::Shown::Offer {
+                        sat: params["sat"].as_u64().unwrap_or(0),
+                        bytes: params["bytes"].as_u64().unwrap_or(0),
+                        // A package whose term is in seconds says `seconds`.
+                        term: {
+                            let number = |key: &str| params[key].as_u64().map(|n| u32::try_from(n).unwrap_or(u32::MAX));
+                            match number("seconds") {
+                                Some(seconds) => fips_exit_proto::Term::Seconds(seconds),
+                                None => fips_exit_proto::Term::Days(number("days").unwrap_or(0)),
+                            }
+                        },
                     },
                 },
-            },
-            params.get("change").filter(|change| change.is_object()),
-        ),
+                params.get("change").filter(|change| change.is_object()),
+            )
+        }
         // The keys the exit's mints sign with now, for a wallet with no
         // internet; and whether this phone has internet now.
         "mint_keys" => {

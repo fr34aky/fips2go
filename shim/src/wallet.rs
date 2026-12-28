@@ -100,6 +100,14 @@ fn bare(mut token: Token) -> Token {
     token
 }
 
+/// The same of a token's text, as the purchase screen sends one that was
+/// pasted, of whatever wallet. What this app cannot read is left as it is:
+/// the exit says what it makes of it.
+pub(crate) fn bare_text(text: &str) -> String {
+    let text = text.trim();
+    Token::from_str(text).map_or_else(|_| text.to_string(), |token| bare(token).to_string())
+}
+
 fn said(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
@@ -1008,18 +1016,19 @@ impl Purse {
                 WalletSagaState::Send(SendSagaState::TokenCreated),
                 OperationData::Send(data),
             )) => match data.token {
-                // The library keeps it as it made it.
-                Some(token) => Kept::Out(bare(Token::from_str(&token).map_err(said)?).to_string()),
+                Some(token) => Kept::Out(token),
                 None => Kept::UnderWay,
             },
             Some(_) => Kept::UnderWay,
         })
     }
 
-    /// The token given out as `id`, while the library keeps it.
-    pub async fn token(&self, id: &str) -> Result<Option<String>, String> {
+    /// The token given out as `id`, while the library keeps it, and what
+    /// the purchase screen knew a purchase with it by in an app up to
+    /// 0.22.0, which gave it out as the library has it.
+    pub async fn token(&self, id: &str) -> Result<Option<(String, String)>, String> {
         Ok(match self.kept(id).await? {
-            Kept::Out(token) => Some(token),
+            Kept::Out(token) => Some((bare_text(&token), crate::tokens::token_id(&token))),
             Kept::Gone | Kept::UnderWay => None,
         })
     }
@@ -1186,7 +1195,7 @@ impl Purse {
 
 /// Where the library is with a token given out.
 enum Kept {
-    /// It has the token, and it is out.
+    /// It has the token, as it made it (not [`bare`]), and it is out.
     Out(String),
     /// Something of it is cut off, or under way: finished or undone when the
     /// mint is next asked.
@@ -1297,9 +1306,9 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
             }
             "token" => match purse.token(&s("id")).await? {
                 // With the change it asked for, the same as the first time.
-                Some(token) => Ok(match purse.change_asked(&s("id"))? {
-                    Some(change) => json!({ "token": token, "change": change }),
-                    None => json!({ "token": token }),
+                Some((token, was)) => Ok(match purse.change_asked(&s("id"))? {
+                    Some(change) => json!({ "token": token, "was": was, "change": change }),
+                    None => json!({ "token": token, "was": was }),
                 }),
                 None => Err("the wallet has that token no more".into()),
             },
@@ -1737,6 +1746,7 @@ mod tests {
         let sent = act("send", json!({ "mints": [url.to_string()], "sat": 64 }));
         let again = act("token", json!({ "id": sent["id"] }));
         assert_eq!(sent["token"], again["token"], "{sent} {again}");
+        assert_ne!(again["was"], crate::tokens::token_id(again["token"].as_str().unwrap()), "its name up to 0.22.0");
         let token = Token::from_str(sent["token"].as_str().unwrap_or_else(|| panic!("{sent}"))).unwrap();
         let Token::TokenV4(token) = &token else { panic!("{token}") };
         let proofs: Vec<_> = token.token.iter().flat_map(|of| &of.proofs).collect();
@@ -1767,7 +1777,17 @@ mod tests {
             assert_eq!(after.value().unwrap(), token.value().unwrap());
             let Token::TokenV3(after) = after else { panic!() };
             assert!(after.token[0].proofs[0].dleq.is_none());
+            // As text, and once more.
+            let text = bare_text(&format!(" {token} "));
+            assert_eq!(text, bare(token).to_string());
+            assert_eq!(bare_text(&text), text);
         }
+    }
+
+    /// A token this app cannot read goes as it was pasted.
+    #[test]
+    fn a_text_that_is_no_token_stays_as_it_is() {
+        assert_eq!(bare_text(" cashuBexample\n"), "cashuBexample");
     }
 
     /// A pasted token names its mint, and anyone can paste one. A mint is
