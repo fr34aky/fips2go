@@ -136,7 +136,7 @@ object HostsSync {
      * stale "not connected" outlives the next connect.
      */
     fun syncNow(context: Context): Boolean {
-        if (!FipsVpnService.tunnelActive) return false
+        if (!FipsVpnService.tunnelActive || FipsVpnService.privateSession) return false
         schedule(context.applicationContext, 0)
         return true
     }

@@ -700,7 +700,14 @@ pub fn network_changed(tun_fd: RawFd, config_json: Option<&str>) -> Result<(), S
         match rebuild {
             None => Ok(()),
             Some((stored_config, protect)) => {
-                let config_json = config_json.unwrap_or(&stored_config);
+                let config_json = match config_json {
+                    Some(new) if another_session(new, &stored_config) => {
+                        tracing::error!("a private session keeps its key and its exit; the new config is not applied");
+                        &stored_config
+                    }
+                    Some(new) => new,
+                    None => &stored_config,
+                };
                 // Same config: what changed is the tunnel (its IPv6 route or
                 // its allowed apps, both fixed at `establish()`), which the
                 // node never sees — it exchanges packets with the pump. Move
@@ -779,6 +786,20 @@ fn select_exit(
         n.set_exit_selected(exit.selected().is_some());
     }
     result
+}
+
+/// Whether going from one config to the other would begin or end a private
+/// session, or change its key or its exit, in a tunnel that stays up: the
+/// apps' connections would show whoever carries them that the two are one.
+/// A session begins and ends with the tunnel.
+fn another_session(a: &str, b: &str) -> bool {
+    let of = |json: &str| {
+        let v = serde_json::from_str::<serde_json::Value>(json).unwrap_or_default();
+        let private = v["private_session"] == true;
+        (private, v["nsec"].clone(), v["exit_node"].as_str().unwrap_or_default().to_string())
+    };
+    let (a, b) = (of(a), of(b));
+    (a.0 || b.0) && a != b
 }
 
 /// True when two config JSONs differ at most in `exit_node`, and in
@@ -918,11 +939,13 @@ pub fn identity() -> Option<(String, String)> {
 }
 
 /// The running node's keys, for what selling signs as the node (its
-/// advert), where one runs: read from its config each time, not kept.
+/// advert), where one runs: read from its config each time, not kept. None
+/// in a private session: nothing is said in public under its key.
 #[cfg(feature = "sell")]
 pub fn keys() -> Option<nostr_sdk::Keys> {
     let config = lock(&ENGINE).as_ref().map(|engine| engine.config_json.clone())?;
-    nostr_sdk::Keys::parse(ShimConfig::from_json(&config).ok()?.nsec.trim()).ok()
+    let config = ShimConfig::from_json(&config).ok().filter(|config| !config.private_session)?;
+    nostr_sdk::Keys::parse(config.nsec.trim()).ok()
 }
 
 pub fn query_json(command: &str, params_json: &str) -> String {
@@ -1751,6 +1774,113 @@ mod tests {
         unsafe { libc::close(write_fd) };
         unsafe { libc::close(read_fd) };
         assert!(connected, "loopback relay never reported connected: {last}");
+    }
+
+    /// A private session's node, asked for with everything on: it links to
+    /// its one static peer, which has never heard of it, and tells the Nostr
+    /// relay it was given nothing, not so much as a connection. Its key and
+    /// its exit stay what they are while the tunnel is up.
+    #[test]
+    fn a_private_session_joins_by_its_peer_and_tells_no_relay() {
+        let _serial = engine_test_lock();
+        let relay = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        relay.set_nonblocking(true).unwrap();
+        let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        // The peer: a node of its own thread, with nobody configured.
+        let peer = fips::Identity::generate();
+        let peer_npub = peer.npub();
+        let (stop_peer, stopped) = tokio::sync::oneshot::channel::<()>();
+        let (up, is_up) = std::sync::mpsc::channel();
+        let peer_thread = std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
+                let mut config = fips::Config::new();
+                config.transports.udp = fips::config::TransportInstances::Single(fips::config::UdpConfig {
+                    bind_addr: Some(format!("127.0.0.1:{port}")),
+                    ..Default::default()
+                });
+                config.tun.enabled = true;
+                config.dns.enabled = false;
+                config.node.control.enabled = false;
+                config.node.rendezvous.nostr.enabled = false;
+                config.node.rendezvous.lan.enabled = false;
+                let mut node = fips::Node::with_identity(peer, config).unwrap();
+                let _tun = node.enable_app_owned_tun();
+                node.start().await.unwrap();
+                up.send(()).unwrap();
+                let _ = node.run_rx_loop_with_shutdown(async { drop(stopped.await) }).await;
+                node.finish_shutdown().await;
+            });
+        });
+        is_up.recv_timeout(Duration::from_secs(20)).expect("the peer runs");
+
+        let session = crate::config::generate_identity();
+        let config = |nsec: &str, private: bool, exit: Option<&str>| {
+            serde_json::json!({
+                "nsec": nsec,
+                "private_session": private,
+                "exit_node": exit,
+                "peers": [{ "npub": peer_npub, "endpoint": format!("127.0.0.1:{port}") }],
+                "enable_nostr": true,
+                "nostr_discovery": true,
+                "nostr_relays": [format!("ws://{}", relay.local_addr().unwrap())],
+                "stun_servers": ["127.0.0.1:9"],
+                "enable_lan_mdns": true,
+                "enable_fips_dns": false,
+                "log_level": "warn",
+            })
+            .to_string()
+        };
+        let mut fds = [0i32; 2];
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let [read_fd, write_fd] = fds;
+        start(&config(&session.nsec, true, None), read_fd, None).unwrap_or_else(|e| panic!("start: {e}"));
+
+        let peers = || {
+            let v: serde_json::Value = serde_json::from_str(&query_json("show_peers", "")).unwrap();
+            v["data"]["peers"].as_array().cloned().unwrap_or_default()
+        };
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while !peers().iter().any(|p| p["npub"] == peer_npub && p["connectivity"] == "connected") {
+            assert!(std::time::Instant::now() < deadline, "never linked: {:?}", peers());
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        #[cfg(feature = "sell")]
+        assert!(keys().is_none(), "nothing is sold under its key");
+        let node = lock(&ENGINE).as_ref().unwrap().start;
+        let other = crate::config::generate_identity();
+        for wrong in [
+            config(&other.nsec, true, None),
+            config(&session.nsec, false, None),
+            config(&session.nsec, true, Some(&other.npub)),
+        ] {
+            network_changed(read_fd, Some(&wrong)).unwrap();
+            assert_eq!(lock(&ENGINE).as_ref().unwrap().start, node, "the same node");
+            assert_eq!(identity().unwrap().0, session.npub);
+        }
+        // Longer than the relay's own test above takes to be connected to.
+        std::thread::sleep(Duration::from_secs(3));
+        let asked = relay.accept();
+        stop();
+        let _ = stop_peer.send(());
+        peer_thread.join().unwrap();
+        unsafe { libc::close(write_fd) };
+        unsafe { libc::close(read_fd) };
+        assert!(asked.is_err(), "the relay was connected to");
+    }
+
+    #[test]
+    fn a_session_begins_and_ends_with_the_tunnel() {
+        let of = |private: bool, nsec: &str, exit: &str| {
+            serde_json::json!({ "private_session": private, "nsec": nsec, "exit_node": exit, "peers": [] }).to_string()
+        };
+        // Without one, a key and an exit are changed as before.
+        assert!(!another_session(&of(false, "a", ""), &of(false, "b", "x")));
+        assert!(!another_session(r#"{"nsec":"a"}"#, &of(false, "a", "")));
+        assert!(!another_session(&of(true, "a", "x"), &of(true, "a", "x")));
+        for other in [of(false, "a", "x"), of(true, "b", "x"), of(true, "a", "y"), of(true, "a", ""), "{}".into()] {
+            assert!(another_session(&of(true, "a", "x"), &other), "{other}");
+            assert!(another_session(&other, &of(true, "a", "x")), "{other}");
+        }
     }
 
     /// Full lifecycle on the host: a pipe stands in for the TUN fd, a

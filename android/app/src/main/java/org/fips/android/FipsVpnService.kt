@@ -126,6 +126,16 @@ class FipsVpnService : VpnService() {
             private set
 
         /**
+         * The tunnel that is up, or coming up, is a private session's
+         * ([SessionStore]): set as it connects, and the same until the next
+         * connect, whatever the store says meanwhile. What knows this phone by
+         * its lasting identity stays off: selling, "!FIPS", Bluetooth, the
+         * sync of names.
+         */
+        @Volatile var privateSession: Boolean = false
+            private set
+
+        /**
          * How selling stands, in a line ([SellStore.line]): the
          * notification's text, and Overview's card. Null while nothing is
          * sold.
@@ -369,7 +379,7 @@ class FipsVpnService : VpnService() {
      * address rewriting). Without an exit the forwarder re-sources flows to
      * the real egress address anyway.
      */
-    private class Identity(val nsec: String, val address: String, val innerIpv4: String)
+    private class Identity(val nsec: String, val address: String, val innerIpv4: String, val session: Boolean)
 
     /**
      * The [Identity], or null on an identity error (logged). Re-read from the
@@ -378,8 +388,14 @@ class FipsVpnService : VpnService() {
      * ([identityError]); it never makes a new identity.
      */
     private fun identity(): Identity? {
+        val session = SessionStore.active(this)
         val nsec = try {
-            IdentityStore.getOrCreate(this)
+            if (session) {
+                SessionStore.nsec(this)
+                    ?: throw IdentityStore.Unavailable(IllegalStateException("the private session's key could not be read"))
+            } else {
+                IdentityStore.getOrCreate(this)
+            }
         } catch (e: IdentityStore.Unavailable) {
             Log.e(TAG, "identity could not be read just now; not connecting", e)
             identityError = e.message
@@ -391,7 +407,7 @@ class FipsVpnService : VpnService() {
             Log.e(TAG, "identity error: ${identity.getString("error")}")
             return null
         }
-        return Identity(nsec, identity.getString("address"), identity.getString("inner_ipv4"))
+        return Identity(nsec, identity.getString("address"), identity.getString("inner_ipv4"), session)
     }
 
     /**
@@ -421,7 +437,8 @@ class FipsVpnService : VpnService() {
     }
 
     private fun beginConnect(id: Identity) {
-        val config = ConfigStore.buildConfigJson(this, id.nsec)
+        privateSession = id.session
+        val config = ConfigStore.buildConfigJson(this, id.nsec, session = id.session)
         markTunnel(true)
         rebindAfterConnect.set(false)
         val attempt = connectAttempt.incrementAndGet()
@@ -448,8 +465,8 @@ class FipsVpnService : VpnService() {
         connectivity = getSystemService(ConnectivityManager::class.java)
         meshAddress = address
         meshInner = inner
-        if (ConfigStore.lanMdns(this) ||
-            ConfigStore.hotspotEnabled(this) || SellStore.built
+        if (!privateSession && (ConfigStore.lanMdns(this) ||
+            ConfigStore.hotspotEnabled(this) || SellStore.built)
         ) {
             val wifi = applicationContext.getSystemService(WifiManager::class.java)
             multicastLock = wifi?.createMulticastLock("fips-mdns")
@@ -498,11 +515,13 @@ class FipsVpnService : VpnService() {
             // "!FIPS" is not even asked for where a kept session sells on
             // the phone's own Wi-Fi.
             soldOnLocal = SellStore.built && SellStore.session(this)?.optBoolean("local") == true
-            startHotspot()
-            startLocalWifi()
-            startBle()
-            HostsSync.onConnected(this)
-            sellKeeper.start()
+            if (!privateSession) {
+                startHotspot()
+                startLocalWifi()
+                startBle()
+                HostsSync.onConnected(this)
+                sellKeeper.start()
+            }
             if (rebindAfterConnect.getAndSet(false)) rebindNode()
         }
     }
@@ -536,7 +555,7 @@ class FipsVpnService : VpnService() {
     private fun syncBle() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         synchronized(bleLock) {
-            val want = tunnelActive && ConfigStore.bleEnabled(this) && FipsBle.usable(this)
+            val want = tunnelActive && !privateSession && ConfigStore.bleEnabled(this) && FipsBle.usable(this)
             val have = ble
             if (want && have == null) {
                 Log.i(TAG, "Bluetooth radio up")
@@ -1160,7 +1179,8 @@ class FipsVpnService : VpnService() {
      * IPv6 destination can leave around the exit through the phone.
      */
     private fun wantIpv6Route(network: Network?): Boolean =
-        ConfigStore.selectedExit(this) != null || hasIpv6Internet(network)
+        // A private session: nor around a session that has no exit.
+        privateSession || ConfigStore.selectedExit(this) != null || hasIpv6Internet(network)
 
     /**
      * True when `network` has usable IPv6 internet: an IPv6 default route and
@@ -1457,10 +1477,12 @@ class FipsVpnService : VpnService() {
         // and never made anew here: the node runs on the one it started
         // with, so a Keystore that fails now keeps the previous config.
         val config = try {
-            val nsec = IdentityStore.current(this)
+            // A session ended or begun meanwhile is for the next connect.
+            if (SessionStore.active(this) != privateSession) throw IllegalStateException("another session's key")
+            val nsec = (if (privateSession) SessionStore.nsec(this) else IdentityStore.current(this))
                 ?: throw IllegalStateException("the identity could not be read")
             val second = wantedSecondWifi()
-            ConfigStore.buildConfigJson(this, nsec, second?.addr, second?.prefixLen ?: 0, second?.local == true, second?.network?.networkHandle, nodeUplink?.let { "${it.networkHandle}/$nodeTurn" })
+            ConfigStore.buildConfigJson(this, nsec, second?.addr, second?.prefixLen ?: 0, second?.local == true, second?.network?.networkHandle, nodeUplink?.let { "${it.networkHandle}/$nodeTurn" }, privateSession)
                 .also { secondWifi = second }
         } catch (e: Exception) {
             Log.e(TAG, "config rebuild failed; rebinding with previous config", e)
@@ -1524,7 +1546,7 @@ class FipsVpnService : VpnService() {
         tearingDown = true
         HostsSync.onDisconnected()
         sellKeeper.stop()
-        if (SellStore.built && (SellStore.session(this) != null || SellStore.ending(this))) {
+        if (!privateSession && SellStore.built && (SellStore.session(this) != null || SellStore.ending(this))) {
             // Selling first, while the hotspot it is announced on is still
             // up: its pause takes the advert away with a goodbye there.
             // Nothing is rebuilt meanwhile: tunnelActive is off. Or one that

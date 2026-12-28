@@ -302,6 +302,17 @@ object ConfigStore {
     }
 
     /**
+     * The one peer a private session joins by: the configured one if it is a
+     * public server, and never one of the user's own, which would say who
+     * it is to whoever reads the node's coordinates.
+     */
+    fun sessionPeer(context: Context): BootstrapPeer {
+        val primary = prefs(context).getString(PEER_NPUB, "")?.trim()
+        return BOOTSTRAP_PEERS.firstOrNull { it.npub == primary }
+            ?: BOOTSTRAP_PEERS.first { it.name == DEFAULT_BOOTSTRAP }
+    }
+
+    /**
      * What an uncustomised node uses — a DISPLAY mirror of fips's built-in
      * `advert_relays`/`dm_relays` default (fips `src/config/node.rs`), shown
      * in the relay editor and on Overview while disconnected. It is never sent
@@ -706,6 +717,11 @@ object ConfigStore {
      * shim (and fips) on their own defaults: built-in Nostr relays and STUN
      * servers, an ephemeral UDP bind with no TCP transport, and the system
      * upstream resolvers for non-`.fips` DNS.
+     *
+     * With [session], [nsec] is a private session's ([SessionStore]). The
+     * shim then turns off what would make it known, whatever is said here;
+     * what it cannot know is which peers and which exit are the user's own,
+     * so neither is passed on.
      */
     fun buildConfigJson(
         context: Context,
@@ -715,34 +731,46 @@ object ConfigStore {
         localWifi: Boolean = false,
         secondNetwork: Long? = null,
         uplink: String? = null,
+        session: Boolean = false,
     ): String {
         val p = prefs(context)
 
         val peers = JSONArray()
-        val npub = p.getString(PEER_NPUB, "")?.trim() ?: ""
-        val endpoint = p.getString(PEER_ENDPOINT, "")?.trim() ?: ""
-        if (npub.isNotEmpty() && endpoint.isNotEmpty()) {
+        if (session) {
+            val peer = sessionPeer(context)
             peers.put(
                 JSONObject()
-                    .put("npub", npub)
-                    .put("endpoint", endpoint)
-                    .put("transport", p.getString(PEER_TRANSPORT, DEF_PEER_TRANSPORT))
-            )
-        }
-        // Extra links so one bootstrap outage does not empty the mesh; the
-        // public servers all speak UDP on the default port. Every peer is
-        // also marked via_nostr by the shim, so one that moves is re-found.
-        for (fallback in fallbackPeers(context)) {
-            peers.put(
-                JSONObject()
-                    .put("npub", fallback.npub)
-                    .put("endpoint", fallback.endpoint)
+                    .put("npub", peer.npub)
+                    .put("endpoint", peer.endpoint)
                     .put("transport", DEF_PEER_TRANSPORT)
             )
+        } else {
+            val npub = p.getString(PEER_NPUB, "")?.trim() ?: ""
+            val endpoint = p.getString(PEER_ENDPOINT, "")?.trim() ?: ""
+            if (npub.isNotEmpty() && endpoint.isNotEmpty()) {
+                peers.put(
+                    JSONObject()
+                        .put("npub", npub)
+                        .put("endpoint", endpoint)
+                        .put("transport", p.getString(PEER_TRANSPORT, DEF_PEER_TRANSPORT))
+                )
+            }
+            // Extra links so one bootstrap outage does not empty the mesh; the
+            // public servers all speak UDP on the default port. Every peer is
+            // also marked via_nostr by the shim, so one that moves is re-found.
+            for (fallback in fallbackPeers(context)) {
+                peers.put(
+                    JSONObject()
+                        .put("npub", fallback.npub)
+                        .put("endpoint", fallback.endpoint)
+                        .put("transport", DEF_PEER_TRANSPORT)
+                )
+            }
         }
 
         val config = JSONObject()
             .put("nsec", nsec)
+            .put("private_session", session)
             .put("peers", peers)
             // Always on: relay discovery + NAT traversal is what lets a phone
             // behind CGNAT reach peers it has no route to, and the in-app
@@ -813,7 +841,8 @@ object ConfigStore {
         // the phone's connection. Blocks when the exit is unreachable; the
         // mesh itself is unaffected. A change while connected switches the
         // exit in the running node (the shim compares configs without it).
-        selectedExit(context)?.let { config.put("exit_node", it.npub) }
+        // A session does not use the lasting identity's exit.
+        if (!session) selectedExit(context)?.let { config.put("exit_node", it.npub) }
 
         val inboundPorts = JSONArray()
         // Persian and Chinese keyboards type their own commas (، ， 、) and
