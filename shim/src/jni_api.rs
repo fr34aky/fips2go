@@ -486,7 +486,7 @@ pub extern "system" fn Java_org_fips_android_FipsNative_wallet(
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        crate::wallet::act(std::path::Path::new(&dir), &words, &action, &params, now).to_string()
+        crate::wallet::act_now(std::path::Path::new(&dir), &words, &action, params, now).to_string()
     })
     .unwrap_or_else(|_| serde_json::json!({ "error": "panic in wallet" }).to_string());
     to_jstring(&env, &json)

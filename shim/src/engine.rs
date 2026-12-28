@@ -195,7 +195,23 @@ pub fn start(
     protect: Option<SocketProtect>,
 ) -> Result<StartInfo, String> {
     let _lifecycle = lock(&LIFECYCLE);
-    start_locked(config_json, tun_fd, protect)
+    // Where one runs, this start is refused, and changes nothing of it.
+    if lock(&ENGINE).is_some() {
+        return start_locked(config_json, tun_fd, protect);
+    }
+    // Known before the node is there to be asked for anything, and until
+    // [`stop`]: not forgotten where [`network_changed`] starts it again.
+    let session = ShimConfig::from_json(config_json)?;
+    let session = match session.private_session {
+        true => Some(crate::config::derive_identity(&session.nsec)?.npub),
+        false => None,
+    };
+    crate::session::set(session.as_deref());
+    let started = start_locked(config_json, tun_fd, protect);
+    if started.is_err() && lock(&ENGINE).is_none() {
+        crate::session::set(None);
+    }
+    started
 }
 
 /// [`start`] body; caller must hold [`LIFECYCLE`].
@@ -447,10 +463,10 @@ fn start_inner(
 
     // Selling, where the build has it, answers on this node's address by
     // way of its link, serves the peers on its second Wi-Fi, and resolves for
-    // them where the phone does.
+    // them where the phone does. Not on a private session's node.
     #[cfg(feature = "sell")]
     crate::sell::attach(
-        Some(mesh.clone()),
+        Some(mesh.clone()).filter(|_| !shim_config.private_session),
         shim_config.hotspot.as_ref(),
         shim_config.upstream_addrs(),
     );
@@ -597,6 +613,7 @@ fn start_inner(
 pub fn stop() {
     let _lifecycle = lock(&LIFECYCLE);
     stop_locked();
+    crate::session::set(None);
 }
 
 /// [`stop`] body; caller must hold [`LIFECYCLE`].
@@ -1349,6 +1366,16 @@ pub fn shop_json(
             Err(e) => return error(format!("bad params: {e}"), false),
         },
     };
+    let exit = lock(&ENGINE).as_ref().and_then(|e| Some(e.exit.selected_counted()?.0));
+    if let Err(why) = crate::session::allowed(action, &params, &npub, exit.as_deref()) {
+        return error(why, false);
+    }
+    // No tokens for reports are asked for in a session: they are kept long
+    // after it, with its purchase.
+    let reports = crate::session::tag().is_none();
+    let dir = crate::session::shop_dir(dir);
+    let dir = dir.to_string_lossy();
+    let dir: &str = &dir;
     // The service answers to its own name only.
     let host = vec![("Host".to_string(), format!("{npub}.fips:{port}"))];
     let ask = |method: &str,
@@ -1415,7 +1442,8 @@ pub fn shop_json(
         pace: crate::shop::PACE,
         exit: <nostr_sdk::PublicKey as nostr_sdk::prelude::FromBech32>::from_bech32(&npub)
             .ok()
-            .map(|key| key.to_bytes()),
+            .map(|key| key.to_bytes())
+            .filter(|_| reports),
         certificates: &certificates,
     };
     let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
@@ -1655,7 +1683,7 @@ pub fn mesh_http_json(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Every Wi-Fi the app names is listened on, each once; a name no
@@ -1710,7 +1738,7 @@ mod tests {
     /// every test that starts one holds this for its whole run.
     static ENGINE_TEST: Mutex<()> = Mutex::new(());
 
-    fn engine_test_lock() -> std::sync::MutexGuard<'static, ()> {
+    pub(crate) fn engine_test_lock() -> std::sync::MutexGuard<'static, ()> {
         ENGINE_TEST.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -1857,10 +1885,17 @@ mod tests {
             assert_eq!(lock(&ENGINE).as_ref().unwrap().start, node, "the same node");
             assert_eq!(identity().unwrap().0, session.npub);
         }
+        // Started again for another network, it is the same session.
+        assert!(crate::session::tag().is_some());
+        let asked_shop = shop_json("terms", &other.npub, 5170, "", "/nowhere", Duration::from_secs(1));
+        assert!(asked_shop.contains("its own exit alone"), "{asked_shop}");
+        assert!(start(&config(&other.nsec, false, None), read_fd, None).is_err(), "one runs");
+        assert!(crate::session::tag().is_some());
         // Longer than the relay's own test above takes to be connected to.
         std::thread::sleep(Duration::from_secs(3));
         let asked = relay.accept();
         stop();
+        assert!(crate::session::tag().is_none());
         let _ = stop_peer.send(());
         peer_thread.join().unwrap();
         unsafe { libc::close(write_fd) };

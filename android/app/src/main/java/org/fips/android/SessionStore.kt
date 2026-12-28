@@ -3,6 +3,7 @@ package org.fips.android
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
+import java.io.File
 
 /**
  * The private session under way, if there is one (fips-exit,
@@ -57,9 +58,22 @@ object SessionStore {
         }
     }
 
-    /** Forget the session and its key. */
+    /**
+     * Forget the session, its key, and what was kept of its exit. False, and
+     * nothing is forgotten, while a purchase of it is undecided: the exit
+     * says what became of it to the session's address alone, so the token is
+     * sent again in the session, or taken back into the wallet, first.
+     */
     @Synchronized
-    fun end(context: Context) {
-        prefs(context).edit().clear().commit()
+    fun end(context: Context): Boolean {
+        if (!active(context)) return true
+        if (WalletStore.built) {
+            val open = WalletStore.call(context, "session_open", words = "").optJSONArray("open")
+            // Not known is not none.
+            if (open == null || open.length() > 0) return false
+        }
+        // Where the shim keeps it (session.rs, shop_dir).
+        File(ShopActivity.shopDir(context), "session").deleteRecursively()
+        return prefs(context).edit().clear().commit()
     }
 }

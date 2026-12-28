@@ -302,14 +302,21 @@ object ConfigStore {
     }
 
     /**
-     * The one peer a private session joins by: the configured one if it is a
-     * public server, and never one of the user's own, which would say who
-     * it is to whoever reads the node's coordinates.
+     * The peers a private session joins by: the configured one if it is a
+     * public server, and one more, so that a server that is down does not
+     * keep the session off the mesh (without Nostr one that moved is not
+     * found again either). No more than two, and the same two each time:
+     * each learns the phone's IP address. Never one of the user's own,
+     * which would say who it is to whoever reads the node's coordinates.
      */
-    fun sessionPeer(context: Context): BootstrapPeer {
+    fun sessionPeers(context: Context): List<BootstrapPeer> {
         val primary = prefs(context).getString(PEER_NPUB, "")?.trim()
-        return BOOTSTRAP_PEERS.firstOrNull { it.npub == primary }
+        val first = BOOTSTRAP_PEERS.firstOrNull { it.npub == primary }
             ?: BOOTSTRAP_PEERS.first { it.name == DEFAULT_BOOTSTRAP }
+        val second = FALLBACK_BOOTSTRAPS
+            .mapNotNull { name -> BOOTSTRAP_PEERS.firstOrNull { it.name == name } }
+            .first { it.npub != first.npub }
+        return listOf(first, second)
     }
 
     /**
@@ -737,13 +744,14 @@ object ConfigStore {
 
         val peers = JSONArray()
         if (session) {
-            val peer = sessionPeer(context)
-            peers.put(
-                JSONObject()
-                    .put("npub", peer.npub)
-                    .put("endpoint", peer.endpoint)
-                    .put("transport", DEF_PEER_TRANSPORT)
-            )
+            for (peer in sessionPeers(context)) {
+                peers.put(
+                    JSONObject()
+                        .put("npub", peer.npub)
+                        .put("endpoint", peer.endpoint)
+                        .put("transport", DEF_PEER_TRANSPORT)
+                )
+            }
         } else {
             val npub = p.getString(PEER_NPUB, "")?.trim() ?: ""
             val endpoint = p.getString(PEER_ENDPOINT, "")?.trim() ?: ""

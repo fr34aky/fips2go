@@ -318,6 +318,7 @@ impl Purse {
             package: package.map(str::to_string),
             at: now,
             arrived: None,
+            session: None,
         };
         let kept = match sat {
             0 => Ok(()),

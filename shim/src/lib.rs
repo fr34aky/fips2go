@@ -28,6 +28,7 @@ pub mod meshudp;
 pub mod names;
 pub mod packet;
 pub mod pump;
+pub mod session;
 pub mod shop;
 pub mod tokens;
 pub mod report;

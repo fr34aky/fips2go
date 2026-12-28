@@ -225,6 +225,10 @@ pub struct Out {
     /// the mint is reached and says it was redeemed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arrived: Option<u64>,
+    /// The private session it was made in ([`crate::session::tag`]), or
+    /// none: it is given again in that one alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
 }
 
 /// What was given out and is not known to be redeemed.
@@ -879,7 +883,7 @@ impl Purse {
         package: Option<&str>,
         now: u64,
     ) -> Result<Value, String> {
-        self.send_heard(mints, sat, npub, package, now).await.map_err(|(why, _)| why)
+        self.send_heard(mints, sat, npub, package, now, None).await.map_err(|(why, _)| why)
     }
 
     /// The same, and where no token was made, whether that was for the mint
@@ -892,12 +896,14 @@ impl Purse {
         npub: Option<&str>,
         package: Option<&str>,
         now: u64,
+        session: Option<&str>,
     ) -> Result<Value, (String, bool)> {
         let mut unheard = false;
-        let done = self.send_at(mints, sat, npub, package, now, &mut unheard).await;
+        let done = self.send_at(mints, sat, npub, package, now, session, &mut unheard).await;
         done.map_err(|why| (why, unheard))
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn send_at(
         &self,
         mints: &[String],
@@ -905,6 +911,7 @@ impl Purse {
         npub: Option<&str>,
         package: Option<&str>,
         now: u64,
+        session: Option<&str>,
         unheard: &mut bool,
     ) -> Result<Value, String> {
         if sat == 0 {
@@ -978,6 +985,7 @@ impl Purse {
                 package: package.map(str::to_string),
                 at: now,
                 arrived: None,
+                session: session.map(str::to_string),
             };
             if let Err(e) = self.ledger.add(out) {
                 let _ = prepared.cancel().await;
@@ -1025,8 +1033,19 @@ impl Purse {
 
     /// The token given out as `id`, while the library keeps it, and what
     /// the purchase screen knew a purchase with it by in an app up to
-    /// 0.22.0, which gave it out as the library has it.
-    pub async fn token(&self, id: &str) -> Result<Option<(String, String)>, String> {
+    /// 0.22.0, which gave it out as the library has it. In the `session` it
+    /// was made in alone (none is one, too): the exit it was for may have
+    /// seen its coins, and would know them again under another key.
+    pub async fn token(&self, id: &str, session: Option<&str>) -> Result<Option<(String, String)>, String> {
+        if let Some(out) = self.ledger.get(id)
+            && out.session.as_deref() != session
+        {
+            return Err(
+                "this token was made under another key, which its coins would give away: take it back into the \
+                 wallet, and pay with a new one"
+                    .into(),
+            );
+        }
         Ok(match self.kept(id).await? {
             Kept::Out(token) => Some((bare_text(&token), crate::tokens::token_id(&token))),
             Kept::Gone | Kept::UnderWay => None,
@@ -1244,6 +1263,20 @@ fn write_file(file: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::rename(&new, file).map_err(said)
 }
 
+/// [`act`], for the app: in the private session under way, if there is one,
+/// whatever `params` say of it.
+pub fn act_now(dir: &Path, words: &str, action: &str, mut params: Value, now: u64) -> Value {
+    let session = crate::session::tag();
+    if let Some(params) = params.as_object_mut() {
+        params.insert("session".into(), json!(session));
+    }
+    let done = act(dir, words, action, &params, now);
+    if let (Some(session), "send" | "token", Some(token)) = (&session, action, done["token"].as_str()) {
+        crate::session::made(session, token);
+    }
+    done
+}
+
 /// One call of the app: `action` with `params`, on the wallet of `words` in
 /// `dir`. JSON, with `error` where it did not happen.
 pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> Value {
@@ -1252,6 +1285,15 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
         "check_words" => {
             let words = params["words"].as_str().unwrap_or_default();
             return answer(words_of(words).map(|w| json!({ "words": w })));
+        }
+        // The tokens made in a private session that their exit is not known
+        // to have taken: while there is one, the session is not over, as the
+        // exit says what became of it to the session's address alone. No
+        // mint is asked, and no words are needed.
+        "session_open" => {
+            let outs = Ledger::at(dir).read();
+            let open: Vec<&Out> = outs.iter().filter(|o| o.session.is_some() && o.arrived.is_none()).collect();
+            return json!({ "open": open });
         }
         _ => {}
     }
@@ -1295,6 +1337,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                         npub,
                         package,
                         now,
+                        params["session"].as_str(),
                     )
                     .await;
                 match sent {
@@ -1304,7 +1347,7 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                     Err((why, false)) => Err(why),
                 }
             }
-            "token" => match purse.token(&s("id")).await? {
+            "token" => match purse.token(&s("id"), params["session"].as_str()).await? {
                 // With the change it asked for, the same as the first time.
                 Some((token, was)) => Ok(match purse.change_asked(&s("id"))? {
                     Some(change) => json!({ "token": token, "was": was, "change": change }),
@@ -1312,6 +1355,9 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                 }),
                 None => Err("the wallet has that token no more".into()),
             },
+            "send_offline" if params["session"].is_string() => {
+                Err("a private session is paid exactly, with no change: the mint has to be reached".into())
+            }
             "send_offline" => {
                 let mints = list("mints");
                 purse
@@ -1427,6 +1473,7 @@ mod tests {
             package: Some("small".into()),
             at: 1,
             arrived: None,
+            session: None,
         }
     }
 
@@ -1758,6 +1805,51 @@ mod tests {
             purse.db.get_proofs_by_ys(vec![y]).await.unwrap()
         });
         assert!(kept[0].proof.dleq.is_some());
+    }
+
+    /// A token made in a private session is given again in that one alone;
+    /// taken back, its coins are others, and none the exit saw is in the
+    /// next token.
+    #[test]
+    fn a_sessions_token_is_given_again_in_that_session_alone() {
+        let mint = LoopbackMint::new();
+        let dir = Scratch::new();
+        let words = new_words().unwrap();
+        let act = |action: &str, params: Value| act(dir.path(), &words, action, &params, 1);
+        assert_eq!(act("receive", json!({ "token": mint.token(64) }))["sat"], 64);
+        let url = mint_of(&mint.url).unwrap().to_string();
+        let send = |session: Option<&str>| {
+            let asked = json!({ "mints": [url], "sat": 64, "npub": "npub1exit", "package": "small", "session": session });
+            let sent = act("send", asked);
+            assert!(sent["token"].is_string(), "{sent}");
+            sent
+        };
+        let secrets = |sent: &Value| Token::from_str(sent["token"].as_str().unwrap()).unwrap().token_secrets().into_iter().cloned().collect::<Vec<_>>();
+        let open = || act("session_open", json!({}))["open"].as_array().unwrap().len();
+        assert_eq!(open(), 0);
+
+        let first = send(Some("one"));
+        let again = |session: Option<&str>| act("token", json!({ "id": first["id"], "session": session }));
+        assert_eq!(again(Some("one"))["token"], first["token"]);
+        for other in [None, Some("two")] {
+            assert!(again(other)["error"].as_str().unwrap().contains("another key"));
+        }
+        assert_eq!(open(), 1, "what became of it is not known");
+        assert_eq!(act("take_back", json!({ "id": first["id"] }))["sat"], 64);
+        assert_eq!(open(), 0);
+
+        let second = send(None);
+        assert!(secrets(&second).iter().all(|s| !secrets(&first).contains(s)), "coins the exit saw");
+        // And the other way: one the lasting identity showed.
+        let shown = act("token", json!({ "id": second["id"], "session": "two" }));
+        assert!(shown["error"].is_string(), "{shown}");
+        assert_eq!(act("take_back", json!({ "id": second["id"] }))["sat"], 64);
+
+        let third = send(Some("two"));
+        Ledger::at(dir.path()).arrived(third["id"].as_str().unwrap(), 2).unwrap();
+        assert_eq!(open(), 0, "the exit took it");
+        let offline = act("send_offline", json!({ "mints": [url], "sat": 1, "keys": {}, "session": "two" }));
+        assert!(offline["error"].as_str().unwrap().contains("exactly"), "{offline}");
     }
 
     /// The older form of a token, too.
