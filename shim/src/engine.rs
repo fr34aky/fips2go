@@ -169,6 +169,8 @@ struct Engine {
     /// What looks at the session with the exit and writes its history
     /// ([`crate::history::spawn`]), where one is kept.
     recorder: Option<std::thread::JoinHandle<()>>,
+    /// What writes down that the exit is in use ([`crate::exitsused`]).
+    used: Option<std::thread::JoinHandle<()>>,
 }
 
 /// What `start()` reports back to Kotlin.
@@ -195,7 +197,23 @@ pub fn start(
     protect: Option<SocketProtect>,
 ) -> Result<StartInfo, String> {
     let _lifecycle = lock(&LIFECYCLE);
-    start_locked(config_json, tun_fd, protect)
+    // Where one runs, this start is refused, and changes nothing of it.
+    if lock(&ENGINE).is_some() {
+        return start_locked(config_json, tun_fd, protect);
+    }
+    // Known before the node is there to be asked for anything, and until
+    // [`stop`]: not forgotten where [`network_changed`] starts it again.
+    let session = ShimConfig::from_json(config_json)?;
+    let session = match session.private_session {
+        true => Some(crate::config::derive_identity(&session.nsec)?.npub),
+        false => None,
+    };
+    crate::session::set(session.as_deref());
+    let started = start_locked(config_json, tun_fd, protect);
+    if started.is_err() && lock(&ENGINE).is_none() {
+        crate::session::set(None);
+    }
+    started
 }
 
 /// [`start`] body; caller must hold [`LIFECYCLE`].
@@ -430,7 +448,7 @@ fn start_inner(
     if let Some(path) = shim_config.exit_history_path.as_deref() {
         exit.record().keep(std::path::Path::new(path));
     }
-    if let Err(e) = exit.set(shim_config.exit_node.as_deref()) {
+    if let Err(e) = take_exit(&shim_config).and_then(|()| exit.set(shim_config.exit_node.as_deref())) {
         abort_start(stop_tx_slot.take(), &running, None, node_slot.take(), owned_fd);
         return Err(e);
     }
@@ -447,10 +465,10 @@ fn start_inner(
 
     // Selling, where the build has it, answers on this node's address by
     // way of its link, serves the peers on its second Wi-Fi, and resolves for
-    // them where the phone does.
+    // them where the phone does. Not on a private session's node.
     #[cfg(feature = "sell")]
     crate::sell::attach(
-        Some(mesh.clone()),
+        Some(mesh.clone()).filter(|_| !shim_config.private_session),
         shim_config.hotspot.as_ref(),
         shim_config.upstream_addrs(),
     );
@@ -549,6 +567,13 @@ fn start_inner(
     })?;
     let (stop_tx, node_thread) = (stop_tx_slot.take(), node_slot.take());
 
+    let used = exits_used(&shim_config).and_then(|used| {
+        let exit = exit.clone();
+        crate::exitsused::spawn(used, shim_config.private_session, move || exit.selected(), running.clone())
+            .map_err(|e| tracing::warn!(error = %e, "which exits are used is not written down"))
+            .ok()
+    });
+
     // The history of the sessions through exits, where one is kept: a
     // recorder that fails to start costs the history, not the connection.
     let recorder = shim_config.exit_history_path.as_ref().and_then(|_| {
@@ -589,6 +614,7 @@ fn start_inner(
         names,
         exit,
         recorder,
+        used,
     };
     Ok((engine, StartInfo { npub, address }))
 }
@@ -597,6 +623,7 @@ fn start_inner(
 pub fn stop() {
     let _lifecycle = lock(&LIFECYCLE);
     stop_locked();
+    crate::session::set(None);
 }
 
 /// [`stop`] body; caller must hold [`LIFECYCLE`].
@@ -630,6 +657,10 @@ fn stop_locked() {
     engine.exit.finish(crate::history::unix_now());
     if let Some(recorder) = engine.recorder.take() {
         let _ = recorder.join();
+    }
+    if let Some(used) = engine.used.take() {
+        used.thread().unpark();
+        let _ = used.join();
     }
     unsafe { libc::close(engine.tun_fd) };
     tracing::info!("fips engine stopped");
@@ -700,7 +731,14 @@ pub fn network_changed(tun_fd: RawFd, config_json: Option<&str>) -> Result<(), S
         match rebuild {
             None => Ok(()),
             Some((stored_config, protect)) => {
-                let config_json = config_json.unwrap_or(&stored_config);
+                let config_json = match config_json {
+                    Some(new) if another_session(new, &stored_config) => {
+                        tracing::error!("a private session keeps its key and its exit; the new config is not applied");
+                        &stored_config
+                    }
+                    Some(new) => new,
+                    None => &stored_config,
+                };
                 // Same config: what changed is the tunnel (its IPv6 route or
                 // its allowed apps, both fixed at `establish()`), which the
                 // node never sees — it exchanges packets with the pump. Move
@@ -719,7 +757,13 @@ pub fn network_changed(tun_fd: RawFd, config_json: Option<&str>) -> Result<(), S
                         .map(|e| (e.exit.clone(), e.names.clone()));
                     let switched = match (parts, ShimConfig::from_json(config_json)) {
                         (Some((exit, names)), Ok(c)) => {
-                            select_exit(&exit, names.as_deref(), c.exit_node.as_deref())
+                            // The one that is left was used up to now.
+                            if let (Some(used), Some(left)) = (exits_used(&c), exit.selected()) {
+                                let _ = used.note(&left, c.private_session, crate::history::unix_now());
+                            }
+                            take_exit(&c).and_then(|()| {
+                                select_exit(&exit, names.as_deref(), c.exit_node.as_deref())
+                            })
                         }
                         (None, _) => Err("engine gone".into()),
                         (_, Err(e)) => Err(e),
@@ -759,6 +803,21 @@ pub fn network_changed(tun_fd: RawFd, config_json: Option<&str>) -> Result<(), S
     result
 }
 
+/// Where it is kept which exits were used, if it is.
+fn exits_used(config: &ShimConfig) -> Option<crate::exitsused::Used> {
+    let history = config.exit_history_path.as_deref().map(std::path::Path::new);
+    config.exits_used_path.as_deref().map(|path| crate::exitsused::Used::at(std::path::Path::new(path), history))
+}
+
+/// The exit of `config`, if it has one, is about to be used: refused where
+/// a key of the other kind was there of late ([`crate::exitsused`]).
+fn take_exit(config: &ShimConfig) -> Result<(), String> {
+    let exit = config.exit_node.as_deref().filter(|exit| !exit.trim().is_empty());
+    let (Some(used), Some(exit)) = (exits_used(config), exit) else { return Ok(()) };
+    let (npub, _) = crate::config::resolve_npub(exit).map_err(|e| format!("exit node: {e}"))?;
+    used.take(&npub, config.private_session, crate::history::unix_now())
+}
+
 /// Switch the running engine's exit, keeping the names resolver in step:
 /// while an exit is selected the DNS proxy hands it pinned names only, and
 /// it answers those from the pins (offline) — online it would ask the
@@ -779,6 +838,20 @@ fn select_exit(
         n.set_exit_selected(exit.selected().is_some());
     }
     result
+}
+
+/// Whether going from one config to the other would begin or end a private
+/// session, or change its key or its exit, in a tunnel that stays up: the
+/// apps' connections would show whoever carries them that the two are one.
+/// A session begins and ends with the tunnel.
+fn another_session(a: &str, b: &str) -> bool {
+    let of = |json: &str| {
+        let v = serde_json::from_str::<serde_json::Value>(json).unwrap_or_default();
+        let private = v["private_session"] == true;
+        (private, v["nsec"].clone(), v["exit_node"].as_str().unwrap_or_default().to_string())
+    };
+    let (a, b) = (of(a), of(b));
+    (a.0 || b.0) && a != b
 }
 
 /// True when two config JSONs differ at most in `exit_node`, and in
@@ -918,11 +991,13 @@ pub fn identity() -> Option<(String, String)> {
 }
 
 /// The running node's keys, for what selling signs as the node (its
-/// advert), where one runs: read from its config each time, not kept.
+/// advert), where one runs: read from its config each time, not kept. None
+/// in a private session: nothing is said in public under its key.
 #[cfg(feature = "sell")]
 pub fn keys() -> Option<nostr_sdk::Keys> {
     let config = lock(&ENGINE).as_ref().map(|engine| engine.config_json.clone())?;
-    nostr_sdk::Keys::parse(ShimConfig::from_json(&config).ok()?.nsec.trim()).ok()
+    let config = ShimConfig::from_json(&config).ok().filter(|config| !config.private_session)?;
+    nostr_sdk::Keys::parse(config.nsec.trim()).ok()
 }
 
 pub fn query_json(command: &str, params_json: &str) -> String {
@@ -1023,6 +1098,22 @@ fn mesh_relays(config: &ShimConfig) -> Vec<String> {
     mesh
 }
 
+/// What is not asked of anybody under a private session's key.
+pub const NOT_IN_A_SESSION: &str = "not in a private session: end it first";
+
+/// `exitsBarred`: the exits a private session (or, without `session`, the
+/// lasting identity) is not to use now, each with until when (unix
+/// seconds), as `path` has it, or before there is one the `history` of the
+/// lasting identity's sessions: `{"npub1…": 1800000000}`.
+pub fn exits_barred_json(path: &str, history: &str, session: bool) -> String {
+    let history = Some(history).filter(|path| !path.is_empty()).map(std::path::Path::new);
+    let used = crate::exitsused::Used::at(std::path::Path::new(path), history);
+    match used.barred(session, crate::history::unix_now()) {
+        Ok(barred) => serde_json::json!(barred).to_string(),
+        Err(e) => serde_json::json!({ "error": e }).to_string(),
+    }
+}
+
 /// `updateCheck`: [`crate::update::check_json`], asking besides the public
 /// relays, while the node runs, the relays on the mesh Settings names
 /// ([`mesh_relays`]), each through a loopback listener of its own for the
@@ -1030,8 +1121,10 @@ fn mesh_relays(config: &ShimConfig) -> Vec<String> {
 /// step 7) and are what is left without the internet. Each learns that
 /// this node checks for updates of the app.
 pub fn update_check_json(abi: &str, cert: &str, timeout: Duration) -> String {
+    // A private session's node asks nobody but its exit for anything.
     let running = lock(&ENGINE)
         .as_ref()
+        .filter(|_| crate::session::tag().is_none())
         .map(|e| (e.mesh.clone(), e.config_json.clone()));
     let proxies: Vec<crate::meshtcp::MeshRelayProxy> = match running {
         Some((link, config_json)) => match ShimConfig::from_json(&config_json) {
@@ -1062,6 +1155,10 @@ pub fn update_check_json(abi: &str, cert: &str, timeout: Duration) -> String {
 /// node: `{"ok": true}` once `dest` holds the file, or `{"error": "...",
 /// "unreachable": <bool>, "restarted": <bool>}`.
 pub fn update_mirror_json(mirror: &str, sha256: &str, size: u64, dest: &str, stall: Duration) -> String {
+    if crate::session::tag().is_some() {
+        // A mirror is often the user's own box.
+        return serde_json::json!({ "error": NOT_IN_A_SESSION, "unreachable": true, "restarted": false }).to_string();
+    }
     let Some(link) = lock(&ENGINE).as_ref().map(|e| e.mesh.clone()) else {
         return serde_json::json!({ "error": "not connected", "unreachable": true, "restarted": false })
             .to_string();
@@ -1129,6 +1226,9 @@ pub fn find_exits_json(
     own_exits_json: &str,
 ) -> String {
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
+    if crate::session::tag().is_some() {
+        return error(NOT_IN_A_SESSION.into());
+    }
     let Some((link, config_json, own_npub)) = lock(&ENGINE)
         .as_ref()
         .map(|e| (e.mesh.clone(), e.config_json.clone(), e.npub.clone()))
@@ -1193,6 +1293,9 @@ pub fn others_json(found_json: &str, timeout: Duration, keep_dir: &str, npub: &s
     use crate::others::{Asking, HeaderOf, Listed};
     use nostr_sdk::{FromBech32, PublicKey};
     let error = |message: String| serde_json::json!({ "error": message }).to_string();
+    if crate::session::tag().is_some() {
+        return error(NOT_IN_A_SESSION.into());
+    }
     let Ok(found) = serde_json::from_str::<serde_json::Value>(found_json) else {
         return error("not a search's answer".into());
     };
@@ -1326,6 +1429,23 @@ pub fn shop_json(
             Err(e) => return error(format!("bad params: {e}"), false),
         },
     };
+    let exit = lock(&ENGINE).as_ref().and_then(|e| Some(e.exit.selected_counted()?.0));
+    if let Err(why) = crate::session::allowed(action, &params, &npub, exit.as_deref()) {
+        return error(why, false);
+    }
+    // No tokens for reports are asked for in a session: they are kept long
+    // after it, with its purchase.
+    let reports = crate::session::tag().is_none();
+    // Nor does the lasting identity speak with an exit a session was at.
+    let config = lock(&ENGINE).as_ref().and_then(|e| ShimConfig::from_json(&e.config_json).ok());
+    if let Some(used) = config.as_ref().and_then(exits_used)
+        && let Err(why) = used.take(&npub, !reports, crate::history::unix_now())
+    {
+        return error(why, false);
+    }
+    let dir = crate::session::shop_dir(dir);
+    let dir = dir.to_string_lossy();
+    let dir: &str = &dir;
     // The service answers to its own name only.
     let host = vec![("Host".to_string(), format!("{npub}.fips:{port}"))];
     let ask = |method: &str,
@@ -1392,7 +1512,8 @@ pub fn shop_json(
         pace: crate::shop::PACE,
         exit: <nostr_sdk::PublicKey as nostr_sdk::prelude::FromBech32>::from_bech32(&npub)
             .ok()
-            .map(|key| key.to_bytes()),
+            .map(|key| key.to_bytes())
+            .filter(|_| reports),
         certificates: &certificates,
     };
     let string = |field: &str| params[field].as_str().unwrap_or_default().to_string();
@@ -1576,6 +1697,11 @@ pub fn mesh_http_json(
         serde_json::json!({ "error": message, "unreachable": unreachable, "restarted": false, "sent": false })
             .to_string()
     };
+    // Whoever it is that is asked, it is the user's own business: a server
+    // that knows the lasting identity would know the session with it.
+    if crate::session::tag().is_some() {
+        return error(NOT_IN_A_SESSION.into(), false);
+    }
     let Some(method) = crate::meshhttp::Method::named(method) else {
         return error("only GET and POST are spoken".into(), false);
     };
@@ -1632,7 +1758,7 @@ pub fn mesh_http_json(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Every Wi-Fi the app names is listened on, each once; a name no
@@ -1687,7 +1813,7 @@ mod tests {
     /// every test that starts one holds this for its whole run.
     static ENGINE_TEST: Mutex<()> = Mutex::new(());
 
-    fn engine_test_lock() -> std::sync::MutexGuard<'static, ()> {
+    pub(crate) fn engine_test_lock() -> std::sync::MutexGuard<'static, ()> {
         ENGINE_TEST.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -1751,6 +1877,183 @@ mod tests {
         unsafe { libc::close(write_fd) };
         unsafe { libc::close(read_fd) };
         assert!(connected, "loopback relay never reported connected: {last}");
+    }
+
+    /// A private session's node, asked for with everything on: it links to
+    /// its one static peer, which has never heard of it, and tells the Nostr
+    /// relay it was given nothing, not so much as a connection. Its key and
+    /// its exit stay what they are while the tunnel is up.
+    #[test]
+    fn a_private_session_joins_by_its_peer_and_tells_no_relay() {
+        let _serial = engine_test_lock();
+        let relay = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        relay.set_nonblocking(true).unwrap();
+        let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        // The peer: a node of its own thread, with nobody configured.
+        let peer = fips::Identity::generate();
+        let peer_npub = peer.npub();
+        let (stop_peer, stopped) = tokio::sync::oneshot::channel::<()>();
+        let (up, is_up) = std::sync::mpsc::channel();
+        let peer_thread = std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
+                let mut config = fips::Config::new();
+                config.transports.udp = fips::config::TransportInstances::Single(fips::config::UdpConfig {
+                    bind_addr: Some(format!("127.0.0.1:{port}")),
+                    ..Default::default()
+                });
+                config.tun.enabled = true;
+                config.dns.enabled = false;
+                config.node.control.enabled = false;
+                config.node.rendezvous.nostr.enabled = false;
+                config.node.rendezvous.lan.enabled = false;
+                let mut node = fips::Node::with_identity(peer, config).unwrap();
+                let _tun = node.enable_app_owned_tun();
+                node.start().await.unwrap();
+                up.send(()).unwrap();
+                let _ = node.run_rx_loop_with_shutdown(async { drop(stopped.await) }).await;
+                node.finish_shutdown().await;
+            });
+        });
+        is_up.recv_timeout(Duration::from_secs(20)).expect("the peer runs");
+
+        let session = crate::config::generate_identity();
+        let config = |nsec: &str, private: bool, exit: Option<&str>| {
+            serde_json::json!({
+                "nsec": nsec,
+                "private_session": private,
+                "exit_node": exit,
+                "peers": [{ "npub": peer_npub, "endpoint": format!("127.0.0.1:{port}") }],
+                "enable_nostr": true,
+                "nostr_discovery": true,
+                "nostr_relays": [format!("ws://{}", relay.local_addr().unwrap())],
+                "stun_servers": ["127.0.0.1:9"],
+                "enable_lan_mdns": true,
+                "enable_fips_dns": false,
+                "log_level": "warn",
+            })
+            .to_string()
+        };
+        let mut fds = [0i32; 2];
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let [read_fd, write_fd] = fds;
+        start(&config(&session.nsec, true, None), read_fd, None).unwrap_or_else(|e| panic!("start: {e}"));
+
+        let peers = || {
+            let v: serde_json::Value = serde_json::from_str(&query_json("show_peers", "")).unwrap();
+            v["data"]["peers"].as_array().cloned().unwrap_or_default()
+        };
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while !peers().iter().any(|p| p["npub"] == peer_npub && p["connectivity"] == "connected") {
+            assert!(std::time::Instant::now() < deadline, "never linked: {:?}", peers());
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        #[cfg(feature = "sell")]
+        assert!(keys().is_none(), "nothing is sold under its key");
+        let node = lock(&ENGINE).as_ref().unwrap().start;
+        let other = crate::config::generate_identity();
+        for wrong in [
+            config(&other.nsec, true, None),
+            config(&session.nsec, false, None),
+            config(&session.nsec, true, Some(&other.npub)),
+        ] {
+            network_changed(read_fd, Some(&wrong)).unwrap();
+            assert_eq!(lock(&ENGINE).as_ref().unwrap().start, node, "the same node");
+            assert_eq!(identity().unwrap().0, session.npub);
+        }
+        // Started again for another network, it is the same session.
+        assert!(crate::session::tag().is_some());
+        let asked_shop = shop_json("terms", &other.npub, 5170, "", "/nowhere", Duration::from_secs(1));
+        assert!(asked_shop.contains("its own exit alone"), "{asked_shop}");
+        assert!(start(&config(&other.nsec, false, None), read_fd, None).is_err(), "one runs");
+        assert!(crate::session::tag().is_some());
+        // Longer than the relay's own test above takes to be connected to.
+        std::thread::sleep(Duration::from_secs(3));
+        let asked = relay.accept();
+        stop();
+        assert!(crate::session::tag().is_none());
+        let _ = stop_peer.send(());
+        peer_thread.join().unwrap();
+        unsafe { libc::close(write_fd) };
+        unsafe { libc::close(read_fd) };
+        assert!(asked.is_err(), "the relay was connected to");
+    }
+
+    #[test]
+    fn a_session_begins_and_ends_with_the_tunnel() {
+        let of = |private: bool, nsec: &str, exit: &str| {
+            serde_json::json!({ "private_session": private, "nsec": nsec, "exit_node": exit, "peers": [] }).to_string()
+        };
+        // Without one, a key and an exit are changed as before.
+        assert!(!another_session(&of(false, "a", ""), &of(false, "b", "x")));
+        assert!(!another_session(r#"{"nsec":"a"}"#, &of(false, "a", "")));
+        assert!(!another_session(&of(true, "a", "x"), &of(true, "a", "x")));
+        for other in [of(false, "a", "x"), of(true, "b", "x"), of(true, "a", "y"), of(true, "a", ""), "{}".into()] {
+            assert!(another_session(&of(true, "a", "x"), &other), "{other}");
+            assert!(another_session(&other, &of(true, "a", "x")), "{other}");
+        }
+    }
+
+    /// The exit of a session is none of the lasting identity's for a while,
+    /// and the other way: not for its traffic, nor for a word with its shop.
+    #[test]
+    fn an_exit_is_not_used_by_both_kinds_of_key() {
+        let _serial = engine_test_lock();
+        let path = std::env::temp_dir().join(format!("fips2go-engine-exits-used-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let of = crate::config::generate_identity;
+        let (one, two, peer, at_session, at_lasting) = (of(), of(), of(), of(), of());
+        let config = |nsec: &str, private: bool, exit: Option<&str>| {
+            serde_json::json!({
+                "nsec": nsec,
+                "private_session": private,
+                "exit_node": exit,
+                "exits_used_path": path.to_string_lossy(),
+                "peers": [{ "npub": peer.npub, "endpoint": "127.0.0.1:9", "transport": "udp" }],
+                "enable_nostr": false,
+                "enable_fips_dns": false,
+                "forward_clearnet": false,
+                "log_level": "warn",
+            })
+            .to_string()
+        };
+        let mut fds = [0i32; 2];
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let [read_fd, write_fd] = fds;
+        let shop = |exit: &str| shop_json("terms", exit, 5170, "", "/nowhere", Duration::from_millis(200));
+
+        start(&config(&one.nsec, false, Some(&at_lasting.npub)), read_fd, None).unwrap();
+        stop();
+        let refused = start(&config(&two.nsec, true, Some(&at_lasting.npub)), read_fd, None).err().expect("refused");
+        assert!(refused.contains("usual npub") && !is_running() && crate::session::tag().is_none(), "{refused}");
+        start(&config(&two.nsec, true, Some(&at_session.npub)), read_fd, None).unwrap();
+        let find = find_exits_json(Duration::from_millis(200), "", "[]", "", "", "[]");
+        assert!(find.contains(NOT_IN_A_SESSION), "{find}");
+        // Nor are names synced with it, or the internet sold.
+        let names = mesh_http_get_json(&peer.npub, 80, "/api/hosts", "", Duration::from_millis(200));
+        assert!(names.contains(NOT_IN_A_SESSION), "{names}");
+        #[cfg(feature = "sell")]
+        {
+            let asked = serde_json::json!({ "dir": "", "until": crate::history::unix_now() + 3600, "bytes": 1,
+                                            "price_msat_per_gb": 1, "packages": "a:1GB:1:1h", "mints": [] });
+            assert_eq!(crate::sell::act("start", &asked)["error"], NOT_IN_A_SESSION);
+        }
+        stop();
+        assert!(start(&config(&one.nsec, false, Some(&at_session.npub)), read_fd, None).is_err());
+
+        start(&config(&one.nsec, false, None), read_fd, None).unwrap();
+        assert!(shop(&at_session.npub).contains("private session of late"));
+        assert!(!shop(&at_lasting.npub).contains("of late"));
+        // Changed while it runs, the node does not go on with the old route.
+        assert!(network_changed(read_fd, Some(&config(&one.nsec, false, Some(&at_session.npub)))).is_err());
+        assert!(!is_running());
+        stop();
+        let barred: serde_json::Value = serde_json::from_str(&exits_barred_json(&path.to_string_lossy(), "", false)).unwrap();
+        assert!(barred[&at_session.npub].is_u64() && barred[&at_lasting.npub].is_null(), "{barred}");
+        unsafe {
+            libc::close(read_fd);
+            libc::close(write_fd);
+        }
+        let _ = std::fs::remove_file(&path);
     }
 
     /// Full lifecycle on the host: a pipe stands in for the TUN fd, a

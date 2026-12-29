@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">نشست خصوصی</string>
+    <string name="session_summary_off">استفاده از اینترنت از طریق یک خروجی با کلیدی تازه</string>
+    <string name="session_summary_on">در جریان، از طریق %1$s</string>
+    <string name="session_about">این گوشی با کلیدی تازه به مش می‌پیوندد و با ecash کیف پولش از یک خروجی می‌خرد. خروجی خریداری تازه می‌بیند. سرورهایی که این گوشی به آن‌ها وصل می‌شود همچنان نشانی IP آن را می‌بینند، و سایتی که در آن وارد حساب می‌شوید همچنان شما را می‌شناسد.</string>
+    <string name="session_warning">تا وقتی ادامه دارد، کسی با npub همیشگی به این گوشی نمی‌رسد و گوشی نمی‌تواند بفروشد. اتصال‌ها هنگام شروع و پایان آن قطع می‌شوند.</string>
+    <string name="session_header_exit">خروجی</string>
+    <string name="session_exit_random">هر کدام از این‌ها، تصادفی</string>
+    <string name="session_exit_yours">مسیر اینترنت شما: برای نشست نیست</string>
+    <string name="session_exit_barred">با npub همیشگی شما استفاده شده: آزاد از %1$s</string>
+    <string name="session_exits_none">هیچ خروجی‌ای برای نشست آزاد نیست. در «مسیر اینترنت» خروجی‌ای اضافه کنید که مسیر شما نباشد، یا صبر کنید: هر خروجی شش ساعت پس از استفاده آزاد می‌شود.</string>
+    <string name="session_wallet_none">هزینه نشست از کیف پول این برنامه پرداخت می‌شود. نخست یکی بسازید و کمی ecash در آن بگذارید.</string>
+    <string name="session_wallet_open">باز کردن کیف پول</string>
+    <string name="session_coins_checking">در حال بررسی سکه‌های کیف پول…</string>
+    <string name="session_coins_ready">سکه‌های کیف پول آماده‌اند.</string>
+    <string name="session_coins_split">ضرابخانه همین حالا سکه‌های تازه‌ای به کیف پول داد. پیش از پرداخت در نشست تا %1$s صبر کنید تا این دو با هم دیده نشوند.</string>
+    <string name="session_coins_failed">سکه‌های کیف پول آماده نشدند: %1$s</string>
+    <string name="session_coins_empty">کیف پول هنوز ecash ندارد.</string>
+    <string name="session_start">شروع</string>
+    <string name="session_start_title">نشست خصوصی شروع شود؟</string>
+    <string name="session_not_started">نشستی شروع نشد: کلید آن نگه‌داری نشد. دوباره تلاش کنید.</string>
+    <string name="session_selling">این گوشی در حال فروش اینترنت است. نخست آن را متوقف کنید.</string>
+    <string name="session_via">از طریق %1$s</string>
+    <string name="session_state_off">وصل نیست. در صفحه نخست وصل شوید یا نشست را پایان دهید.</string>
+    <string name="session_state_joining">در حال پیوستن به مش…</string>
+    <string name="session_state_on">در مش، با کلید نشست</string>
+    <string name="session_shop">خرید از این خروجی</string>
+    <string name="session_end">پایان نشست</string>
+    <string name="session_end_title">نشست پایان یابد؟</string>
+    <string name="session_end_text">کلید آن فراموش می‌شود و باقی‌مانده بسته آن از دست می‌رود. این گوشی به npub همیشگی‌اش برمی‌گردد.</string>
+    <string name="session_end_open">معلوم نیست خریدی رسیده باشد، و خروجی فقط به همین نشست پاسخ می‌دهد. توکن را در صفحه خروجی دوباره بفرستید یا در کیف پول پس بگیرید، و سپس نشست را پایان دهید.</string>
+    <string name="session_no_apps">هیچ برنامه مشی انتخاب نشده، پس هیچ برنامه‌ای از نشست استفاده نمی‌کند.</string>
+    <string name="session_route_barred">این خروجی یک نشست خصوصی را حمل کرده است. با npub همیشگی شما می‌تواند بفهمد که نشست از آن شما بوده. از %1$s به بعد می‌توانید آن را انتخاب کنید.</string>
+    <string name="session_pay_split_title">نخست سکه‌ها خرد شوند؟</string>
+    <string name="session_pay_split_text">کیف پول سکه‌هایی ندارد که دقیقاً %1$d sat شوند. ضرابخانه می‌تواند آن‌ها را خرد کند، اما درست پیش از خرید می‌تواند بفهمد که این دو به هم مربوط‌اند. بهتر است اکنون خرد شوند و ده دقیقه بعد پرداخت کنید.</string>
+    <string name="session_pay_split_now">اکنون خرد شوند</string>
+    <string name="session_pay_anyway">با این حال پرداخت</string>
+    <string name="session_pay_wait_title">همین حالا پرداخت شود؟</string>
+    <string name="session_pay_wait_text">ضرابخانه همین چند لحظه پیش سکه‌های تازه‌ای به کیف پول داد. بهتر است تا %1$s صبر کنید.</string>
+    <string name="session_no_cash">این خروجی ecash نمی‌پذیرد، و هزینه نشست با چیز دیگری پرداخت نمی‌شود.</string>
+    <string name="session_no_ipv4">این خروجی نمی‌تواند نشانی این نشست را حمل کند. نشست را پایان دهید و نشست دیگری شروع کنید.</string>
+    <string name="session_relays_unused">تا وقتی نشست خصوصی ادامه دارد استفاده نمی‌شوند.</string>
+    <string name="session_identity_usual">این npub همیشگی است. نشست خصوصی در جریان کلید خودش را دارد: تا پایان آن کسی از این راه به این گوشی نمی‌رسد.</string>
+    <string name="session_mesh_warning">گره‌های خودتان یا نشانی‌های مشی را که شما را می‌شناسند باز نکنید: آن‌ها نشانی نشست را می‌بینند و می‌توانند بفهمند که مال شماست.</string>
+</resources>

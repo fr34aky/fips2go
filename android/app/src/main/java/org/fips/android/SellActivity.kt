@@ -545,6 +545,7 @@ class SellActivity : AppCompatActivity() {
 
     private fun begin(params: JSONObject) {
         if (busy) return
+        if (SessionStore.active(this)) return Ui.snack(body(), getString(R.string.sell_in_session), long = true)
         busy = true
         thread(name = "fips-sell") {
             val answer = SellStore.start(this, params)

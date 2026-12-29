@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Chaque forfait demande %1$d minutes ou plus, des données et un prix ; indiquez-en au moins un.</string>
     <string name="sell_wrong_mints">Indiquez au moins une mint, par son adresse (https://…).</string>
     <string name="sell_failed">La vente n\'a pas démarré : %1$s</string>
+    <string name="sell_in_session">Pas pendant une session privée : terminez-la d\'abord.</string>
     <string name="sell_confirm_title">Avant de vendre</string>
     <string name="sell_confirm_text">Le trafic des acheteurs sort par votre connexion et vous est attribué : les plaintes et les demandes des autorités parviennent à l\'abonné.\n\nDe nombreux contrats mobiles interdisent de revendre ou de partager des données.</string>
     <string name="sell_confirm_ok">Je comprends</string>

@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">每个套餐需要 %1$d 分钟或以上、一些流量和一个价格；至少填写一个。</string>
     <string name="sell_wrong_mints">请至少填写一个铸币方的地址（https://…）。</string>
     <string name="sell_failed">出售未能开始：%1$s</string>
+    <string name="sell_in_session">私密会话期间不能出售：请先结束会话。</string>
     <string name="sell_confirm_title">出售之前</string>
     <string name="sell_confirm_text">买家的流量从你的连接出去，并归于你名下：投诉和有关部门的要求会找到用户本人。\n\n许多移动套餐合约禁止转售或共享流量。</string>
     <string name="sell_confirm_ok">我明白</string>

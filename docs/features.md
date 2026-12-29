@@ -174,6 +174,13 @@ usable on a device you also use for everything else.
   live peer sessions with byte counts, nearby mDNS sightings, which Nostr
   relays the node is actually connected to, and a log viewer you can expand
   and copy.
+- **Private sessions.** Overview → *Private session*: the phone joins the
+  mesh with a key made for the occasion, buys at one exit with ecash from the
+  app's wallet, and the mesh apps go online through it. The exit sees a new
+  buyer each time. Your usual npub is offline meanwhile and comes back when
+  the session ends; the session's key is then forgotten. A session cannot be
+  ended while it is unknown whether a payment arrived. What it hides from
+  whom, and what it does not: [privacy.md](privacy.md#private-sessions).
 - **In-app updates.** Asks Nostr relays first for the release events the
   publisher signs (the ones Zapstore lists), which name the APK by its
   SHA-256: a download of that APK is held to it, wherever it comes from.

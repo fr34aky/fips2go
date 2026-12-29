@@ -718,7 +718,17 @@ class ExitsActivity : AppCompatActivity() {
                 CS.setExitNodes(this, CS.exitNodes(this).filter { it.npub != node.npub })
                 render()
             }) {
-                CS.selectExit(this, node.npub)
+                // One that carried a private session is none for a while: the
+                // shim refuses it too, and the phone would be left offline.
+                val until = SessionStore.barredExits(this, session = false)[node.npub]
+                if (until == null) {
+                    CS.selectExit(this, node.npub)
+                } else {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setMessage(getString(R.string.session_route_barred, Ui.clock(this, until)))
+                        .setPositiveButton(R.string.ui_ok, null)
+                        .show()
+                }
                 render()
             }
         }

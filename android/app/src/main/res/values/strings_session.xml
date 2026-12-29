@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Private session</string>
+    <string name="session_summary_off">Use the internet through an exit under a new key</string>
+    <string name="session_summary_on">Under way, through %1$s</string>
+    <string name="session_about">This phone joins the mesh with a new key and buys at one exit with ecash from its wallet. The exit sees a new buyer. The servers this phone links to still see its IP address, and a site you log in to still knows you.</string>
+    <string name="session_warning">While it lasts, nobody reaches this phone under its usual npub, and it cannot sell. Connections break off when it starts and when it ends.</string>
+    <string name="session_header_exit">Exit</string>
+    <string name="session_exit_random">Any of these, at random</string>
+    <string name="session_exit_yours">Your internet route: not for a session</string>
+    <string name="session_exit_barred">Used under your usual npub: free from %1$s</string>
+    <string name="session_exits_none">No exit is free for a session. Add one under Internet route that is not your route, or wait: an exit is free six hours after you used it.</string>
+    <string name="session_wallet_none">A session is paid for from this app\'s wallet. Make one first, and put some ecash in it.</string>
+    <string name="session_wallet_open">Open wallet</string>
+    <string name="session_coins_checking">Looking at the wallet\'s coins…</string>
+    <string name="session_coins_ready">The wallet\'s coins are ready.</string>
+    <string name="session_coins_split">A mint gave the wallet new coins just now. Wait until %1$s before you pay in a session, so that the two are not seen together.</string>
+    <string name="session_coins_failed">The wallet\'s coins could not be made ready: %1$s</string>
+    <string name="session_coins_empty">The wallet holds no ecash yet.</string>
+    <string name="session_start">Start</string>
+    <string name="session_start_title">Start a private session?</string>
+    <string name="session_not_started">No session was started: its key could not be kept. Try again.</string>
+    <string name="session_selling">This phone is selling internet. Stop that first.</string>
+    <string name="session_via">Through %1$s</string>
+    <string name="session_state_off">Not connected. Connect on the first screen, or end the session.</string>
+    <string name="session_state_joining">Joining the mesh…</string>
+    <string name="session_state_on">On the mesh, under the session\'s key</string>
+    <string name="session_shop">Buy at this exit</string>
+    <string name="session_end">End session</string>
+    <string name="session_end_title">End the session?</string>
+    <string name="session_end_text">Its key is forgotten, and what is left of its package is lost. This phone goes back to its usual npub.</string>
+    <string name="session_end_open">It is not known whether a purchase arrived, and the exit answers only to this session. Send the token again at the exit, or take it back in the wallet, and then end the session.</string>
+    <string name="session_no_apps">No mesh apps are selected, so no app uses the session.</string>
+    <string name="session_route_barred">This exit carried a private session. Under your usual npub it could tell that the session was yours. You can choose it from %1$s on.</string>
+    <string name="session_pay_split_title">Split coins first?</string>
+    <string name="session_pay_split_text">The wallet has no coins that make exactly %1$d sat. The mint can split them, but right before a purchase it could tell the two belong together. It is better to split them now and pay ten minutes later.</string>
+    <string name="session_pay_split_now">Split now</string>
+    <string name="session_pay_anyway">Pay anyway</string>
+    <string name="session_pay_wait_title">Pay already?</string>
+    <string name="session_pay_wait_text">A mint gave the wallet new coins a moment ago. It is better to wait until %1$s.</string>
+    <string name="session_no_cash">This exit takes no ecash, and a session is paid for with nothing else.</string>
+    <string name="session_no_ipv4">The exit cannot carry this session\'s address. End the session and start another.</string>
+    <!-- On Overview, under "Nostr relays" -->
+    <string name="session_relays_unused">Not used while a private session lasts.</string>
+    <!-- On Overview, above the public key and mesh address. npub: a node's public key; keep it -->
+    <string name="session_identity_usual">This is the usual npub. The private session under way has a key of its own: until it ends, nobody reaches this phone here.</string>
+    <!-- Under session_warning, on the screen and as a session is started. "Mesh addresses": addresses of other nodes, npub….fips or fd… -->
+    <string name="session_mesh_warning">Do not open your own nodes, or mesh addresses that know you: they see the session\'s address and can tell that it is yours.</string>
+</resources>

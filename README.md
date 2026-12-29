@@ -47,6 +47,9 @@ A fresh install connects with no setup.
   node you trust, like a VPN server. You can find exits on Nostr, including
   paid ones, and buy access from your own wallet. An exit can also publish
   services from its LAN to your phone.
+- **Private sessions:** the internet through an exit under a key made for
+  that session, paid with ecash, so that the exit cannot add your visits up
+  ([who still sees what](docs/privacy.md#private-sessions)).
 - **Inbound firewall,** closed by default.
 - **Identity** sealed by the Android Keystore, with backup and restore.
 - **Stays connected** across Wi-Fi and cellular, with three bootstrap peers,

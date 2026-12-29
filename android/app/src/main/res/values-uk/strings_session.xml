@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Приватний сеанс</string>
+    <string name="session_summary_off">Інтернет через вихідний вузол під новим ключем</string>
+    <string name="session_summary_on">Триває, через %1$s</string>
+    <string name="session_about">Телефон входить у меш-мережу з новим ключем і купує в одного вихідного вузла за ecash зі свого гаманця. Вузол бачить нового покупця. Сервери, з якими з’єднується телефон, і далі бачать його IP-адресу, а сайт, на який ви входите, і далі знає вас.</string>
+    <string name="session_warning">Поки він триває, ніхто не може зв’язатися з телефоном за його звичайним npub, і телефон не може продавати. З’єднання обриваються на початку і в кінці сеансу.</string>
+    <string name="session_header_exit">Вихідний вузол</string>
+    <string name="session_exit_random">Будь-який із них, випадково</string>
+    <string name="session_exit_yours">Ваш маршрут в інтернет: не для сеансу</string>
+    <string name="session_exit_barred">Використано під звичайним npub: вільний з %1$s</string>
+    <string name="session_exits_none">Немає вихідного вузла, вільного для сеансу. Додайте в розділі «Маршрут в інтернет» вузол, який ви не використовуєте, або зачекайте: вузол вільний через шість годин після використання.</string>
+    <string name="session_wallet_none">Сеанс оплачується з гаманця цього застосунку. Спочатку створіть гаманець і покладіть у нього трохи ecash.</string>
+    <string name="session_wallet_open">Відкрити гаманець</string>
+    <string name="session_coins_checking">Перевірка монет у гаманці…</string>
+    <string name="session_coins_ready">Монети в гаманці готові.</string>
+    <string name="session_coins_split">Монетний двір щойно видав гаманцю нові монети. Зачекайте з оплатою в сеансі до %1$s, щоб одне не пов’язали з іншим.</string>
+    <string name="session_coins_failed">Не вдалося підготувати монети в гаманці: %1$s</string>
+    <string name="session_coins_empty">У гаманці ще немає ecash.</string>
+    <string name="session_start">Почати</string>
+    <string name="session_start_title">Почати приватний сеанс?</string>
+    <string name="session_not_started">Сеанс не розпочато: не вдалося зберегти його ключ. Спробуйте ще раз.</string>
+    <string name="session_selling">Телефон продає інтернет. Спочатку зупиніть продаж.</string>
+    <string name="session_via">Через %1$s</string>
+    <string name="session_state_off">Немає з’єднання. Під’єднайтеся на першому екрані або завершіть сеанс.</string>
+    <string name="session_state_joining">Вхід у меш-мережу…</string>
+    <string name="session_state_on">У меш-мережі, під ключем сеансу</string>
+    <string name="session_shop">Купити в цього вузла</string>
+    <string name="session_end">Завершити сеанс</string>
+    <string name="session_end_title">Завершити сеанс?</string>
+    <string name="session_end_text">Його ключ буде забуто, а залишок пакета пропаде. Телефон повернеться до звичайного npub.</string>
+    <string name="session_end_open">Невідомо, чи дійшла покупка, а вихідний вузол відповідає лише цьому сеансу. Надішліть токен вузлу знову або заберіть його назад у гаманець, а потім завершіть сеанс.</string>
+    <string name="session_no_apps">Mesh-застосунки не вибрано, тому сеансом не користується жоден застосунок.</string>
+    <string name="session_route_barred">Через цей вихідний вузол ішов приватний сеанс. Під звичайним npub він міг би зрозуміти, що сеанс був вашим. Вибрати його можна з %1$s.</string>
+    <string name="session_pay_split_title">Спочатку розділити монети?</string>
+    <string name="session_pay_split_text">У гаманці немає монет рівно на %1$d sat. Монетний двір може їх розділити, але просто перед покупкою він міг би зрозуміти, що одне пов’язане з іншим. Краще розділити їх зараз і заплатити через десять хвилин.</string>
+    <string name="session_pay_split_now">Розділити зараз</string>
+    <string name="session_pay_anyway">Усе одно заплатити</string>
+    <string name="session_pay_wait_title">Платити вже зараз?</string>
+    <string name="session_pay_wait_text">Монетний двір щойно видав гаманцю нові монети. Краще зачекати до %1$s.</string>
+    <string name="session_no_cash">Цей вихідний вузол не приймає ecash, а сеанс нічим іншим не оплачується.</string>
+    <string name="session_no_ipv4">Вихідний вузол не може обслуговувати адресу цього сеансу. Завершіть сеанс і почніть інший.</string>
+    <string name="session_relays_unused">Не використовуються, поки триває приватний сеанс.</string>
+    <string name="session_identity_usual">Це звичайний npub. Поточний приватний сеанс має власний ключ: поки він не закінчиться, ніхто не може зв’язатися з телефоном за цим npub.</string>
+    <string name="session_mesh_warning">Не відкривайте власні вузли та меш-адреси, де вас знають: вони бачать адресу сеансу й можуть зрозуміти, що вона ваша.</string>
+</resources>

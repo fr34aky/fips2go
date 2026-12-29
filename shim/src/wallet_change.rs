@@ -318,6 +318,7 @@ impl Purse {
             package: package.map(str::to_string),
             at: now,
             arrived: None,
+            session: None,
         };
         let kept = match sat {
             0 => Ok(()),
@@ -838,7 +839,7 @@ mod tests {
         other["outputs"][0]["B_"] = json!(SecretKey::generate().public_key());
         assert!(call("change_came", json!({ "id": sent["id"], "change": other }))["error"].is_string());
         let came = call("change_came", json!({ "id": sent["id"], "change": given }));
-        assert_eq!(came, json!({ "sat": 412 }));
+        assert_eq!(came, json!({ "sat": 412, "fresh": true }));
         assert!(Owed::at(&dir).read().is_empty());
         // Found again (its entry not struck, say), the change's coins are
         // left as they are: here on their way to be spent.

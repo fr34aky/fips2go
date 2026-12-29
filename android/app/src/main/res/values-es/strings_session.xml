@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Sesión privada</string>
+    <string name="session_summary_off">Usa internet a través de un nodo de salida con una clave nueva</string>
+    <string name="session_summary_on">En curso, a través de %1$s</string>
+    <string name="session_about">Este teléfono se une a la malla con una clave nueva y compra en un nodo de salida con ecash de su billetera. El nodo de salida ve a un comprador nuevo. Los servidores con los que se conecta este teléfono siguen viendo su dirección IP, y un sitio en el que inicias sesión te sigue conociendo.</string>
+    <string name="session_warning">Mientras dura, nadie llega a este teléfono por su npub habitual, y no puede vender. Las conexiones se cortan cuando empieza y cuando termina.</string>
+    <string name="session_header_exit">Nodo de salida</string>
+    <string name="session_exit_random">Cualquiera de estos, al azar</string>
+    <string name="session_exit_yours">Tu ruta a internet: no para una sesión</string>
+    <string name="session_exit_barred">Usado con tu npub habitual: libre desde %1$s</string>
+    <string name="session_exits_none">Ningún nodo de salida está libre para una sesión. Añade en Ruta a internet uno que no sea tu ruta, o espera: un nodo de salida queda libre seis horas después de usarlo.</string>
+    <string name="session_wallet_none">Una sesión se paga con la billetera de esta app. Crea una primero y pon algo de ecash en ella.</string>
+    <string name="session_wallet_open">Abrir la billetera</string>
+    <string name="session_coins_checking">Revisando las monedas de la billetera…</string>
+    <string name="session_coins_ready">Las monedas de la billetera están listas.</string>
+    <string name="session_coins_split">Un mint acaba de dar monedas nuevas a la billetera. Espera hasta %1$s antes de pagar en una sesión, para que no se vean juntas las dos cosas.</string>
+    <string name="session_coins_failed">No se pudieron preparar las monedas de la billetera: %1$s</string>
+    <string name="session_coins_empty">La billetera aún no tiene ecash.</string>
+    <string name="session_start">Iniciar</string>
+    <string name="session_start_title">¿Iniciar una sesión privada?</string>
+    <string name="session_not_started">No se inició ninguna sesión: no se pudo guardar su clave. Inténtalo de nuevo.</string>
+    <string name="session_selling">Este teléfono está vendiendo internet. Detén eso primero.</string>
+    <string name="session_via">A través de %1$s</string>
+    <string name="session_state_off">Sin conexión. Conéctate en la primera pantalla o termina la sesión.</string>
+    <string name="session_state_joining">Uniéndose a la malla…</string>
+    <string name="session_state_on">En la malla, con la clave de la sesión</string>
+    <string name="session_shop">Comprar en este nodo de salida</string>
+    <string name="session_end">Terminar la sesión</string>
+    <string name="session_end_title">¿Terminar la sesión?</string>
+    <string name="session_end_text">Se olvida su clave y se pierde lo que quede de su paquete. Este teléfono vuelve a su npub habitual.</string>
+    <string name="session_end_open">No se sabe si una compra llegó, y el nodo de salida solo responde a esta sesión. Vuelve a enviar el token en el nodo de salida, o recupéralo en la billetera, y después termina la sesión.</string>
+    <string name="session_no_apps">No hay apps de la malla seleccionadas, así que ninguna app usa la sesión.</string>
+    <string name="session_route_barred">Este nodo de salida llevó una sesión privada. Con tu npub habitual podría saber que la sesión era tuya. Puedes elegirlo a partir de %1$s.</string>
+    <string name="session_pay_split_title">¿Dividir las monedas primero?</string>
+    <string name="session_pay_split_text">La billetera no tiene monedas que sumen exactamente %1$d sat. El mint puede dividirlas, pero justo antes de una compra podría saber que las dos cosas van juntas. Es mejor dividirlas ahora y pagar diez minutos después.</string>
+    <string name="session_pay_split_now">Dividir ahora</string>
+    <string name="session_pay_anyway">Pagar de todos modos</string>
+    <string name="session_pay_wait_title">¿Pagar ya?</string>
+    <string name="session_pay_wait_text">Un mint acaba de dar monedas nuevas a la billetera. Es mejor esperar hasta %1$s.</string>
+    <string name="session_no_cash">Este nodo de salida no acepta ecash, y una sesión no se paga con otra cosa.</string>
+    <string name="session_no_ipv4">El nodo de salida no puede llevar la dirección de esta sesión. Termina la sesión e inicia otra.</string>
+    <string name="session_relays_unused">No se usan mientras dura una sesión privada.</string>
+    <string name="session_identity_usual">Este es el npub habitual. La sesión privada en curso tiene su propia clave: hasta que termine, nadie llega a este teléfono por aquí.</string>
+    <string name="session_mesh_warning">No abras tus propios nodos ni direcciones de la malla que te conozcan: ven la dirección de la sesión y pueden saber que es tuya.</string>
+</resources>

@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">هر بسته %1$d دقیقه یا بیشتر، مقداری داده و یک قیمت لازم دارد؛ دست‌کم یکی وارد کنید.</string>
     <string name="sell_wrong_mints">دست‌کم یک مینت را با نشانی‌اش وارد کنید (https://…).</string>
     <string name="sell_failed">فروش شروع نشد: %1$s</string>
+    <string name="sell_in_session">در طول نشست خصوصی نمی‌شود: اول آن را پایان دهید.</string>
     <string name="sell_confirm_title">پیش از فروش</string>
     <string name="sell_confirm_text">ترافیک خریداران از اتصال شما خارج می‌شود و به شما نسبت داده می‌شود: شکایت‌ها و درخواست‌های مقامات به صاحب اشتراک می‌رسد.\n\nبسیاری از قراردادهای تلفن همراه فروش دوباره یا اشتراک‌گذاری داده را ممنوع می‌کنند.</string>
     <string name="sell_confirm_ok">متوجه شدم</string>

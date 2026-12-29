@@ -95,7 +95,10 @@ object WalletStore {
         if (!built) return JSONObject().put("error", "this build has no wallet")
         val w = words ?: words(context) ?: ""
         return try {
-            JSONObject(FipsNative.wallet(action, params.toString(), dir(context).path, w))
+            JSONObject(FipsNative.wallet(action, params.toString(), dir(context).path, w)).also {
+                // Coins a mint gave just now, or may have: a session waits.
+                if (it.optBoolean("fresh") || it.optBoolean("split")) SessionStore.noteFresh(context)
+            }
         } catch (e: Throwable) {
             JSONObject().put("error", e.toString())
         }

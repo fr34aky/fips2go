@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">Özel oturum</string>
+    <string name="session_summary_off">İnterneti yeni bir anahtarla bir çıkış üzerinden kullanın</string>
+    <string name="session_summary_on">Sürüyor, %1$s üzerinden</string>
+    <string name="session_about">Bu telefon mesh ağına yeni bir anahtarla katılır ve bir çıkıştan cüzdanındaki ecash ile satın alır. Çıkış yeni bir alıcı görür. Bu telefonun bağlandığı sunucular IP adresini görmeye devam eder ve oturum açtığınız bir site sizi yine tanır.</string>
+    <string name="session_warning">Sürdüğü sürece kimse bu telefona her zamanki npub’ı ile ulaşamaz ve telefon satış yapamaz. Oturum başlarken ve biterken bağlantılar kesilir.</string>
+    <string name="session_header_exit">Çıkış</string>
+    <string name="session_exit_random">Bunlardan herhangi biri, rastgele</string>
+    <string name="session_exit_yours">İnternet yolunuz: oturum için olmaz</string>
+    <string name="session_exit_barred">Her zamanki npub’ınızla kullanıldı, boşalacağı zaman: %1$s</string>
+    <string name="session_exits_none">Oturum için boş çıkış yok. İnternet yolu altında kendi yolunuz olmayan bir çıkış ekleyin ya da bekleyin: bir çıkış, kullanmanızdan altı saat sonra boşalır.</string>
+    <string name="session_wallet_none">Oturum bu uygulamanın cüzdanından ödenir. Önce bir cüzdan oluşturun ve içine biraz ecash koyun.</string>
+    <string name="session_wallet_open">Cüzdanı aç</string>
+    <string name="session_coins_checking">Cüzdandaki paralara bakılıyor…</string>
+    <string name="session_coins_ready">Cüzdandaki paralar hazır.</string>
+    <string name="session_coins_split">Bir darphane cüzdana az önce yeni para verdi. İkisi bir arada görülmesin diye oturumda ödemeden önce şu saate kadar bekleyin: %1$s.</string>
+    <string name="session_coins_failed">Cüzdandaki paralar hazırlanamadı: %1$s</string>
+    <string name="session_coins_empty">Cüzdanda henüz ecash yok.</string>
+    <string name="session_start">Başlat</string>
+    <string name="session_start_title">Özel oturum başlatılsın mı?</string>
+    <string name="session_not_started">Oturum başlatılmadı: anahtarı saklanamadı. Yeniden deneyin.</string>
+    <string name="session_selling">Bu telefon internet satıyor. Önce onu durdurun.</string>
+    <string name="session_via">%1$s üzerinden</string>
+    <string name="session_state_off">Bağlı değil. İlk ekrandan bağlanın ya da oturumu bitirin.</string>
+    <string name="session_state_joining">Mesh ağına katılıyor…</string>
+    <string name="session_state_on">Mesh ağında, oturumun anahtarıyla</string>
+    <string name="session_shop">Bu çıkıştan satın al</string>
+    <string name="session_end">Oturumu bitir</string>
+    <string name="session_end_title">Oturum bitirilsin mi?</string>
+    <string name="session_end_text">Anahtarı unutulur ve paketinden kalan kaybolur. Bu telefon her zamanki npub’ına döner.</string>
+    <string name="session_end_open">Bir satın almanın ulaşıp ulaşmadığı bilinmiyor ve çıkış yalnızca bu oturuma yanıt verir. Tokeni çıkışta yeniden gönderin ya da cüzdana geri alın, sonra oturumu bitirin.</string>
+    <string name="session_no_apps">Hiçbir mesh uygulaması seçilmedi, bu yüzden oturumu hiçbir uygulama kullanmıyor.</string>
+    <string name="session_route_barred">Bu çıkış özel bir oturum taşıdı. Her zamanki npub’ınızla, oturumun size ait olduğunu anlayabilir. Seçebileceğiniz zaman: %1$s.</string>
+    <string name="session_pay_split_title">Önce paralar bölünsün mü?</string>
+    <string name="session_pay_split_text">Cüzdanda tam %1$d sat eden para yok. Darphane bölebilir, ama satın almadan hemen önce ikisinin birbirine ait olduğunu anlayabilir. Şimdi bölüp on dakika sonra ödemek daha iyidir.</string>
+    <string name="session_pay_split_now">Şimdi böl</string>
+    <string name="session_pay_anyway">Yine de öde</string>
+    <string name="session_pay_wait_title">Hemen ödensin mi?</string>
+    <string name="session_pay_wait_text">Bir darphane cüzdana az önce yeni para verdi. Şu saate kadar beklemek daha iyidir: %1$s.</string>
+    <string name="session_no_cash">Bu çıkış ecash kabul etmiyor ve oturum başka bir şeyle ödenmez.</string>
+    <string name="session_no_ipv4">Çıkış bu oturumun adresini taşıyamıyor. Oturumu bitirin ve başka bir oturum başlatın.</string>
+    <string name="session_relays_unused">Özel oturum sürdükçe kullanılmaz.</string>
+    <string name="session_identity_usual">Bu, her zamanki npub’dır. Süren özel oturumun kendi anahtarı var: oturum bitene kadar kimse bu telefona buradan ulaşamaz.</string>
+    <string name="session_mesh_warning">Kendi düğümlerinizi veya sizi tanıyan mesh adreslerini açmayın: oturumun adresini görürler ve onun size ait olduğunu anlayabilirler.</string>
+</resources>

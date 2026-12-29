@@ -8,6 +8,13 @@ pub struct ShimConfig {
     /// Node identity secret (nsec bech32 or hex). Made by
     /// [`generate_identity`] and kept on the Kotlin side.
     pub nsec: String,
+    /// This node runs for a private session (fips-exit,
+    /// docs/private-sessions.md): `nsec` is the session's, and nothing may
+    /// tie it to the phone's lasting identity. Whatever else is asked for,
+    /// [`Self::from_json`] turns off what would, so a setting of the app's
+    /// that is passed on by mistake does no harm.
+    #[serde(default)]
+    pub private_session: bool,
     /// Static peers to connect to on start.
     #[serde(default)]
     pub peers: Vec<PeerEntry>,
@@ -140,6 +147,11 @@ pub struct ShimConfig {
     /// list of exits reads. Unset, none is kept.
     #[serde(default)]
     pub exit_history_path: Option<String>,
+    /// Where it is kept which exits were used of late, and by which kind of
+    /// key ([`crate::exitsused`]): read and written in a private session
+    /// too, which is kept from an exit by it. Unset, nothing is kept.
+    #[serde(default)]
+    pub exits_used_path: Option<String>,
     /// Public domain names over fips (`names.rs`): the app-private pin file
     /// (`domain → server npub`, JSON, same schema as the desktop daemon's).
     /// Set = the feature is on; the file is created on the first verified
@@ -349,7 +361,56 @@ fn identity_info(identity: &fips::Identity) -> IdentityInfo {
 
 impl ShimConfig {
     pub fn from_json(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json).map_err(|e| format!("config parse: {e}"))
+        let config: Self = serde_json::from_str(json).map_err(|e| format!("config parse: {e}"))?;
+        if config.private_session { config.of_a_private_session() } else { Ok(config) }
+    }
+
+    /// This config with nothing in it that makes a session's key known, or
+    /// known to belong to the phone:
+    ///
+    /// - Nostr off altogether, and not its advert alone: fips publishes the
+    ///   list of its inbox relays under the npub all the same. No discovery
+    ///   on the local network or by Bluetooth either. So the node is on the
+    ///   mesh by its static peers alone.
+    /// - Never linked to its exit: a peer has the phone's IP address, and an
+    ///   exit that has it knows which sessions are one user's.
+    /// - None of the user's own names, pins, history and open ports, which
+    ///   are the lasting identity's.
+    /// - Without an exit, no internet for the apps, rather than by the
+    ///   phone's own connection.
+    fn of_a_private_session(mut self) -> Result<Self, String> {
+        if self.fips_yaml.as_deref().is_some_and(|yaml| !yaml.trim().is_empty()) {
+            return Err("a private session does not run on a fips.yaml".into());
+        }
+        self.exit_node = self.exit_node.filter(|exit| !exit.trim().is_empty());
+        if let Some(exit) = &self.exit_node {
+            let (exit, _) = resolve_npub(exit).map_err(|e| format!("exit node: {e}"))?;
+            // Compared as keys: a peer may be given in hex.
+            self.peers.retain(|peer| resolve_npub(&peer.npub).is_ok_and(|(npub, _)| npub != exit));
+        } else {
+            self.forward_clearnet = false;
+            self.dns_upstreams.clear();
+        }
+        if self.peers.is_empty() {
+            return Err("a private session needs a peer that is not its exit".into());
+        }
+        self.enable_nostr = false;
+        self.nostr_discovery = false;
+        self.nostr_relays.clear();
+        self.enable_lan_mdns = false;
+        self.ble = false;
+        self.hotspot = None;
+        self.udp_bind = None;
+        self.tcp_bind = None;
+        self.inbound_filter = true;
+        self.inbound_ports.clear();
+        self.hosts_path = None;
+        self.exit_history_path = None;
+        self.names_pins_path = None;
+        self.names_mesh_relays.clear();
+        self.names_witnesses.clear();
+        self.exit_mesh_relays.clear();
+        Ok(self)
     }
 
     /// The node's identity, from the key in the Keystore. fips takes it
@@ -838,6 +899,58 @@ mod tests {
         assert_eq!(no_nostr.policy, NostrRendezvousPolicy::ConfiguredOnly);
         assert_eq!(no_nostr.open_discovery_max_peers, 0);
         assert_eq!(no_nostr.open_discovery_max_pending, server_sized);
+    }
+
+    /// Everything on, as the app might pass it on by mistake: nothing of it
+    /// is left in a private session's node.
+    #[test]
+    fn a_private_session_has_nothing_that_makes_it_known() {
+        let (session, exit, peer) = (generate_identity(), generate_identity(), generate_identity());
+        let json = |exit_node: Option<&str>, peers: &[&str]| {
+            let peers: Vec<_> =
+                peers.iter().map(|npub| serde_json::json!({ "npub": npub, "endpoint": "192.0.2.1:2121" })).collect();
+            serde_json::json!({
+                "nsec": session.nsec, "private_session": true, "exit_node": exit_node, "peers": peers,
+                "enable_nostr": true, "nostr_discovery": true, "nostr_relays": ["wss://relay.example"],
+                "enable_lan_mdns": true, "ble": true, "hotspot": { "addr": "192.168.49.23", "prefix_len": 24 },
+                "udp_bind": "0.0.0.0:2121", "tcp_bind": "0.0.0.0:2121",
+                "inbound_filter": false, "inbound_ports": [22], "hosts_path": "/hosts",
+                "exit_history_path": "/history", "names_pins_path": "/pins",
+                "names_mesh_relays": ["ws://a.fips"], "names_witnesses": [peer.npub],
+                "exit_mesh_relays": ["ws://a.fips"],
+            })
+            .to_string()
+        };
+        let shim = ShimConfig::from_json(&json(Some(&exit.npub), &[&exit.npub, &peer.npub])).unwrap();
+        assert_eq!(shim.peers.iter().map(|p| &p.npub).collect::<Vec<_>>(), [&peer.npub], "not the exit");
+        assert!(shim.forward_clearnet && !shim.dns_upstreams.is_empty(), "by the exit");
+        assert!(shim.inbound_filter && shim.inbound_ports.is_empty());
+        assert!(shim.hosts_path.is_none() && shim.exit_history_path.is_none() && shim.names_pins_path.is_none());
+        assert!(shim.names_mesh_relays.is_empty() && shim.names_witnesses.is_empty() && shim.exit_mesh_relays.is_empty());
+        let fips = shim.to_fips_config().unwrap();
+        assert!(!fips.node.rendezvous.nostr.enabled && !fips.node.rendezvous.lan.enabled);
+        assert!(fips.transports.ble.is_empty() && fips.transports.tcp.is_empty());
+        assert!(fips.peers.iter().all(|p| !p.via_nostr));
+
+        // The exit's key in hex is the exit all the same.
+        let hex: String = fips::fips_core::identity::PeerIdentity::from_npub(&exit.npub)
+            .unwrap()
+            .pubkey()
+            .serialize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        for peers in [vec![], vec![exit.npub.as_str()], vec![hex.as_str()]] {
+            let why = ShimConfig::from_json(&json(Some(&exit.npub), &peers)).unwrap_err();
+            assert!(why.contains("not its exit"), "{why}");
+        }
+        // No exit, no internet: not by the phone's own connection.
+        for none in [None, Some(" ")] {
+            let shim = ShimConfig::from_json(&json(none, &[&peer.npub])).unwrap();
+            assert!(!shim.forward_clearnet && shim.dns_upstreams.is_empty() && shim.exit_node.is_none());
+        }
+        let yaml = json(None, &[&peer.npub]).replacen('{', r#"{"fips_yaml":"node: {}","#, 1);
+        assert!(ShimConfig::from_json(&yaml).unwrap_err().contains("fips.yaml"));
     }
 
     #[test]

@@ -54,6 +54,7 @@
     <string name="sell_wrong_mints">Give at least one mint, by its address (https://…).</string>
     <!-- %1$s: why, as the app was told (English). -->
     <string name="sell_failed">Selling did not start: %1$s</string>
+    <string name="sell_in_session">Not during a private session: end it first.</string>
     <!-- The first time selling is started: what it means for the owner. -->
     <string name="sell_confirm_title">Before you sell</string>
     <string name="sell_confirm_text">Buyers\' traffic leaves from your connection and is attributed to you: complaints and requests from authorities reach the subscriber.\n\nMany mobile contracts forbid reselling or sharing data.</string>

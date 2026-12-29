@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Her paket %1$d dakika veya daha fazla, biraz veri ve bir fiyat ister; en az birini girin.</string>
     <string name="sell_wrong_mints">En az bir mint\'i adresiyle girin (https://…).</string>
     <string name="sell_failed">Satış başlamadı: %1$s</string>
+    <string name="sell_in_session">Özel oturum sürerken olmaz: önce onu bitirin.</string>
     <string name="sell_confirm_title">Satmadan önce</string>
     <string name="sell_confirm_text">Alıcıların trafiği sizin bağlantınızdan çıkar ve size atfedilir: şikâyetler ve yetkililerin talepleri abone sahibine ulaşır.\n\nBirçok mobil sözleşme veriyi yeniden satmayı veya paylaşmayı yasaklar.</string>
     <string name="sell_confirm_ok">Anladım</string>

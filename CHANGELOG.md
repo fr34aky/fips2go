@@ -10,6 +10,22 @@ on GitHub, which also say which APK to pick and what was checked.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-29
+
+### Added
+
+- Private sessions: the internet through an exit under a key made for that
+  one session, paid for with ecash from the app's wallet, so that the exit
+  sees a new buyer. While one lasts, the phone is not reached under its
+  usual npub and cannot sell. The usual npub and a session do not use the
+  same exit within six hours of each other. Servers the phone links to
+  still see its IP address.
+
+### Changed
+
+- A top-up that was paid while the app looked away is said to have come in,
+  and not to be unknown.
+
 ## [0.22.1] - 2026-12-28
 
 ### Fixed
@@ -950,7 +966,8 @@ daemon in an Android VPN app. The apps you select reach the mesh over
   be exported.
 - A battery saver that relaxes the node's timers.
 
-[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.22.1...main
+[Unreleased]: https://github.com/fr34aky/fips2go/compare/v0.23.0...main
+[0.23.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.23.0
 [0.22.1]: https://github.com/fr34aky/fips2go/releases/tag/v0.22.1
 [0.22.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.22.0
 [0.21.0]: https://github.com/fr34aky/fips2go/releases/tag/v0.21.0

@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">تحتاج كل باقة إلى %1$d دقيقة أو أكثر، وبعض البيانات، وسعر؛ أدخل باقة واحدة على الأقل.</string>
     <string name="sell_wrong_mints">أدخل دار سك واحدة على الأقل بعنوانها (https://…).</string>
     <string name="sell_failed">لم يبدأ البيع: %1$s</string>
+    <string name="sell_in_session">ليس أثناء جلسة خاصة: أنهِها أولًا.</string>
     <string name="sell_confirm_title">قبل أن تبيع</string>
     <string name="sell_confirm_text">تخرج حركة المشترين من اتصالك وتُنسب إليك: تصل الشكاوى وطلبات السلطات إلى صاحب الاشتراك.\n\nتمنع كثير من عقود الجوال إعادة بيع البيانات أو مشاركتها.</string>
     <string name="sell_confirm_ok">أفهم ذلك</string>

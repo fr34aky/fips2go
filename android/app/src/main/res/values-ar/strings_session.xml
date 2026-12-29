@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Private sessions (SessionActivity). -->
+<resources>
+    <string name="session_title">جلسة خاصة</string>
+    <string name="session_summary_off">استخدم الإنترنت عبر عقدة خروج بمفتاح جديد</string>
+    <string name="session_summary_on">جارية، عبر %1$s</string>
+    <string name="session_about">ينضم هذا الهاتف إلى الشبكة المتشابكة بمفتاح جديد ويشتري من عقدة خروج واحدة بنقود ecash من محفظته. ترى عقدة الخروج مشتريًا جديدًا. تظل الخوادم التي يتصل بها هذا الهاتف ترى عنوان IP الخاص به، ويظل الموقع الذي تسجّل الدخول إليه يعرفك.</string>
+    <string name="session_warning">ما دامت جارية، لا يصل أحد إلى هذا الهاتف عبر npub المعتاد، ولا يمكنه البيع. تنقطع الاتصالات عند بدئها وعند انتهائها.</string>
+    <string name="session_header_exit">عقدة الخروج</string>
+    <string name="session_exit_random">أيّ واحدة من هذه، عشوائيًا</string>
+    <string name="session_exit_yours">مسار الإنترنت لديك: ليس لجلسة</string>
+    <string name="session_exit_barred">استُخدمت بـ npub المعتاد: متاحة من %1$s</string>
+    <string name="session_exits_none">لا توجد عقدة خروج متاحة لجلسة. أضف ضمن «مسار الإنترنت» عقدة ليست مسارك، أو انتظر: تصبح العقدة متاحة بعد ست ساعات من استخدامها.</string>
+    <string name="session_wallet_none">تُدفع الجلسة من محفظة هذا التطبيق. أنشئ محفظة أولًا وضع فيها بعض ecash.</string>
+    <string name="session_wallet_open">فتح المحفظة</string>
+    <string name="session_coins_checking">جارٍ فحص عملات المحفظة…</string>
+    <string name="session_coins_ready">عملات المحفظة جاهزة.</string>
+    <string name="session_coins_split">أعطت دار السكّ المحفظة عملات جديدة للتو. انتظر حتى %1$s قبل الدفع في جلسة، كي لا يُرى الأمران معًا.</string>
+    <string name="session_coins_failed">تعذّر تجهيز عملات المحفظة: %1$s</string>
+    <string name="session_coins_empty">لا تحتوي المحفظة على ecash بعد.</string>
+    <string name="session_start">بدء</string>
+    <string name="session_start_title">هل تبدأ جلسة خاصة؟</string>
+    <string name="session_not_started">لم تبدأ أي جلسة: تعذّر حفظ مفتاحها. حاول مرة أخرى.</string>
+    <string name="session_selling">هذا الهاتف يبيع الإنترنت. أوقف ذلك أولًا.</string>
+    <string name="session_via">عبر %1$s</string>
+    <string name="session_state_off">غير متصل. اتصل من الشاشة الأولى أو أنهِ الجلسة.</string>
+    <string name="session_state_joining">جارٍ الانضمام إلى الشبكة المتشابكة…</string>
+    <string name="session_state_on">على الشبكة المتشابكة، بمفتاح الجلسة</string>
+    <string name="session_shop">الشراء من عقدة الخروج هذه</string>
+    <string name="session_end">إنهاء الجلسة</string>
+    <string name="session_end_title">هل تنهي الجلسة؟</string>
+    <string name="session_end_text">يُنسى مفتاحها ويضيع ما تبقّى من باقتها. يعود هذا الهاتف إلى npub المعتاد.</string>
+    <string name="session_end_open">لا يُعرف هل وصلت عملية شراء، ولا تجيب عقدة الخروج إلا هذه الجلسة. أعد إرسال الرمز في شاشة عقدة الخروج، أو استرجعه في المحفظة، ثم أنهِ الجلسة.</string>
+    <string name="session_no_apps">لم تُختر أي تطبيقات للشبكة، لذا لا يستخدم أي تطبيق الجلسة.</string>
+    <string name="session_route_barred">حملت عقدة الخروج هذه جلسة خاصة. بـ npub المعتاد يمكنها أن تعرف أن الجلسة كانت لك. يمكنك اختيارها ابتداءً من %1$s.</string>
+    <string name="session_pay_split_title">هل تُقسّم العملات أولًا؟</string>
+    <string name="session_pay_split_text">لا تملك المحفظة عملات مجموعها %1$d sat بالضبط. يمكن لدار السكّ تقسيمها، لكنها قد تعرف قبيل الشراء أن الأمرين مرتبطان. الأفضل تقسيمها الآن والدفع بعد عشر دقائق.</string>
+    <string name="session_pay_split_now">التقسيم الآن</string>
+    <string name="session_pay_anyway">الدفع رغم ذلك</string>
+    <string name="session_pay_wait_title">هل تدفع الآن؟</string>
+    <string name="session_pay_wait_text">أعطت دار السكّ المحفظة عملات جديدة قبل قليل. الأفضل الانتظار حتى %1$s.</string>
+    <string name="session_no_cash">لا تقبل عقدة الخروج هذه ecash، ولا تُدفع الجلسة بغيرها.</string>
+    <string name="session_no_ipv4">لا تستطيع عقدة الخروج حمل عنوان هذه الجلسة. أنهِ الجلسة وابدأ أخرى.</string>
+    <string name="session_relays_unused">لا تُستخدم ما دامت الجلسة الخاصة جارية.</string>
+    <string name="session_identity_usual">هذا هو npub المعتاد. للجلسة الخاصة الجارية مفتاح خاص بها: لا يصل أحد إلى هذا الهاتف من هنا حتى تنتهي.</string>
+    <string name="session_mesh_warning">لا تفتح عقدك الخاصة ولا عناوين في الشبكة المتشابكة تعرفك: فهي ترى عنوان الجلسة ويمكنها أن تعرف أنه لك.</string>
+</resources>
