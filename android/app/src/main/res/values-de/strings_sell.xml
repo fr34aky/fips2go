@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Jedes Paket braucht %1$d Minuten oder mehr, etwas Daten und einen Preis; gib mindestens eines an.</string>
     <string name="sell_wrong_mints">Gib mindestens eine Mint mit ihrer Adresse an (https://…).</string>
     <string name="sell_failed">Der Verkauf wurde nicht gestartet: %1$s</string>
+    <string name="sell_in_session">Nicht während einer privaten Sitzung: Beende sie zuerst.</string>
     <string name="sell_confirm_title">Bevor du verkaufst</string>
     <string name="sell_confirm_text">Der Verkehr der Käufer verlässt deinen Anschluss und wird dir zugeordnet: Beschwerden und Anfragen von Behörden erreichen den Anschlussinhaber.\n\nViele Mobilfunkverträge verbieten den Weiterverkauf oder das Teilen von Daten.</string>
     <string name="sell_confirm_ok">Ich verstehe</string>

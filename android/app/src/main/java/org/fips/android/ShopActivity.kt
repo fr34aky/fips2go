@@ -822,7 +822,9 @@ class ShopActivity : AppCompatActivity() {
                     // A channel's token is the channel's to lock: not sent
                     // again as a purchase. Nor one the exit said arrived,
                     // which the mint is to strike off when it is reached.
-                    if (o.optString("npub") != npub || o.optString("package") == WalletStore.FOR_CHANNEL || o.has("arrived")) continue
+                    // Nor one made under another key, which this exit is not
+                    // to see now: it is offered again once that is back.
+                    if (o.optString("npub") != npub || o.optBoolean("another_key") || o.optString("package") == WalletStore.FOR_CHANNEL || o.has("arrived")) continue
                     box.addView(TextView(this).apply {
                         text = getString(R.string.shop_wallet_token_unknown, o.optLong("sat"), o.optString("package"))
                     })

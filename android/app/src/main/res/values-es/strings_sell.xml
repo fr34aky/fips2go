@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Cada paquete necesita %1$d minutos o más, algo de datos y un precio; indica al menos uno.</string>
     <string name="sell_wrong_mints">Indica al menos una mint, por su dirección (https://…).</string>
     <string name="sell_failed">La venta no empezó: %1$s</string>
+    <string name="sell_in_session">No durante una sesión privada: termínala primero.</string>
     <string name="sell_confirm_title">Antes de vender</string>
     <string name="sell_confirm_text">El tráfico de los compradores sale por tu conexión y se te atribuye a ti: las quejas y las solicitudes de las autoridades llegan al titular de la línea.\n\nMuchos contratos móviles prohíben revender o compartir datos.</string>
     <string name="sell_confirm_ok">Entiendo</string>

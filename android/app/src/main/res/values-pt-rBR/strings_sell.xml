@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Cada pacote precisa de %1$d minutos ou mais, alguns dados e um preço; informe pelo menos um.</string>
     <string name="sell_wrong_mints">Informe pelo menos uma mint, pelo endereço (https://…).</string>
     <string name="sell_failed">A venda não começou: %1$s</string>
+    <string name="sell_in_session">Não durante uma sessão privada: encerre-a primeiro.</string>
     <string name="sell_confirm_title">Antes de vender</string>
     <string name="sell_confirm_text">O tráfego dos compradores sai pela sua conexão e é atribuído a você: reclamações e pedidos de autoridades chegam ao titular da linha.\n\nMuitos contratos de celular proíbem revender ou compartilhar dados.</string>
     <string name="sell_confirm_ok">Entendo</string>

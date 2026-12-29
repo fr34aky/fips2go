@@ -60,11 +60,13 @@ pub(crate) fn made(tag: &str, token: &str) {
     }
 }
 
-/// Where what is kept of the exits is kept: apart, in a session.
+/// Where what is kept of the exits is kept: apart, in a session, and each
+/// session's by itself. An answer that comes as one ends is written after
+/// the app deleted what was kept of it, and is not to be found by the next.
 pub(crate) fn shop_dir(dir: &str) -> PathBuf {
-    match held().is_some() {
-        true => Path::new(dir).join("session"),
-        false => PathBuf::from(dir),
+    match held().as_ref() {
+        Some(session) => Path::new(dir).join("session").join(&session.tag),
+        None => PathBuf::from(dir),
     }
 }
 
@@ -112,7 +114,8 @@ mod tests {
         set(Some("npub1one"));
         let one = tag().unwrap();
         assert!(!one.contains("npub1one"));
-        assert_ne!(shop_dir("/shop"), Path::new("/shop"));
+        let kept = shop_dir("/shop");
+        assert!(kept.starts_with("/shop/session") && kept != Path::new("/shop/session"));
         made(&one, " cashuBmine ");
         let ok = |action: &str, params: &Value| allowed(action, params, "exit", Some("exit"));
         assert!(ok("terms", &json!({})).is_ok() && ok("buy", &buy("cashuBmine")).is_ok());
@@ -137,6 +140,7 @@ mod tests {
         set(Some("npub1two"));
         made(&one, "cashuBlate");
         assert_ne!(tag().unwrap(), one);
+        assert_ne!(shop_dir("/shop"), kept, "the last one's package is not this one's");
         assert!(ok("buy", &buy("cashuBmine")).is_err() && ok("buy", &buy("cashuBlate")).is_err());
         set(None);
         assert!(tag().is_none());

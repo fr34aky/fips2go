@@ -381,6 +381,9 @@ object ConfigStore {
         e.apply()
     }
 
+    /** Where the shim keeps the lasting identity's sessions through exits (`history.rs`). */
+    fun exitHistory(context: Context) = java.io.File(context.filesDir, "exit-history")
+
     /**
      * The exit the next node start routes internet traffic through, or null for
      * the phone's own connection. Only an npub that is still in the list counts.
@@ -805,7 +808,7 @@ object ConfigStore {
             .put("control_path", java.io.File(context.filesDir, "control.sock").absolutePath)
             // The history of this phone's sessions through exits, which the
             // list of exits reads (shim/src/history.rs): app-private.
-            .put("exit_history_path", java.io.File(context.filesDir, "exit-history").absolutePath)
+            .put("exit_history_path", exitHistory(context).absolutePath)
             // Which exits were used of late, by which kind of key.
             .put("exits_used_path", SessionStore.exitsUsed(context).absolutePath)
 

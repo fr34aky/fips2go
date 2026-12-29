@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Кожному пакету потрібно %1$d хвилин або більше, трохи трафіку й ціна; вкажіть хоча б один.</string>
     <string name="sell_wrong_mints">Вкажіть хоча б один мінт за його адресою (https://…).</string>
     <string name="sell_failed">Продаж не почався: %1$s</string>
+    <string name="sell_in_session">Не під час приватного сеансу: спершу завершіть його.</string>
     <string name="sell_confirm_title">Перш ніж продавати</string>
     <string name="sell_confirm_text">Трафік покупців виходить через ваше під\'єднання і приписується вам: скарги й запити влади надходять абонентові.\n\nБагато договорів мобільного зв\'язку забороняють перепродавати трафік або ділитися ним.</string>
     <string name="sell_confirm_ok">Зрозуміло</string>

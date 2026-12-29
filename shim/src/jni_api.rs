@@ -423,16 +423,18 @@ pub extern "system" fn Java_org_fips_android_FipsNative_reports(
     to_jstring(&env, &json)
 }
 
-/// `exitsBarred(path, session)` → see [`crate::engine::exits_barred_json`].
+/// `exitsBarred(path, history, session)` → see [`crate::engine::exits_barred_json`].
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_fips_android_FipsNative_exitsBarred(
     mut env: JNIEnv,
     _class: JClass,
     path: JString,
+    history: JString,
     session: jboolean,
 ) -> jstring {
     let path = from_jstring(&mut env, &path);
-    let json = guarded(|| "{}".to_string(), || crate::engine::exits_barred_json(&path, session != 0));
+    let history = from_jstring(&mut env, &history);
+    let json = guarded(|| "{}".to_string(), || crate::engine::exits_barred_json(&path, &history, session != 0));
     to_jstring(&env, &json)
 }
 

@@ -174,6 +174,9 @@ object HostsSync {
             removeBlock(app)
             return
         }
+        // The server asked knows this phone: not under a private session's
+        // key. The next connect with the usual one resumes ([onConnected]).
+        if (FipsVpnService.privateSession || SessionStore.active(app)) return
         if (!FipsNative.isRunning()) {
             // A rebind restarts the engine for a couple of seconds; that is
             // not an attempt. Fully disconnected: the next connect resumes.

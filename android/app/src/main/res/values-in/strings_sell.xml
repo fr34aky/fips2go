@@ -25,6 +25,7 @@
     <string name="sell_wrong_packages">Setiap paket perlu %1$d menit atau lebih, sejumlah data, dan harga; isi setidaknya satu.</string>
     <string name="sell_wrong_mints">Isi setidaknya satu mint, dengan alamatnya (https://…).</string>
     <string name="sell_failed">Penjualan tidak dimulai: %1$s</string>
+    <string name="sell_in_session">Tidak bisa selama sesi privat: akhiri dulu.</string>
     <string name="sell_confirm_title">Sebelum Anda menjual</string>
     <string name="sell_confirm_text">Lalu lintas pembeli keluar dari koneksi Anda dan dikaitkan dengan Anda: keluhan dan permintaan dari pihak berwenang sampai ke pelanggan.\n\nBanyak kontrak seluler melarang menjual kembali atau berbagi data.</string>
     <string name="sell_confirm_ok">Saya mengerti</string>

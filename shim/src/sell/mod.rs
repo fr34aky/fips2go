@@ -412,6 +412,10 @@ fn config(start: &Start) -> Result<Config, String> {
 /// service answers on its address.
 fn start(params: &Value) -> Result<Value, String> {
     let start: Start = serde_json::from_value(params.clone()).map_err(|e| format!("what was asked: {e}"))?;
+    // Its buyers would pay, and be shown, a key that is to be forgotten.
+    if crate::session::tag().is_some() {
+        return Err(crate::engine::NOT_IN_A_SESSION.into());
+    }
     // Not waited for: the app tries again.
     if CLOSING.load(Ordering::SeqCst) {
         return Err(COLLECTING.into());

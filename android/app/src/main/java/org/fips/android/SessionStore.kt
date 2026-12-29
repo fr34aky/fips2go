@@ -55,7 +55,7 @@ object SessionStore {
      * there of late, and the two would be known as one.
      */
     fun barredExits(context: Context, session: Boolean): Map<String, Long> = try {
-        val all = JSONObject(FipsNative.exitsBarred(exitsUsed(context).path, session))
+        val all = JSONObject(FipsNative.exitsBarred(exitsUsed(context).path, ConfigStore.exitHistory(context).path, session))
         all.keys().asSequence().associateWith { all.getLong(it) }
     } catch (e: Exception) {
         Log.w(TAG, "which exits were used could not be read", e)
@@ -91,6 +91,7 @@ object SessionStore {
     fun begin(context: Context, exit: ConfigStore.ExitNode, up: Boolean): Boolean {
         if (active(context)) return false
         return try {
+            dropShop(context)
             val nsec = JSONObject(FipsNative.generateIdentity()).getString("nsec")
             prefs(context).edit()
                 .putString(KEY_NSEC_ENC, SecureStore.encrypt(nsec))
@@ -132,8 +133,16 @@ object SessionStore {
             // Not known is not none.
             if (open == null || open.length() > 0) return false
         }
-        // Where the shim keeps it (session.rs, shop_dir).
-        File(ShopActivity.shopDir(context), "session").deleteRecursively()
+        dropShop(context)
         return prefs(context).edit().clear().commit()
+    }
+
+    /**
+     * Delete what the shim kept of sessions' exits (session.rs, shop_dir).
+     * Again when the lasting identity connects, or a session begins: what the
+     * exit answered while the last one ended was written after [end].
+     */
+    fun dropShop(context: Context) {
+        File(ShopActivity.shopDir(context), "session").deleteRecursively()
     }
 }

@@ -805,7 +805,8 @@ pub fn network_changed(tun_fd: RawFd, config_json: Option<&str>) -> Result<(), S
 
 /// Where it is kept which exits were used, if it is.
 fn exits_used(config: &ShimConfig) -> Option<crate::exitsused::Used> {
-    config.exits_used_path.as_deref().map(|path| crate::exitsused::Used::at(std::path::Path::new(path)))
+    let history = config.exit_history_path.as_deref().map(std::path::Path::new);
+    config.exits_used_path.as_deref().map(|path| crate::exitsused::Used::at(std::path::Path::new(path), history))
 }
 
 /// The exit of `config`, if it has one, is about to be used: refused where
@@ -1102,9 +1103,11 @@ pub const NOT_IN_A_SESSION: &str = "not in a private session: end it first";
 
 /// `exitsBarred`: the exits a private session (or, without `session`, the
 /// lasting identity) is not to use now, each with until when (unix
-/// seconds), as `path` has it: `{"npub1…": 1800000000}`.
-pub fn exits_barred_json(path: &str, session: bool) -> String {
-    let used = crate::exitsused::Used::at(std::path::Path::new(path));
+/// seconds), as `path` has it, or before there is one the `history` of the
+/// lasting identity's sessions: `{"npub1…": 1800000000}`.
+pub fn exits_barred_json(path: &str, history: &str, session: bool) -> String {
+    let history = Some(history).filter(|path| !path.is_empty()).map(std::path::Path::new);
+    let used = crate::exitsused::Used::at(std::path::Path::new(path), history);
     serde_json::json!(used.barred(session, crate::history::unix_now())).to_string()
 }
 
@@ -1691,6 +1694,11 @@ pub fn mesh_http_json(
         serde_json::json!({ "error": message, "unreachable": unreachable, "restarted": false, "sent": false })
             .to_string()
     };
+    // Whoever it is that is asked, it is the user's own business: a server
+    // that knows the lasting identity would know the session with it.
+    if crate::session::tag().is_some() {
+        return error(NOT_IN_A_SESSION.into(), false);
+    }
     let Some(method) = crate::meshhttp::Method::named(method) else {
         return error("only GET and POST are spoken".into(), false);
     };
@@ -2017,6 +2025,15 @@ pub(crate) mod tests {
         start(&config(&two.nsec, true, Some(&at_session.npub)), read_fd, None).unwrap();
         let find = find_exits_json(Duration::from_millis(200), "", "[]", "", "", "[]");
         assert!(find.contains(NOT_IN_A_SESSION), "{find}");
+        // Nor are names synced with it, or the internet sold.
+        let names = mesh_http_get_json(&peer.npub, 80, "/api/hosts", "", Duration::from_millis(200));
+        assert!(names.contains(NOT_IN_A_SESSION), "{names}");
+        #[cfg(feature = "sell")]
+        {
+            let asked = serde_json::json!({ "dir": "", "until": crate::history::unix_now() + 3600, "bytes": 1,
+                                            "price_msat_per_gb": 1, "packages": "a:1GB:1:1h", "mints": [] });
+            assert_eq!(crate::sell::act("start", &asked)["error"], NOT_IN_A_SESSION);
+        }
         stop();
         assert!(start(&config(&one.nsec, false, Some(&at_session.npub)), read_fd, None).is_err());
 
@@ -2027,7 +2044,7 @@ pub(crate) mod tests {
         assert!(network_changed(read_fd, Some(&config(&one.nsec, false, Some(&at_session.npub)))).is_err());
         assert!(!is_running());
         stop();
-        let barred: serde_json::Value = serde_json::from_str(&exits_barred_json(&path.to_string_lossy(), false)).unwrap();
+        let barred: serde_json::Value = serde_json::from_str(&exits_barred_json(&path.to_string_lossy(), "", false)).unwrap();
         assert!(barred[&at_session.npub].is_u64() && barred[&at_lasting.npub].is_null(), "{barred}");
         unsafe {
             libc::close(read_fd);

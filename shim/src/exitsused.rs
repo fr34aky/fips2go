@@ -36,20 +36,45 @@ struct Last {
 
 pub struct Used {
     file: PathBuf,
+    /// The history of the lasting identity's sessions through exits
+    /// ([`crate::history`]), where one is kept.
+    history: Option<PathBuf>,
 }
 
 impl Used {
-    pub fn at(file: &Path) -> Used {
-        Used { file: file.to_path_buf() }
+    pub fn at(file: &Path, history: Option<&Path>) -> Used {
+        Used { file: file.to_path_buf(), history: history.map(Path::to_path_buf) }
+    }
+
+    /// What the file says; where there is none, as right after an update
+    /// from an app that kept none, or it cannot be read, what the history
+    /// knows of the lasting identity (`true`: it is from there, and is to be
+    /// written down).
+    fn kept(&self) -> (BTreeMap<String, Last>, bool) {
+        match std::fs::read(&self.file).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string())) {
+            Ok(all) => return (all, false),
+            Err(e) if self.file.exists() => tracing::warn!("which exits were used could not be read: {e}"),
+            Err(_) => {}
+        }
+        let mut all: BTreeMap<String, Last> = BTreeMap::new();
+        for went in self.history.as_deref().map(crate::history::sessions_in).unwrap_or_default() {
+            if let Some(npub) = went.npub {
+                let last = all.entry(npub).or_default();
+                last.lasting = last.lasting.max(went.end);
+            }
+        }
+        (all, self.history.is_some())
     }
 
     /// As it counts at `now`. A time that is still to come was written under
-    /// a clock that was wrong: it counts as now.
+    /// a clock that was wrong: it counts as now, and is written down as
+    /// that, or it would be now at every look till it came.
+    /// So is what the history said, which a session's node is not told of.
     fn read(&self, now: u64) -> BTreeMap<String, Last> {
-        let mut all: BTreeMap<String, Last> =
-            std::fs::read(&self.file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let (mut all, mut news) = self.kept();
         for last in all.values_mut() {
             for at in [&mut last.lasting, &mut last.session] {
+                news |= *at > now;
                 *at = (*at).min(now);
                 if at.saturating_add(QUIET) <= now {
                     *at = 0;
@@ -57,7 +82,22 @@ impl Used {
             }
         }
         all.retain(|_, last| *last != Last::default());
+        if news && let Err(e) = self.write(&all) {
+            tracing::warn!("{e}");
+        }
         all
+    }
+
+    fn write(&self, all: &BTreeMap<String, Last>) -> Result<(), String> {
+        let new = self.file.with_extension("new");
+        let written = (|| {
+            use std::io::Write;
+            let mut out = std::fs::File::create(&new)?;
+            out.write_all(&serde_json::to_vec(all)?)?;
+            out.sync_all()?;
+            std::fs::rename(&new, &self.file)
+        })();
+        written.map_err(|e| format!("which exits were used could not be written down: {e}"))
     }
 
     /// `exit` is in use at `now`, by a session or not.
@@ -69,20 +109,13 @@ impl Used {
             true => last.session = now,
             false => last.lasting = now,
         }
-        let new = self.file.with_extension("new");
-        let written = (|| {
-            use std::io::Write;
-            let mut out = std::fs::File::create(&new)?;
-            out.write_all(&serde_json::to_vec(&all)?)?;
-            out.sync_all()?;
-            std::fs::rename(&new, &self.file)
-        })();
-        written.map_err(|e| format!("which exits were used could not be written down: {e}"))
+        self.write(&all)
     }
 
     /// The exits a session (or, without `session`, the lasting identity) is
     /// not to use at `now`, and until when.
     pub fn barred(&self, session: bool, now: u64) -> BTreeMap<String, u64> {
+        let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         self.read(now)
             .into_iter()
             .map(|(exit, last)| (exit, if session { last.lasting } else { last.session }))
@@ -144,7 +177,7 @@ mod tests {
     fn used(name: &str) -> Used {
         let file = std::env::temp_dir().join(format!("fips2go-exits-used-{}-{name}.json", std::process::id()));
         let _ = std::fs::remove_file(&file);
-        Used::at(&file)
+        Used::at(&file, None)
     }
 
     #[test]
@@ -176,6 +209,33 @@ mod tests {
         assert_eq!(used.barred(true, NOW)["a"], NOW + QUIET);
         used.note("b", false, NOW).unwrap();
         used.take("a", true, NOW + QUIET).unwrap();
+        // Nor where nothing but the question is asked in between.
+        used.note("c", false, NOW * 2).unwrap();
+        assert!(used.take("c", true, NOW).is_err());
+        assert_eq!(used.barred(true, NOW + 60)["c"], NOW + QUIET);
+        used.take("c", true, NOW + QUIET).unwrap();
         let _ = std::fs::remove_file(&used.file);
+    }
+
+    /// Right after an update there is no file yet, and one may be broken:
+    /// the history says where the lasting identity was.
+    #[test]
+    fn with_no_file_the_history_says_which_exits_were_used() {
+        let mut used = used("history");
+        let history = used.file.with_extension("history");
+        let line = |exit: &str, end: u64| format!("start={} end={end} exit=fd12:3456::1 npub={exit} reached=1\n", end - 60);
+        std::fs::write(&history, line("npub1late", NOW - 60) + &line("npub1old", NOW - QUIET)).unwrap();
+        used.history = Some(history.clone());
+        for broken in [false, true] {
+            if broken {
+                std::fs::write(&used.file, "{\"npub1").unwrap();
+            }
+            assert_eq!(used.barred(true, NOW), BTreeMap::from([("npub1late".into(), NOW - 60 + QUIET)]));
+            assert!(used.take("npub1late", true, NOW).is_err() && used.barred(false, NOW).is_empty());
+        }
+        used.history = None;
+        used.take("npub1old", true, NOW).unwrap();
+        assert!(used.take("npub1late", true, NOW).is_err(), "written down with the rest");
+        let _ = (std::fs::remove_file(&history), std::fs::remove_file(&used.file));
     }
 }

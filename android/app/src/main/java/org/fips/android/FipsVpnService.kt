@@ -450,6 +450,7 @@ class FipsVpnService : VpnService() {
 
     private fun beginConnect(id: Identity) {
         privateSession = id.session
+        if (!id.session) SessionStore.dropShop(this)
         val config = ConfigStore.buildConfigJson(this, id.nsec, session = id.session)
         markTunnel(true)
         rebindAfterConnect.set(false)
@@ -1558,7 +1559,7 @@ class FipsVpnService : VpnService() {
         tearingDown = true
         HostsSync.onDisconnected()
         sellKeeper.stop()
-        if (!privateSession && SellStore.built && (SellStore.session(this) != null || SellStore.ending(this))) {
+        if (SellStore.built && (SellStore.session(this) != null || SellStore.ending(this))) {
             // Selling first, while the hotspot it is announced on is still
             // up: its pause takes the advert away with a goodbye there.
             // Nothing is rebuilt meanwhile: tunnelActive is off. Or one that
