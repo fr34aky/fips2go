@@ -43,4 +43,5 @@
     <string name="session_no_ipv4">A saída não consegue levar o endereço desta sessão. Encerre a sessão e inicie outra.</string>
     <string name="session_relays_unused">Não são usados enquanto dura uma sessão privada.</string>
     <string name="session_identity_usual">Este é o npub habitual. A sessão privada em andamento tem uma chave própria: até ela terminar, ninguém alcança este telefone por aqui.</string>
+    <string name="session_mesh_warning">Não abra seus próprios nós nem endereços da malha que conhecem você: eles veem o endereço da sessão e podem saber que é seu.</string>
 </resources>

@@ -45,4 +45,6 @@
     <string name="session_relays_unused">Not used while a private session lasts.</string>
     <!-- On Overview, above the public key and mesh address. npub: a node's public key; keep it -->
     <string name="session_identity_usual">This is the usual npub. The private session under way has a key of its own: until it ends, nobody reaches this phone here.</string>
+    <!-- Under session_warning, on the screen and as a session is started. "Mesh addresses": addresses of other nodes, npub….fips or fd… -->
+    <string name="session_mesh_warning">Do not open your own nodes, or mesh addresses that know you: they see the session\'s address and can tell that it is yours.</string>
 </resources>

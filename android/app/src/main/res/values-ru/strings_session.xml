@@ -43,4 +43,5 @@
     <string name="session_no_ipv4">Выходной узел не может обслуживать адрес этого сеанса. Завершите сеанс и начните другой.</string>
     <string name="session_relays_unused">Не используются, пока идёт приватный сеанс.</string>
     <string name="session_identity_usual">Это обычный npub. У текущего приватного сеанса свой ключ: пока он не закончится, никто не может связаться с телефоном по этому npub.</string>
+    <string name="session_mesh_warning">Не открывайте свои узлы и mesh-адреса, где вас знают: они видят адрес сеанса и могут понять, что он ваш.</string>
 </resources>

@@ -43,4 +43,5 @@
     <string name="session_no_ipv4">Node keluar tidak dapat membawa alamat sesi ini. Akhiri sesi dan mulai yang lain.</string>
     <string name="session_relays_unused">Tidak dipakai selama sesi privat berlangsung.</string>
     <string name="session_identity_usual">Ini npub biasanya. Sesi privat yang sedang berlangsung punya kunci sendiri: sampai sesi itu berakhir, tidak ada yang dapat menjangkau ponsel ini lewat sini.</string>
+    <string name="session_mesh_warning">Jangan buka node Anda sendiri atau alamat mesh yang mengenal Anda: mereka melihat alamat sesi dan dapat mengetahui bahwa itu milik Anda.</string>
 </resources>

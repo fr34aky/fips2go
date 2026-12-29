@@ -43,4 +43,5 @@
     <string name="session_no_ipv4">出口节点无法承载此会话的地址。请结束会话，再开始另一次。</string>
     <string name="session_relays_unused">私密会话期间不使用。</string>
     <string name="session_identity_usual">这是平常的 npub。正在进行的私密会话使用自己的密钥：在它结束之前，没有人能通过这里联系到这部手机。</string>
+    <string name="session_mesh_warning">不要打开你自己的节点，或认识你的网状网络地址：它们会看到会话的地址，并能判断出它属于你。</string>
 </resources>

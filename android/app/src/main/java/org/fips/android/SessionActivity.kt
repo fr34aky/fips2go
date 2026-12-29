@@ -165,7 +165,7 @@ class SessionActivity : AppCompatActivity() {
         if (busy) return
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.session_start_title)
-            .setMessage(R.string.session_warning)
+            .setMessage(getString(R.string.session_warning) + "\n\n" + getString(R.string.session_mesh_warning))
             .setPositiveButton(R.string.session_start) { _, _ ->
                 val ask = VpnService.prepare(this)
                 if (ask != null) consent.launch(ask) else begin()
