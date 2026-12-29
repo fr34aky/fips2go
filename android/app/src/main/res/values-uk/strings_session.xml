@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Відкрити гаманець</string>
     <string name="session_coins_checking">Перевірка монет у гаманці…</string>
     <string name="session_coins_ready">Монети в гаманці готові.</string>
-    <string name="session_coins_split">Монетний двір розділив монети гаманця для сеансу. Зачекайте з оплатою до %1$s, щоб одне не пов’язали з іншим.</string>
+    <string name="session_coins_split">Монетний двір щойно видав гаманцю нові монети. Зачекайте з оплатою в сеансі до %1$s, щоб одне не пов’язали з іншим.</string>
     <string name="session_coins_failed">Не вдалося підготувати монети в гаманці: %1$s</string>
     <string name="session_coins_empty">У гаманці ще немає ecash.</string>
     <string name="session_start">Почати</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Розділити зараз</string>
     <string name="session_pay_anyway">Усе одно заплатити</string>
     <string name="session_pay_wait_title">Платити вже зараз?</string>
-    <string name="session_pay_wait_text">Монетний двір щойно розділив монети гаманця. Краще зачекати до %1$s.</string>
+    <string name="session_pay_wait_text">Монетний двір щойно видав гаманцю нові монети. Краще зачекати до %1$s.</string>
     <string name="session_no_cash">Цей вихідний вузол не приймає ecash, а сеанс нічим іншим не оплачується.</string>
     <string name="session_no_ipv4">Вихідний вузол не може обслуговувати адресу цього сеансу. Завершіть сеанс і почніть інший.</string>
     <string name="session_relays_unused">Не використовуються, поки триває приватний сеанс.</string>

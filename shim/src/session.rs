@@ -54,6 +54,7 @@ pub fn tag() -> Option<String> {
 }
 
 /// The wallet made `token`, or read it again, for the session `tag`.
+#[cfg_attr(not(feature = "wallet"), allow(dead_code))]
 pub(crate) fn made(tag: &str, token: &str) {
     if let Some(session) = held().as_mut().filter(|session| session.tag == tag) {
         session.tokens.insert(crate::tokens::token_id(token.trim()));

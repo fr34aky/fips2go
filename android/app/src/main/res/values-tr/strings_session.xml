@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Cüzdanı aç</string>
     <string name="session_coins_checking">Cüzdandaki paralara bakılıyor…</string>
     <string name="session_coins_ready">Cüzdandaki paralar hazır.</string>
-    <string name="session_coins_split">Darphane, cüzdandaki paraları oturum için böldü. İkisi bir arada görülmesin diye ödemeden önce şu saate kadar bekleyin: %1$s.</string>
+    <string name="session_coins_split">Bir darphane cüzdana az önce yeni para verdi. İkisi bir arada görülmesin diye oturumda ödemeden önce şu saate kadar bekleyin: %1$s.</string>
     <string name="session_coins_failed">Cüzdandaki paralar hazırlanamadı: %1$s</string>
     <string name="session_coins_empty">Cüzdanda henüz ecash yok.</string>
     <string name="session_start">Başlat</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Şimdi böl</string>
     <string name="session_pay_anyway">Yine de öde</string>
     <string name="session_pay_wait_title">Hemen ödensin mi?</string>
-    <string name="session_pay_wait_text">Darphane cüzdandaki paraları az önce böldü. Şu saate kadar beklemek daha iyidir: %1$s.</string>
+    <string name="session_pay_wait_text">Bir darphane cüzdana az önce yeni para verdi. Şu saate kadar beklemek daha iyidir: %1$s.</string>
     <string name="session_no_cash">Bu çıkış ecash kabul etmiyor ve oturum başka bir şeyle ödenmez.</string>
     <string name="session_no_ipv4">Çıkış bu oturumun adresini taşıyamıyor. Oturumu bitirin ve başka bir oturum başlatın.</string>
     <string name="session_relays_unused">Özel oturum sürdükçe kullanılmaz.</string>

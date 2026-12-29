@@ -24,7 +24,7 @@ object SessionStore {
     private const val KEY_EXIT = "exit"
     private const val KEY_EXIT_NAME = "exit_name"
     private const val KEY_WAS_UP = "was_up"
-    /** Kept beyond a session: when the mint last split the wallet's coins (unix seconds). */
+    /** Kept beyond a session: when a mint last gave the wallet coins (unix seconds). */
     private const val PREFS_COINS = "session_coins"
     private const val KEY_SPLIT_AT = "split_at"
     /** How long after that a session had better not pay. */
@@ -69,8 +69,8 @@ object SessionStore {
         return ConfigStore.exitNodes(context).filter { it.npub != route && it.npub !in barred }
     }
 
-    /** The mint split the wallet's coins just now. */
-    fun noteSplit(context: Context) {
+    /** A mint gave the wallet coins just now, for a session, a top-up or as change. */
+    fun noteFresh(context: Context) {
         context.getSharedPreferences(PREFS_COINS, Context.MODE_PRIVATE).edit()
             .putLong(KEY_SPLIT_AT, System.currentTimeMillis() / 1000).apply()
     }

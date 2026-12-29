@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Abrir la billetera</string>
     <string name="session_coins_checking">Revisando las monedas de la billetera…</string>
     <string name="session_coins_ready">Las monedas de la billetera están listas.</string>
-    <string name="session_coins_split">El mint dividió las monedas de la billetera para una sesión. Espera hasta %1$s antes de pagar, para que no se vean juntas las dos cosas.</string>
+    <string name="session_coins_split">Un mint acaba de dar monedas nuevas a la billetera. Espera hasta %1$s antes de pagar en una sesión, para que no se vean juntas las dos cosas.</string>
     <string name="session_coins_failed">No se pudieron preparar las monedas de la billetera: %1$s</string>
     <string name="session_coins_empty">La billetera aún no tiene ecash.</string>
     <string name="session_start">Iniciar</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Dividir ahora</string>
     <string name="session_pay_anyway">Pagar de todos modos</string>
     <string name="session_pay_wait_title">¿Pagar ya?</string>
-    <string name="session_pay_wait_text">El mint acaba de dividir las monedas de la billetera. Es mejor esperar hasta %1$s.</string>
+    <string name="session_pay_wait_text">Un mint acaba de dar monedas nuevas a la billetera. Es mejor esperar hasta %1$s.</string>
     <string name="session_no_cash">Este nodo de salida no acepta ecash, y una sesión no se paga con otra cosa.</string>
     <string name="session_no_ipv4">El nodo de salida no puede llevar la dirección de esta sesión. Termina la sesión e inicia otra.</string>
     <string name="session_relays_unused">No se usan mientras dura una sesión privada.</string>

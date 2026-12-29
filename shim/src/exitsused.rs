@@ -29,10 +29,75 @@ static ONE: Mutex<()> = Mutex::new(());
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 struct Last {
     #[serde(default)]
-    lasting: u64,
+    lasting: At,
     #[serde(default)]
-    session: u64,
+    session: At,
 }
+
+/// A time, and where it was still to come when it was looked at, when that
+/// was first: this clock is behind, or the one it was written under was
+/// ahead. Which of the two is not known, so the time stays as it is, and
+/// counts from that first look till it has come.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "Written", into = "Written")]
+struct At {
+    time: u64,
+    ahead_at: u64,
+}
+
+/// A time alone, as almost all are, is written as its number.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+enum Written {
+    Time(u64),
+    Ahead(u64, u64),
+}
+
+impl From<Written> for At {
+    fn from(written: Written) -> At {
+        match written {
+            Written::Time(time) => At { time, ahead_at: 0 },
+            Written::Ahead(time, ahead_at) => At { time, ahead_at },
+        }
+    }
+}
+
+impl From<At> for Written {
+    fn from(at: At) -> Written {
+        match at.ahead_at {
+            0 => Written::Time(at.time),
+            ahead_at => Written::Ahead(at.time, ahead_at),
+        }
+    }
+}
+
+impl At {
+    /// Looked at, at `now`.
+    fn seen(self, now: u64) -> At {
+        let ahead_at = match self.time > now {
+            true if self.ahead_at == 0 || self.ahead_at > now => now,
+            true => self.ahead_at,
+            false => 0,
+        };
+        let at = At { ahead_at, ..self };
+        if at.counts().saturating_add(QUIET) <= now { At::default() } else { at }
+    }
+
+    /// The exit is in use at `now`.
+    fn used(self, now: u64) -> At {
+        match self.time > now {
+            true => At { ahead_at: now, ..self },
+            false => At { time: now, ahead_at: 0 },
+        }
+    }
+
+    /// From when [`QUIET`] runs; 0 where it was not used.
+    fn counts(self) -> u64 {
+        if self.ahead_at > 0 { self.ahead_at } else { self.time }
+    }
+}
+
+type Exits = BTreeMap<String, Last>;
 
 pub struct Used {
     file: PathBuf,
@@ -46,49 +111,41 @@ impl Used {
         Used { file: file.to_path_buf(), history: history.map(Path::to_path_buf) }
     }
 
-    /// What the file says; where there is none, as right after an update
-    /// from an app that kept none, or it cannot be read, what the history
-    /// knows of the lasting identity (`true`: it is from there, and is to be
-    /// written down).
-    fn kept(&self) -> (BTreeMap<String, Last>, bool) {
-        match std::fs::read(&self.file).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string())) {
-            Ok(all) => return (all, false),
-            Err(e) if self.file.exists() => tracing::warn!("which exits were used could not be read: {e}"),
-            Err(_) => {}
+    /// What the file says. Where there is none, as right after an update from
+    /// an app that kept none, or it is broken, what the history knows of the
+    /// lasting identity. One that cannot be read just now is an error: it may
+    /// be read the next time, and is not to be written over.
+    /// `true`: it is from the history, and is to be written down.
+    fn kept(&self) -> Result<(Exits, bool), String> {
+        match std::fs::read(&self.file) {
+            Ok(bytes) => match serde_json::from_slice(&bytes) {
+                Ok(all) => return Ok((all, false)),
+                Err(e) => tracing::warn!("which exits were used is not known, the file is broken: {e}"),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("which exits were used could not be read: {e}")),
         }
-        let mut all: BTreeMap<String, Last> = BTreeMap::new();
+        let mut all = Exits::new();
         for went in self.history.as_deref().map(crate::history::sessions_in).unwrap_or_default() {
             if let Some(npub) = went.npub {
-                let last = all.entry(npub).or_default();
-                last.lasting = last.lasting.max(went.end);
+                let last = &mut all.entry(npub).or_default().lasting;
+                last.time = last.time.max(went.end);
             }
         }
-        (all, self.history.is_some())
+        Ok((all, self.history.is_some()))
     }
 
-    /// As it counts at `now`. A time that is still to come was written under
-    /// a clock that was wrong: it counts as now, and is written down as
-    /// that, or it would be now at every look till it came.
-    /// So is what the history said, which a session's node is not told of.
-    fn read(&self, now: u64) -> BTreeMap<String, Last> {
-        let (mut all, mut news) = self.kept();
+    /// As it counts at `now`; and whether from the history, as [`Used::kept`].
+    fn read(&self, now: u64) -> Result<(Exits, bool), String> {
+        let (mut all, found) = self.kept()?;
         for last in all.values_mut() {
-            for at in [&mut last.lasting, &mut last.session] {
-                news |= *at > now;
-                *at = (*at).min(now);
-                if at.saturating_add(QUIET) <= now {
-                    *at = 0;
-                }
-            }
+            *last = Last { lasting: last.lasting.seen(now), session: last.session.seen(now) };
         }
         all.retain(|_, last| *last != Last::default());
-        if news && let Err(e) = self.write(&all) {
-            tracing::warn!("{e}");
-        }
-        all
+        Ok((all, found))
     }
 
-    fn write(&self, all: &BTreeMap<String, Last>) -> Result<(), String> {
+    fn write(&self, all: &Exits) -> Result<(), String> {
         let new = self.file.with_extension("new");
         let written = (|| {
             use std::io::Write;
@@ -103,32 +160,46 @@ impl Used {
     /// `exit` is in use at `now`, by a session or not.
     pub fn note(&self, exit: &str, session: bool, now: u64) -> Result<(), String> {
         let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        let mut all = self.read(now);
+        let (mut all, _) = self.read(now)?;
         let last = all.entry(exit.to_string()).or_default();
-        match session {
-            true => last.session = now,
-            false => last.lasting = now,
-        }
+        let last = if session { &mut last.session } else { &mut last.lasting };
+        *last = last.used(now);
         self.write(&all)
     }
 
     /// The exits a session (or, without `session`, the lasting identity) is
-    /// not to use at `now`, and until when.
-    pub fn barred(&self, session: bool, now: u64) -> BTreeMap<String, u64> {
+    /// not to use at `now`, and until when. What was first seen of them at
+    /// this look (a time to come, or what the history said, which a session's
+    /// node is not told of) is written down.
+    pub fn barred(&self, session: bool, now: u64) -> Result<BTreeMap<String, u64>, String> {
         let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        self.read(now)
+        let (all, found) = self.read(now)?;
+        let ahead = all.values().any(|last| last.lasting.ahead_at.max(last.session.ahead_at) == now);
+        if (ahead || found)
+            && let Err(e) = self.write(&all)
+        {
+            tracing::warn!("{e}");
+        }
+        Ok(all
             .into_iter()
-            .map(|(exit, last)| (exit, if session { last.lasting } else { last.session }))
+            .map(|(exit, last)| (exit, if session { last.lasting } else { last.session }.counts()))
             .filter(|(_, at)| *at > 0)
             .map(|(exit, at)| (exit, at.saturating_add(QUIET)))
-            .collect()
+            .collect())
     }
 
     /// `exit` is to be used now: refused where the other kind of key was
-    /// there of late, or, for a session, where it cannot be written down
-    /// (a full disk is no reason to take the lasting identity's exit away).
+    /// there of late, or, for a session, where it cannot be read or written
+    /// down (a full disk is no reason to take the lasting identity's exit away).
     pub fn take(&self, exit: &str, session: bool, now: u64) -> Result<(), String> {
-        if self.barred(session, now).contains_key(exit) {
+        let barred = match self.barred(session, now) {
+            Err(e) if !session => {
+                tracing::warn!("{e}");
+                return Ok(());
+            }
+            barred => barred?,
+        };
+        if barred.contains_key(exit) {
             return Err(match session {
                 true => "this exit was used under the phone's usual npub of late: it takes no private session yet",
                 false => "this exit carried a private session of late: under the usual npub it would know the two as one",
@@ -188,8 +259,8 @@ mod tests {
         assert!(used.take("a", true, NOW + 61).is_err());
         used.take("b", true, NOW + 61).unwrap();
         assert!(used.take("b", false, NOW + 62).is_err());
-        assert_eq!(used.barred(true, NOW + 62), BTreeMap::from([("a".into(), NOW + 60 + QUIET)]));
-        assert_eq!(used.barred(false, NOW + 62), BTreeMap::from([("b".into(), NOW + 61 + QUIET)]));
+        assert_eq!(used.barred(true, NOW + 62).unwrap(), BTreeMap::from([("a".into(), NOW + 60 + QUIET)]));
+        assert_eq!(used.barred(false, NOW + 62).unwrap(), BTreeMap::from([("b".into(), NOW + 61 + QUIET)]));
         // A refusal is no use of it; and the time runs from the last use.
         assert!(used.take("a", true, NOW + 59 + QUIET).is_err());
         used.take("a", true, NOW + 60 + QUIET).unwrap();
@@ -206,15 +277,43 @@ mod tests {
     fn a_wrong_clock_bars_no_exit_for_good() {
         let used = used("clock");
         used.note("a", false, NOW * 2).unwrap();
-        assert_eq!(used.barred(true, NOW)["a"], NOW + QUIET);
+        assert_eq!(used.barred(true, NOW).unwrap()["a"], NOW + QUIET);
         used.note("b", false, NOW).unwrap();
         used.take("a", true, NOW + QUIET).unwrap();
         // Nor where nothing but the question is asked in between.
         used.note("c", false, NOW * 2).unwrap();
         assert!(used.take("c", true, NOW).is_err());
-        assert_eq!(used.barred(true, NOW + 60)["c"], NOW + QUIET);
+        assert_eq!(used.barred(true, NOW + 60).unwrap()["c"], NOW + QUIET);
         used.take("c", true, NOW + QUIET).unwrap();
         let _ = std::fs::remove_file(&used.file);
+    }
+
+    /// A phone that starts with its clock behind, and is asked before it is
+    /// set right, forgets nothing.
+    #[test]
+    fn a_clock_that_is_behind_for_a_while_frees_no_exit() {
+        let used = used("behind");
+        used.note("a", false, NOW).unwrap();
+        for old in [1000, 2000] {
+            assert_eq!(used.barred(true, old).unwrap()["a"], 1000 + QUIET);
+        }
+        used.note("a", false, 3000).unwrap();
+        assert_eq!(used.barred(true, 3001).unwrap()["a"], 3000 + QUIET);
+        assert_eq!(used.barred(true, NOW + 60).unwrap()["a"], NOW + QUIET);
+        used.note("b", false, NOW + 60).unwrap();
+        assert!(std::fs::read_to_string(&used.file).unwrap().contains(&format!("\"lasting\":{NOW},")), "a number, as before");
+        let _ = std::fs::remove_file(&used.file);
+    }
+
+    /// What cannot be read now is not written over, and takes no session.
+    #[test]
+    fn a_file_that_cannot_be_read_is_left_as_it_is() {
+        let used = used("unread");
+        std::fs::create_dir(&used.file).unwrap();
+        assert!(used.barred(true, NOW).is_err() && used.take("a", true, NOW).is_err());
+        used.take("a", false, NOW).unwrap();
+        assert!(used.file.is_dir());
+        std::fs::remove_dir(&used.file).unwrap();
     }
 
     /// Right after an update there is no file yet, and one may be broken:
@@ -230,8 +329,8 @@ mod tests {
             if broken {
                 std::fs::write(&used.file, "{\"npub1").unwrap();
             }
-            assert_eq!(used.barred(true, NOW), BTreeMap::from([("npub1late".into(), NOW - 60 + QUIET)]));
-            assert!(used.take("npub1late", true, NOW).is_err() && used.barred(false, NOW).is_empty());
+            assert_eq!(used.barred(true, NOW).unwrap(), BTreeMap::from([("npub1late".into(), NOW - 60 + QUIET)]));
+            assert!(used.take("npub1late", true, NOW).is_err() && used.barred(false, NOW).unwrap().is_empty());
         }
         used.history = None;
         used.take("npub1old", true, NOW).unwrap();

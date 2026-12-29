@@ -892,7 +892,6 @@ class ShopActivity : AppCompatActivity() {
         val app = applicationContext
         thread(name = "fips-wallet") {
             val done = WalletStore.call(app, "split")
-            if (done.optBoolean("split")) SessionStore.noteSplit(app)
             runOnUiThread {
                 busy = false
                 if (isFinishing || isDestroyed) return@runOnUiThread

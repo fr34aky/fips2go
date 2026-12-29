@@ -24,7 +24,7 @@
 //!   sent again (the same token is the same purchase) or taken back; the
 //!   library keeps the token itself, until it is redeemed.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -36,7 +36,7 @@ use cdk::amount::SplitTarget;
 use cdk::cdk_database::WalletDatabase;
 use cdk::mint_url::MintUrl;
 use cdk::nuts::nut00::KnownMethod;
-use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, State as ProofState, Token};
+use cdk::nuts::{CurrencyUnit, Id, MintQuoteState, PaymentMethod, ProofsMethods, State as ProofState, Token};
 use cdk::wallet::types::{OperationData, ProofInfo, SendSagaState, TransactionDirection, WalletSaga, WalletSagaState};
 use cdk::wallet::{ReceiveOptions, Wallet};
 use cdk_sqlite::WalletSqliteDatabase;
@@ -943,6 +943,7 @@ impl Purse {
         let held = self.held().await?;
         let mut why = format!("this wallet has no {sat} sat at a mint asked for");
         let mut unsplit = false;
+        let before = if exact { self.coins_known().await? } else { HashSet::new() };
         for mint in mints {
             let Ok(url) = mint_of(mint) else { continue };
             let wallet = self.at(&url)?;
@@ -967,15 +968,28 @@ impl Purse {
                     why = e;
                     continue;
                 }
+                // Another mint may have the coins as they are.
+                Err((e, false)) if exact => {
+                    why = e;
+                    continue;
+                }
                 Err((e, false)) => return Err(e),
             }
             // Looked at only now: what was finished there, or found spent,
             // may have changed which coins there are.
             if exact {
+                let coins = wallet.get_unspent_proofs().await.map_err(said)?;
+                if coins.ys().map_err(said)?.iter().any(|y| !before.contains(y)) {
+                    // Paid with now, it could tell whom it gave them to.
+                    why = format!("{url} gave this wallet coins only just now: wait ten minutes before you pay");
+                    continue;
+                }
                 match self.fits_at(&wallet, sat).await {
                     Ok(true) => {}
                     Ok(false) => {
-                        unsplit = true;
+                        // Not where they are too few by now: found spent, or
+                        // held back.
+                        unsplit |= coins.total_amount().map_err(said)?.to_u64() >= sat;
                         continue;
                     }
                     Err((e, silent)) => {
@@ -1266,38 +1280,62 @@ fn ladder(held: u64) -> u64 {
     (1..=13).map(|k| (1u64 << k) - 1).take_while(|sum| *sum <= room).last().unwrap_or(0)
 }
 
-/// Whether coins of `coins` (each its sat, and its keyset's fee for a
-/// thousand) are worth `sat` once redeemed, and no more than coins the mint
+/// How many coins a token is made of at the most (`fips_exit_coins`): more
+/// are exchanged for fewer.
+const PIECES: usize = 64;
+
+/// A coin: its sat, its keyset's fee for a thousand, and whether the mint
+/// still signs with that keyset.
+type Coin = (u64, u64, bool);
+
+/// Whether coins of `coins` are worth `sat` once redeemed, and no more than coins the mint
 /// would give for it, at the `fee` it takes for those: with a fee, not every
 /// sum can be made to the sat. As `fips_exit_coins` finds them (`fitting`),
-/// the largest that fits first.
-fn fits(coins: &[(u64, u64)], fee: u64, sat: u64) -> bool {
+/// or it would exchange some after all: the largest that fits first, of all,
+/// or of those the mint still signs.
+fn fits(coins: &[Coin], fee: u64, sat: u64) -> bool {
     let mut coins = coins.to_vec();
-    coins.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    coins.sort_unstable_by_key(|(sat, fee, active)| (std::cmp::Reverse(*sat), *active, *fee));
     let of = |cost: u64| sat.saturating_add(cost);
-    let most = (0..=64u64)
+    let most = (0..=1000u64)
         .find(|cost| u64::from(of(*cost).count_ones()).saturating_mul(fee).div_ceil(1000) <= *cost)
         .unwrap_or(0);
-    (0..=most).any(|cost| {
-        let (mut left, mut ppk) = (of(cost), 0u64);
-        for (sat, fee) in &coins {
-            if *sat <= left {
-                left -= sat;
-                ppk = ppk.saturating_add(*fee);
+    let of_these = |only_active: bool| {
+        (0..=most).any(|cost| {
+            let (mut left, mut ppk, mut pieces) = (of(cost), 0u64, 0);
+            for (sat, fee, active) in &coins {
+                if *sat <= left && *sat > 0 && (*active || !only_active) {
+                    left -= sat;
+                    ppk = ppk.saturating_add(*fee);
+                    pieces += 1;
+                }
             }
-        }
-        left == 0 && ppk.div_ceil(1000) <= cost
-    })
+            left == 0 && pieces <= PIECES && ppk.div_ceil(1000) <= cost
+        })
+    };
+    of_these(false) || of_these(true)
 }
 
 impl Purse {
-    /// The unspent coins at `wallet`, each its sat and its fee: not those of
-    /// a keyset whose fee is not known.
-    async fn coins(&self, wallet: &Wallet) -> Result<Vec<(u64, u64)>, String> {
+    /// Every coin the store knows, spent and held ones too, by its name.
+    async fn coins_known(&self) -> Result<HashSet<cdk::nuts::PublicKey>, String> {
+        Ok(self.db.get_proofs(None, None, None, None).await.map_err(said)?.into_iter().map(|coin| coin.y).collect())
+    }
+
+    /// Whether there are coins to spend that were not among `before`: a mint
+    /// gave them since.
+    async fn has_new(&self, before: &HashSet<cdk::nuts::PublicKey>) -> Result<bool, String> {
+        let now = self.db.get_proofs(None, None, Some(vec![ProofState::Unspent]), None).await.map_err(said)?;
+        Ok(now.iter().any(|coin| !before.contains(&coin.y)))
+    }
+
+    /// The unspent coins at `wallet`: not those of a keyset whose fee is not
+    /// known.
+    async fn coins(&self, wallet: &Wallet) -> Result<Vec<Coin>, String> {
         let mut coins = Vec::new();
         for proof in wallet.get_unspent_proofs().await.map_err(said)? {
             if let Some(keyset) = self.db.get_keyset_by_id(&proof.keyset_id).await.map_err(said)? {
-                coins.push((proof.amount.to_u64(), keyset.input_fee_ppk));
+                coins.push((proof.amount.to_u64(), keyset.input_fee_ppk, keyset.active));
             }
         }
         Ok(coins)
@@ -1338,7 +1376,7 @@ impl Purse {
     /// [`Purse::split`] at one mint.
     async fn split_at(&self, mint: &MintUrl, split: &mut bool, held: &mut u64) -> Result<(), String> {
         let wallet = self.at(mint)?;
-        let amounts: Vec<u64> = self.coins(&wallet).await?.into_iter().map(|(sat, _)| sat).collect();
+        let amounts: Vec<u64> = self.coins(&wallet).await?.into_iter().map(|(sat, ..)| sat).collect();
         let sum: u64 = amounts.iter().sum();
         *held += sum;
         let mut top = ladder(sum);
@@ -1491,91 +1529,104 @@ pub fn act(dir: &Path, words: &str, action: &str, params: &Value, now: u64) -> V
                 .map(str::to_string)
                 .collect()
         };
-        match action {
-            "balance" => purse.balance(&list("mints"), now).await.map(|mut held| {
-                // Those for an exit that are not to be shown to it now.
-                for (out, shown) in purse.ledger.read().iter().zip(held["out"].as_array_mut().into_iter().flatten()) {
-                    if shown["id"] == out.id && out.of_another_key(params["session"].as_str()) {
-                        shown["another_key"] = json!(true);
+        let before = purse.coins_known().await?;
+        let done: Result<Value, String> = async {
+            match action {
+                "balance" => purse.balance(&list("mints"), now).await.map(|mut held| {
+                    // Those for an exit that are not to be shown to it now.
+                    for (out, shown) in purse.ledger.read().iter().zip(held["out"].as_array_mut().into_iter().flatten()) {
+                        if shown["id"] == out.id && out.of_another_key(params["session"].as_str()) {
+                            shown["another_key"] = json!(true);
+                        }
+                    }
+                    held
+                }),
+                "top_up" => {
+                    purse
+                        .top_up(&s("mint"), params["sat"].as_u64().unwrap_or(0))
+                        .await
+                }
+                "top_up_state" => purse.top_up_state(&s("mint"), &s("quote")).await,
+                "split" => purse.split().await,
+                "send" => {
+                    // In a private session, for its exit, of coins that are
+                    // there as they are needed: split just then, the mint is
+                    // asked for the very sum the exit redeems next. Unless the
+                    // user says so. A token for somebody else is no part of it.
+                    let session = params["session"].as_str().filter(|_| params["npub"].is_string());
+                    let exact = session.is_some() && params["split_now"].as_bool() != Some(true);
+                    let npub = params["npub"].as_str();
+                    let package = params["package"].as_str();
+                    let sent = purse
+                        .send_heard(
+                            &list("mints"),
+                            params["sat"].as_u64().unwrap_or(0),
+                            npub,
+                            package,
+                            now,
+                            session,
+                            exact,
+                        )
+                        .await;
+                    match sent {
+                        Ok(sent) => Ok(sent),
+                        // The mint not heard: the app may pay with change instead.
+                        Err((why, true)) => Ok(json!({ "error": why, "unheard": true })),
+                        Err((why, false)) => Err(why),
                     }
                 }
-                held
-            }),
-            "top_up" => {
-                purse
-                    .top_up(&s("mint"), params["sat"].as_u64().unwrap_or(0))
-                    .await
-            }
-            "top_up_state" => purse.top_up_state(&s("mint"), &s("quote")).await,
-            "split" => purse.split().await,
-            "send" => {
-                // In a private session, for its exit, of coins that are
-                // there as they are needed: split just then, the mint is
-                // asked for the very sum the exit redeems next. Unless the
-                // user says so. A token for somebody else is no part of it.
-                let session = params["session"].as_str().filter(|_| params["npub"].is_string());
-                let exact = session.is_some() && params["split_now"].as_bool() != Some(true);
-                let npub = params["npub"].as_str();
-                let package = params["package"].as_str();
-                let sent = purse
-                    .send_heard(
-                        &list("mints"),
-                        params["sat"].as_u64().unwrap_or(0),
-                        npub,
-                        package,
-                        now,
-                        session,
-                        exact,
-                    )
-                    .await;
-                match sent {
-                    Ok(sent) => Ok(sent),
-                    // The mint not heard: the app may pay with change instead.
-                    Err((why, true)) => Ok(json!({ "error": why, "unheard": true })),
-                    Err((why, false)) => Err(why),
+                "token" => match purse.token(&s("id"), params["session"].as_str()).await? {
+                    // With the change it asked for, the same as the first time.
+                    Some((token, was)) => Ok(match purse.change_asked(&s("id"))? {
+                        Some(change) => json!({ "token": token, "was": was, "change": change }),
+                        None => json!({ "token": token, "was": was }),
+                    }),
+                    None => Err("the wallet has that token no more".into()),
+                },
+                "send_offline" if params["session"].is_string() => {
+                    Err("a private session is paid exactly, with no change: the mint has to be reached".into())
                 }
+                "send_offline" => {
+                    let mints = list("mints");
+                    purse
+                        .send_offline(
+                            &mints,
+                            params["sat"].as_u64().unwrap_or(0),
+                            &params["keys"],
+                            params["npub"].as_str(),
+                            params["package"].as_str(),
+                            params["for_channel"].as_bool() == Some(true),
+                            now,
+                        )
+                        .await
+                }
+                "change_came" => purse.change_came(&s("id"), &params["change"]).await,
+                "settled" => {
+                    purse
+                        .settled(&s("id"), params["arrived"].as_bool() == Some(true), now)
+                        .await
+                }
+                "take_back" => purse.take_back(&s("id")).await,
+                // How much more it may hold; no mint is asked.
+                "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
+                // What was cut off at one mint, and what that brought in.
+                "finish" => purse.finish(&s("mint")).await,
+                "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
+                "restore" => purse.restore(&s("mint")).await,
+                "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,
+                _ => Err(format!("no such action: {action}")),
             }
-            "token" => match purse.token(&s("id"), params["session"].as_str()).await? {
-                // With the change it asked for, the same as the first time.
-                Some((token, was)) => Ok(match purse.change_asked(&s("id"))? {
-                    Some(change) => json!({ "token": token, "was": was, "change": change }),
-                    None => json!({ "token": token, "was": was }),
-                }),
-                None => Err("the wallet has that token no more".into()),
-            },
-            "send_offline" if params["session"].is_string() => {
-                Err("a private session is paid exactly, with no change: the mint has to be reached".into())
-            }
-            "send_offline" => {
-                let mints = list("mints");
-                purse
-                    .send_offline(
-                        &mints,
-                        params["sat"].as_u64().unwrap_or(0),
-                        &params["keys"],
-                        params["npub"].as_str(),
-                        params["package"].as_str(),
-                        params["for_channel"].as_bool() == Some(true),
-                        now,
-                    )
-                    .await
-            }
-            "change_came" => purse.change_came(&s("id"), &params["change"]).await,
-            "settled" => {
-                purse
-                    .settled(&s("id"), params["arrived"].as_bool() == Some(true), now)
-                    .await
-            }
-            "take_back" => purse.take_back(&s("id")).await,
-            // How much more it may hold; no mint is asked.
-            "room" => Ok(json!({ "room": CAP_SAT.saturating_sub(purse.committed().await?) })),
-            // What was cut off at one mint, and what that brought in.
-            "finish" => purse.finish(&s("mint")).await,
-            "receive" => purse.receive(&s("token"), params["home"].as_bool() == Some(true)).await,
-            "restore" => purse.restore(&s("mint")).await,
-            "forget_top_up" => purse.forget_top_up(&s("mint"), &s("quote")).await,
-            _ => Err(format!("no such action: {action}")),
         }
+        .await;
+        // Whether a mint gave the wallet coins just now, for whatever it was,
+        // or finishing what was cut off before: a private session had better
+        // not pay with them yet, also where this went wrong after it.
+        let fresh = purse.has_new(&before).await?;
+        let mut done = answer(done);
+        if fresh && let Some(done) = done.as_object_mut() {
+            done.insert("fresh".into(), json!(true));
+        }
+        Ok(done)
     });
     answer(done)
 }
@@ -1587,7 +1638,6 @@ fn answer(done: Result<Value, String>) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cdk::nuts::ProofsMethods;
 
     /// A directory of a test's own, gone after it.
     struct Scratch(PathBuf);
@@ -2044,15 +2094,20 @@ mod tests {
     fn coins_are_ready_where_they_make_every_sum() {
         assert_eq!((reach(vec![]), reach(vec![2]), reach(vec![4, 1, 2, 16])), (0, 0, 7));
         assert_eq!((ladder(0), ladder(1), ladder(6), ladder(7), ladder(1 << 40)), (0, 1, 3, 7, READY));
-        let free: Vec<(u64, u64)> = [1, 2, 4, 8].map(|sat| (sat, 0)).to_vec();
+        let free: Vec<Coin> = [1, 2, 4, 8].map(|sat| (sat, 0, true)).to_vec();
         assert!((1..=15).all(|sat| fits(&free, 0, sat)) && !fits(&free, 0, 16));
-        assert!(!fits(&[(512, 0)], 0, 200));
+        assert!(!fits(&[(512, 0, true)], 0, 200));
         // With a fee the coins are worth less than their sum.
-        let dear: Vec<(u64, u64)> = [1, 2, 4, 8].map(|sat| (sat, 400)).to_vec();
+        let dear: Vec<Coin> = [1, 2, 4, 8].map(|sat| (sat, 400, true)).to_vec();
         assert!(fits(&dear, 400, 7) && !fits(&dear, 400, 15) && !fits(&dear, 400, 14));
         // Nothing is worth 6: 4 + 2 is worth 5, and so is 4 + 2 + 1. The mint
         // would give an 8 for it, worth 7: one that is there will do.
-        assert!(fits(&dear, 400, 6) && !fits(&[(32, 400)], 400, 6));
+        assert!(fits(&dear, 400, 6) && !fits(&[(32, 400, true)], 400, 6));
+        // More pieces than a token is made of would be exchanged.
+        let small = vec![(1, 0, true); 100];
+        assert!(fits(&small, 0, 64) && !fits(&small, 0, 65));
+        // Dear coins the mint signs no more are not in the way of what fits.
+        assert!(fits(&[(4, 9000, false), (4, 0, true)], 0, 4));
     }
 
     /// In a private session coins are not split for the price itself, but
@@ -2162,6 +2217,45 @@ mod tests {
         mint.swap.store(LAST, std::sync::atomic::Ordering::SeqCst);
         let split = act(dir.path(), &words, "split", &json!({}), 1);
         assert!(split["split"] == true && split["why"].is_string(), "{split}");
+    }
+
+    /// Coins the mint gave just now are not paid with in a session, whatever
+    /// they were for: the app is told of them, and what is found while it
+    /// pays waits.
+    #[test]
+    fn a_session_does_not_pay_with_coins_it_was_given_just_now() {
+        let mint = LoopbackMint::new();
+        let dir = Scratch::new();
+        let words = new_words().unwrap();
+        let act = |action: &str, params: Value| act(dir.path(), &words, action, &params, 1);
+        holding(dir.path(), &words, &[(&mint, &[128, 128])]);
+        assert!(act("balance", json!({}))["fresh"].is_null(), "nothing new");
+        let pay = || act("send", json!({ "mints": [mint.url], "sat": 3, "npub": "npub1exit", "package": "small", "session": "one" }));
+        // Asked to split, the answer was lost: found again as it pays.
+        mint.swap.store(LAST, std::sync::atomic::Ordering::SeqCst);
+        let gift = act("send", json!({ "mints": [mint.url], "sat": 5, "session": "one" }));
+        assert!(gift["token"].is_null() && gift["fresh"].is_null(), "{gift}");
+        mint.swap.store(200, std::sync::atomic::Ordering::SeqCst);
+        let early = pay();
+        assert!(early["token"].is_null() && early["fresh"] == true, "{early}");
+        assert!(early["error"].as_str().unwrap().contains("just now"), "{early}");
+        // Asked again, the app has said so, and they are paid with.
+        let paid = pay();
+        assert!(paid["token"].is_string() && paid["fresh"].is_null(), "{paid}");
+        let gift = act("send", json!({ "mints": [mint.url], "sat": 3, "session": "one" }));
+        assert!(gift["token"].is_string() && gift["fresh"] == true, "its change is new: {gift}");
+    }
+
+    /// Where the coins are found spent as it pays, a split is no help.
+    #[test]
+    fn too_few_coins_are_not_said_to_need_a_split() {
+        let mint = LoopbackMint::new();
+        let dir = Scratch::new();
+        let words = new_words().unwrap();
+        holding(dir.path(), &words, &[(&mint, &[64, 32])]);
+        let asked = json!({ "mints": [mint.url], "sat": 500, "npub": "npub1exit", "package": "small", "session": "one" });
+        let refused = act(dir.path(), &words, "send", &asked, 1);
+        assert!(refused["unsplit"].is_null() && refused["error"].is_string(), "{refused}");
     }
 
     /// The older form of a token, too.
@@ -2549,7 +2643,7 @@ mod tests {
             let purse = Purse::open(dir.path(), &words, 1).await.unwrap();
             purse.coins(&purse.at(&mint_of(&mint).unwrap()).unwrap()).await.unwrap()
         });
-        let fee = coins.iter().map(|(_, fee)| *fee).max().unwrap_or(0);
+        let fee = coins.iter().map(|(_, fee, _)| *fee).max().unwrap_or(0);
         let missing: Vec<u64> = (1..=most - 8).filter(|sat| !fits(&coins, fee, *sat)).collect();
         assert!(missing.is_empty(), "{missing:?} of {coins:?}");
         let sent = send(most / 2 + 1);
@@ -2609,7 +2703,7 @@ mod tests {
             "top_up_state",
             json!({ "mint": mint, "quote": quote["quote"] }),
         );
-        assert_eq!(minted, json!({ "state": "minted", "sat": 500 }));
+        assert_eq!(minted, json!({ "state": "minted", "sat": 500, "fresh": true }));
         let again = act(
             "top_up_state",
             json!({ "mint": mint, "quote": quote["quote"] }),

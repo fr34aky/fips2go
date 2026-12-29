@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Open wallet</string>
     <string name="session_coins_checking">Looking at the wallet\'s coins…</string>
     <string name="session_coins_ready">The wallet\'s coins are ready.</string>
-    <string name="session_coins_split">The mint split the wallet\'s coins for a session. Wait until %1$s before you pay, so that the two are not seen together.</string>
+    <string name="session_coins_split">A mint gave the wallet new coins just now. Wait until %1$s before you pay in a session, so that the two are not seen together.</string>
     <string name="session_coins_failed">The wallet\'s coins could not be made ready: %1$s</string>
     <string name="session_coins_empty">The wallet holds no ecash yet.</string>
     <string name="session_start">Start</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Split now</string>
     <string name="session_pay_anyway">Pay anyway</string>
     <string name="session_pay_wait_title">Pay already?</string>
-    <string name="session_pay_wait_text">The mint split the wallet\'s coins a moment ago. It is better to wait until %1$s.</string>
+    <string name="session_pay_wait_text">A mint gave the wallet new coins a moment ago. It is better to wait until %1$s.</string>
     <string name="session_no_cash">This exit takes no ecash, and a session is paid for with nothing else.</string>
     <string name="session_no_ipv4">The exit cannot carry this session\'s address. End the session and start another.</string>
     <!-- On Overview, under "Nostr relays" -->

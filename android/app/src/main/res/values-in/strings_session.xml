@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Buka dompet</string>
     <string name="session_coins_checking">Memeriksa koin di dompet…</string>
     <string name="session_coins_ready">Koin di dompet sudah siap.</string>
-    <string name="session_coins_split">Mint telah memecah koin di dompet untuk sesi. Tunggu sampai %1$s sebelum membayar, agar keduanya tidak terlihat bersama.</string>
+    <string name="session_coins_split">Mint baru saja memberi dompet koin baru. Tunggu sampai %1$s sebelum membayar dalam sesi, agar keduanya tidak terlihat bersama.</string>
     <string name="session_coins_failed">Koin di dompet tidak dapat disiapkan: %1$s</string>
     <string name="session_coins_empty">Dompet belum berisi ecash.</string>
     <string name="session_start">Mulai</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Pecah sekarang</string>
     <string name="session_pay_anyway">Tetap bayar</string>
     <string name="session_pay_wait_title">Bayar sekarang?</string>
-    <string name="session_pay_wait_text">Mint baru saja memecah koin di dompet. Lebih baik tunggu sampai %1$s.</string>
+    <string name="session_pay_wait_text">Mint baru saja memberi dompet koin baru. Lebih baik tunggu sampai %1$s.</string>
     <string name="session_no_cash">Node keluar ini tidak menerima ecash, dan sesi tidak dibayar dengan yang lain.</string>
     <string name="session_no_ipv4">Node keluar tidak dapat membawa alamat sesi ini. Akhiri sesi dan mulai yang lain.</string>
     <string name="session_relays_unused">Tidak dipakai selama sesi privat berlangsung.</string>

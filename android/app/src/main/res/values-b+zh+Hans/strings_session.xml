@@ -15,7 +15,7 @@
     <string name="session_wallet_open">打开钱包</string>
     <string name="session_coins_checking">正在查看钱包中的硬币…</string>
     <string name="session_coins_ready">钱包中的硬币已就绪。</string>
-    <string name="session_coins_split">铸币厂已为会话拆分钱包中的硬币。请等到 %1$s 再付款，以免两者被联系起来。</string>
+    <string name="session_coins_split">铸币厂刚刚给了钱包新的硬币。请等到 %1$s 再在会话中付款，以免两者被联系起来。</string>
     <string name="session_coins_failed">无法准备钱包中的硬币：%1$s</string>
     <string name="session_coins_empty">钱包中还没有 ecash。</string>
     <string name="session_start">开始</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">现在拆分</string>
     <string name="session_pay_anyway">仍然付款</string>
     <string name="session_pay_wait_title">现在就付款？</string>
-    <string name="session_pay_wait_text">铸币厂刚刚拆分了钱包中的硬币。最好等到 %1$s。</string>
+    <string name="session_pay_wait_text">铸币厂刚刚给了钱包新的硬币。最好等到 %1$s。</string>
     <string name="session_no_cash">此出口节点不接受 ecash，而会话只能用它付款。</string>
     <string name="session_no_ipv4">出口节点无法承载此会话的地址。请结束会话，再开始另一次。</string>
     <string name="session_relays_unused">私密会话期间不使用。</string>

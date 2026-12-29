@@ -15,7 +15,7 @@
     <string name="session_wallet_open">باز کردن کیف پول</string>
     <string name="session_coins_checking">در حال بررسی سکه‌های کیف پول…</string>
     <string name="session_coins_ready">سکه‌های کیف پول آماده‌اند.</string>
-    <string name="session_coins_split">ضرابخانه سکه‌های کیف پول را برای نشست خرد کرد. پیش از پرداخت تا %1$s صبر کنید تا این دو با هم دیده نشوند.</string>
+    <string name="session_coins_split">ضرابخانه همین حالا سکه‌های تازه‌ای به کیف پول داد. پیش از پرداخت در نشست تا %1$s صبر کنید تا این دو با هم دیده نشوند.</string>
     <string name="session_coins_failed">سکه‌های کیف پول آماده نشدند: %1$s</string>
     <string name="session_coins_empty">کیف پول هنوز ecash ندارد.</string>
     <string name="session_start">شروع</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">اکنون خرد شوند</string>
     <string name="session_pay_anyway">با این حال پرداخت</string>
     <string name="session_pay_wait_title">همین حالا پرداخت شود؟</string>
-    <string name="session_pay_wait_text">ضرابخانه همین چند لحظه پیش سکه‌های کیف پول را خرد کرد. بهتر است تا %1$s صبر کنید.</string>
+    <string name="session_pay_wait_text">ضرابخانه همین چند لحظه پیش سکه‌های تازه‌ای به کیف پول داد. بهتر است تا %1$s صبر کنید.</string>
     <string name="session_no_cash">این خروجی ecash نمی‌پذیرد، و هزینه نشست با چیز دیگری پرداخت نمی‌شود.</string>
     <string name="session_no_ipv4">این خروجی نمی‌تواند نشانی این نشست را حمل کند. نشست را پایان دهید و نشست دیگری شروع کنید.</string>
     <string name="session_relays_unused">تا وقتی نشست خصوصی ادامه دارد استفاده نمی‌شوند.</string>

@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Wallet öffnen</string>
     <string name="session_coins_checking">Die Münzen der Wallet werden geprüft…</string>
     <string name="session_coins_ready">Die Münzen der Wallet sind bereit.</string>
-    <string name="session_coins_split">Die Mint hat die Münzen der Wallet für eine Sitzung aufgeteilt. Warte mit dem Bezahlen bis %1$s, damit beides nicht zusammen gesehen wird.</string>
+    <string name="session_coins_split">Eine Mint hat der Wallet gerade neue Münzen gegeben. Warte mit dem Bezahlen in einer Sitzung bis %1$s, damit beides nicht zusammen gesehen wird.</string>
     <string name="session_coins_failed">Die Münzen der Wallet konnten nicht vorbereitet werden: %1$s</string>
     <string name="session_coins_empty">Die Wallet enthält noch kein Ecash.</string>
     <string name="session_start">Starten</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Jetzt aufteilen</string>
     <string name="session_pay_anyway">Trotzdem bezahlen</string>
     <string name="session_pay_wait_title">Schon bezahlen?</string>
-    <string name="session_pay_wait_text">Die Mint hat die Münzen der Wallet gerade erst aufgeteilt. Warte besser bis %1$s.</string>
+    <string name="session_pay_wait_text">Eine Mint hat der Wallet gerade erst neue Münzen gegeben. Warte besser bis %1$s.</string>
     <string name="session_no_cash">Dieser Exit-Knoten nimmt kein Ecash, und eine Sitzung wird mit nichts anderem bezahlt.</string>
     <string name="session_no_ipv4">Der Exit-Knoten kann die Adresse dieser Sitzung nicht bedienen. Beende die Sitzung und starte eine andere.</string>
     <string name="session_relays_unused">Während einer privaten Sitzung nicht benutzt.</string>

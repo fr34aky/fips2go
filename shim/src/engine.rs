@@ -1108,7 +1108,10 @@ pub const NOT_IN_A_SESSION: &str = "not in a private session: end it first";
 pub fn exits_barred_json(path: &str, history: &str, session: bool) -> String {
     let history = Some(history).filter(|path| !path.is_empty()).map(std::path::Path::new);
     let used = crate::exitsused::Used::at(std::path::Path::new(path), history);
-    serde_json::json!(used.barred(session, crate::history::unix_now())).to_string()
+    match used.barred(session, crate::history::unix_now()) {
+        Ok(barred) => serde_json::json!(barred).to_string(),
+        Err(e) => serde_json::json!({ "error": e }).to_string(),
+    }
 }
 
 /// `updateCheck`: [`crate::update::check_json`], asking besides the public

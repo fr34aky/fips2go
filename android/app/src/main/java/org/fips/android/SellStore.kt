@@ -393,7 +393,7 @@ object SellStore {
         JSONObject().put("dir", dir(context).path)
             .put("wallet_dir", WalletStore.dir(context).path)
             .put("words", words),
-    )
+    ).also { SessionStore.noteFresh(context) } // new coins, or some of them, also where it failed after
 
     /** Whether the session that ended is collecting what buyers paid by channel: none is started meanwhile. */
     fun closing(status: JSONObject): Boolean = status.optBoolean("closing")

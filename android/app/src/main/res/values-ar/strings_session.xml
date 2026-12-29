@@ -15,7 +15,7 @@
     <string name="session_wallet_open">فتح المحفظة</string>
     <string name="session_coins_checking">جارٍ فحص عملات المحفظة…</string>
     <string name="session_coins_ready">عملات المحفظة جاهزة.</string>
-    <string name="session_coins_split">قسّمت دار السكّ عملات المحفظة من أجل جلسة. انتظر حتى %1$s قبل الدفع، كي لا يُرى الأمران معًا.</string>
+    <string name="session_coins_split">أعطت دار السكّ المحفظة عملات جديدة للتو. انتظر حتى %1$s قبل الدفع في جلسة، كي لا يُرى الأمران معًا.</string>
     <string name="session_coins_failed">تعذّر تجهيز عملات المحفظة: %1$s</string>
     <string name="session_coins_empty">لا تحتوي المحفظة على ecash بعد.</string>
     <string name="session_start">بدء</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">التقسيم الآن</string>
     <string name="session_pay_anyway">الدفع رغم ذلك</string>
     <string name="session_pay_wait_title">هل تدفع الآن؟</string>
-    <string name="session_pay_wait_text">قسّمت دار السكّ عملات المحفظة قبل قليل. الأفضل الانتظار حتى %1$s.</string>
+    <string name="session_pay_wait_text">أعطت دار السكّ المحفظة عملات جديدة قبل قليل. الأفضل الانتظار حتى %1$s.</string>
     <string name="session_no_cash">لا تقبل عقدة الخروج هذه ecash، ولا تُدفع الجلسة بغيرها.</string>
     <string name="session_no_ipv4">لا تستطيع عقدة الخروج حمل عنوان هذه الجلسة. أنهِ الجلسة وابدأ أخرى.</string>
     <string name="session_relays_unused">لا تُستخدم ما دامت الجلسة الخاصة جارية.</string>

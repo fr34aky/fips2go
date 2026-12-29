@@ -15,7 +15,7 @@
     <string name="session_wallet_open">Abrir a carteira</string>
     <string name="session_coins_checking">Verificando as moedas da carteira…</string>
     <string name="session_coins_ready">As moedas da carteira estão prontas.</string>
-    <string name="session_coins_split">O mint dividiu as moedas da carteira para uma sessão. Espere até %1$s antes de pagar, para que as duas coisas não sejam vistas juntas.</string>
+    <string name="session_coins_split">Um mint acabou de dar moedas novas à carteira. Espere até %1$s antes de pagar em uma sessão, para que as duas coisas não sejam vistas juntas.</string>
     <string name="session_coins_failed">Não foi possível preparar as moedas da carteira: %1$s</string>
     <string name="session_coins_empty">A carteira ainda não tem ecash.</string>
     <string name="session_start">Iniciar</string>
@@ -38,7 +38,7 @@
     <string name="session_pay_split_now">Dividir agora</string>
     <string name="session_pay_anyway">Pagar mesmo assim</string>
     <string name="session_pay_wait_title">Pagar já?</string>
-    <string name="session_pay_wait_text">O mint acabou de dividir as moedas da carteira. É melhor esperar até %1$s.</string>
+    <string name="session_pay_wait_text">Um mint acabou de dar moedas novas à carteira. É melhor esperar até %1$s.</string>
     <string name="session_no_cash">Esta saída não aceita ecash, e uma sessão não é paga com mais nada.</string>
     <string name="session_no_ipv4">A saída não consegue levar o endereço desta sessão. Encerre a sessão e inicie outra.</string>
     <string name="session_relays_unused">Não são usados enquanto dura uma sessão privada.</string>

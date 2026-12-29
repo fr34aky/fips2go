@@ -215,6 +215,33 @@ select it as a mesh app: it then uses the phone's own connection.
 Orbot's VPN mode cannot run at the same time, because Android allows only
 one VPN.
 
-A separate key for some uses, such as paying an exit, would keep the far
-end from tying that use to your main npub. Your direct peers could still
-link the two. It is not planned for now.
+## Private sessions
+
+From 0.23.0. A private session (Overview) is the internet through one exit
+under a key made for it, and forgotten when it ends. It keeps the exit from
+adding your visits and purchases up to one buyer. It does not make you
+anonymous.
+
+- **The exit** sees a buyer it does not know, and still sees which sites the
+  apps go to. It is paid exactly, with ecash the app's wallet made in that
+  session: no invoice, no change.
+- **The two public servers the session joins by** see your phone's IP
+  address, as your usual npub's peers do, and can tell that the two are one
+  phone's. They do not see which sites you visit.
+- **The mint** cannot tell whose coins are redeemed. It could match the time
+  it gives your wallet coins with a purchase right after it, so the app has
+  coins split beforehand, and asks you to wait ten minutes after the mint
+  gave it any.
+- **Time.** Your usual npub and a session do not use the same exit within
+  six hours of each other: the same apps going on to the same places would
+  show it that the two are one. The app keeps those times in
+  `files/exits-used.json`, for as long as they count.
+- **While it lasts,** Nostr, mDNS, Bluetooth and the hotspot are off, names
+  are not synced, the phone sells nothing, and nobody reaches it under its
+  usual npub.
+- **What gives you away all the same:** a site you log in to, a node or mesh
+  address of your own that you open, and anyone who watches both ends and
+  compares the times.
+
+The design is in fips-exit's
+[docs/private-sessions.md](https://github.com/fr34aky/fips-exit/blob/main/docs/private-sessions.md).
